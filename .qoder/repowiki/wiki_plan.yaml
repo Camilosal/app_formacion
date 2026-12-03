@@ -22,32 +22,104 @@ scope:
     - "strapi/public/uploads/**"
 
 repowiki:
-  template: architecture
+  template: product_requirement
 
   notes:
-    - text: "El sistema son dos entornos de ejecucion separados con su propio despliegue: un BFF Astro 7 en SSR (adaptador @astrojs/node, Dockerfile en la raiz) que sirve el portal formacion.iwage.co, y un Strapi 5 sobre PostgreSQL (strapi/Dockerfile), ambos detras de nginx.conf. No los describas como una sola aplicacion."
+    - text: "Audiencia del wiki: equipo de negocio, producto y usuarios finales, no desarrolladores. Describe capacidades, reglas de negocio y experiencias de usuario; evita terminologia de implementacion (content-types, endpoints, lifecycles, HMAC) salvo en un anexo tecnico breve al final de cada pagina cuando aporte contexto."
       author: knowledge-plan
-    - text: "Node >= 26 es un requisito declarado en package.json (engines); tomalo como dato normativo y no lo infieras de las versiones de dependencias."
+    - text: "El producto es el portal de formacion del Hub Iwage (formacion.iwage.co): catalogo publico de cursos y misiones, matricula de pago, aula con progreso y entregas, certificacion verificable, comunidad y licencias institucionales. Encuadra cada pagina en esa propuesta de valor."
       author: knowledge-plan
-    - text: "Convencion canonica de src/lib: los cores de dominio son modulos ESM .mjs con su .d.mts escrito a mano (33 pares), mas 20 archivos .ts de glue. No existe paso de compilacion sobre los .mjs, asi que no documentes un build de TypeScript para ellos."
+    - text: "Hay cuatro experiencias de usuario diferenciadas: estudiante (descubrir, aprender, certificarse, portafolio), equipo editorial y de operacion (crear y publicar programas, operar cohortes, revisar evidencias), aliados e instituciones (licencias y cohortes propias) y gobernanza (roles superadmin/revisor/operador con permisos editoriales por marca y programa)."
       author: knowledge-plan
-    - text: "Hay dos planos de autenticacion que no deben mezclarse: sesion de operador (bcrypt + Redis, cookie formacion_op_session, roles superadmin/revisor/operador y roles editoriales derivados de kh-governance-core) y acceso de estudiante (src/pages/auth: login, magic, sso)."
+    - text: "El modelo comercial combina ofertas por programa y marca, adquisicion gratuita, elegibilidad y concesiones de acceso con renovaciones, licencias institucionales por cohorte y checkout integrado con el sistema de reservas del Hub; describe precios, elegibilidad y renovaciones como reglas de negocio, no como codigo."
       author: knowledge-plan
-    - text: "La integracion entre servicios se firma con HMAC sobre un canonical request (src/lib/hmac.mjs) con control de skew temporal. Cita unicamente los nombres de las variables de entorno implicadas; nunca reproduzcas valores de secretos."
+    - text: "El modelo pedagogico oficial es el de misiones vivas de docs/kh-ped-01/ (aprendizaje practico con entregas, evidencias y peer review); usalo como marco para explicar aula, entregas y certificacion."
       author: knowledge-plan
-    - text: "Los archivos privados (evidencias y recursos) viven en strapi/private-files/, fuera de strapi/public/uploads/, y solo se exponen mediante endpoints del BFF con ACL (src/lib/downloads-acl.mjs, src/lib/evidencias-acl.mjs). Documenta explicitamente que no existen URLs publicas directas a ese contenido."
+    - text: "Compromisos de confianza hacia el usuario: los materiales privados (evidencias y descargas) nunca tienen URLs publicas y solo se acceden con permiso verificado; los certificados son verificables por terceros; el consentimiento del estudiante gobierna la visibilidad de su portafolio."
       author: knowledge-plan
-    - text: "Las pruebas usan el runner nativo: npm test equivale a node --test tests/*.test.mjs (28 archivos). No hay framework de testing ni configuracion de coverage, no los inventes."
-      author: knowledge-plan
-    - text: "docs/kh-00/ es la fuente de verdad de gobierno (gates KH-01 a KH-09, ROADMAP, PLAN-MAESTRO, CONTRATOS-API-VIGENTES) y docs/kh-ped-01/ define el modelo pedagogico de misiones. Tratalos como contexto normativo del proyecto, no como documentacion generada por el codigo."
-      author: knowledge-plan
-    - text: "scripts/verify-khNN-staging.mjs son verificadores de evidencia por incremento (KH-01 a KH-09) contra staging; describelos como herramienta de gate de salida, no como tests unitarios."
+    - text: "La calidad y el alcance se gobiernan por incrementos KH-01 a KH-09 con gates de evidencia en docs/kh-00/; presenta el roadmap y los gates como compromiso de producto, no como tareas tecnicas."
       author: knowledge-plan
     - text: "Idioma del wiki: ingles (el IDE solo genera en-US o zh-CN; la copia en espanol preexistente en .qoder/repowiki/es/ se conserva como referencia bilingue). Manten sin traducir identificadores de codigo, rutas de archivo, nombres de content-types de Strapi y variables de entorno."
       author: knowledge-plan
 
-  # Auto-plan: se deja vacio adrede para que el planner decida el outline.
-  documents: []
+  # Outline cerrado por capacidades de negocio y viajes de usuario (modo estricto).
+  documents:
+    - title: "Product vision and value proposition"
+      goal: "Explain what the Iwage training portal is, which audiences it serves and the value of each capability, framed by the Plan Maestro and the living-missions pedagogical model."
+      parent: ""
+      hints: "docs/Plan Maestro de Iwagé Conocimiento.md, docs/kh-ped-01/, src/pages/index.astro"
+    - title: "User roles and experiences"
+      goal: "Describe the four differentiated experiences (student, editorial/operations team, partners and institutions, governance) and what each can see and do."
+      parent: ""
+    - title: "Student journey: discover, learn, get certified"
+      goal: "Walk through the end-to-end student experience from public discovery to enrollment, classroom, submissions and certification, including personal space and portfolio."
+      parent: "User roles and experiences"
+    - title: "Editorial and operations team experience"
+      goal: "Describe how programs are authored, published and operated, including cohort operation, submission review and attendance."
+      parent: "User roles and experiences"
+    - title: "Partner and institution experience"
+      goal: "Explain institutional licenses, private cohorts and the partner-facing capabilities."
+      parent: "User roles and experiences"
+    - title: "Catalog and discovery"
+      goal: "Describe the public catalog: programs, modules, lessons, origin brands and public landing pages, and how learners find what fits them."
+      parent: ""
+    - title: "Programs, modules and lessons"
+      goal: "Explain the learning content hierarchy and the kinds of lesson blocks a learner encounters (text, video, quizzes, checklists, downloadable resources, 10-step fields)."
+      parent: "Catalog and discovery"
+    - title: "Origin brands and public pages"
+      goal: "Describe how origin brands shape public presentation and landing pages."
+      parent: "Catalog and discovery"
+    - title: "Enrollment, eligibility and checkout"
+      goal: "Explain how a learner enrolls: eligibility rules, commercial offers, pricing, checkout with the Hub reservations system, and what access they receive."
+      parent: ""
+    - title: "Commercial offers and pricing"
+      goal: "Describe offers per program and brand, free acquisition and pricing rules as business rules."
+      parent: "Enrollment, eligibility and checkout"
+    - title: "Access grants and renewals"
+      goal: "Explain access concessions, their duration, renewals and what happens when access expires."
+      parent: "Enrollment, eligibility and checkout"
+    - title: "Learning experience: classroom, progress and submissions"
+      goal: "Describe the classroom experience, progress tracking, practice submissions, evidence and peer review from the learner and reviewer perspectives."
+      parent: ""
+    - title: "Agenda, events and attendance"
+      goal: "Explain learning events, agenda and check-in/attendance as experienced by learners and operators."
+      parent: "Learning experience: classroom, progress and submissions"
+    - title: "Peer review and evidence"
+      goal: "Describe how submissions are reviewed, how evidence is handled privately, and the review outcomes a learner receives."
+      parent: "Learning experience: classroom, progress and submissions"
+    - title: "Certification and verifiable credentials"
+      goal: "Explain certificate issuance, PDF certificates and Open Badges, and how third parties verify them publicly."
+      parent: ""
+    - title: "PDF certificates"
+      goal: "Describe the learner-facing certificate document and its issuance conditions."
+      parent: "Certification and verifiable credentials"
+    - title: "Open Badges and public verification"
+      goal: "Describe verifiable badges and the public verification flow for employers or institutions."
+      parent: "Certification and verifiable credentials"
+    - title: "Personal space: library, portfolio and community"
+      goal: "Describe the learner's personal area: library, licenses, projects, agenda, portfolio with consent-driven visibility, and community participation."
+      parent: ""
+    - title: "Portfolio and consent"
+      goal: "Explain how learner consent governs portfolio visibility and what is shared."
+      parent: "Personal space: library, portfolio and community"
+    - title: "Community and contributions"
+      goal: "Describe community spaces and how learners contribute."
+      parent: "Personal space: library, portfolio and community"
+    - title: "Partners, institutional licenses and ecosystem"
+      goal: "Describe institutional licensing, cohorts for organizations and integration with the wider Hub ecosystem from a business standpoint."
+      parent: ""
+    - title: "Governance, quality and roadmap (KH increments)"
+      goal: "Present the KH-01 to KH-09 increments and their evidence gates as product quality commitments and the roadmap as product direction."
+      parent: ""
+    - title: "Operations, support and user-facing security"
+      goal: "Describe the editorial operations panel, support flows and the trust commitments visible to users (private materials never public, verified access, data protection)."
+      parent: ""
+    - title: "Editorial operations panel"
+      goal: "Describe the backoffice capabilities for the editorial and operations team."
+      parent: "Operations, support and user-facing security"
+    - title: "Data protection and privacy commitments"
+      goal: "State the privacy and security commitments toward learners and partners in business terms."
+      parent: "Operations, support and user-facing security"
 
 knowledgecard:
   notes:
@@ -62,4 +134,6 @@ knowledgecard:
     - text: "Incluye un modulo de infraestructura y entrega que cubra Dockerfile, strapi/Dockerfile, docker-compose.staging.yml, nginx.conf, nginx/security-headers.conf y scripts/."
       author: knowledge-plan
     - text: "Registra como convenciones del modulo: ESM .mjs con .d.mts escritos a mano en src/lib, y verificacion con node --test tests/*.test.mjs."
+      author: knowledge-plan
+    - text: "Las knowledge cards siguen siendo un artefacto de ingenieria (las consumen agentes de codigo): mantenlas tecnicas aunque el wiki sea de negocio; no traduzcas sus modulos al lenguaje de producto."
       author: knowledge-plan
