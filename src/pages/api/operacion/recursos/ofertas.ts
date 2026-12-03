@@ -4,7 +4,7 @@ import { GOVERNANCE_CAPABILITIES } from '../../../../lib/kh-governance-core.mjs'
 import { recordGovernanceAudit } from '../../../../lib/kh-governance-audit';
 import { evaluateBundleReadiness, loadKnowledgeResourceBundle } from '../../../../lib/kh-resource-loader';
 import { assertOperatorCapability, opJson, requireOperator } from '../../../../lib/operacion-recursos-auth';
-import { syncRecursoToReservas } from '../../../../lib/reservas-sync';
+import { syncRecursoToReservas, persistSyncOutcome } from '../../../../lib/reservas-sync';
 import { strapiCreate, strapiFetch, strapiUpdate } from '../../../../lib/strapi';
 
 export const POST: APIRoute = async ({ request }) => {
@@ -108,13 +108,21 @@ export const POST: APIRoute = async ({ request }) => {
       : await strapiCreate<Record<string, any>>('ofertas-comerciales', candidateOferta);
 
     const readiness = evaluateBundleReadiness(bundle, saved.data);
-    let reservasSync: Record<string, any> = { skipped: true, reason: 'oferta_gratuita' };
+    let reservasSync: Record<string, any> = { ok: true, skipped: true, reason: 'oferta_gratuita' };
+    let partialFailure = false;
     if (!saved.data.es_gratuita || saved.data.reservas_recurso_slug) {
       try {
         reservasSync = await syncRecursoToReservas(bundle.recurso, saved.data, readiness);
       } catch (syncErr: any) {
+        partialFailure = true;
         reservasSync = { ok: false, error: syncErr?.message || 'Error sincronizando con Reservas' };
       }
+    } else {
+      await persistSyncOutcome({
+        ofertaDocumentId: saved.data.documentId,
+        estado: 'omitida',
+        error: null,
+      });
     }
 
     await recordGovernanceAudit({
@@ -123,16 +131,20 @@ export const POST: APIRoute = async ({ request }) => {
       accion: 'cambio_oferta',
       estadoEditorialAnterior: bundle.recurso.estado_editorial || null,
       estadoEditorialNuevo: bundle.recurso.estado_editorial || null,
-      observaciones: `Oferta "${offerCode}" (${disponibilidad}, scope=${versionScope}, cop=${precioCop})`,
-      metadata: { offerCode, disponibilidad, versionScope, precioCop, esGratuita },
+      observaciones: `Oferta "${offerCode}" (${disponibilidad}, scope=${versionScope}, cop=${precioCop}, sync=${partialFailure ? 'error' : 'ok'})`,
+      metadata: { offerCode, disponibilidad, versionScope, precioCop, esGratuita, partialFailure },
     });
 
-    return opJson({
-      ok: true,
-      oferta: saved.data,
-      readiness,
-      reservasSync,
-    });
+    return opJson(
+      {
+        ok: true,
+        partialFailure,
+        oferta: saved.data,
+        readiness,
+        reservasSync,
+      },
+      partialFailure ? 207 : 200,
+    );
   } catch (err: any) {
     return opJson({ ok: false, error: err?.message || 'Error guardando oferta comercial.' }, 500);
   }

@@ -60,7 +60,7 @@ Conservando las `6` colecciones de `ADR-001` más `coleccion-usuario` (`KH-04.5`
 5. **Integración HMAC multi-app (`KH-08.3`):**
    - Endpoint `POST /api/integrations/ecosistema/practice-event` autenticado con firma canónica HMAC-SHA256 (`timestamp.METHOD.pathAndQuery.sha256(body)`, ventana `±300s`), aceptando origen `iwagranja_app` (`FORMACION_IWAGRANJA_SSO_SECRET` / `FORMACION_ECOSISTEMA_HMAC_SECRET`) o `espacios_plus` (`FORMACION_ESPACIOS_HMAC_SECRET` / `FORMACION_RESERVAS_HMAC_SECRET`).
    - Idempotencia por `(origen, externalPracticeRef)` sobre `entrega-practica` / `hito-proyecto` y emisión automática de evento `xAPI-ready` (`verified_field_check`).
-   - En `leccion.campo-10-pasos`, los enlaces a módulo externo resuelven el dominio según `marca_contexto` (`espacios_plus` -> `PUBLIC_ESPACIOS_URL`, `iwagranja` -> `PUBLIC_IWAGRANJA_URL`, etc.) en lugar de fijar `https://app.iwage.co`.
+   - En `leccion.campo-10-pasos`, los enlaces a módulo externo resuelven el dominio según `marca_contexto` (`espacios_plus` -> `PUBLIC_ESPACIOS_URL`, `iwagranja` -> `PUBLIC_IWAGRANJA_URL`, etc.) en lugar de fijar `https://biocorral.iwage.co`.
    - Ruta QR unificada de estación física `/r/[slug]?ctx=qr&estacion=...` (junto con `/go/[slug]`) evalúa `visibilidad`: ficha liviana inmediata en `publico`/`preview`, o exige `AccessGrant` vigente en `solo_grant`, emitiendo evento `accessed`.
 
 ---

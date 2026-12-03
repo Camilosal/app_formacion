@@ -11,6 +11,7 @@ export const GET: APIRoute = async () => {
       service: 'app_formacion',
       strapi: strapiOk,
       redis: redisOk,
+      gitSha: (process.env.APP_GIT_SHA || '').trim() || null,
       timestamp: new Date().toISOString(),
     }),
     {

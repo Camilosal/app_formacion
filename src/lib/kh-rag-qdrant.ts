@@ -91,6 +91,107 @@ export async function ensureQdrantCollection(): Promise<{ ok: boolean; created: 
   }
 }
 
+export async function getQdrantCollectionStats(): Promise<{
+  reachable: boolean;
+  exists: boolean;
+  collection: string;
+  pointsCount: number;
+  status: 'ok' | 'degraded' | 'missing_collection';
+  error?: string;
+}> {
+  const cfg = resolveQdrantConfig();
+  try {
+    const res = await fetch(`${cfg.url}/collections/${encodeURIComponent(cfg.collection)}`, {
+      method: 'GET',
+      headers: buildHeaders(cfg.apiKey),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.status === 404) {
+      return {
+        reachable: true,
+        exists: false,
+        collection: cfg.collection,
+        pointsCount: 0,
+        status: 'missing_collection',
+        error: 'collection_not_found',
+      };
+    }
+    if (!res.ok) {
+      return {
+        reachable: true,
+        exists: false,
+        collection: cfg.collection,
+        pointsCount: 0,
+        status: 'degraded',
+        error: `HTTP ${res.status}`,
+      };
+    }
+    const json = (await res.json().catch(() => ({}))) as { result?: { points_count?: number } };
+    const pointsCount = Number(json?.result?.points_count ?? 0);
+    return {
+      reachable: true,
+      exists: true,
+      collection: cfg.collection,
+      pointsCount,
+      status: pointsCount > 0 ? 'ok' : 'degraded',
+      ...(pointsCount === 0 ? { error: 'collection_empty' } : {}),
+    };
+  } catch (err: any) {
+    return {
+      reachable: false,
+      exists: false,
+      collection: cfg.collection,
+      pointsCount: 0,
+      status: 'degraded',
+      error: err?.message || 'qdrant_unreachable',
+    };
+  }
+}
+
+export async function deleteResourceChunksFromQdrant(
+  recursoSlug: string,
+): Promise<{ ok: boolean; deleted: boolean; collection: string; recursoSlug: string; error?: string }> {
+  const cfg = resolveQdrantConfig();
+  const cleanSlug = String(recursoSlug || '').trim();
+  if (!cleanSlug) {
+    return { ok: false, deleted: false, collection: cfg.collection, recursoSlug: cleanSlug, error: 'recursoSlug vacío' };
+  }
+  try {
+    const res = await fetch(`${cfg.url}/collections/${encodeURIComponent(cfg.collection)}/points/delete?wait=true`, {
+      method: 'POST',
+      headers: buildHeaders(cfg.apiKey),
+      body: JSON.stringify({
+        filter: {
+          must: [{ key: 'recurso_slug', match: { value: cleanSlug } }],
+        },
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 404) {
+      return { ok: true, deleted: false, collection: cfg.collection, recursoSlug: cleanSlug };
+    }
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      return {
+        ok: false,
+        deleted: false,
+        collection: cfg.collection,
+        recursoSlug: cleanSlug,
+        error: `Qdrant delete HTTP ${res.status}: ${txt.slice(0, 140)}`,
+      };
+    }
+    return { ok: true, deleted: true, collection: cfg.collection, recursoSlug: cleanSlug };
+  } catch (err: any) {
+    return {
+      ok: false,
+      deleted: false,
+      collection: cfg.collection,
+      recursoSlug: cleanSlug,
+      error: err?.message || 'qdrant_delete_failed',
+    };
+  }
+}
+
 export async function upsertResourceChunksToQdrant(
   recurso: Record<string, any>,
 ): Promise<{ ok: boolean; upserted: number; collection: string; recursoSlug: string; error?: string }> {

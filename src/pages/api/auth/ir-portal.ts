@@ -20,6 +20,11 @@ export const POST: APIRoute = async ({ request }) => {
 
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const nombre = typeof body?.nombre === 'string' ? body.nombre.trim() : '';
+  const rawVolver = typeof body?.volver === 'string' ? body.volver.trim() : '';
+  const safeFormacionVolver = rawVolver.startsWith('/') && !rawVolver.startsWith('//') ? rawVolver : '';
+  const reservasVolver = safeFormacionVolver
+    ? `/api/portal/sso-formacion?redirect=${encodeURIComponent(safeFormacionVolver)}`
+    : '/mi-cuenta/aprendizaje';
 
   if (!EMAIL_RE.test(email)) {
     return json({ ok: false, error: 'Ingresa un correo electrónico válido.' }, 400);
@@ -42,7 +47,7 @@ export const POST: APIRoute = async ({ request }) => {
   const urls = buildReservasPortalUrls({
     email,
     nombre: resolvedNombre,
-    volver: '/mi-cuenta/aprendizaje',
+    volver: reservasVolver,
   });
 
   return json({

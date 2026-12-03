@@ -5,6 +5,23 @@ export const AGENDA_SESSION_TYPES: string[];
 
 export function isEventResourceType(tipoRecurso: unknown): boolean;
 
+export function formatBogotaDateParts(dateInput: Date | string | number): {
+  ymd: string;
+  hhmm: string;
+  isoDay: number;
+} | null;
+
+export function addDaysYmd(ymd: string, days: number): string;
+
+export function resolveEditionAvailabilityRange(
+  edicion?: Record<string, any> | null,
+  defaultDays?: number,
+): {
+  desde: string;
+  hasta: string;
+  fromEdition: boolean;
+};
+
 export function classifyEventBookingMode(
   recurso: Record<string, any> | null | undefined,
   edicion?: Record<string, any> | null,

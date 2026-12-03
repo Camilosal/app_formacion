@@ -1,10 +1,35 @@
 import type { APIRoute } from 'astro';
+import { randomUUID } from 'node:crypto';
 import { parseSemver } from '../../../../lib/kh-domain-core.mjs';
 import { GOVERNANCE_CAPABILITIES } from '../../../../lib/kh-governance-core.mjs';
 import { recordGovernanceAudit } from '../../../../lib/kh-governance-audit';
 import { evaluateBundleReadiness, loadKnowledgeResourceBundle, selectOfferForRequest } from '../../../../lib/kh-resource-loader';
 import { assertOperatorCapability, opJson, requireOperator } from '../../../../lib/operacion-recursos-auth';
-import { strapiCreate, strapiUpdate } from '../../../../lib/strapi';
+import { getRedis } from '../../../../lib/redis';
+import { strapiAction, strapiCreate, strapiUpdate } from '../../../../lib/strapi';
+
+const RELEASE_LOCK_SCRIPT = `
+  if redis.call('GET', KEYS[1]) == ARGV[1] then
+    return redis.call('DEL', KEYS[1])
+  end
+  return 0
+`;
+
+async function withVersionLock<T>(recursoDocumentId: string, fn: () => Promise<T>): Promise<T> {
+  const redis = getRedis();
+  if (!redis) return fn();
+  const key = `frm:lock:version:${recursoDocumentId}`;
+  const token = randomUUID();
+  const acquired = await redis.set(key, token, 'EX', 30, 'NX').catch(() => null);
+  if (!acquired) {
+    throw new Error('Otro cambio de versión está en curso para este recurso. Reintenta en unos segundos.');
+  }
+  try {
+    return await fn();
+  } finally {
+    await redis.eval(RELEASE_LOCK_SCRIPT, 1, key, token).catch(() => {});
+  }
+}
 
 export const POST: APIRoute = async ({ request }) => {
   const auth = await requireOperator(request);
@@ -58,34 +83,40 @@ export const POST: APIRoute = async ({ request }) => {
     );
     if (scopeErr) return scopeErr;
 
-    // Al marcar nueva versión como vigente, archivar/desmarcar la versión vigente anterior sin sobrescribirla
-    if (esVigente) {
-      for (const existing of bundle.versiones) {
-        if (existing.es_vigente && existing.documentId !== versionDocumentId) {
-          await strapiUpdate('versiones-recurso', existing.documentId, {
-            es_vigente: false,
-            ...(existing.estado === 'publicada' ? { estado: 'archivada', archivada_at: new Date().toISOString() } : {}),
-          });
-        }
+    const savedVersion = await withVersionLock(bundle.recurso.documentId, async () => {
+      if (esVigente) {
+        const res = await strapiAction<{ ok: boolean; data: Record<string, any> }>(
+          'versiones-recurso/promover-vigente',
+          'POST',
+          {
+            recursoDocumentId: bundle.recurso.documentId,
+            versionDocumentId: versionDocumentId || undefined,
+            semver: versionDocumentId ? undefined : parseSemver(semver)!.raw,
+            titulo_version: body.titulo_version !== undefined ? body.titulo_version : undefined,
+            changelog: body.changelog !== undefined ? body.changelog : undefined,
+            estado,
+            es_vigente: true,
+            motivo_retiro_seguridad: body.motivo_retiro_seguridad || undefined,
+          },
+        );
+        return res.data;
       }
-    }
 
-    const nowIso = new Date().toISOString();
-    let savedVersion: Record<string, any>;
-    if (versionDocumentId) {
-      savedVersion = (
-        await strapiUpdate<Record<string, any>>('versiones-recurso', versionDocumentId, {
-          titulo_version: body.titulo_version !== undefined ? String(body.titulo_version || '').trim() || null : undefined,
-          changelog: body.changelog !== undefined ? String(body.changelog || '') : undefined,
-          estado,
-          es_vigente: esVigente,
-          ...(estado === 'publicada' ? { publicada_at: nowIso } : {}),
-          ...(estado === 'archivada' ? { archivada_at: nowIso } : {}),
-          ...(body.motivo_retiro_seguridad ? { motivo_retiro_seguridad: String(body.motivo_retiro_seguridad) } : {}),
-        })
-      ).data;
-    } else {
-      savedVersion = (
+      const nowIso = new Date().toISOString();
+      if (versionDocumentId) {
+        return (
+          await strapiUpdate<Record<string, any>>('versiones-recurso', versionDocumentId, {
+            titulo_version: body.titulo_version !== undefined ? String(body.titulo_version || '').trim() || null : undefined,
+            changelog: body.changelog !== undefined ? String(body.changelog || '') : undefined,
+            estado,
+            es_vigente: false,
+            ...(estado === 'publicada' ? { publicada_at: nowIso } : {}),
+            ...(estado === 'archivada' ? { archivada_at: nowIso } : {}),
+            ...(body.motivo_retiro_seguridad ? { motivo_retiro_seguridad: String(body.motivo_retiro_seguridad) } : {}),
+          })
+        ).data;
+      }
+      return (
         await strapiCreate<Record<string, any>>('versiones-recurso', {
           recurso: bundle.recurso.documentId,
           recurso_document_id: bundle.recurso.documentId,
@@ -93,11 +124,11 @@ export const POST: APIRoute = async ({ request }) => {
           titulo_version: String(body.titulo_version || `Versión ${semver}`).trim(),
           changelog: body.changelog ? String(body.changelog) : null,
           estado,
-          es_vigente: esVigente,
+          es_vigente: false,
           ...(estado === 'publicada' ? { publicada_at: nowIso } : {}),
         })
       ).data;
-    }
+    });
 
     const updatedBundle =
       (await loadKnowledgeResourceBundle({ recursoDocumentId: bundle.recurso.documentId, status: 'published' })) ||

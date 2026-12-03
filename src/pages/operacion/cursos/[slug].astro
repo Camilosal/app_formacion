@@ -39,6 +39,21 @@ let ediciones: any[] = [];
 let matriculas: any[] = [];
 let progresos: any[] = [];
 let recursoCanonico: any = null;
+let recursoReadiness: {
+  hasRecurso: boolean;
+  hasVersionVigente: boolean;
+  hasActivos: boolean;
+  hasOferta: boolean;
+  ofertaDisponible: boolean;
+  estadoEditorial: string | null;
+} = {
+  hasRecurso: false,
+  hasVersionVigente: false,
+  hasActivos: false,
+  hasOferta: false,
+  ofertaDisponible: false,
+  estadoEditorial: null,
+};
 let relacionesCanonicas: Array<Record<string, any>> = [];
 const disponibilidadBySlug = new Map<string, { slots: number; cupos: number }>();
 
@@ -126,17 +141,37 @@ try {
     }
 
     if (recursoCanonico?.documentId) {
-      const relRes = await strapiFetch<Record<string, any>>('relaciones-recurso', {
-        filters: {
-          $or: [
-            { origen: { documentId: { $eq: recursoCanonico.documentId } } },
-            { destino: { documentId: { $eq: recursoCanonico.documentId } } },
-          ],
-        },
-        populate: ['origen', 'destino'],
-        sort: ['orden:asc'],
-        pagination: { pageSize: 50 },
-      }).catch(() => ({ data: [] }));
+      recursoReadiness.hasRecurso = true;
+      recursoReadiness.estadoEditorial = recursoCanonico.estado_editorial || 'borrador';
+      const [relRes, verRes, ofRes] = await Promise.all([
+        strapiFetch<Record<string, any>>('relaciones-recurso', {
+          filters: {
+            $or: [
+              { origen: { documentId: { $eq: recursoCanonico.documentId } } },
+              { destino: { documentId: { $eq: recursoCanonico.documentId } } },
+            ],
+          },
+          populate: ['origen', 'destino'],
+          sort: ['orden:asc'],
+          pagination: { pageSize: 50 },
+        }).catch(() => ({ data: [] })),
+        strapiFetch<Record<string, any>>('versiones-recurso', {
+          filters: { recurso: { documentId: { $eq: recursoCanonico.documentId } }, es_vigente: { $eq: true } },
+          populate: ['activos'],
+          pagination: { pageSize: 5 },
+        }).catch(() => ({ data: [] })),
+        strapiFetch<Record<string, any>>('ofertas-comerciales', {
+          filters: { recurso: { documentId: { $eq: recursoCanonico.documentId } } },
+          pagination: { pageSize: 5 },
+        }).catch(() => ({ data: [] })),
+      ]);
+
+      const ver = verRes.data?.[0] || null;
+      recursoReadiness.hasVersionVigente = Boolean(ver);
+      recursoReadiness.hasActivos = Array.isArray(ver?.activos) && ver.activos.length > 0;
+      const ofs = ofRes.data || [];
+      recursoReadiness.hasOferta = ofs.length > 0;
+      recursoReadiness.ofertaDisponible = ofs.some((o: any) => o.disponibilidad_comercial === 'disponible');
 
       relacionesCanonicas = (relRes.data || []).map((rel: any) => {
         const isOutgoing = rel.origen?.documentId === recursoCanonico.documentId;
@@ -224,13 +259,22 @@ const gradebook = buildGradebookRows({
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        {recursoCanonico?.slug && (
+        {recursoCanonico?.slug ? (
           <a
             href={`/operacion/recursos/${recursoCanonico.slug}`}
             class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-900 hover:bg-indigo-100"
           >
             Recurso &amp; Misión Viva ↗
           </a>
+        ) : (
+          <button
+            id="btn-ensure-expediente"
+            type="button"
+            data-document-id={programa.documentId}
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 cursor-pointer"
+          >
+            + Crear expediente de publicación
+          </button>
         )}
         <a
           href={`/p/${programa.slug}`}
@@ -252,6 +296,34 @@ const gradebook = buildGradebookRows({
           </a>
         )}
       </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold text-slate-700">Ruta a publicación:</span>
+        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-medium">1. Programa ✓</span>
+        <span class="text-slate-400">→</span>
+        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.hasRecurso ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
+          2. Recurso {recursoReadiness.hasRecurso ? `(${recursoReadiness.estadoEditorial}) ✓` : 'Pendiente'}
+        </span>
+        <span class="text-slate-400">→</span>
+        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.hasVersionVigente ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}`}>
+          3. Versión {recursoReadiness.hasVersionVigente ? '✓' : 'Pendiente'}
+        </span>
+        <span class="text-slate-400">→</span>
+        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.hasActivos || totalLecciones > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}`}>
+          4. Entregable {recursoReadiness.hasActivos || totalLecciones > 0 ? '✓' : 'Pendiente'}
+        </span>
+        <span class="text-slate-400">→</span>
+        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.ofertaDisponible ? 'bg-emerald-100 text-emerald-900' : recursoReadiness.hasOferta ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-600'}`}>
+          5. Oferta {recursoReadiness.ofertaDisponible ? 'Activa ✓' : recursoReadiness.hasOferta ? 'Pausada' : 'Pendiente'}
+        </span>
+      </div>
+      {!recursoReadiness.hasRecurso && (
+        <span id="ensure-expediente-msg" class="text-amber-800">
+          Este programa aún no tiene recurso vinculado en catálogo; créalo para poder publicarlo y comercializarlo.
+        </span>
+      )}
     </div>
 
     <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
@@ -336,4 +408,30 @@ const gradebook = buildGradebookRows({
   </section>
 
   <StudioScripts />
+  <script is:inline>
+    const ensureBtn = document.getElementById('btn-ensure-expediente');
+    ensureBtn?.addEventListener('click', async () => {
+      const docId = ensureBtn.getAttribute('data-document-id') || '';
+      if (!docId) return;
+      ensureBtn.setAttribute('disabled', 'true');
+      ensureBtn.textContent = 'Creando expediente...';
+      try {
+        const res = await fetch('/api/operacion/cursos/programa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'ensure_expediente', documentId: docId }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          window.location.reload();
+          return;
+        }
+        alert(j.error || 'No se pudo crear el expediente vinculado.');
+      } catch {
+        alert('Error de conexión creando expediente.');
+      }
+      ensureBtn.removeAttribute('disabled');
+      ensureBtn.textContent = '+ Crear expediente de publicación';
+    });
+  </script>
 </PortalLayout>

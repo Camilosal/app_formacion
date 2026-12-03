@@ -44,6 +44,57 @@ function isHhmm(val) {
   return /^([01]\d|2[0-3]):([0-5]\d)$/.test(String(val || '').trim());
 }
 
+const BOGOTA_PARTS_FMT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Bogota',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Format a Date/ISO input into Colombia local calendar parts (`America/Bogota`). */
+export function formatBogotaDateParts(dateInput) {
+  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = BOGOTA_PARTS_FMT.formatToParts(date);
+  const byType = Object.create(null);
+  for (const p of parts) {
+    if (p.type !== 'literal') byType[p.type] = p.value;
+  }
+  const ymd = `${byType.year}-${byType.month}-${byType.day}`;
+  const hh = byType.hour === '24' ? '00' : byType.hour;
+  const hhmm = `${hh}:${byType.minute}`;
+  const mid = new Date(`${ymd}T12:00:00Z`);
+  const utcDay = mid.getUTCDay();
+  const isoDay = utcDay === 0 ? 7 : utcDay;
+  return { ymd, hhmm, isoDay };
+}
+
+/** Add integer days to a YYYY-MM-DD calendar string safely without DST/UTC shift. */
+export function addDaysYmd(ymd, days) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ''))) return '';
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + Number(days || 0));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Compute strict `[desde, hasta]` YYYY-MM-DD availability window in `America/Bogota`. */
+export function resolveEditionAvailabilityRange(edicion = null, defaultDays = 60) {
+  const startParts = edicion?.fecha_inicio ? formatBogotaDateParts(edicion.fecha_inicio) : null;
+  const endParts = edicion?.fecha_fin ? formatBogotaDateParts(edicion.fecha_fin) : null;
+  if (startParts) {
+    const desde = startParts.ymd;
+    const hasta = endParts && endParts.ymd >= desde ? endParts.ymd : desde;
+    return { desde, hasta, fromEdition: true };
+  }
+  const todayBogota = formatBogotaDateParts(new Date())?.ymd || new Date().toISOString().slice(0, 10);
+  const manana = addDaysYmd(todayBogota, 1);
+  const safeDays = Math.max(7, Math.min(120, Math.round(Number(defaultDays || 60))));
+  return { desde: manana, hasta: addDaysYmd(manana, safeDays), fromEdition: false };
+}
+
 /** Determine whether a resource type represents a scheduled workshop, event, or site activity. */
 export function isEventResourceType(tipoRecurso) {
   return EVENT_RESOURCE_TYPES.includes(String(tipoRecurso || '').trim());
@@ -319,10 +370,8 @@ export function buildReservasAvailabilityConfigFromEdition(recurso, edicion = nu
     }
   }
 
-  const startDate = edicion?.fecha_inicio ? new Date(edicion.fecha_inicio) : null;
-  const endDate = edicion?.fecha_fin ? new Date(edicion.fecha_fin) : null;
-  const hasValidStart = Boolean(startDate && !Number.isNaN(startDate.getTime()));
-  const hasValidEnd = Boolean(endDate && !Number.isNaN(endDate.getTime()));
+  const startParts = edicion?.fecha_inicio ? formatBogotaDateParts(edicion.fecha_inicio) : null;
+  const endParts = edicion?.fecha_fin ? formatBogotaDateParts(edicion.fecha_fin) : null;
 
   let dias_semana = [1, 2, 3, 4, 5, 6, 7];
   let fecha_desde = null;
@@ -330,26 +379,33 @@ export function buildReservasAvailabilityConfigFromEdition(recurso, edicion = nu
   let hora_apertura = '08:00';
   let hora_cierre = '17:00';
 
-  if (hasValidStart) {
-    fecha_desde = startDate.toISOString().slice(0, 10);
-    const startHhmm = startDate.toISOString().slice(11, 16);
-    if (startHhmm !== '00:00') {
-      hora_apertura = startHhmm;
+  if (startParts) {
+    fecha_desde = startParts.ymd;
+    if (startParts.hhmm !== '00:00') {
+      hora_apertura = startParts.hhmm;
     }
-    if (hasValidEnd) {
-      fecha_hasta = endDate.toISOString().slice(0, 10);
-      const endHhmm = endDate.toISOString().slice(11, 16);
-      if (endHhmm !== '00:00' && endHhmm > hora_apertura) {
-        hora_cierre = endHhmm;
+    if (endParts && endParts.ymd >= fecha_desde) {
+      fecha_hasta = endParts.ymd;
+      if (endParts.hhmm !== '00:00' && endParts.hhmm > hora_apertura) {
+        hora_cierre = endParts.hhmm;
       }
       if (fecha_desde === fecha_hasta) {
-        const jsDay = startDate.getUTCDay();
-        dias_semana = [jsDay === 0 ? 7 : jsDay];
+        dias_semana = [startParts.isoDay];
+      } else {
+        const daySet = new Set();
+        let cursor = fecha_desde;
+        for (let guard = 0; guard < 14 && cursor <= fecha_hasta; guard++) {
+          const mid = new Date(`${cursor}T12:00:00Z`).getUTCDay();
+          daySet.add(mid === 0 ? 7 : mid);
+          cursor = addDaysYmd(cursor, 1);
+        }
+        if (daySet.size > 0 && daySet.size < 7) {
+          dias_semana = Array.from(daySet).sort((a, b) => a - b);
+        }
       }
     } else {
       fecha_hasta = fecha_desde;
-      const jsDay = startDate.getUTCDay();
-      dias_semana = [jsDay === 0 ? 7 : jsDay];
+      dias_semana = [startParts.isoDay];
     }
   }
 

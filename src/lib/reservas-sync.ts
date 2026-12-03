@@ -131,6 +131,44 @@ export function mapModalidadToReservasTipo(modalidadOrTipo: string): 'taller' | 
   return 'producto';
 }
 
+export async function persistSyncOutcome(input: {
+  ofertaDocumentId?: string | null;
+  edicionDocumentId?: string | null;
+  estado: 'ok' | 'error' | 'omitida';
+  slug?: string | null;
+  error?: string | null;
+}): Promise<void> {
+  const nowIso = new Date().toISOString();
+  const cleanErr = input.error ? String(input.error).slice(0, 500) : null;
+  const jobs: Promise<any>[] = [];
+
+  if (input.ofertaDocumentId) {
+    jobs.push(
+      strapiUpdate('ofertas-comerciales', input.ofertaDocumentId, {
+        sincronizado_reservas_at: nowIso,
+        sincronizado_reservas_estado: input.estado,
+        sincronizado_reservas_error: cleanErr,
+        ...(input.slug ? { sincronizado_reservas_slug: input.slug } : {}),
+      }).catch(() => {}),
+    );
+  }
+  if (input.edicionDocumentId) {
+    jobs.push(
+      strapiUpdate(
+        'ediciones-cohortes',
+        input.edicionDocumentId,
+        {
+          sincronizado_reservas_at: nowIso,
+          sincronizado_reservas_estado: input.estado,
+          sincronizado_reservas_error: cleanErr,
+        },
+        { status: 'published' },
+      ).catch(() => {}),
+    );
+  }
+  await Promise.all(jobs);
+}
+
 export async function syncRecursoToReservas(
   recurso: Record<string, any>,
   oferta: Record<string, any> | null,
@@ -138,7 +176,13 @@ export async function syncRecursoToReservas(
   edicion?: Record<string, any> | null,
 ) {
   if (!SYNC_TOKEN) {
-    return { skipped: true, reason: 'missing_reservas_sync_token' };
+    await persistSyncOutcome({
+      ofertaDocumentId: oferta?.documentId,
+      edicionDocumentId: edicion?.documentId,
+      estado: 'omitida',
+      error: 'missing_reservas_sync_token',
+    });
+    return { ok: false, skipped: true, reason: 'missing_reservas_sync_token' };
   }
 
   const readiness =
@@ -156,7 +200,13 @@ export async function syncRecursoToReservas(
   const bookingMode = classifyEventBookingMode(recurso, edicion);
   const recursoSlug = resolveReservasRecursoSlug(recurso, edicion, oferta);
   if (!recursoSlug) {
-    return { skipped: true, reason: 'missing_reservas_recurso_slug' };
+    await persistSyncOutcome({
+      ofertaDocumentId: oferta?.documentId,
+      edicionDocumentId: edicion?.documentId,
+      estado: 'omitida',
+      error: 'missing_reservas_recurso_slug',
+    });
+    return { ok: false, skipped: true, reason: 'missing_reservas_recurso_slug' };
   }
 
   const availCfg = buildReservasAvailabilityConfigFromEdition(recurso, edicion);
@@ -217,37 +267,96 @@ export async function syncRecursoToReservas(
     ...(resolvedAliadoId ? { aliado_reservas_document_id: resolvedAliadoId } : {}),
   };
 
-  const res = await fetch(`${RESERVAS_API}/api/admin/recursos/sync`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Sync-Token': SYNC_TOKEN,
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(15_000),
-  });
+  try {
+    const res = await fetch(`${RESERVAS_API}/api/admin/recursos/sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Sync-Token': SYNC_TOKEN,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15_000),
+    });
 
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(`Reservas sync HTTP ${res.status} (${recursoSlug}): ${json?.error || 'unknown'}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = `Reservas sync HTTP ${res.status} (${recursoSlug}): ${json?.error || 'unknown'}`;
+      await persistSyncOutcome({
+        ofertaDocumentId: oferta?.documentId,
+        edicionDocumentId: edicion?.documentId,
+        estado: 'error',
+        slug: recursoSlug,
+        error: msg,
+      });
+      throw new Error(msg);
+    }
+
+    await persistSyncOutcome({
+      ofertaDocumentId: oferta?.documentId,
+      edicionDocumentId: edicion?.documentId,
+      estado: 'ok',
+      slug: recursoSlug,
+      error: null,
+    });
+
+    return {
+      ok: true,
+      slug: recursoSlug,
+      eligible: readiness.eligible,
+      action: json?.action || 'synced',
+      slotsGenerados: json?.slots_generados ?? 0,
+      slotsCerrados: json?.slots_cerrados ?? 0,
+    };
+  } catch (err: any) {
+    const msg = err?.message || `Error conectando con Reservas (${recursoSlug})`;
+    await persistSyncOutcome({
+      ofertaDocumentId: oferta?.documentId,
+      edicionDocumentId: edicion?.documentId,
+      estado: 'error',
+      slug: recursoSlug,
+      error: msg,
+    });
+    throw err;
+  }
+}
+
+export async function syncSingleRecursoToReservas(recursoSlug: string) {
+  const bundle = await loadKnowledgeResourceBundle({ recursoSlug });
+  if (!bundle) {
+    return { ok: false, error: 'Recurso no encontrado o no publicado.', synced: [], skipped: [], errors: [{ slug: recursoSlug, error: 'not_found' }] };
   }
 
-  if (edicion?.documentId) {
-    await strapiUpdate(
-      'ediciones-cohortes',
-      edicion.documentId,
-      { sincronizado_reservas_at: new Date().toISOString() },
-      { status: 'published' },
-    ).catch(() => {});
+  const synced: Array<{ slug: string; action: string; eligible: boolean }> = [];
+  const skipped: string[] = [];
+  const errors: Array<{ slug: string; error: string }> = [];
+  const ofertaPrincipal = selectOfferForRequest(bundle);
+
+  try {
+    if (bundle.ediciones.length > 0) {
+      for (const ed of bundle.ediciones) {
+        const edOferta = selectOfferForRequest(bundle, { edicionCodigo: ed.codigo }) || ofertaPrincipal;
+        const readiness = evaluateBundleReadiness(bundle, edOferta);
+        const out = await syncRecursoToReservas(bundle.recurso, edOferta, readiness, ed);
+        if ('slug' in out && out.slug) {
+          synced.push({ slug: String(out.slug), action: String(out.action), eligible: Boolean(out.eligible) });
+        } else {
+          skipped.push(`${bundle.recurso.slug}:${ed.codigo}`);
+        }
+      }
+    } else {
+      const readiness = evaluateBundleReadiness(bundle, ofertaPrincipal);
+      const out = await syncRecursoToReservas(bundle.recurso, ofertaPrincipal, readiness, null);
+      if ('slug' in out && out.slug) {
+        synced.push({ slug: String(out.slug), action: String(out.action), eligible: Boolean(out.eligible) });
+      } else {
+        skipped.push(bundle.recurso.slug);
+      }
+    }
+  } catch (err: any) {
+    errors.push({ slug: bundle.recurso.slug, error: err?.message || String(err) });
   }
 
-  return {
-    ok: true,
-    slug: recursoSlug,
-    eligible: readiness.eligible,
-    action: json?.action || 'synced',
-    slotsGenerados: json?.slots_generados ?? 0,
-  };
+  return { ok: errors.length === 0, synced, skipped, errors };
 }
 
 export async function syncProgramaToReservas(programa: Record<string, any>, edicion?: Record<string, any> | null) {

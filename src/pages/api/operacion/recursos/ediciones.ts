@@ -206,17 +206,18 @@ export const POST: APIRoute = async ({ request }) => {
       });
 
       let syncResult: Record<string, any> | null = null;
+      let partialFailure = false;
       if (syncReservas) {
         const refreshed =
           (await loadKnowledgeResourceBundle({ recursoDocumentId: bundle.recurso.documentId, status: 'published' })) ||
           bundle;
         const oferta = selectOfferForRequest(refreshed, { edicionCodigo: created.data.codigo });
         const readiness = evaluateBundleReadiness(refreshed, oferta);
-        syncResult = await syncRecursoToReservas(refreshed.recurso, oferta, readiness, created.data);
-        if (syncResult?.ok) {
-          await strapiUpdate('ediciones-cohortes', created.data.documentId, {
-            sincronizado_reservas_at: new Date().toISOString(),
-          }, { status: 'published' }).catch(() => {});
+        try {
+          syncResult = await syncRecursoToReservas(refreshed.recurso, oferta, readiness, created.data);
+        } catch (syncErr: any) {
+          partialFailure = true;
+          syncResult = { ok: false, error: syncErr?.message || 'Error sincronizando con Reservas' };
         }
       }
 
@@ -225,10 +226,10 @@ export const POST: APIRoute = async ({ request }) => {
         operatorSession: auth.session,
         accion: 'edicion_evento',
         observaciones: `Edición directa creada: ${created.data.codigo} (${created.data.tipo_evento || 'evento'})`,
-        metadata: { edicionCodigo: created.data.codigo, syncReservas },
+        metadata: { edicionCodigo: created.data.codigo, syncReservas, partialFailure },
       });
 
-      return opJson({ ok: true, action: 'create', edicion: created.data, syncResult });
+      return opJson({ ok: true, partialFailure, action: 'create', edicion: created.data, syncResult }, partialFailure ? 207 : 200);
     }
 
     if (action === 'update') {
@@ -248,21 +249,22 @@ export const POST: APIRoute = async ({ request }) => {
       });
 
       let syncResult: Record<string, any> | null = null;
+      let partialFailure = false;
       if (syncReservas) {
         const refreshed =
           (await loadKnowledgeResourceBundle({ recursoDocumentId: bundle.recurso.documentId, status: 'published' })) ||
           bundle;
         const oferta = selectOfferForRequest(refreshed, { edicionCodigo: updated.data.codigo });
         const readiness = evaluateBundleReadiness(refreshed, oferta);
-        syncResult = await syncRecursoToReservas(refreshed.recurso, oferta, readiness, updated.data);
-        if (syncResult?.ok) {
-          await strapiUpdate('ediciones-cohortes', updated.data.documentId, {
-            sincronizado_reservas_at: new Date().toISOString(),
-          }, { status: 'published' }).catch(() => {});
+        try {
+          syncResult = await syncRecursoToReservas(refreshed.recurso, oferta, readiness, updated.data);
+        } catch (syncErr: any) {
+          partialFailure = true;
+          syncResult = { ok: false, error: syncErr?.message || 'Error sincronizando con Reservas' };
         }
       }
 
-      return opJson({ ok: true, action: 'update', edicion: updated.data, syncResult });
+      return opJson({ ok: true, partialFailure, action: 'update', edicion: updated.data, syncResult }, partialFailure ? 207 : 200);
     }
 
     if (action === 'sync') {
@@ -279,7 +281,14 @@ export const POST: APIRoute = async ({ request }) => {
 
       const oferta = selectOfferForRequest(bundle, { edicionCodigo: edicion.codigo });
       const readiness = evaluateBundleReadiness(bundle, oferta);
-      const syncResult = await syncRecursoToReservas(bundle.recurso, oferta, readiness, edicion);
+      let syncResult: Record<string, any>;
+      let partialFailure = false;
+      try {
+        syncResult = await syncRecursoToReservas(bundle.recurso, oferta, readiness, edicion);
+      } catch (syncErr: any) {
+        partialFailure = true;
+        syncResult = { ok: false, error: syncErr?.message || 'Error sincronizando con Reservas' };
+      }
       const reservasSlug = resolveReservasRecursoSlug(bundle.recurso, edicion, oferta);
       const [slots, activeParticipantsCount] = await Promise.all([
         fetchLiveAvailabilitySlots(reservasSlug),
@@ -291,19 +300,17 @@ export const POST: APIRoute = async ({ request }) => {
         reservasSlots: slots,
       });
 
-      if (syncResult?.ok) {
-        await strapiUpdate('ediciones-cohortes', edicion.documentId, {
-          sincronizado_reservas_at: new Date().toISOString(),
-        }, { status: 'published' }).catch(() => {});
-      }
-
-      return opJson({
-        ok: true,
-        action: 'sync',
-        recursoSlug: reservasSlug,
-        syncResult,
-        capacity,
-      });
+      return opJson(
+        {
+          ok: true,
+          partialFailure,
+          action: 'sync',
+          recursoSlug: reservasSlug,
+          syncResult,
+          capacity,
+        },
+        partialFailure ? 207 : 200,
+      );
     }
 
     if (action === 'delete') {

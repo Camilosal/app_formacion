@@ -3,7 +3,7 @@ FROM node:26-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
-RUN npm install --legacy-peer-deps
+RUN npm ci --legacy-peer-deps
 
 COPY . .
 RUN npm run build
@@ -11,6 +11,8 @@ RUN npm prune --omit=dev
 
 # ── Production Stage ───────────────────────────────────────
 FROM node:26-alpine AS production
+ARG GIT_SHA=unknown
+ENV APP_GIT_SHA=${GIT_SHA}
 WORKDIR /app
 
 RUN apk add --no-cache nginx libcap curl

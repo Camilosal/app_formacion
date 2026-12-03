@@ -24,4 +24,9 @@ test('nginx.conf protege /uploads/privado, evita upstream estático a Strapi y n
 
   const rootBlock = nginxConf.match(/location\s+\/\s*\{[\s\S]*?\n\s*\}/)?.[0] || '';
   assert.match(rootBlock, /security-headers\.conf/, 'Las rutas Astro deben incluir cabeceras de seguridad');
+  assert.match(
+    nginxConf,
+    /location\s+~\s+\^\/\(p\|r\|go\)\/mp-5-principios-tecnologia-consciente\/\?\$\s*\{[\s\S]*?return\s+301\s+\/\$1\/mp-principios-tecnologia-consciente/,
+    'Debe existir redirección 301 D-01 para mp-5-principios-tecnologia-consciente',
+  );
 });

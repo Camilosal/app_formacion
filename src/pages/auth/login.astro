@@ -3,13 +3,20 @@ import PortalLayout from '../../components/PortalLayout.astro';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { buildReservasPortalUrls } from '../../lib/reservas-sync';
 
+const rawVolver = (Astro.url.searchParams.get('volver') || '').trim();
+const safeFormacionVolver = rawVolver.startsWith('/') && !rawVolver.startsWith('//') ? rawVolver : '/mi-aprendizaje';
+const reservasVolver =
+  safeFormacionVolver !== '/mi-aprendizaje'
+    ? `/api/portal/sso-formacion?redirect=${encodeURIComponent(safeFormacionVolver)}`
+    : '/mi-cuenta/aprendizaje';
+
 const existing = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
 const { aprendizajeUrl, loginUrl, registroUrl } = buildReservasPortalUrls({
-  volver: '/mi-cuenta/aprendizaje',
+  volver: reservasVolver,
 });
 
 if (existing) {
-  return Astro.redirect(aprendizajeUrl);
+  return Astro.redirect(safeFormacionVolver !== '/mi-aprendizaje' ? safeFormacionVolver : aprendizajeUrl);
 }
 
 const errorCode = (Astro.url.searchParams.get('error') || '').trim();
@@ -83,7 +90,7 @@ const errorNotice = errorCode
           </p>
         </div>
 
-        <form id="portal-check-form" class="space-y-3">
+        <form id="portal-check-form" data-volver={safeFormacionVolver} class="space-y-3">
           <div>
             <label for="portal-nombre" class="block text-xs font-medium text-slate-700 mb-1">Nombre completo (si eres nuevo)</label>
             <input
@@ -140,6 +147,7 @@ const errorNotice = errorCode
           body: JSON.stringify({
             nombre: fd.get('nombre'),
             email: fd.get('email'),
+            volver: form.getAttribute('data-volver') || undefined,
           }),
         });
         const json = await res.json().catch(() => ({}));

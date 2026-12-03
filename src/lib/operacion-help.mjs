@@ -502,7 +502,7 @@ export const FIELD_HELP = {
   },
   bloque_campo_b7: {
     title: '7. Ruta módulo IwaGranja (block7_practice_module_href)',
-    text: 'Ruta interna en https://app.iwage.co hacia donde apunta el botón "Abrir módulo en App".',
+    text: 'Ruta interna en https://biocorral.iwage.co hacia donde apunta el botón "Abrir módulo en App".',
     example: '/registros',
   },
   bloque_campo_b8: {

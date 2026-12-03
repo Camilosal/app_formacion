@@ -185,4 +185,17 @@ test('extensiones aditivas conservan campos legacy y añaden relaciones KH-02', 
   assert.equal(contribucion.attributes.codigo.unique, true);
   assert.equal(contribucion.attributes.actor_subject_key.required, true);
   assert.deepEqual(contribucion.attributes.estado_moderacion.enum, ['pendiente', 'publicada', 'oculta', 'resuelta']);
+
+  // Campos aditivos de conciliación Reservas y ruta atómica de versiones
+  assert.ok(oferta.attributes.sincronizado_reservas_at);
+  assert.deepEqual(oferta.attributes.sincronizado_reservas_estado.enum, ['pendiente', 'ok', 'error', 'omitida']);
+  assert.ok(oferta.attributes.sincronizado_reservas_error);
+  assert.ok(oferta.attributes.sincronizado_reservas_slug);
+  assert.deepEqual(edicion.attributes.sincronizado_reservas_estado.enum, ['pendiente', 'ok', 'error', 'omitida']);
+  assert.ok(edicion.attributes.sincronizado_reservas_error);
+  const customVerRoute = readFileSync(join(appRoot, 'strapi/src/api/version-recurso/routes/custom-version-recurso.ts'), 'utf8');
+  assert.match(customVerRoute, /promover-vigente/);
+  assert.match(customVerRoute, /promoverVigente/);
+  const strapiBootstrap = readFileSync(join(appRoot, 'strapi/src/index.ts'), 'utf8');
+  assert.match(strapiBootstrap, /api::version-recurso\.version-recurso\.promoverVigente/);
 });

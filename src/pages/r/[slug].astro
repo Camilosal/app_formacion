@@ -9,6 +9,9 @@ import { strapiFetch } from '../../lib/strapi';
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const rawSlug = String(Astro.params.slug || '').trim();
+if (rawSlug === 'mp-5-principios-tecnologia-consciente') {
+  return Astro.redirect(`/r/mp-principios-tecnologia-consciente${Astro.url.search || ''}`, 301);
+}
 const ctx = (Astro.url.searchParams.get('ctx') || 'qr').trim();
 const estacion = (Astro.url.searchParams.get('estacion') || '').trim() || null;
 

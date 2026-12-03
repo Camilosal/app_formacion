@@ -30,7 +30,8 @@ const [isOperator, portalSession] = await Promise.all([
   validateAdminSession(getAdminSessionToken(cookieHeader)),
   getPortalSession(getPortalSessionToken(cookieHeader)),
 ]);
-const miAprendizajeUrl = portalSession ? '/mi-aprendizaje' : `${reservasPublicUrl}/mi-cuenta/aprendizaje`;
+const miAprendizajeUrl = '/mi-aprendizaje';
+const safeCurrentForVolver = currentPath.startsWith('/p/') ? `/api/portal/sso-formacion?redirect=${encodeURIComponent(currentPath)}` : '/mi-cuenta/aprendizaje';
 const isStagingNoindex = process.env.APP_ENV === 'staging' || process.env.STAGING_NOINDEX === '1';
 const showOperacionNav = isOperator || activeNav === 'operacion';
 const showOperacionSidebar = activeNav === 'operacion' && !currentPath.startsWith('/operacion/login');
@@ -80,10 +81,10 @@ const activeCursoSlug = activeCursoMatch?.[1] || null;
           </a>
         </div>
 
-        <nav class="flex items-center gap-2 sm:gap-4 text-sm font-medium">
+        <nav class="flex items-center gap-1.5 sm:gap-4 text-sm font-medium">
           <a
             href="/explorar"
-            class={`px-3 py-1.5 rounded-lg transition ${activeNav === 'explorar' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+            class={`px-2.5 sm:px-3 py-1.5 rounded-lg transition ${activeNav === 'explorar' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
           >
             Explorar
           </a>
@@ -101,7 +102,7 @@ const activeCursoSlug = activeCursoMatch?.[1] || null;
           </a>
           <a
             href={miAprendizajeUrl}
-            class={`px-3 py-1.5 rounded-lg transition ${activeNav === 'mi-aprendizaje' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+            class={`px-2.5 sm:px-3 py-1.5 rounded-lg transition ${activeNav === 'mi-aprendizaje' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
           >
             Mi Biblioteca
           </a>
@@ -123,7 +124,26 @@ const activeCursoSlug = activeCursoMatch?.[1] || null;
               Ayuda inline: ON
             </button>
           )}
+          <button
+            id="mobile-portal-menu-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-portal-menu"
+            aria-label="Abrir menú de navegación"
+            class="md:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-100"
+          >
+            ☰
+          </button>
         </nav>
+      </div>
+      <div id="mobile-portal-menu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 text-sm font-medium">
+        <a href="/explorar" class={`block px-3 py-2 rounded-lg ${activeNav === 'explorar' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Explorar catálogo</a>
+        <a href="/portafolio" class={`block px-3 py-2 rounded-lg ${activeNav === 'portafolio' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Portafolio de proyectos</a>
+        <a href="/comunidad" class={`block px-3 py-2 rounded-lg ${activeNav === 'comunidad' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Comunidad y aportes</a>
+        <a href={miAprendizajeUrl} class={`block px-3 py-2 rounded-lg ${activeNav === 'mi-aprendizaje' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Mi Biblioteca</a>
+        {showOperacionNav && (
+          <a href="/operacion" class={`block px-3 py-2 rounded-lg ${activeNav === 'operacion' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Operación</a>
+        )}
       </div>
     </header>
 
@@ -151,8 +171,11 @@ const activeCursoSlug = activeCursoMatch?.[1] || null;
           <p class="mt-1">Ecosistema Iwagé · Espacios Plus · App Gallinero · Portal Camilo Saldarriaga</p>
         </div>
         <div class="flex flex-wrap gap-4">
-          <a href={miAprendizajeUrl} class="hover:text-slate-800">Mi Cuenta · Cursos y Reservas</a>
-          <a href={`${reservasPublicUrl}/mi-cuenta/registro?volver=%2Fmi-cuenta%2Faprendizaje`} class="hover:text-slate-800">Crear cuenta</a>
+          <a href="/explorar" class="hover:text-slate-800">Explorar</a>
+          <a href="/portafolio" class="hover:text-slate-800">Portafolio</a>
+          <a href="/comunidad" class="hover:text-slate-800">Comunidad</a>
+          <a href={miAprendizajeUrl} class="hover:text-slate-800">Mi Biblioteca</a>
+          <a href={`${reservasPublicUrl}/mi-cuenta/registro?volver=${encodeURIComponent(safeCurrentForVolver)}`} class="hover:text-slate-800">Crear cuenta</a>
         </div>
       </div>
     </footer>
@@ -301,6 +324,13 @@ const activeCursoSlug = activeCursoMatch?.[1] || null;
           if (activeTarget && !tooltipEl.classList.contains('hidden')) {
             positionTooltip(activeTarget);
           }
+        });
+
+        const mobBtn = document.getElementById('mobile-portal-menu-btn');
+        const mobMenu = document.getElementById('mobile-portal-menu');
+        mobBtn?.addEventListener('click', () => {
+          const isHidden = mobMenu?.classList.toggle('hidden');
+          mobBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
         });
       })();
     </script>

@@ -80,6 +80,14 @@
     "sincronizado_reservas_at": {
       "type": "datetime"
     },
+    "sincronizado_reservas_estado": {
+      "type": "enumeration",
+      "enum": ["pendiente", "ok", "error", "omitida"],
+      "default": "pendiente"
+    },
+    "sincronizado_reservas_error": {
+      "type": "text"
+    },
     "recurso": {
       "type": "relation",
       "relation": "manyToOne",

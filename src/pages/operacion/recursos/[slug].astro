@@ -326,17 +326,47 @@ const RELATION_TYPES = [
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 text-xs">
-          <h2 class="text-base font-bold text-slate-900">3. Versiones, Activos Privados y Ofertas</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900">3. Versiones, Activos Privados y Ofertas</h2>
+            <button
+              id="btn-retry-sync-recurso"
+              type="button"
+              class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-semibold hover:bg-amber-100 cursor-pointer"
+            >
+              Reintentar sync Reservas
+            </button>
+          </div>
           <p class="text-slate-600">
             Versión vigente: <strong>{bundle.versionVigente?.semver || 'Sin versión'}</strong> · Activos vinculados: <strong>{bundle.activos.length}</strong> · Ofertas: <strong>{bundle.ofertas.length}</strong>
           </p>
-          <div class="flex flex-wrap gap-2">
-            {bundle.ofertas.map((of: any) => (
-              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-mono text-[11px]">
-                {of.codigo}: {of.es_gratuita ? 'Gratis' : `$${Number(of.precio_cop || 0).toLocaleString('es-CO')} COP`} · {of.disponibilidad_comercial} · {of.version_scope}
-              </span>
-            ))}
+          <div class="space-y-1.5">
+            {bundle.ofertas.map((of: any) => {
+              const syncEst = of.sincronizado_reservas_estado || (of.es_gratuita && !of.reservas_recurso_slug ? 'omitida' : 'pendiente');
+              const badgeCls =
+                syncEst === 'ok'
+                  ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                  : syncEst === 'error'
+                    ? 'bg-rose-100 text-rose-900 border-rose-200'
+                    : syncEst === 'omitida'
+                      ? 'bg-slate-100 text-slate-600 border-slate-200'
+                      : 'bg-amber-100 text-amber-900 border-amber-200';
+              return (
+                <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono text-[11px] text-slate-800">
+                    {of.codigo}: {of.es_gratuita ? 'Gratis' : `$${Number(of.precio_cop || 0).toLocaleString('es-CO')} COP`} · {of.disponibilidad_comercial} · {of.version_scope}
+                  </span>
+                  <span class={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${badgeCls}`} title={of.sincronizado_reservas_error || ''}>
+                    Reservas: {syncEst}{of.sincronizado_reservas_slug ? ` (${of.sincronizado_reservas_slug})` : ''}
+                  </span>
+                </div>
+              );
+            })}
           </div>
+          {bundle.ofertas.some((of: any) => of.sincronizado_reservas_estado === 'error' && of.sincronizado_reservas_error) && (
+            <p class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">
+              Último error Reservas: {bundle.ofertas.find((of: any) => of.sincronizado_reservas_estado === 'error')?.sincronizado_reservas_error}
+            </p>
+          )}
           <p class="text-[11px] text-slate-500">
             Para publicar versiones semver, subir archivos privados o activar ofertas usa los formularios de <a href="/operacion/recursos" class="underline font-semibold">/operacion/recursos</a> con el slug <code class="font-mono">{rec.slug}</code>.
           </p>
@@ -434,7 +464,11 @@ const RELATION_TYPES = [
                       {ed.horario_texto || ed.fecha_inicio || 'Horario por definir'}
                       {ed.ubicacion_o_url ? ` · ${ed.ubicacion_o_url}` : ''}
                       {ed.cupo_maximo ? ` · Cupo máx: ${ed.cupo_maximo}` : ''}
+                      {ed.sincronizado_reservas_estado ? ` · Sync: ${ed.sincronizado_reservas_estado}` : ''}
                     </p>
+                    {ed.sincronizado_reservas_estado === 'error' && ed.sincronizado_reservas_error && (
+                      <p class="text-[11px] text-rose-700 mt-0.5">Error sync: {ed.sincronizado_reservas_error}</p>
+                    )}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button
@@ -752,6 +786,17 @@ const RELATION_TYPES = [
           agenda_sesiones_json: agendaParsed,
           syncReservas: fd.get('syncReservas') === 'true',
         }),
+      });
+      const json = await res.json().catch(() => ({}));
+      showLog(json);
+      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+    });
+
+    document.getElementById('btn-retry-sync-recurso')?.addEventListener('click', async () => {
+      const res = await fetch('/api/operacion/sync-reservas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recursoSlug }),
       });
       const json = await res.json().catch(() => ({}));
       showLog(json);

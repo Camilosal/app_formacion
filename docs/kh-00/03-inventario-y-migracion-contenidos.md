@@ -49,7 +49,7 @@
 ### 2.1 Marcas (`marcas_origen`)
 | `document_id` | `slug` | Nombre | Dominio Público | Activa |
 |---|---|---|---|---|
-| `opmwammyt9mf3stnkqk5uhdl` | `app_iwagranja` | Escuela IwaGranja | `https://app.iwage.co` | `true` |
+| `opmwammyt9mf3stnkqk5uhdl` | `app_iwagranja` | Escuela IwaGranja | `https://biocorral.iwage.co` | `true` |
 | `yspkpoe1oc3vzrjorx89fuis` | `espacios_plus` | Espacios Plus | `https://espaciosplus.com` | `true` |
 | `ikzh712hfm5sx1bv77r2swip` | `iwage_cafe` | Iwagé Café | `https://cafe.iwage.co` | `true` |
 | `e0js0qydpgjtaa6o3g0lp3s7` | `iwage_granja` | Iwagé Granja | `https://granja.iwage.co` | `true` |

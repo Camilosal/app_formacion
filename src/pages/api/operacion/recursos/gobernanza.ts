@@ -28,6 +28,7 @@ import {
   requireOperator,
 } from '../../../../lib/operacion-recursos-auth';
 import { syncRecursoToReservas } from '../../../../lib/reservas-sync';
+import { deleteResourceChunksFromQdrant } from '../../../../lib/kh-rag-qdrant';
 import { strapiFetch, strapiUpdate } from '../../../../lib/strapi';
 
 function resolvePersistenceStatus(targetEditorialState: string, currentStrapiStatus: 'draft' | 'published'): 'draft' | 'published' {
@@ -337,6 +338,10 @@ export const POST: APIRoute = async ({ request }) => {
         },
         { strict: true },
       );
+
+      if (['archivado', 'retirado', 'borrador'].includes(toState)) {
+        await deleteResourceChunksFromQdrant(rec.slug).catch(() => {});
+      }
 
       const refreshedLoaded = await loadEditableResourceBundle({ recursoDocumentId: rec.documentId });
       const oferta = refreshedLoaded ? selectOfferForRequest(refreshedLoaded.bundle) : null;

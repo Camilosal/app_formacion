@@ -1,14 +1,16 @@
 ---
 import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
-import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
+import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
 import { helpAttrs } from '../../lib/operacion-help.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
 const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
-if (!(await validateAdminSession(token))) {
+const session = await getAdminSession(token);
+if (!session) {
   return Astro.redirect('/operacion/login');
 }
+const isSuperadmin = session.role === 'superadmin';
 
 const stats = {
   marcas: 0,
@@ -147,6 +149,32 @@ const workflowStages = [
 
     <p id="sync-msg" class="hidden rounded-xl px-4 py-2.5 text-sm bg-amber-50 border border-amber-200 text-amber-900"></p>
 
+    {isSuperadmin && (
+      <div id="diag-card" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Salud Operativa e Integraciones</h2>
+            <p class="text-xs text-slate-600">
+              Distingue plataforma caída, error de terceros, trabajo pendiente y módulos desactivados por configuración (Ola 2).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="diag-refresh-btn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
+              Actualizar diagnóstico
+            </button>
+            <button id="diag-qdrant-btn" type="button" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 cursor-pointer">
+              Reindexar Qdrant
+            </button>
+          </div>
+        </div>
+        <div id="diag-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-500 col-span-full">
+            Cargando diagnóstico operativo...
+          </div>
+        </div>
+      </div>
+    )}
+
     <div class="space-y-3">
       <div>
         <h2 class="text-lg font-bold text-slate-900">Flujo de Operación por Etapas y Roles</h2>
@@ -221,6 +249,98 @@ const workflowStages = [
       } finally {
         syncBtn.removeAttribute('disabled');
         syncBtn.textContent = 'Sync → Reservas';
+      }
+    });
+
+    const diagGrid = document.getElementById('diag-grid');
+    const diagRefreshBtn = document.getElementById('diag-refresh-btn');
+    const diagQdrantBtn = document.getElementById('diag-qdrant-btn');
+
+    function statusBadgeStyle(status) {
+      if (status === 'ok') return 'border-emerald-200 bg-emerald-50 text-emerald-900';
+      if (status === 'pending_work') return 'border-amber-200 bg-amber-50 text-amber-900';
+      if (status === 'disabled_by_config') return 'border-slate-200 bg-slate-100 text-slate-600';
+      return 'border-rose-200 bg-rose-50 text-rose-900';
+    }
+
+    function statusLabel(status) {
+      if (status === 'ok') return 'OK';
+      if (status === 'pending_work') return 'Pendiente';
+      if (status === 'disabled_by_config') return 'Desactivado (Ola 2)';
+      if (status === 'missing_collection') return 'Sin colección';
+      return 'Degradado';
+    }
+
+    async function loadDiagnostics() {
+      if (!diagGrid) return;
+      try {
+        const res = await fetch('/api/operacion/diagnostico');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.subsystems) {
+          diagGrid.innerHTML = `<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800 col-span-full">${data.error || 'No se pudo cargar el diagnóstico.'}</div>`;
+          return;
+        }
+        const entries = [
+          ['Strapi', data.subsystems.strapi?.status, ''],
+          ['Redis', data.subsystems.redis?.status, ''],
+          ['Archivos Privados', data.subsystems.privateFiles?.status, ''],
+          ['Reservas API', data.subsystems.reservas?.status, `HTTP ${data.subsystems.reservas?.httpStatus || 0}`],
+          [
+            'Sync Reservas',
+            data.subsystems.reservasSync?.status,
+            `Err: ${(data.subsystems.reservasSync?.offersError || 0) + (data.subsystems.reservasSync?.editionsError || 0)} · Pend: ${(data.subsystems.reservasSync?.offersPending || 0) + (data.subsystems.reservasSync?.editionsPending || 0)}`,
+          ],
+          [
+            'Outbox / Inbox',
+            data.subsystems.outboxAndInbox?.status,
+            `Pend: ${data.subsystems.outboxAndInbox?.outboxCounts?.pending ?? '-'} · Inbox: ${data.subsystems.outboxAndInbox?.inboxTotal ?? '-'}`,
+          ],
+          [
+            'Qdrant RAG',
+            data.subsystems.qdrant?.status,
+            `${data.subsystems.qdrant?.pointsCount ?? 0} pts`,
+          ],
+          ['SMTP Correo', data.subsystems.smtp?.status, data.subsystems.smtp?.host || ''],
+          ['n8n Webhook', data.subsystems.n8n?.status, ''],
+          ['Home Assistant', data.subsystems.homeAssistant?.status, ''],
+          ['Puente IwaGranja', data.subsystems.bridgeIwaGranja?.status, ''],
+          ['Puente Espacios+', data.subsystems.bridgeEspaciosPlus?.status, ''],
+        ];
+        diagGrid.innerHTML = entries
+          .map(([label, st, detail]) => {
+            const cls = statusBadgeStyle(st);
+            const lbl = statusLabel(st);
+            return `<div class="rounded-xl border px-3 py-2 ${cls}">
+              <p class="font-semibold truncate">${label}</p>
+              <p class="mt-0.5 text-[11px] font-bold">${lbl}${detail ? ` · <span class="font-normal">${detail}</span>` : ''}</p>
+            </div>`;
+          })
+          .join('');
+      } catch {
+        diagGrid.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800 col-span-full">Error de conexión consultando diagnóstico.</div>';
+      }
+    }
+
+    if (diagGrid) loadDiagnostics();
+    diagRefreshBtn?.addEventListener('click', loadDiagnostics);
+    diagQdrantBtn?.addEventListener('click', async () => {
+      diagQdrantBtn.setAttribute('disabled', 'true');
+      diagQdrantBtn.textContent = 'Indexando...';
+      try {
+        const res = await fetch('/api/operacion/qdrant/indexar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ allPublished: true }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (syncMsg) {
+          syncMsg.textContent = `Qdrant (${j.collection || ''}): ${j.indexedResources ?? 0}/${j.totalResources ?? 0} recursos indexados (${j.totalUpserted ?? 0} fragmentos).`;
+          syncMsg.classList.remove('hidden');
+        }
+        await loadDiagnostics();
+      } finally {
+        diagQdrantBtn.removeAttribute('disabled');
+        diagQdrantBtn.textContent = 'Reindexar Qdrant';
       }
     });
   </script>

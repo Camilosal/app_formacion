@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
   assertReadOnlyHaMethod,
@@ -220,4 +223,19 @@ test('KH-09.3 Home Assistant: estricto solo-lectura GET y whitelist anónima', (
   assert.equal(clean.summaries[0].entityId, 'sensor.meliponario_humedad');
   assert.equal(clean.summaries[0].value, 72.46);
   assert.equal(clean.summaries[0].aggregated, true);
+});
+
+test('Qdrant indexador usa estado_editorial, paginación y borrado + sync-reservas restringe global a superadmin', () => {
+  const root = dirname(dirname(fileURLToPath(import.meta.url)));
+  const indexarSrc = readFileSync(join(root, 'src/pages/api/operacion/qdrant/indexar.ts'), 'utf8');
+  const qdrantLibSrc = readFileSync(join(root, 'src/lib/kh-rag-qdrant.ts'), 'utf8');
+  const syncRouteSrc = readFileSync(join(root, 'src/pages/api/operacion/sync-reservas.ts'), 'utf8');
+
+  assert.match(indexarSrc, /filters\.estado_editorial\s*=\s*\{\s*\$in:/);
+  assert.doesNotMatch(indexarSrc, /filters\.estado\s*=/);
+  assert.match(indexarSrc, /deleteResourceChunksFromQdrant/);
+  assert.match(qdrantLibSrc, /export async function deleteResourceChunksFromQdrant/);
+  assert.match(qdrantLibSrc, /export async function getQdrantCollectionStats/);
+  assert.match(syncRouteSrc, /session\?\.role !== 'superadmin'/);
+  assert.match(syncRouteSrc, /global_sync_requires_superadmin/);
 });

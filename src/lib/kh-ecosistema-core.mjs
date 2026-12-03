@@ -4,8 +4,8 @@ import { evaluateVersionAccess } from './kh-domain-core.mjs';
 export const ECOSISTEMA_PRACTICE_ORIGINS = ['iwagranja_app', 'espacios_plus'];
 
 export const BRAND_APP_BASE_URLS = {
-  iwagranja: 'https://app.iwage.co',
-  iwage_granja: 'https://app.iwage.co',
+  iwagranja: 'https://biocorral.iwage.co',
+  iwage_granja: 'https://biocorral.iwage.co',
   iwage_meliponas: 'https://iwage.co',
   iwage_cafe: 'https://iwage.co',
   iwage_tierras: 'https://iwage.co',
@@ -15,7 +15,7 @@ export const BRAND_APP_BASE_URLS = {
 
 /**
  * Resuelve la URL segura de destino para enlaces profundos en `campo-10-pasos`,
- * evitando fijar siempre `https://app.iwage.co` cuando la lección pertenece a otra marca.
+ * evitando fijar siempre `https://biocorral.iwage.co` cuando la lección pertenece a otra marca.
  */
 export function resolveExternalPracticeAppUrl({
   href,
@@ -36,7 +36,7 @@ export function resolveExternalPracticeAppUrl({
     .toLowerCase()
     .replace(/-/g, '_');
 
-  let base = 'https://app.iwage.co';
+  let base = 'https://biocorral.iwage.co';
   if (normalizedBrand && brandBaseUrls[normalizedBrand]) {
     base = brandBaseUrls[normalizedBrand];
   } else if (normalizedBrand && BRAND_APP_BASE_URLS[normalizedBrand]) {

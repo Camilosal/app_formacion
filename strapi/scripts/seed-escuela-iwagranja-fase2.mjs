@@ -448,7 +448,7 @@ function buildBloques(lesson) {
       __component: 'leccion.referencia-externa',
       titulo: 'Guía paso a paso en la app IwaGranja',
       fuente: 'guia_iwagranja',
-      url: `https://app.iwage.co/guia/${lesson.block10EditorialMeta.appGuideSlug}`,
+      url: `https://biocorral.iwage.co/guia/${lesson.block10EditorialMeta.appGuideSlug}`,
       resumen: `Manual operativo del módulo conectado (${lesson.block7PracticeModuleHref}).`,
     },
   ];
@@ -464,7 +464,7 @@ async function run() {
     slug: flagshipSlug,
     subtitulo: 'Manejo animal, nutrición, sanidad, producción, economía, comercialización, tecnología offline y sostenibilidad',
     descripcion_corta:
-      'Formación práctica en campo diseñada con plantilla de 10 bloques y conectada directamente a los módulos operativos de app.iwage.co.',
+      'Formación práctica en campo diseñada con plantilla de 10 bloques y conectada directamente a los módulos operativos de biocorral.iwage.co.',
     descripcion:
       'Aprende a operar tu granja apoyándote en IwaGranja. Cada ruta traduce buenas prácticas zootécnicas, sanitarias, financieras y de sostenibilidad en acciones concretas dentro de tu finca.',
     marca: marcaId,
@@ -476,7 +476,7 @@ async function run() {
     horas_certificadas: 8,
     fuente_externa_tipo: 'app_iwagranja_escuela',
     fuente_externa_id: flagshipSlug,
-    url_vitrina_origen: 'https://app.iwage.co/escuela',
+    url_vitrina_origen: 'https://biocorral.iwage.co/escuela',
     reglas_certificado_json: {
       minProgresoPct: 100,
       requiereAsistencia: false,
@@ -518,7 +518,7 @@ async function run() {
       horas_certificadas: 1,
       fuente_externa_tipo: 'app_iwagranja_escuela',
       fuente_externa_id: route.id,
-      url_vitrina_origen: `https://app.iwage.co/escuela/${route.id}/${lesson.id}`,
+      url_vitrina_origen: `https://biocorral.iwage.co/escuela/${route.id}/${lesson.id}`,
       reglas_certificado_json: {
         minProgresoPct: 100,
         requiereAsistencia: false,

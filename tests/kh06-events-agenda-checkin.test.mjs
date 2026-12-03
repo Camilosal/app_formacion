@@ -7,8 +7,10 @@ import {
   buildReservasAvailabilityConfigFromEdition,
   classifyEventBookingMode,
   computeEditionCapacitySnapshot,
+  formatBogotaDateParts,
   isEventResourceType,
   normalizeConfigDisponibilidad,
+  resolveEditionAvailabilityRange,
   validateAgendaSesiones,
   validateAndBuildRecursoEdicionPayload,
 } from '../src/lib/kh-events-core.mjs';
@@ -73,8 +75,8 @@ test('KH-06 buildReservasAvailabilityConfigFromEdition y computeEditionCapacityS
     {
       tipo_evento: 'actividad',
       modalidad: 'presencial',
-      fecha_inicio: '2026-12-20T09:00:00Z',
-      fecha_fin: '2026-12-20T13:00:00Z',
+      fecha_inicio: '2026-12-20T09:00:00-05:00',
+      fecha_fin: '2026-12-20T13:00:00-05:00',
       cupo_maximo: 8,
     },
   );
@@ -84,6 +86,16 @@ test('KH-06 buildReservasAvailabilityConfigFromEdition y computeEditionCapacityS
   assert.equal(cfg.config_disponibilidad.capacidad_por_slot, 8);
   assert.equal(cfg.config_disponibilidad.hora_apertura, '09:00');
   assert.equal(cfg.config_disponibilidad.hora_cierre, '13:00');
+  assert.deepEqual(cfg.config_disponibilidad.dias_semana, [7]);
+
+  // Verifica zona America/Bogota cuando llega en UTC cruzando medianoche (23:30 COT = 04:30 UTC del día siguiente)
+  const partsUtc = formatBogotaDateParts('2027-01-17T04:30:00Z');
+  assert.deepEqual(partsUtc, { ymd: '2027-01-16', hhmm: '23:30', isoDay: 6 });
+  const rangeJan = resolveEditionAvailabilityRange({
+    fecha_inicio: '2027-01-16T08:00:00-05:00',
+    fecha_fin: '2027-01-16T15:00:00-05:00',
+  });
+  assert.deepEqual(rangeJan, { desde: '2027-01-16', hasta: '2027-01-16', fromEdition: true });
 
   const norm = normalizeConfigDisponibilidad({ dias_semana: [6, 6], hora_apertura: '08:00', hora_cierre: '12:00', cupo_maximo: 5 }, 5);
   assert.equal(norm.ok, true);

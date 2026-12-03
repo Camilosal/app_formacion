@@ -32,6 +32,132 @@ async function findSlugOwner(slug: string): Promise<string | null> {
   return hit?.documentId || null;
 }
 
+function mapProgramaModalidadToRecurso(modalidad: string): { tipo_recurso: string; modalidad_entrega: string } {
+  if (modalidad === 'taller_presencial') {
+    return { tipo_recurso: 'taller', modalidad_entrega: 'presencial' };
+  }
+  if (modalidad === 'cohorte_hibrida') {
+    return { tipo_recurso: 'taller', modalidad_entrega: 'hibrido' };
+  }
+  if (modalidad === 'guia_kit') {
+    return { tipo_recurso: 'guia', modalidad_entrega: 'descargable' };
+  }
+  return { tipo_recurso: 'curso', modalidad_entrega: 'asincrono' };
+}
+
+async function ensureLinkedKnowledgeExpediente(
+  programa: Record<string, any>,
+  marcaDocId?: string | null,
+): Promise<{
+  recurso: Record<string, any> | null;
+  version: Record<string, any> | null;
+  oferta: Record<string, any> | null;
+  createdRecurso: boolean;
+  createdVersion: boolean;
+  createdOferta: boolean;
+  warnings: string[];
+}> {
+  const warnings: string[] = [];
+  const slug = String(programa.slug || '').trim();
+  let recurso: Record<string, any> | null = null;
+  let createdRecurso = false;
+  let version: Record<string, any> | null = null;
+  let createdVersion = false;
+  let oferta: Record<string, any> | null = null;
+  let createdOferta = false;
+
+  const [pubRec, draftRec] = await Promise.all([
+    strapiFetch<Record<string, any>>('recursos-conocimiento', {
+      status: 'published',
+      filters: {
+        $or: [
+          { programa_aprendizaje: { documentId: { $eq: programa.documentId } } },
+          { slug: { $eq: slug } },
+        ],
+      },
+      pagination: { pageSize: 1 },
+    }),
+    strapiFetch<Record<string, any>>('recursos-conocimiento', {
+      status: 'draft',
+      filters: {
+        $or: [
+          { programa_aprendizaje: { documentId: { $eq: programa.documentId } } },
+          { slug: { $eq: slug } },
+        ],
+      },
+      pagination: { pageSize: 1 },
+    }),
+  ]);
+
+  recurso = pubRec.data?.[0] || draftRec.data?.[0] || null;
+  const mapped = mapProgramaModalidadToRecurso(String(programa.modalidad || 'asincrono'));
+
+  if (!recurso?.documentId) {
+    const recPayload: Record<string, any> = {
+      titulo: programa.titulo,
+      slug,
+      subtitulo: programa.subtitulo || null,
+      resumen: programa.descripcion_corta || null,
+      descripcion: programa.descripcion || null,
+      tipo_recurso: mapped.tipo_recurso,
+      modalidad_entrega: mapped.modalidad_entrega,
+      nivel: programa.nivel || 'todos',
+      estado_editorial: 'borrador',
+      estado_produccion: 'en_produccion',
+      programa_aprendizaje: programa.documentId,
+      ...(marcaDocId || programa.marca?.documentId ? { marca: marcaDocId || programa.marca?.documentId } : {}),
+    };
+    const created = await strapiCreate<Record<string, any>>('recursos-conocimiento', recPayload, { status: 'draft' });
+    recurso = created.data;
+    createdRecurso = true;
+  }
+
+  if (recurso?.documentId) {
+    const verRes = await strapiFetch<Record<string, any>>('versiones-recurso', {
+      filters: { recurso: { documentId: { $eq: recurso.documentId } } },
+      pagination: { pageSize: 5 },
+    });
+    version = verRes.data?.find((v: any) => v.es_vigente) || verRes.data?.[0] || null;
+    if (!version) {
+      const createdV = await strapiCreate<Record<string, any>>('versiones-recurso', {
+        recurso: recurso.documentId,
+        recurso_document_id: recurso.documentId,
+        semver: '1.0.0',
+        titulo_version: 'Versión inicial 1.0.0',
+        estado: 'borrador',
+        es_vigente: true,
+      });
+      version = createdV.data;
+      createdVersion = true;
+    }
+
+    const ofRes = await strapiFetch<Record<string, any>>('ofertas-comerciales', {
+      filters: { recurso: { documentId: { $eq: recurso.documentId } } },
+      pagination: { pageSize: 5 },
+    });
+    oferta = ofRes.data?.[0] || null;
+    if (!oferta) {
+      const offerCode = `OF-${slug}-1`.slice(0, 60);
+      const isFree = !programa.requiere_pago || Number(programa.precio_cop || 0) <= 0;
+      const createdO = await strapiCreate<Record<string, any>>('ofertas-comerciales', {
+        codigo: offerCode,
+        titulo: `Oferta ${programa.titulo}`.slice(0, 120),
+        recurso: recurso.documentId,
+        es_gratuita: isFree,
+        precio_cop: isFree ? 0 : Number(programa.precio_cop || 0),
+        moneda: programa.moneda || 'COP',
+        disponibilidad_comercial: 'pausada',
+        version_scope: 'minor_updates',
+        version_scope_base: 'minor_updates',
+      });
+      oferta = createdO.data;
+      createdOferta = true;
+    }
+  }
+
+  return { recurso, version, oferta, createdRecurso, createdVersion, createdOferta, warnings };
+}
+
 export const POST: APIRoute = async ({ request }) => {
   const adminToken = getAdminSessionToken(request.headers.get('cookie'));
   if (!(await validateAdminSession(adminToken))) {
@@ -83,6 +209,44 @@ export const POST: APIRoute = async ({ request }) => {
   const action = String(raw.action || (raw.documentId ? 'update' : 'create')).trim();
   const documentId = String(raw.documentId || '').trim();
 
+  if (action === 'ensure_expediente') {
+    if (!documentId) {
+      return jsonRes({ ok: false, error: 'documentId es obligatorio para crear o vincular el expediente.' }, 400);
+    }
+    try {
+      const [pubProg, draftProg] = await Promise.all([
+        strapiFetch<Record<string, any>>('programas', {
+          status: 'published',
+          filters: { documentId: { $eq: documentId } },
+          populate: ['marca'],
+          pagination: { pageSize: 1 },
+        }),
+        strapiFetch<Record<string, any>>('programas', {
+          status: 'draft',
+          filters: { documentId: { $eq: documentId } },
+          populate: ['marca'],
+          pagination: { pageSize: 1 },
+        }),
+      ]);
+      const prog = pubProg.data?.[0] || draftProg.data?.[0] || null;
+      if (!prog) {
+        return jsonRes({ ok: false, error: 'Programa no encontrado.' }, 404);
+      }
+      const linkedExpediente = await ensureLinkedKnowledgeExpediente(prog, prog.marca?.documentId || null);
+      return jsonRes({
+        ok: true,
+        action: 'ensure_expediente',
+        linkedExpediente,
+        links: {
+          operacionRecursoUrl: linkedExpediente.recurso?.slug ? `/operacion/recursos/${linkedExpediente.recurso.slug}` : '/operacion/recursos',
+          previewUrl: linkedExpediente.recurso?.slug ? `/p/${linkedExpediente.recurso.slug}` : null,
+        },
+      });
+    } catch (err: any) {
+      return jsonRes({ ok: false, error: err?.message || 'No se pudo vincular el expediente del programa.' }, 500);
+    }
+  }
+
   if (action === 'delete') {
     if (!documentId) {
       return jsonRes({ ok: false, error: 'documentId es obligatorio para eliminar.' }, 400);
@@ -128,7 +292,32 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (action === 'create') {
       const res = await strapiCreate<Record<string, any>>('programas', built.data, { status: built.publishStatus });
-      return jsonRes({ ok: true, action: 'create', programa: res.data, publishStatus: built.publishStatus });
+      const shouldEnsure = raw.ensureKnowledgeResource !== false && raw.ensureKnowledgeResource !== 'false';
+      let linkedExpediente: Record<string, any> | null = null;
+      const warnings: string[] = [];
+      if (shouldEnsure && res.data?.documentId) {
+        try {
+          linkedExpediente = await ensureLinkedKnowledgeExpediente(
+            { ...built.data, ...res.data },
+            typeof built.data.marca === 'string' ? built.data.marca : null,
+          );
+        } catch (expErr: any) {
+          warnings.push(`Programa creado, pero no se pudo auto-generar el recurso vinculado: ${expErr?.message || 'error'}`);
+        }
+      }
+      return jsonRes({
+        ok: true,
+        action: 'create',
+        programa: res.data,
+        publishStatus: built.publishStatus,
+        linkedExpediente,
+        warnings,
+        links: {
+          studioUrl: `/operacion/cursos/${res.data?.slug || built.data.slug}`,
+          operacionRecursoUrl: linkedExpediente?.recurso?.slug ? `/operacion/recursos/${linkedExpediente.recurso.slug}` : '/operacion/recursos',
+          previewUrl: `/p/${res.data?.slug || built.data.slug}`,
+        },
+      });
     }
 
     if (!documentId) {

@@ -3,6 +3,9 @@ import { strapiFetch } from '../../lib/strapi';
 
 const rawSlug = String(Astro.params.slug || '').trim();
 const cleanSlug = rawSlug.replace(/[^a-zA-Z0-9_-]/g, '');
+if (cleanSlug === 'mp-5-principios-tecnologia-consciente') {
+  return Astro.redirect(`/go/mp-principios-tecnologia-consciente${Astro.url.search || ''}`, 301);
+}
 const ctx = (Astro.url.searchParams.get('ctx') || '').trim();
 const estacion = (Astro.url.searchParams.get('estacion') || '').trim();
 

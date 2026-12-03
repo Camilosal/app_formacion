@@ -1,5 +1,9 @@
 import type { APIRoute } from 'astro';
 import {
+  classifyEventBookingMode,
+  resolveEditionAvailabilityRange,
+} from '../../../lib/kh-events-core.mjs';
+import {
   evaluateBundleReadiness,
   loadKnowledgeResourceBundle,
   selectOfferForRequest,
@@ -141,6 +145,42 @@ export const POST: APIRoute = async ({ request }) => {
       },
       409,
     );
+  }
+
+  if (isPresencial) {
+    const edRange = resolveEditionAvailabilityRange(edicion, 60);
+    try {
+      const slotRes = await fetch(
+        `${RESERVAS_API}/api/disponibilidad?recurso=${encodeURIComponent(reservasSlug)}&desde=${edRange.desde}&hasta=${edRange.hasta}`,
+        { signal: AbortSignal.timeout(6000) },
+      );
+      const slotPayload = await slotRes.json().catch(() => ({}));
+      const validSlots = Array.isArray(slotPayload?.data) ? slotPayload.data : [];
+      const selectedSlot = validSlots.find((s: any) => s?.documentId === disponibilidadId);
+      const inWindow =
+        selectedSlot &&
+        (!edRange.fromEdition ||
+          (String(selectedSlot.fecha || '') >= edRange.desde && String(selectedSlot.fecha || '') <= edRange.hasta));
+      if (!slotRes.ok || !selectedSlot || !inWindow || Number(selectedSlot.capacidad_disponible || 0) < cantidadParsed) {
+        return json(
+          {
+            ok: false,
+            code: 'slot_out_of_edition_window',
+            error: 'La franja seleccionada no corresponde a la cohorte activa o no tiene cupo suficiente.',
+          },
+          409,
+        );
+      }
+    } catch {
+      return json(
+        {
+          ok: false,
+          code: 'reservas_availability_unreachable',
+          error: 'No se pudo validar la disponibilidad de la cohorte en Reservas.',
+        },
+        502,
+      );
+    }
   }
 
   const origenCliente = mapMarcaToClienteOrigen(bundle.recurso.marca?.slug);

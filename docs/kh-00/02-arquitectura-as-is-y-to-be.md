@@ -10,7 +10,7 @@
 flowchart TD
     User["Usuario / Productor / Cliente"] -->|"HTTPS formacion.iwage.co"| CF["Cloudflare Tunnel / CDN"]
     User -->|"HTTPS reservas.iwage.co/mi-cuenta"| ReservasWeb["reservas_web (Astro SSR + Nginx)"]
-    User -->|"HTTPS app.iwage.co"| IwaGranja["app_gallinero (IwaGranja Next.js)"]
+    User -->|"HTTPS biocorral.iwage.co"| IwaGranja["app_gallinero (IwaGranja Next.js)"]
     User -->|"HTTPS *.iwage.co"| IwageWeb["iwage_web (Astro SSR)"]
 
     CF -->|"HTTP 127.0.0.1:4328"| FormacionNginx["formacion_web: Nginx (:80)"]
@@ -98,7 +98,7 @@ sequenceDiagram
 flowchart TD
     User["Usuario / Productor / Cliente"] -->|"HTTPS formacion.iwage.co"| CF["Cloudflare Tunnel"]
     User -->|"Mi Cuenta Unificado (reservas.iwage.co)"| ReservasWeb["reservas_web (Identidad + Comercio + Reservas)"]
-    Ecosystem["Portales Ecosistema (iwage.co, espaciosplus.com, camilosaldarriaga.com, app.iwage.co)"] -->|"API Catálogo + SSO"| FormacionNginx
+    Ecosystem["Portales Ecosistema (iwage.co, espaciosplus.com, camilosaldarriaga.com, biocorral.iwage.co)"] -->|"API Catálogo + SSO"| FormacionNginx
 
     CF --> FormacionNginx["formacion_web: Nginx (:80)"]
     FormacionNginx -->|"/uploads/privado -> 403"| Deny["Bloqueo directo"]

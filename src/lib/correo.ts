@@ -14,8 +14,36 @@ function createTransport() {
     port: SMTP_PORT,
     secure: SMTP_PORT === 465,
     ignoreTLS: ignoreTls,
+    connectionTimeout: 4000,
+    greetingTimeout: 4000,
     auth: { user: SMTP_USER, pass: SMTP_PASS },
   });
+}
+
+export async function verifySmtpConnection(): Promise<{
+  status: 'ok' | 'degraded' | 'disabled_by_config';
+  host?: string;
+  port?: number;
+  error?: string;
+}> {
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+    return { status: 'disabled_by_config', error: 'smtp_env_missing' };
+  }
+  const transport = createTransport();
+  if (!transport) {
+    return { status: 'disabled_by_config', error: 'smtp_transport_unavailable' };
+  }
+  try {
+    await transport.verify();
+    return { status: 'ok', host: SMTP_HOST, port: SMTP_PORT };
+  } catch (err: any) {
+    return {
+      status: 'degraded',
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      error: err?.message || 'smtp_verify_failed',
+    };
+  }
 }
 
 function escapeHtml(value: string): string {

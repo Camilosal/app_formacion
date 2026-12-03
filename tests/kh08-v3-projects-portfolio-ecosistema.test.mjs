@@ -239,7 +239,7 @@ test('KH-08.2 portafolio revocable por consentimiento, peer review 4N y eventos 
 test('KH-08.3 campo-10-pasos multi-marca, QR estación física ACL y normalización webhooks ecosistema', () => {
   assert.equal(
     resolveExternalPracticeAppUrl({ href: '/registros', marcaContexto: 'iwagranja' }),
-    'https://app.iwage.co/registros',
+    'https://biocorral.iwage.co/registros',
   );
   assert.equal(
     resolveExternalPracticeAppUrl({ href: '/mobiliario/catalogo/cama-abatible', marcaContexto: 'espacios_plus' }),

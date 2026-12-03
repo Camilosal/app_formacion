@@ -77,6 +77,20 @@
     "condiciones_comerciales_json": {
       "type": "json"
     },
+    "sincronizado_reservas_at": {
+      "type": "datetime"
+    },
+    "sincronizado_reservas_estado": {
+      "type": "enumeration",
+      "enum": ["pendiente", "ok", "error", "omitida"],
+      "default": "pendiente"
+    },
+    "sincronizado_reservas_error": {
+      "type": "text"
+    },
+    "sincronizado_reservas_slug": {
+      "type": "string"
+    },
     "concesiones": {
       "type": "relation",
       "relation": "oneToMany",

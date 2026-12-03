@@ -65,7 +65,7 @@ const MARCAS = [
   {
     nombre: 'Escuela IwaGranja',
     slug: 'app_iwagranja',
-    dominio_publico: 'https://app.iwage.co',
+    dominio_publico: 'https://biocorral.iwage.co',
     descripcion: '8 rutas curriculares de campo conectadas directamente a la operación en App Gallinero.',
     tema_json: { primary: '#166534', accent: '#eab308', surface: '#f0fdf4', badgeText: '#14532d' },
     activa: true,
