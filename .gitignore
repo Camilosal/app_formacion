@@ -23,10 +23,10 @@ strapi/private-files/evidencias/
 strapi/private-files/recursos/
 strapi/public/uploads/
 
-# Qoder: estado local ignorado; solo se versiona el plan del RepoWiki
-.qoder/**
+# Qoder: se ignora el estado local (sesiones, planes, settings);
+# se versiona el plan y la salida generada del RepoWiki y knowledge cards
+.qoder/*
 !.qoder/repowiki/
-!.qoder/repowiki/wiki_plan.yaml
 
 # Logs y temporales
 *.log
