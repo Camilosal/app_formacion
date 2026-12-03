@@ -43,7 +43,7 @@ repowiki:
       author: knowledge-plan
     - text: "scripts/verify-khNN-staging.mjs son verificadores de evidencia por incremento (KH-01 a KH-09) contra staging; describelos como herramienta de gate de salida, no como tests unitarios."
       author: knowledge-plan
-    - text: "Idioma del wiki: espanol, igual que la documentacion existente. Manten sin traducir identificadores de codigo, rutas de archivo, nombres de content-types de Strapi y variables de entorno."
+    - text: "Idioma del wiki: ingles (el IDE solo genera en-US o zh-CN; la copia en espanol preexistente en .qoder/repowiki/es/ se conserva como referencia bilingue). Manten sin traducir identificadores de codigo, rutas de archivo, nombres de content-types de Strapi y variables de entorno."
       author: knowledge-plan
 
   # Auto-plan: se deja vacio adrede para que el planner decida el outline.
