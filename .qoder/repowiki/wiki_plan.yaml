@@ -43,6 +43,8 @@ repowiki:
       author: knowledge-plan
     - text: "Estado real entregado: el producto esta en V3 activa; los incrementos KH-01 a KH-09 estan implementados y sus gates pasados (evidencias en docs/kh-00/GATE-KH-01-EVIDENCIAS.md a GATE-KH-09-EVIDENCIAS.md; pruebas en tests/kh08-*.test.mjs y tests/kh09-*.test.mjs). Los documentos de planificacion (PLAN-MAESTRO.md, ROADMAP.md, PLAN-PROMOCION-PRODUCCION-V2.md y -V3.md) son planes base escritos antes de la implementacion: NO presentes los incrementos como pendientes ni el alcance como solo V1; describe las capacidades como ya entregadas y los gates como cumplidos."
       author: knowledge-plan
+    - text: "Fuente de verdad = codigo, no planes: deriva cada capacidad, regla de negocio y alcance de lo implementado en src/, strapi/ y tests/. Usa docs/kh-00/PLAN-MAESTRO.md, ROADMAP.md y PLAN-PROMOCION-*.md solo como procedencia historica (nombrar incrementos o ADRs), nunca para afirmar alcance o estado actual; para estado cita tests/ y GATE-KH-0X-EVIDENCIAS.md. Si existe codigo, test o verifier de una funcionalidad (comunidad, aliados, licencias, openbadges, proyectos y evidencias), describela como entregada, jamas como pendiente o futura."
+      author: knowledge-plan
 
   # Outline cerrado por capacidades de negocio y viajes de usuario (modo estricto).
   documents:
