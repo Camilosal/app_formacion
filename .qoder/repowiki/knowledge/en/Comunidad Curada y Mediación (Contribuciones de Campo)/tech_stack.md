@@ -1,0 +1,1 @@
+Astro server-rendered page + Astro API Route; ESM module `*.mjs` with hand-written TypeScript declarations `*.d.mts`; Strapi content-types `contribuciones-comunidad`, `recursos-conocimiento`, `proyectos-usuario`; xAPI learning events via `kh-xapi`.

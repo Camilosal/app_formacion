@@ -1,0 +1,5 @@
+- Each plugin ships a fixed quartet of files — `content-types/<slug>/schema.json`, `controllers/<slug>.ts`, `services/<slug>.ts`, `routes/<slug>.ts` — with controller/service/route bodies delegating entirely to `factories.createCore*('api::<plugin>.<plugin>')`.
+- Collection-type schemas set `options.draftAndPublish: false` and expose an `event_id` string field marked `required: true` and `unique: true` for idempotent upserts.
+- Domain state is modeled with `enumeration` attributes (e.g. `verb`, `object_type`, `channel`, `origen`, `estado`, `privacidad`, `estado_revision`) rather than free-form strings.
+- Extensible payload data is stored as `json` attributes (`result_json`, `context_json`, `payload_resumen_json`, `rubrica_evaluacion_json`, `metadata_json`, `revisiones_pares_json`) while audit timestamps use dedicated `*_at` datetime fields.
+- Cross-entity relationships are declared as `manyToOne`/`oneToMany` relations with explicit `target`, `inversedBy`, or `mappedBy` keys instead of relying on implicit naming.

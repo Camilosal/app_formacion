@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: identity_access
+title: Identity & Access Management (Portal, Operator & Magic-Link Auth)
+scope:
+    - src/pages/api/auth/
+    - src/lib/auth.ts
+    - src/lib/portal-auth.ts
+source_files: []
+depends_on: []
+related_to: []

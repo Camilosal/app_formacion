@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: lib_cores
+title: lib_cores
+scope:
+    - src/lib/
+    - tests/
+source_files: []
+depends_on: []
+related_to: []

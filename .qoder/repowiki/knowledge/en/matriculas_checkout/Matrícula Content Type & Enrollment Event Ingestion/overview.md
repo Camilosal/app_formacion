@@ -1,0 +1,1 @@
+Strapi content type, controller and custom route that model a student enrollment (matricula) and process payment/refund events from the Reservas system to activate or revoke it.

@@ -1,0 +1,1 @@
+Strapi content-types, controllers, services and routes for user collections, community contributions and knowledge assets that back the community collaboration domain.

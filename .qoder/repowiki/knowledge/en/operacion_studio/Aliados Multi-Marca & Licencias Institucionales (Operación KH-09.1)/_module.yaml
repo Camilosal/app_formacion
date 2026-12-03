@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: operacion_studio/aliados_licencias
+title: Aliados Multi-Marca & Licencias Institucionales (Operación KH-09.1)
+scope:
+    - src/pages/operacion/aliados.astro
+    - src/pages/api/operacion/aliados.ts
+    - src/pages/api/operacion/licencias.ts
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: comunidad
+title: Comunidad Curada y Mediación (Contribuciones de Campo)
+scope:
+    - src/pages/comunidad/
+    - src/pages/api/comunidad/
+    - src/lib/kh-comunidad-core.*
+source_files: []
+depends_on: []
+related_to: []

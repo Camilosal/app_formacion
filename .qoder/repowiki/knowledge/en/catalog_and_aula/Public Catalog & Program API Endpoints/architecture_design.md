@@ -1,0 +1,7 @@
+Each file under `src/pages/api/public/` is an Astro `APIRoute` handler (`export const GET`) that reads query/path params, calls Strapi via `lib/strapi`, optionally consults Redis through `lib/redis` for caching, and returns a JSON `Response`. The module is organized by business domain:
+- `recursos/index.ts` and `recursos/[slug].ts` — list/search resources from the in-memory public catalog (`loadPublicCatalog`, `filterPublicResources` from `kh-catalog-core.mjs` / `kh-catalog-loader`) and fetch a single resource detail.
+- `programas.ts` and `programas/[slug].ts` — list programs with filters (marca/modalidad/nivel/gratis) and resolve category/cover via `tema-marca`; single program endpoint hydrates marca, ediciones, modulos, lecciones.
+- `contextual-guides.ts` — queries `recursos-conocimiento` and delegates filtering/formatting to `buildContextualGuidesResponse` from `kh-ecosistema-core.mjs`.
+- `certificados/[codigo]/badge.json.ts` — verifies a certificate code against Strapi `certificados`, checks revocation, and builds an Open Badges 3.0 assertion via `buildOpenBadge3Assertion` from `kh-openbadges-core.mjs`, returning `application/ld+json`.
+
+Dependency direction is one-way: handlers → `lib/*` helpers (`strapiFetch`, `cacheGet`/`cacheSet`, `kh-*` core modules). No cross-imports between sibling route files. All endpoints share a common CORS allowlist (`iwage.co`, `espaciosplus.com`, `camilosaldarriaga.com`, localhost) and return `{ ok, error }` on failure with `Cache-Control: no-store` on error paths.

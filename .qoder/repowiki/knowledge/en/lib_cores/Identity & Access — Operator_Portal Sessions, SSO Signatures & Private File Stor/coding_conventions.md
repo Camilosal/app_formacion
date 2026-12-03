@@ -1,0 +1,6 @@
+- External I/O failures are surfaced as typed result objects `{ ok: true/false, status, error }` rather than thrown exceptions, used consistently across `resolvePrivateFilePath`, `readPrivateFileSafe`, and `verifyCanonicalRequest`/`verifySsoPayload`.
+- Secrets and configuration are read from `process.env` at call time with sensible defaults (e.g. `COOKIE_NAME`, `SESSION_TTL`, `DEFAULT_PRIVATE_DIR`, `DEFAULT_MAX_SKEW_SECONDS`), allowing per-deployment overrides without code changes.
+- Tokens are generated with `nanoid(48)` and stored in Redis under a `${REDIS_KEY_PREFIX}<domain>:<token>` key with an explicit `EX` TTL (24h admin, 7d portal, 15m magic, 2m SSO nonce).
+- Cookie helpers build `HttpOnly; SameSite=Lax; Path=/` strings and append `; Secure` only when `APP_URL` starts with `https://`, applied identically in both `auth.ts` and `portal-auth.ts`.
+- User-supplied path segments are sanitized through `sanitizeSegment`/`sanitizeFilename` (lowercase, `[a-z0-9._-]`, length-capped) before being joined into filesystem paths, and every read validates the resolved target stays within the base directory via `realpath`.
+- HMAC signatures use SHA-256 with `timingSafeEqual` comparison and reject mismatched signature lengths early, returning structured `{ ok, reason }` reasons such as `signature_mismatch`, `timestamp_expired`, `invalid_signature`, `sso_expired`.

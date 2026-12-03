@@ -1,0 +1,5 @@
+- Validation helpers return a `{ ok, error }` object; callers branch on `validation.ok` and return a uniform `{ ok: false, error: ... }` JSON response.
+- Access-control decisions go through `canAccessEvidencia`, which returns `{ allowed, status, reason, actor }` rather than throwing, letting routes map the result directly to HTTP status codes.
+- User identity is resolved to a stable `subjectKey` via `resolveSubjectKey` before writing private files or emitting learning events, falling back to `est_anon` when no identifier is available.
+- All responses set `Cache-Control: private, no-store` (and `X-Content-Type-Options: nosniff` for file downloads) to keep evidence traffic out of shared caches.
+- Library modules ship as ESM `.mjs` files with parallel hand-written `.d.mts` declaration files in the same directory.

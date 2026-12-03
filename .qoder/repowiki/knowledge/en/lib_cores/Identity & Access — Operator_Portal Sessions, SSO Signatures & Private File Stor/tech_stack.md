@@ -1,0 +1,1 @@
+Node.js native `node:crypto` (sha256, hmac, timingSafeEqual) and `fs/promises`; `bcryptjs` for password hashing; `nanoid` for opaque tokens; Redis via `./redis` for session/magic/SNonce storage; TypeScript `.ts` files importing ESM `.mjs` implementations with hand-written `.d.mts` type declarations.

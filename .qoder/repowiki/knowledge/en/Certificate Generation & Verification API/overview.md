@@ -1,0 +1,1 @@
+Astro API route that fetches a verification code from Strapi and renders a verifiable PDF certificate with QR code, backed by a pure core library for hours reconciliation, eligibility rules, and PDF generation.

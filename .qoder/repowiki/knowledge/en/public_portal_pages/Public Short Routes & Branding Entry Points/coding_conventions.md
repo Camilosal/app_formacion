@@ -1,0 +1,5 @@
+- Route parameters are read from `Astro.params`, trimmed, and sanitized (e.g. regex strip of non-alphanumeric chars for slugs, `.toUpperCase()` for codes) before any downstream use.
+- Strapi queries consistently pass `{ status: 'published', filters: { slug: { $eq: ... } }, pagination: { pageSize: N } }` and unwrap `res.data?.[0]` with null guards.
+- All Strapi calls are wrapped in `try/catch` blocks that fall back to a safe default (null doc, empty arrays, or redirect to `/explorar`) rather than propagating errors.
+- Brand theming is applied through `resolveBrandTheme(marcaSlug, tema)` and passed down to `PortalLayout` via the `theme` prop, while `brandName` is set from the marca document.
+- Session-aware routes call both `getPortalSession` and `getAdminSession` in parallel and gate draft preview behind `operatorMatchesResourceBrand` before rendering.

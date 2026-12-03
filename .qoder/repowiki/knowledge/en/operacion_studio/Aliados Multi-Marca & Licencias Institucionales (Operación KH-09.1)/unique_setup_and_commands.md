@@ -1,0 +1,1 @@
+Requires an authenticated operator session cookie (via `getAdminSessionToken`); superadmin-only endpoints return `403` with `code: 'superadmin_required'`. Redemption codes are generated client-side in the page form and hashed server-side before persisting — the plain code is returned once in the response and not re-read from Strapi.

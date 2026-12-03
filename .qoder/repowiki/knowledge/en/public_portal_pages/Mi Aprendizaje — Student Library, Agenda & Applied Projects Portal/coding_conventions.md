@@ -1,0 +1,6 @@
+- Every page begins with `getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')))` and returns `Astro.redirect(portalAprendizajeUrl)` when the session is missing.
+- Data fetching is wrapped in `try/catch` with a `// graceful fallback` comment so a failed Strapi or loader call degrades to empty lists rather than crashing the page.
+- Client-side mutations use inline `<script is:inline>` blocks that `preventDefault()` on form submit, POST JSON `{ action: '<verb>', ... }` to a dedicated `/api/...` endpoint, and reload the page on success.
+- Query-driven view switching is expressed as URL search params (`?vista=vigentes|historial|colecciones`, `?tipo=descargable|academico|evento`) and re-emitted in every navigation link.
+- QR pass images are generated server-side with `QRCode.toDataURL(item.qrToken, { width: 120, margin: 1 }).catch(() => null)` and cached in a `Map` keyed by matricula code or grant code.
+- Brand-colored buttons use inline `style="background-color: var(--brand-primary);"` instead of Tailwind color classes.

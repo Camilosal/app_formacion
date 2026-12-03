@@ -1,0 +1,1 @@
+Astro serverless functions (`APIRoute`), Strapi content API via a local `strapiFetch` wrapper, Redis-backed cache (`lib/redis`), and Open Badges 3.0 assertion generation (`kh-openbadges-core.mjs`).

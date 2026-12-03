@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: strapi_backend
+title: strapi_backend
+scope:
+    - strapi/src/api/
+    - strapi/config/
+    - strapi/scripts/
+source_files: []
+depends_on: []
+related_to: []

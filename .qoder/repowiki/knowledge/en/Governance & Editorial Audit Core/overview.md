@@ -1,0 +1,1 @@
+Defines the editorial governance model (roles, capabilities, production states, pedagogical gate, ficha-22) and provides audit payload construction plus Strapi-backed audit record persistence for the knowledge resource lifecycle.

@@ -1,0 +1,1 @@
+Each page reads `process.env.RESERVAS_PUBLIC_URL` (default `https://reservas.iwage.co`) to compute the redirect target for unauthenticated users; no build step beyond standard Astro/Vite compilation.

@@ -1,0 +1,1 @@
+Node ESM (`.mjs`) with hand-written TypeScript declarations (`.d.mts`); uses `node:crypto` for nonce generation in audit events; persists audit rows to Strapi content type `registros-editoriales` via shared `strapiCreate`/`strapiFetch` helpers.

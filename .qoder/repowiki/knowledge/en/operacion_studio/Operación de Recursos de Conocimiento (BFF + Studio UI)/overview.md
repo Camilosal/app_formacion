@@ -1,0 +1,1 @@
+Backoffice Astro routes and API endpoints that let operators create, version, upload assets, manage commercial offers, relations, concessions and editorial governance for knowledge resources persisted in Strapi.

@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: lib_cores/courses_and_studio
+title: courses_and_studio
+scope:
+    - src/lib/cursos-studio-core.d.mts
+    - src/lib/cursos-studio-core.mjs
+    - src/lib/curso-markdown-importer.d.mts
+    - src/lib/curso-markdown-importer.mjs
+    - src/lib/mi-biblioteca-loader.ts
+source_files: []
+depends_on: []
+related_to: []

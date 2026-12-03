@@ -1,0 +1,6 @@
+- Session tokens are generated with `nanoid(48)` and stored in Redis under `${REDIS_KEY_PREFIX}<type>:<token>` keys with an explicit `EX` TTL (24h for admin, 7d for portal, 15m for magic links).
+- Cookies are named via `process.env.*_COOKIE_NAME` defaults (`formacion_op_session`, `formacion_session`), set with `HttpOnly; SameSite=Lax; Path=/; Max-Age=<TTL>` and a `Secure` flag only when `APP_URL` starts with `https://`.
+- API route handlers return JSON via a local `json(body, status)` helper that sets `Content-Type: application/json` and `Cache-Control: no-store`.
+- External identifiers (reservas user/client, iwagranja user) are normalized to trimmed strings or `null` before being persisted to Strapi's `estudiantes` content type.
+- Redirect targets are always passed through `sanitizeRedirectPath(value, '/mi-aprendizaje')` before being stored or returned, preventing open redirects.
+- Rate limiting and replay protection use Redis atomic primitives: `incr`+`expire` for magic-link throttling and `set(key, '1', 'EX', ttl, 'NX')` for SSO nonce deduplication.

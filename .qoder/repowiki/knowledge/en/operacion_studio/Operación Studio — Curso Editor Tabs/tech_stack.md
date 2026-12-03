@@ -1,0 +1,1 @@
+Astro components with `is:inline` embedded `<script>` blocks (no separate JS bundle); Tailwind utility classes for styling; ESM `.mjs` helpers imported alongside Astro components.

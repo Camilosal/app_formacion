@@ -1,0 +1,32 @@
+schema_version: 1
+module_path: lib_cores/knowledge_hub_core
+title: knowledge_hub_core
+scope:
+    - src/lib/kh-domain-core.d.mts
+    - src/lib/kh-domain-core.mjs
+    - src/lib/kh-xapi-core.d.mts
+    - src/lib/kh-xapi-core.mjs
+    - src/lib/kh-xapi.ts
+    - src/lib/kh-ha-core.d.mts
+    - src/lib/kh-ha-core.mjs
+    - src/lib/kh-ha.ts
+    - src/lib/kh-grant-core.d.mts
+    - src/lib/kh-grant-core.mjs
+    - src/lib/kh-portfolio-core.d.mts
+    - src/lib/kh-portfolio-core.mjs
+    - src/lib/kh-projects-core.d.mts
+    - src/lib/kh-projects-core.mjs
+    - src/lib/kh-projects-loader.ts
+    - src/lib/kh-rag-core.d.mts
+    - src/lib/kh-rag-core.mjs
+    - src/lib/kh-rag-qdrant.ts
+    - src/lib/kh-backfill-core.d.mts
+    - src/lib/kh-backfill-core.mjs
+    - src/lib/kh05-reconciliation-core.d.mts
+    - src/lib/kh05-reconciliation-core.mjs
+    - src/lib/free-acquisition-handler.ts
+    - src/lib/reservas-grant-handler.ts
+    - src/lib/reservas-sync.ts
+source_files: []
+depends_on: []
+related_to: []

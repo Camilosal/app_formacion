@@ -1,0 +1,1 @@
+No special build step — the `.mjs` files are imported directly by Astro routes and Node tests run them via `node --test tests/*.test.mjs` as per project convention.

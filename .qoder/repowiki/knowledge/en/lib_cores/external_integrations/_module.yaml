@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: lib_cores/external_integrations
+title: external_integrations
+scope:
+    - src/lib/strapi.ts
+    - src/lib/redis.ts
+    - src/lib/tema-marca.ts
+    - src/lib/correo.ts
+source_files: []
+depends_on: []
+related_to: []

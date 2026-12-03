@@ -1,0 +1,6 @@
+- Every API route starts with `const auth = await requireOperator(request)` and short-circuits with `auth.response` when authentication fails.
+- Resource-scoped authorization is enforced via `assertOperatorBrandScope(session, bundle.recurso)` for brand-level reads and `assertOperatorCapability(session, recurso, GOVERNANCE_CAPABILITIES.XXX)` for write operations.
+- All responses go through `opJson({ ok, ... })` (or `{ ok: false, code, error }` for validation/business errors) so clients can branch on `ok` uniformly.
+- Mutations that touch Strapi call `recordGovernanceAudit({ recurso, operatorSession, accion, observaciones, metadata })` after the write to persist an immutable audit entry.
+- After any mutation, handlers re-load the bundle via `loadKnowledgeResourceBundle` and compute `evaluateBundleReadiness(bundle, selectOfferForRequest(bundle))` before returning readiness to the caller.
+- Strapi lookups always probe both `status: 'published'` and `status: 'draft'` (often in parallel) and fall back from published to draft when resolving a resource by slug or documentId.

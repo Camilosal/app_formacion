@@ -1,0 +1,1 @@
+Strapi content types and controllers for the student identity, enrollment lifecycle, and per-lesson progress records that drive the Hub's learning progression model.

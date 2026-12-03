@@ -1,0 +1,4 @@
+- Each page extracts query parameters from `Astro.url.searchParams` and delegates validation/session creation to a `lib/portal-auth` helper rather than implementing auth logic inline.
+- Failure paths return `Astro.redirect('/auth/login?error=<reason>')` with a URL-encoded reason string so the login page can render a localized notice.
+- Successful flows set the portal session cookie via `portalSessionCookie(sessionToken)` and return a 302 `Response` with `Cache-Control: no-store` instead of rendering HTML.
+- When an existing portal session is detected at the top of a page, the component short-circuits with `Astro.redirect(...)` to the learning dashboard URL.

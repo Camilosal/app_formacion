@@ -1,0 +1,4 @@
+- Each content-type ships a minimal `services/<type>.ts`, `controllers/<type>.ts`, and `routes/<type>.ts` that only re-export the Strapi factory (`createCoreService` / `createCoreController` / `createCoreRouter`) — custom logic is kept out of these files.
+- Every content-type defines a `lifecycles.ts` exposing `afterCreate`, `afterUpdate`, and `afterDelete` hooks that call `notificarInvalidacionCache('<singularName>')` to trigger cache invalidation.
+- Relations are declared bidirectionally in `schema.json` using paired `inversedBy` (on the many side) and `mappedBy` (on the one side).
+- Access control is modeled through a shared `nivel_acceso` enumeration (`L0_esencial` … `L5_cohorte`) repeated across `programa` and `leccion` schemas instead of separate boolean flags.

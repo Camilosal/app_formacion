@@ -1,0 +1,6 @@
+- Domain enums are declared as exported arrays/constants in `kh-comunidad-core.mjs` (`CONTRIBUTION_TYPES`, `MODERATION_STATES`, `PARTICIPANT_ROLES`) and consumed verbatim by both the Astro page and the API route rather than re-declared locally.
+- All user-facing strings derived from raw Strapi records pass through `cleanStr` (trim + coerce) before comparison or display, ensuring tolerant handling of null/undefined values.
+- Visibility of a contribution is decided centrally by `isContributionPublic`, which combines `estado_moderacion` membership with `consentimiento_publicacion_at` vs `consentimiento_revocado_at` ordering; callers filter on this predicate instead of duplicating the check.
+- Client-to-server mutations go through a single `POST /api/comunidad` with a string `action` discriminator (`create` | `revoke_consent` | `recognize`), each branch returning `{ ok, ... }` JSON via the local `json()` helper.
+- Authenticated mutations resolve identity via `resolveSubjectKey({ subject_key, documentId })` and reject anonymous subjects (`est_anon`) with a 403 before touching Strapi.
+- ESM modules under `src/lib` ship as `.mjs` files with parallel hand-written `.d.mts` declaration files for TypeScript consumers.

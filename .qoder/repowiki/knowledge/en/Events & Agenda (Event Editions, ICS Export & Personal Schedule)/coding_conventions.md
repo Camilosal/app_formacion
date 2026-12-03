@@ -1,0 +1,6 @@
+- Public functions return a `{ ok: boolean, value?: T, error?: string }` result object so callers can branch on `ok` instead of throwing.
+- String fields are normalized through the local `cleanStr` helper, which trims and returns `null` for empty/undefined values before they reach Strapi payloads.
+- Boolean inputs accept booleans, numbers, and case-insensitive strings (`true/false/on/off/si/no`) via `parseBool` with a configurable fallback.
+- Time-of-day values are validated with the `isHhmm` regex (`^([01]\d|2[0-3]):([0-5]\d)$`) before being accepted into agenda sessions or availability config.
+- API routes wrap JSON responses in a small `json(body, status)` helper that sets `Content-Type: application/json; charset=utf-8` and `Cache-Control: private, no-store`.
+- `.ics` text is escaped through `escapeIcsText` (backslash, newline, comma, semicolon) and dates are formatted with `formatIcsUtc` producing `YYYYMMDDTHHMMSSZ` strings.

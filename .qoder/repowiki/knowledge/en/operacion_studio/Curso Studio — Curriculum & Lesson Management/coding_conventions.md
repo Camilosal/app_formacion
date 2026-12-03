@@ -1,0 +1,6 @@
+- Every API route is an `export const POST: APIRoute` that first calls `getAdminSessionToken` + `validateAdminSession` and returns `{ ok: false, error: 'Unauthorized' }` with status 401 on failure.
+- Each route defines a local `jsonRes(body, status)` helper returning `new Response(JSON.stringify(...), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })` for all responses.
+- Mutations dispatch on `body.action` (`create` | `update` | `delete` | `reorder` | `sync`) and delegate payload construction to shared validators in `lib/cursos-studio-core.mjs` (`validateAndBuild*Payload` / `validateAndNormalizeBloques`).
+- Uniqueness checks query both `status: 'published'` and `status: 'draft'` Strapi collections in parallel (`Promise.all`) and compare returned `documentId` against the current mutation target before rejecting with 409.
+- Auto-increment ordering uses a `sort: ['orden:desc']` + `pageSize: 1` fetch of the parent collection to compute `nextOrden = last.orden + 1` when no explicit order is supplied.
+- Slug collision fallback appends a timestamp suffix (e.g. `${slug}-${Date.now().toString().slice(-4)}`) truncated to 110 characters before creation.

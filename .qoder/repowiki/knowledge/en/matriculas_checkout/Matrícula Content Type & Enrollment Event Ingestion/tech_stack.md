@@ -1,0 +1,1 @@
+Strapi v4 plugin using `@strapi/strapi` factories (`createCoreController`, `createCoreRouter`, `createCoreService`) and the new `strapi.documents()` API with `status: 'published'` filtering; Postgres unique constraints detected via error code `23505`.

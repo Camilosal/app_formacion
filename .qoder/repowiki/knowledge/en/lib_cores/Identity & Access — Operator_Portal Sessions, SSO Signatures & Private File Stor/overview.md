@@ -1,0 +1,1 @@
+Provides operator and portal session management, HMAC-signed canonical requests and SSO payloads, magic-link login, and path-safe private file read/write used by the BFF auth endpoints.

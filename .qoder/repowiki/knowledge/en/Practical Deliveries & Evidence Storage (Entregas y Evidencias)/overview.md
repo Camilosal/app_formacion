@@ -1,0 +1,1 @@
+BFF endpoints and shared validation/ACL logic for students to submit practical deliverables and for owners or scoped operators to download the associated private evidence files.

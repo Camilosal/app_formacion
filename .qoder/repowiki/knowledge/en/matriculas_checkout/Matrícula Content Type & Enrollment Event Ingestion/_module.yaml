@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: matriculas_checkout/matricula_content_type
+title: Matrícula Content Type & Enrollment Event Ingestion
+scope:
+    - strapi/src/api/matricula/
+source_files: []
+depends_on: []
+related_to: []

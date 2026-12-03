@@ -1,0 +1,1 @@
+BFF endpoints and sync workers that integrate the Formación platform with the external Reservas booking service, IwaGranja/Espacios Plus ecosystem apps, and Strapi content.

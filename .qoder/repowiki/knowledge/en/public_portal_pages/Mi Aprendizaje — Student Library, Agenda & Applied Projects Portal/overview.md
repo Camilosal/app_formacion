@@ -1,0 +1,1 @@
+Astro pages under /mi-aprendizaje that render the student's personal library (active/historical grants), agenda with QR passes, institutional license redemption, and applied-project LTEM tracking.

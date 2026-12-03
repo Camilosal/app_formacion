@@ -1,0 +1,3 @@
+- API route handlers wrap their response in a local `json(body, status, headers)` helper that always sets `Content-Type: application/json` and `Cache-Control: no-store`.
+- Auth state is accessed exclusively through `lib/auth` helpers (`getAdminSessionToken`, `validateAdminSession`, `createAdminSession`, `destroyAdminSession`, `adminSessionCookie`, `clearAdminCookie`) rather than reading cookies directly.
+- Error paths return a uniform `{ ok: false, error: string }` payload with appropriate HTTP status codes (400 for missing fields, 401 for bad credentials, 500 for unexpected failures).

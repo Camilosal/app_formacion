@@ -1,0 +1,1 @@
+Strapi content-type modules for student project milestones, user projects, and cohort/edition records that track workshops, sessions, and enrollment.

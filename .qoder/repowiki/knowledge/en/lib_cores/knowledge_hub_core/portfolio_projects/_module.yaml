@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: lib_cores/knowledge_hub_core/portfolio_projects
+title: portfolio_projects
+scope:
+    - src/lib/kh-portfolio-core.d.mts
+    - src/lib/kh-portfolio-core.mjs
+    - src/lib/kh-projects-core.d.mts
+    - src/lib/kh-projects-core.mjs
+    - src/lib/kh-projects-loader.ts
+source_files: []
+depends_on: []
+related_to: []

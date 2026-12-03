@@ -1,0 +1,1 @@
+Node ESM (.mjs) with hand-written TypeScript declarations (.d.mts); uses `node:crypto` for SHA-256 hashing and random redemption codes; Astro `APIRoute` for the BFF endpoint; Strapi content-types `licencias-institucionales`, `matriculas`, `certificados`, `eventos-inbox` accessed via shared `strapi*` helpers.

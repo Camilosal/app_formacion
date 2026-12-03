@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: lib_cores/governance_and_audit
+title: governance_and_audit
+scope:
+    - src/lib/kh-governance-core.d.mts
+    - src/lib/kh-governance-core.mjs
+    - src/lib/kh-governance-audit.ts
+    - src/lib/kh-outbox-core.d.mts
+    - src/lib/kh-outbox-core.mjs
+source_files: []
+depends_on: []
+related_to: []

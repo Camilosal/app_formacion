@@ -1,0 +1,1 @@
+Astro server components + Astro `APIRoute` (TypeScript); Strapi content types `matriculas`, `concesiones-acceso`, `ediciones-cohortes`, `programas`, `eventos-inbox`; external integrations via `lib/kh-xapi` (xAPI events) and `lib/notificar` (formación notifications).

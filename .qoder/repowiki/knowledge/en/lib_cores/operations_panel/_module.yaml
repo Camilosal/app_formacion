@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: lib_cores/operations_panel
+title: operations_panel
+scope:
+    - src/lib/operacion-help.d.mts
+    - src/lib/operacion-help.mjs
+    - src/lib/operacion-recursos-auth.ts
+source_files: []
+depends_on: []
+related_to: []

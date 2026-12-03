@@ -1,0 +1,1 @@
+Loads, projects, and filters Strapi-backed knowledge resources into public catalog views and manages user favorites collections with ownership validation.

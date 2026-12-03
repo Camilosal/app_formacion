@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: strapi_backend/curriculum_classroom
+title: 'Curriculum Content Model: Programa / Módulo / Lección'
+scope:
+    - strapi/src/api/programa/
+    - strapi/src/api/modulo/
+    - strapi/src/api/leccion/
+source_files: []
+depends_on: []
+related_to: []

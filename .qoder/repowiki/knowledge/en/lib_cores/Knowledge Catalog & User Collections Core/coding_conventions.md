@@ -1,0 +1,6 @@
+- Each `.mjs` runtime module ships a sibling `.d.mts` file declaring its exported types and constants for consumers.
+- Strapi queries are issued via `strapiFetch`/`strapiFetchOne` with explicit `status`, `populate`, `sort`, and `pagination.pageSize` options rather than raw fetch calls.
+- Concurrent related-entity fetching uses `Promise.all([...])` keyed by `recurso.documentId`, then grouped in-memory with a local `groupByKey` helper before projection.
+- Version resolution follows the same precedence chain across loaders: published+vigente version → any vigente version → first version → null.
+- Public visibility gates combine `estado_editorial` membership in `['publicado','en_actualizacion']` with `isPartnerBrandPublic(marca)` checks before projecting resources.
+- Draft preview flows accept an `allowDraft` option, fall back to `status='draft'` when the published document is missing, and surface `isDraftPreview` on the returned shape.

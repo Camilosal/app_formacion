@@ -1,0 +1,6 @@
+- Admin pages authenticate via `getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')))` and redirect to `/operacion/login` when absent.
+- Data access goes through `strapiFetch`/`strapiUpdate` helpers rather than direct HTTP calls, with `.catch(() => ({ data: [] }))` fallbacks for resilience.
+- Brand scoping is applied twice — in page-level rendering via `operatorMatchesResourceBrand(session, item.recurso)` and in API mutations via `assertOperatorBrandScope(auth.session, item.recurso)` — so UI and API stay consistent.
+- Client-side actions are wired with `data-*` attributes (`data-codigo`, `data-estado`, `data-rol`, `data-gov-slug`, `data-gov-to`) and `querySelectorAll` listeners that POST JSON to the corresponding `/api/operacion/*` endpoint and reload on success.
+- API routes return a uniform shape via `opJson({ ok, ... })` and validate enum inputs against constants (`MODERATION_STATES`, `PARTICIPANT_ROLES`) before mutating Strapi.
+- Every state-changing mutation calls `recordGovernanceAudit` (or relies on lifecycle hooks) to persist an auditable event with `accion`, `observaciones`, and `metadata`.

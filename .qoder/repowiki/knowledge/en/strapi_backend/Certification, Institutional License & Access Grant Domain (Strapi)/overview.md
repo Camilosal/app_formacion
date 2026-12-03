@@ -1,0 +1,1 @@
+Strapi content-types and controllers for verifiable certificates, institutional licenses with quota management, and access grants that materialize enrollment events into immutable student entitlements.

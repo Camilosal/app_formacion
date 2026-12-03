@@ -1,0 +1,1 @@
+Strapi runtime configuration (server, DB, admin, plugins, middlewares, API) plus Node scripts that provision a granular staging API token and idempotently seed the formacion content-types across Iwagé brands.

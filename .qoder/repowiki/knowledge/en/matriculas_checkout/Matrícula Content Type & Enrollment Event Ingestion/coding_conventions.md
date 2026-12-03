@@ -1,0 +1,5 @@
+- Content-type UIDs are declared once as module-level constants (`INBOX_UID`, `ESTUDIANTE_UID`, `PROGRAMA_UID`, `EDICION_UID`, `MATRICULA_UID`) and reused across queries instead of string literals.
+- Incoming request body fields are defensively coerced to strings with `.trim()` and validated before use, returning `{ ok:false, error:'...' }` with status 400 when required fields are missing.
+- Cross-entity mutations are wrapped in `await strapi.db.transaction(async () => {...})` so event processing either fully commits or rolls back.
+- All outcomes (success, duplicate, review-required, unknown event) are recorded into the `evento-inbox` collection with `event_id`, `origen`, `tipo_evento`, `referencia`, `payload_resumen_json`, `procesado_at` and optional `error`.
+- Programa and edicion resolution follows a two-step lookup: first by `documentId`, then by `slug`/`codigo`, always filtering on `status: 'published'`.

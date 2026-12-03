@@ -1,0 +1,1 @@
+Implements the Formación BFF identity layer: operator login/logout via cookie sessions, student portal sessions, magic-link sign-in, and SSO from Reservas/IwaGranja, persisting state in Redis and Strapi.

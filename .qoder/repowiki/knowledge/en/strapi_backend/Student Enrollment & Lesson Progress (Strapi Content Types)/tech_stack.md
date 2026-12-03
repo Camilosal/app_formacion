@@ -1,0 +1,1 @@
+Strapi v5 content-type framework (`@strapi/strapi` factories); Node `node:crypto` (`randomUUID`, `randomBytes`) for `subject_key` and QR token generation; PostgreSQL via `strapi.db` transactions and `strapi.documents()` query builder.

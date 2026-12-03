@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: strapi_backend/events_agenda
+title: Events & Agenda — Learning Events, Inbox, and Practical Deliveries
+scope:
+    - strapi/src/api/evento-aprendizaje/
+    - strapi/src/api/evento-inbox/
+    - strapi/src/api/entrega-practica/
+source_files: []
+depends_on: []
+related_to: []

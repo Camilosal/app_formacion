@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: public_portal_pages/mi_aprendizaje
+title: Mi Aprendizaje — Student Library, Agenda & Applied Projects Portal
+scope:
+    - src/pages/mi-aprendizaje/
+source_files: []
+depends_on: []
+related_to: []

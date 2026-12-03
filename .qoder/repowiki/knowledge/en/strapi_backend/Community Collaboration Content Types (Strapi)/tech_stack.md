@@ -1,0 +1,1 @@
+Strapi v4 plugin convention using TypeScript files alongside JSON schemas; lifecycle hooks use `@strapi/strapi` factories and share validation utilities from `utils/kh-lifecycles`.

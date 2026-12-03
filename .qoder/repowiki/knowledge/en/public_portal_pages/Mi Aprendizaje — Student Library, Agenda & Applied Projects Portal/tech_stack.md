@@ -1,0 +1,1 @@
+Astro SSR pages + Tailwind CSS classes; `qrcode` for on-the-fly QR data URLs; Strapi REST via `src/lib/strapi`; domain logic pulled from ESM modules under `src/lib/kh-*` (`kh-catalog-core`, `kh-collections-core`, `kh-events-core`, `kh-licencias-core`, `kh-portfolio-core`, `kh-projects-core`, `kh-projects-loader`, `mi-biblioteca-loader`, `portal-auth`, `tema-marca`).

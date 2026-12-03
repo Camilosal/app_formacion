@@ -1,0 +1,1 @@
+Astro API routes (`APIRoute`), `pdf-lib` for A4 landscape certificate rendering, `qrcode` for embedding a PNG verification QR, Node `crypto` for SHA-256 integrity hashes, and manual `.mjs` + `.d.mts` pairing for ESM modules consumed by Astro.

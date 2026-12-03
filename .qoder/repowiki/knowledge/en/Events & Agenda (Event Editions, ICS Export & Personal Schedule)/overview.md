@@ -1,0 +1,1 @@
+Astro API routes and shared core for managing event editions, generating .ics calendar invitations, and unifying a student's personal agenda across grants, matriculas, and app_reservas bookings.

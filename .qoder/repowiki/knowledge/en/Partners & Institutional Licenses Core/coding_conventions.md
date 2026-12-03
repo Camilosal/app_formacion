@@ -1,0 +1,6 @@
+- Enum-like domain values are exported as string literal arrays (e.g. BRAND_TYPES, CURATION_STATES, INSTITUTIONAL_STATES) paired with a matching `*_LABELS` map for display.
+- Input validation functions return a uniform `{ ok: boolean, data?: any, error?: string }` object instead of throwing, so callers branch on `ok`.
+- String fields are sanitized through a local `cleanStr` helper that trims, coerces to String, and defaults empty values before use in slugification or comparisons.
+- Normalization functions accept a raw object and return a typed shape with safe defaults (e.g. `normalizePartnerBrand`, `normalizeInstitutionalSeats`, `serializeProducerProfile`).
+- Business operations that mutate Strapi first call an availability evaluator returning `{ ok, idempotent, ... }` and short-circuit on `idempotent` to make repeated calls safe.
+- All Strapi reads/writes go through the shared `strapiFetch` / `strapiUpdate` / `strapiAction` helpers rather than direct HTTP calls.

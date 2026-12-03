@@ -1,0 +1,6 @@
+- API routes use a single `action` string field in the JSON body dispatched inside `POST`, returning errors via `opJson({ ok: false, error, status })` and success via `opJson({ ok: true, ... }, statusCode)`.
+- Mutations first validate input through dedicated validators from `kh-aliados-core.mjs` (`validatePartnerBrandInput`, `validateProducerProfileInput`) before touching Strapi, and reject unknown actions with `Acción no soportada`.
+- Read paths fan out parallel `strapiFetch` calls wrapped in `.catch(() => ({ data: [] }))` so a failing Strapi source degrades gracefully instead of crashing the page.
+- Brand-scoped operators are gated with `operatorMatchesResourceBrand(session, { marcaSlug })` on reads and `assertOperatorBrandScope(session, { marcaSlug })` on writes, while superadmin bypasses both checks.
+- Governance-auditable mutations call `recordGovernanceAudit` with a `recurso.slug` like `marca:${slug}`, an `accion` string, and `metadata` capturing old/new values.
+- UI mutation buttons carry state in `data-slug` / `data-confianza` / `data-curaduria` attributes and are wired via `document.querySelectorAll('[data-toggle-...]')` rather than inline `onclick` handlers.

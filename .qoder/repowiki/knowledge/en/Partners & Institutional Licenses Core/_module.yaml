@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: aliados_licencias
+title: Partners & Institutional Licenses Core
+scope:
+    - src/lib/kh-aliados-core.*
+    - src/lib/kh-licencias-core.*
+    - src/pages/api/mi-aprendizaje/licencias.ts
+source_files: []
+depends_on: []
+related_to: []

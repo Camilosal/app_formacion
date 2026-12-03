@@ -1,0 +1,13 @@
+schema_version: 1
+module_path: lib_cores/deliveries_and_evidences
+title: deliveries_and_evidences
+scope:
+    - src/lib/entregas-core.d.mts
+    - src/lib/entregas-core.mjs
+    - src/lib/evidencias-acl.d.mts
+    - src/lib/evidencias-acl.mjs
+    - src/lib/downloads-acl.d.mts
+    - src/lib/downloads-acl.mjs
+source_files: []
+depends_on: []
+related_to: []

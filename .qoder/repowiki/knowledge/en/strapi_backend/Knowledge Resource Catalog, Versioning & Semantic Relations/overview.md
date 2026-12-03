@@ -1,0 +1,1 @@
+Strapi content-types that model the canonical knowledge resource identity, its immutable semantic versions, and typed DAG relations between resources.

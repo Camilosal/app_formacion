@@ -1,0 +1,1 @@
+Astro Pages + `APIRoute` for serverless endpoints; JSON body over HTTP; session tokens stored server-side and referenced via a signed cookie produced by helpers in `src/lib/auth.ts`.

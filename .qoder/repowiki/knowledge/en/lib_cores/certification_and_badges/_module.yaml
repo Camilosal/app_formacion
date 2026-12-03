@@ -1,0 +1,14 @@
+schema_version: 1
+module_path: lib_cores/certification_and_badges
+title: certification_and_badges
+scope:
+    - src/lib/certificados-core.d.mts
+    - src/lib/certificados-core.mjs
+    - src/lib/certificado-emision.ts
+    - src/lib/kh-openbadges-core.d.mts
+    - src/lib/kh-openbadges-core.mjs
+    - src/lib/kh-competencias-rubrica.d.mts
+    - src/lib/kh-competencias-rubrica.mjs
+source_files: []
+depends_on: []
+related_to: []

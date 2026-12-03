@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: eventos_agenda
+title: Events & Agenda (Event Editions, ICS Export & Personal Schedule)
+scope:
+    - src/pages/api/mi-aprendizaje/eventos.ts
+    - src/pages/api/agenda/
+    - src/lib/kh-events-core.*
+source_files: []
+depends_on: []
+related_to: []

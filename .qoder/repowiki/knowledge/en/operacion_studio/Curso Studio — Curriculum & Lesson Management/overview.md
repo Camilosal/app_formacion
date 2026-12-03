@@ -1,0 +1,1 @@
+Operational studio for creating and editing course programs (programas), modules, lessons, cohorts/editions, and lesson blocks, backed by Strapi content-types and a reservations API.

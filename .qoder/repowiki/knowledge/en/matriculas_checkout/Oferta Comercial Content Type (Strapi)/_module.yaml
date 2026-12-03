@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: matriculas_checkout/oferta_comercial_content_type
+title: Oferta Comercial Content Type (Strapi)
+scope:
+    - strapi/src/api/oferta-comercial/
+source_files: []
+depends_on: []
+related_to: []

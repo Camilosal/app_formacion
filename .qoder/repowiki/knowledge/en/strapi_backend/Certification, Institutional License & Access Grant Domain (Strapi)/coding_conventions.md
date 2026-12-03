@@ -1,0 +1,6 @@
+- Each content-type ships a minimal `controllers/*.ts`, `services/*.ts`, and `routes/*.ts` that simply delegate to `factories.createCore*` with the full UID string — no hand-written CRUD overrides unless business logic requires it.
+- Business-heavy controllers wrap all database writes in `strapi.db.transaction(async () => {...})` and return a structured result object instead of relying on Strapi's default responses.
+- External identifiers are normalized through a shared `cleanStr()` helper that trims strings and falls back to empty string/null, applied uniformly to email, reference, offer codes, and subject keys.
+- Idempotency is enforced by computing a SHA-256 canonical key over `[origenActivacion, referenciaExterna, ofertaCodigo, subjectKey, recursoId]` and storing it as `origin_dedup_key`, with duplicate detection both at the dedup-key level and via PostgreSQL `23505` unique-violation inspection.
+- Content-type lifecycles use `throwValidation(...)` from `utils/kh-lifecycles` to reject malformed input (missing `origin_dedup_key`, invalid semver, missing `expira_at` for `time_boxed`) before persistence.
+- Enumerations are declared inline in `schema.json` (`estado`, `origen_activacion`, `tipo_entidad`, `version_scope`) and mirrored in controller-side allow-lists or validation helpers so the DB schema and runtime logic stay in sync.

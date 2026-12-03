@@ -1,0 +1,1 @@
+Backoffice pages and API for in-person QR/code check-in of attendees (matriculas/concesiones) and manual enrollment/certificate issuance, backed by Strapi content types.

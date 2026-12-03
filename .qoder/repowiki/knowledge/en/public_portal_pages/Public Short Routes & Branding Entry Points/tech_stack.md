@@ -1,0 +1,1 @@
+Astro server-side rendered pages using `Astro.params`, `Astro.redirect`, and `Astro.response.headers`; Strapi REST via a shared `strapiFetch` helper; Tailwind utility classes for layout.

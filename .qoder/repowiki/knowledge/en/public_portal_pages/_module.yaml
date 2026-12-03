@@ -1,0 +1,18 @@
+schema_version: 1
+module_path: public_portal_pages
+title: public_portal_pages
+scope:
+    - src/pages/aula/
+    - src/pages/explorar.astro
+    - src/pages/mis-cursos.astro
+    - src/pages/mi-aprendizaje/
+    - src/pages/portafolio/
+    - src/pages/auth/
+    - src/pages/go/
+    - src/pages/p/
+    - src/pages/r/
+    - src/pages/marca/
+    - src/pages/verificar/
+source_files: []
+depends_on: []
+related_to: []

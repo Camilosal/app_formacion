@@ -1,0 +1,1 @@
+Authenticates internal operators into the Formación Hub backoffice via a login page and Astro API routes that issue and clear admin session cookies.

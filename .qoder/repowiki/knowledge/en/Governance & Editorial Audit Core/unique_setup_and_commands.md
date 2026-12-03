@@ -1,0 +1,1 @@
+Consumers import the runtime from `./kh-governance-core.mjs` and types from `./kh-governance-core.d.mts`; the module itself has no build step beyond standard ESM loading.
