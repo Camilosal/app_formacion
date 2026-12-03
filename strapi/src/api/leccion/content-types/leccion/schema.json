@@ -1,0 +1,70 @@
+{
+  "kind": "collectionType",
+  "collectionName": "lecciones",
+  "info": {
+    "singularName": "leccion",
+    "pluralName": "lecciones",
+    "displayName": "Lección",
+    "description": "Unidad de aprendizaje modular con Dynamic Zone de bloques"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "titulo",
+      "required": true
+    },
+    "orden": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "duracion_minutos": {
+      "type": "integer",
+      "min": 1
+    },
+    "nivel_acceso": {
+      "type": "enumeration",
+      "enum": [
+        "L0_esencial",
+        "L1_capsula",
+        "L2_intro_gratis",
+        "L3_microleccion",
+        "L4_ruta",
+        "L5_cohorte"
+      ],
+      "default": "L2_intro_gratis"
+    },
+    "es_preview_gratis": {
+      "type": "boolean",
+      "default": false
+    },
+    "external_lesson_key": {
+      "type": "string"
+    },
+    "modulo": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::modulo.modulo",
+      "inversedBy": "lecciones"
+    },
+    "bloques": {
+      "type": "dynamiczone",
+      "components": [
+        "leccion.texto-enriquecido",
+        "leccion.video-externo",
+        "leccion.recurso-descargable",
+        "leccion.checklist",
+        "leccion.quiz",
+        "leccion.campo-10-pasos",
+        "leccion.referencia-externa"
+      ]
+    }
+  }
+}

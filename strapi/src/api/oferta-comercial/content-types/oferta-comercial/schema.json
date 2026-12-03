@@ -1,0 +1,87 @@
+{
+  "kind": "collectionType",
+  "collectionName": "ofertas_comerciales",
+  "info": {
+    "singularName": "oferta-comercial",
+    "pluralName": "ofertas-comerciales",
+    "displayName": "Oferta Comercial",
+    "description": "Condiciones comerciales, precio COP, alcance de versiones y disponibilidad controlada"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "ofertas"
+    },
+    "edicion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::edicion-cohorte.edicion-cohorte",
+      "inversedBy": "ofertas"
+    },
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "es_gratuita": {
+      "type": "boolean",
+      "default": false
+    },
+    "precio_cop": {
+      "type": "decimal",
+      "default": 0
+    },
+    "moneda": {
+      "type": "string",
+      "default": "COP"
+    },
+    "disponibilidad_comercial": {
+      "type": "enumeration",
+      "enum": ["disponible", "agotada", "pausada", "retirada", "preventa"],
+      "default": "pausada"
+    },
+    "version_scope": {
+      "type": "enumeration",
+      "enum": ["fixed_version", "minor_updates", "all_versions", "time_boxed"],
+      "required": true
+    },
+    "version_scope_base": {
+      "type": "enumeration",
+      "enum": ["fixed_version", "minor_updates", "all_versions"]
+    },
+    "vigencia_dias": {
+      "type": "integer",
+      "min": 1
+    },
+    "entitlement_requerido": {
+      "type": "string"
+    },
+    "reservas_recurso_slug": {
+      "type": "string"
+    },
+    "reservas_aliado_id": {
+      "type": "string"
+    },
+    "comision_override_pct": {
+      "type": "decimal"
+    },
+    "condiciones_comerciales_json": {
+      "type": "json"
+    },
+    "concesiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::concesion-acceso.concesion-acceso",
+      "mappedBy": "oferta"
+    }
+  }
+}

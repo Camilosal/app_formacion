@@ -1,0 +1,250 @@
+---
+import HelpSectionCard from '../../HelpSectionCard.astro';
+import { helpAttrs } from '../../../lib/operacion-help.mjs';
+
+interface Props {
+  active: boolean;
+  programa: Record<string, any>;
+  ediciones: Array<Record<string, any>>;
+  gradebook: {
+    rows: Array<Record<string, any>>;
+    stats: {
+      totalMatriculas: number;
+      progresoPromedio: number;
+      entregasPendientesCount: number;
+      elegiblesSinCertificado: number;
+      certificadosEmitidos: number;
+      evaluadasRubrica4N: number;
+      aprobadasTier6: number;
+    };
+  };
+  theme: { primary: string };
+}
+
+const { active, programa, ediciones, gradebook, theme } = Astro.props;
+---
+
+<div id="tab-panel-estudiantes" class={active ? 'space-y-6' : 'hidden space-y-6'}>
+  <HelpSectionCard sectionKey="tab_estudiantes" />
+
+  <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <p class="text-[11px] font-semibold uppercase text-slate-500">Participación · Inscritos</p>
+      <p class="mt-1 text-2xl font-bold text-slate-900">{gradebook.stats.totalMatriculas}</p>
+      <p class="text-[10px] text-slate-400 mt-0.5">LTEM Tier 1–2</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <p class="text-[11px] font-semibold uppercase text-slate-500">Avance promedio</p>
+      <p class="mt-1 text-2xl font-bold text-slate-900">{gradebook.stats.progresoPromedio}%</p>
+      <p class="text-[10px] text-slate-400 mt-0.5">No valida competencia</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <p class="text-[11px] font-semibold uppercase text-slate-500">Entregas pendientes</p>
+      <p class="mt-1 text-2xl font-bold text-amber-700">{gradebook.stats.entregasPendientesCount}</p>
+    </div>
+    <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
+      <p class="text-[11px] font-semibold uppercase text-indigo-800">Rúbrica 4N (Tier 6)</p>
+      <p class="mt-1 text-2xl font-bold text-indigo-950">{gradebook.stats.aprobadasTier6}</p>
+      <p class="text-[10px] text-indigo-700 mt-0.5">{gradebook.stats.evaluadasRubrica4N} evaluadas</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <p class="text-[11px] font-semibold uppercase text-slate-500">Elegibles sin certificar</p>
+      <p class="mt-1 text-2xl font-bold text-emerald-700">{gradebook.stats.elegiblesSinCertificado}</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <p class="text-[11px] font-semibold uppercase text-slate-500">Certificados emitidos</p>
+      <p class="mt-1 text-2xl font-bold text-slate-900">{gradebook.stats.certificadosEmitidos}</p>
+    </div>
+  </div>
+
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <input id="gradebook-search" type="search" placeholder="Buscar alumno, correo o código..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs w-60" />
+      <select id="gradebook-edicion-filter" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+        <option value="">Todas las ediciones ({ediciones.length})</option>
+        {ediciones.map((ed) => (
+          <option value={ed.documentId}>{ed.codigo} · {ed.titulo || 'Edición'}</option>
+        ))}
+      </select>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="/operacion/entregas" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-900 hover:bg-indigo-100">
+        Evaluar con Rúbrica 4N ↗
+      </a>
+      <button
+        id="toggle-curso-enroll-btn"
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-800 cursor-pointer hover:bg-slate-50"
+        {...helpAttrs('gb_beca_curso')}
+      >
+        + Matricular / Becar alumno
+      </button>
+      <button
+        id="emitir-lote-btn"
+        type="button"
+        data-programa-id={programa.documentId}
+        class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95"
+        style={`background-color: ${theme.primary};`}
+        {...helpAttrs('gb_emision_lote')}
+      >
+        Emitir certificados a elegibles ({gradebook.stats.elegiblesSinCertificado})
+      </button>
+    </div>
+  </div>
+
+  <form
+    id="curso-enroll-form"
+    data-programa-slug={programa.slug}
+    class="hidden rounded-2xl border-2 border-emerald-200 bg-white p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs"
+  >
+    <div>
+      <label class="block font-medium text-slate-700 mb-1">Nombre completo *</label>
+      <input name="nombre" type="text" required placeholder="Nombre del participante" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+    </div>
+    <div>
+      <label class="block font-medium text-slate-700 mb-1">Correo electrónico *</label>
+      <input name="email" type="email" required placeholder="correo@ejemplo.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+    </div>
+    <div>
+      <label class="block font-medium text-slate-700 mb-1">Edición / Cohorte (opcional)</label>
+      <select name="edicionCodigo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+        <option value="">Sin edición específica</option>
+        {ediciones.map((ed) => (
+          <option value={ed.codigo}>{ed.codigo}</option>
+        ))}
+      </select>
+    </div>
+    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer" style={`background-color: ${theme.primary};`}>
+      Activar beca / matrícula
+    </button>
+  </form>
+
+  <p id="gradebook-feedback" class="hidden text-xs rounded-xl px-4 py-2.5 border font-medium"></p>
+
+  {gradebook.rows.length === 0 ? (
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+      Todavía no hay estudiantes matriculados en este curso.
+    </div>
+  ) : (
+    <div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
+          <tr>
+            <th class="py-3 px-4">Estudiante / Matrícula</th>
+            <th class="py-3 px-4">Participación y Comprensión</th>
+            <th class="py-3 px-4">Asistencia QR</th>
+            <th class="py-3 px-4">Desempeño (Entregas y Rúbrica 4N)</th>
+            <th class="py-3 px-4">Certificación</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {gradebook.rows.map((row) => (
+            <tr
+              class="gradebook-row hover:bg-slate-50/70 align-top"
+              data-q={`${row.estudianteNombre} ${row.estudianteEmail} ${row.codigo}`.toLowerCase()}
+              data-edicion={row.edicionDocumentId}
+            >
+              <td class="py-3 px-4 space-y-1">
+                <div class="font-semibold text-slate-900 text-sm">{row.estudianteNombre}</div>
+                <div class="text-slate-500">{row.estudianteEmail}</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-mono text-[11px] text-slate-600">{row.codigo}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px]">{row.estado}</span>
+                  {row.edicionCodigo && (
+                    <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 font-mono text-[10px]">{row.edicionCodigo}</span>
+                  )}
+                </div>
+              </td>
+              <td class="py-3 px-4 space-y-1.5 min-w-[160px]">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-semibold text-slate-800">{row.progresoPct}%</span>
+                  <span class="text-slate-500">{row.completadasCount}/{row.totalLecciones} lecc.</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full bg-emerald-600" style={`width: ${row.progresoPct}%`} />
+                </div>
+                {row.mejorQuizScore !== null && (
+                  <div class="text-[11px] text-indigo-800 font-medium">Comprensión Quiz (Tier 4A): {row.mejorQuizScore}%</div>
+                )}
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                {row.asistenciaConfirmada ? (
+                  <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[11px]">
+                    Confirmada ✓
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    data-codigo={row.codigo}
+                    class="gb-checkin-btn px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 font-semibold text-[11px] cursor-pointer hover:bg-sky-100"
+                    {...helpAttrs('gb_checkin')}
+                  >
+                    Check-in 1-clic
+                  </button>
+                )}
+              </td>
+              <td class="py-3 px-4 space-y-2 min-w-[230px]">
+                {row.entregas.length === 0 ? (
+                  <span class="text-slate-400">Sin entregas</span>
+                ) : (
+                  row.entregas.map((ent: any) => (
+                    <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-2 space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-medium text-slate-800 truncate">{ent.leccion?.titulo || 'Entrega'}</span>
+                        <span class={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${ent.estado_revision === 'aprobada' ? 'bg-emerald-100 text-emerald-900' : ent.estado_revision === 'ajustes_solicitados' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`}>
+                          {ent.estado_revision}
+                        </span>
+                      </div>
+                      {ent.rubrica_evaluacion_json?.scores && (
+                        <p class="text-[10px] font-mono text-indigo-900 bg-indigo-50 px-1.5 py-0.5 rounded">
+                          Rúbrica A:{ent.rubrica_evaluacion_json.scores.A_diagnostico} · B:{ent.rubrica_evaluacion_json.scores.B_ejecucion} · C:{ent.rubrica_evaluacion_json.scores.C_gestion_errores} · D:{ent.rubrica_evaluacion_json.scores.D_documentacion}
+                        </p>
+                      )}
+                      {(ent.archivo_privado_ruta || ent.archivo?.url) && (
+                        <a href={`/api/evidencias/${ent.documentId}/archivo`} target="_blank" rel="noopener noreferrer" class="text-[11px] text-emerald-800 underline block">
+                          Ver evidencia privada ↗
+                        </a>
+                      )}
+                      {ent.estado_revision !== 'aprobada' && (
+                        <div class="flex items-center gap-1.5 pt-1">
+                          <a href="/operacion/entregas" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-semibold">
+                            Rúbrica 4N
+                          </a>
+                          <button type="button" data-entrega-id={ent.documentId} data-decision="ajustes_solicitados" class="gb-review-btn px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-semibold cursor-pointer" {...helpAttrs('gb_entrega_review')}>
+                            Ajustes
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </td>
+              <td class="py-3 px-4 space-y-1.5">
+                {row.certificadoCodigo ? (
+                  <div class="space-y-1">
+                    <a href={`/verificar/${row.certificadoCodigo}`} target="_blank" rel="noopener noreferrer" class="font-mono font-semibold text-emerald-800 underline block">
+                      {row.certificadoCodigo} ↗
+                    </a>
+                    <a href={`/api/certificados/${row.certificadoCodigo}/pdf`} target="_blank" rel="noopener noreferrer" class="inline-block px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-semibold">
+                      Descargar PDF
+                    </a>
+                  </div>
+                ) : row.eligible ? (
+                  <button type="button" data-mat-id={row.matriculaDocumentId} class="gb-emit-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white cursor-pointer" style={`background-color: ${theme.primary};`}>
+                    Emitir certificado
+                  </button>
+                ) : (
+                  <div class="space-y-0.5 text-[11px] text-slate-500 max-w-[210px]">
+                    {row.missingReasons.map((r: string) => (
+                      <p>• {r}</p>
+                    ))}
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</div>

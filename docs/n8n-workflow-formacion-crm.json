@@ -1,0 +1,71 @@
+{
+  "name": "Formación Hub → CRM & Notificaciones (Iwagé)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "formacion-eventos",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-formacion",
+      "name": "Webhook Eventos Formación",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.body.eventType }}", "rightValue": "matricula.activada", "operator": { "type": "string", "operation": "equals" } }]
+              },
+              "renameOutput": true,
+              "outputKey": "matricula_activada"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.body.eventType }}", "rightValue": "asistencia.confirmada", "operator": { "type": "string", "operation": "equals" } }]
+              },
+              "renameOutput": true,
+              "outputKey": "asistencia_confirmada"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.body.eventType }}", "rightValue": "certificado.emitido", "operator": { "type": "string", "operation": "equals" } }]
+              },
+              "renameOutput": true,
+              "outputKey": "certificado_emitido"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.body.eventType }}", "rightValue": "matricula.revocada", "operator": { "type": "string", "operation": "equals" } }]
+              },
+              "renameOutput": true,
+              "outputKey": "matricula_revocada"
+            }
+          ]
+        }
+      },
+      "id": "switch-event-type",
+      "name": "Enrutar por eventType",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Eventos Formación": {
+      "main": [[{ "node": "Enrutar por eventType", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,890 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
+import {
+  EVENT_EDITION_TYPES,
+  EVENT_MODALITIES,
+} from '../../../lib/kh-events-core.mjs';
+import {
+  CONTEXTOS_USO,
+  DELIVERY_MODALITIES,
+  EDITORIAL_STATES,
+  MATURITY_LEVELS,
+  MODALIDADES_AYUDA_INMEDIATA,
+  MOMENTOS_NECESIDAD,
+  RESOURCE_TYPES,
+} from '../../../lib/kh-domain-core.mjs';
+import {
+  EDITORIAL_ROLE_LABELS,
+  GOVERNANCE_CAPABILITIES,
+  PEDAGOGICAL_GATE_CRITERIA,
+  PRODUCTION_STATES,
+  evaluateFicha22Completeness,
+  evaluatePedagogicalGate,
+  hasOperatorCapability,
+  listAllowedTransitionsForSession,
+  normalizeEditorialRoles,
+  operatorMatchesResourceBrand,
+} from '../../../lib/kh-governance-core.mjs';
+import { listGovernanceAudit, loadEditableResourceBundle } from '../../../lib/kh-governance-audit';
+import { evaluateBundleReadiness, selectOfferForRequest } from '../../../lib/kh-resource-loader';
+import { strapiFetch } from '../../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+const { slug = '' } = Astro.params;
+const editable = await loadEditableResourceBundle({ recursoSlug: slug });
+const bundle = editable?.bundle || null;
+
+if (!bundle) {
+  return Astro.redirect('/operacion/recursos');
+}
+
+if (!operatorMatchesResourceBrand(session, bundle.recurso)) {
+  return Astro.redirect('/operacion/recursos');
+}
+
+const ofertaPrincipal = selectOfferForRequest(bundle);
+const readiness = evaluateBundleReadiness(bundle, ofertaPrincipal);
+const rec = bundle.recurso;
+const editorialRoles = normalizeEditorialRoles(session);
+const gobernanzaJson = rec.gobernanza_json && typeof rec.gobernanza_json === 'object' ? rec.gobernanza_json : {};
+const pedGate = evaluatePedagogicalGate({ recurso: rec, gobernanza: gobernanzaJson });
+const ficha22 = evaluateFicha22Completeness({ recurso: rec, bundle, gobernanza: gobernanzaJson });
+const allowedTransitions = listAllowedTransitionsForSession({
+  estadoActual: rec.estado_editorial || 'borrador',
+  operatorSession: session,
+  recurso: rec,
+});
+const canUpdateMaturity = hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.UPDATE_MATURITY, rec);
+const canUpdateProduction = hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.UPDATE_PRODUCTION_STATE, rec);
+const canEditFicha22 = hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.EDIT_FICHA_22, rec);
+const canSaveGovernanceChecklist =
+  canEditFicha22 ||
+  hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH, rec) ||
+  hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.APPROVE_TECHNICAL_REVIEW, rec);
+const resourceAuditLog = await listGovernanceAudit({
+  operatorSession: session,
+  recursoSlug: rec.slug,
+  pageSize: 30,
+});
+
+let allRecursos: Array<Record<string, any>> = [];
+let relaciones: Array<Record<string, any>> = [];
+let marcas: Array<Record<string, any>> = [];
+
+try {
+  const [mRes, rRes, relRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('marcas-origen', { status: 'published', sort: ['nombre:asc'], pagination: { pageSize: 50 } }),
+    strapiFetch<Record<string, any>>('recursos-conocimiento', {
+      status: 'published',
+      fields: ['documentId', 'slug', 'titulo', 'tipo_recurso'],
+      sort: ['titulo:asc'],
+      pagination: { pageSize: 150 },
+    }),
+    strapiFetch<Record<string, any>>('relaciones-recurso', {
+      filters: {
+        $or: [
+          { origen: { documentId: { $eq: rec.documentId } } },
+          { destino: { documentId: { $eq: rec.documentId } } },
+        ],
+      },
+      populate: ['origen', 'destino'],
+      sort: ['orden:asc'],
+      pagination: { pageSize: 100 },
+    }),
+  ]);
+  marcas = mRes.data || [];
+  allRecursos = (rRes.data || []).filter((item: any) => item.documentId !== rec.documentId);
+  relaciones = relRes.data || [];
+} catch {
+  // fallback
+}
+
+const momentosActuales = new Set(Array.isArray(rec.momentos_necesidad) ? rec.momentos_necesidad : []);
+const contextosActuales = new Set(Array.isArray(rec.contextos_uso) ? rec.contextos_uso : []);
+const competenciasJsonStr = JSON.stringify(rec.competencias_tags_json || [], null, 2);
+const objetivosJsonStr = JSON.stringify(rec.objetivos_aplicacion_json || [], null, 2);
+const RELATION_TYPES = [
+  'part_of',
+  'requires',
+  'complements',
+  'derived_from',
+  'implements',
+  'supersedes',
+  'used_in',
+  'validated_by',
+  'related_to',
+];
+---
+
+<PortalLayout title={`Recurso: ${rec.titulo} · Studio KH-05`} activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div>
+        <div class="text-xs text-slate-500 mb-1 flex flex-wrap gap-1.5">
+          <a href="/operacion" class="hover:underline">Operación</a>
+          <span>/</span>
+          <a href="/operacion/recursos" class="hover:underline">Recursos &amp; Misiones</a>
+          <span>/</span>
+          <span class="font-mono text-slate-700">{rec.slug}</span>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">{rec.titulo}</h1>
+        <p class="text-xs text-slate-600 mt-1">
+          Readiness actual:{' '}
+          <strong class={readiness.eligible ? 'text-emerald-800' : 'text-amber-800'}>
+            {readiness.eligible ? 'Elegible para comercialización' : readiness.blockers.join(', ')}
+          </strong>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/operacion/gobernanza" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50">
+          Tablero Gobernanza KH-07 →
+        </a>
+        <a href={`/p/${rec.slug}`} target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50">
+          Ver Ficha Pública ↗
+        </a>
+        {bundle.programa?.slug && (
+          <a href={`/operacion/cursos/${bundle.programa.slug}`} class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:opacity-90">
+            Abrir Estudio Curricular ↗
+          </a>
+        )}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold text-slate-900">1. Identidad, Taxonomía y Competencias (KH-02 / D-PED-02)</h2>
+        <form id="form-recurso-meta" class="space-y-3 text-xs">
+          <input type="hidden" name="documentId" value={rec.documentId} />
+          <input type="hidden" name="slug" value={rec.slug} />
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block col-span-2">
+              <span class="font-semibold text-slate-700">Título</span>
+              <input name="titulo" required value={rec.titulo} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Tipo</span>
+              <select name="tipo_recurso" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                {RESOURCE_TYPES.map((t) => <option value={t} selected={t === rec.tipo_recurso}>{t}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Modalidad</span>
+              <select name="modalidad_entrega" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                {DELIVERY_MODALITIES.map((m) => <option value={m} selected={m === rec.modalidad_entrega}>{m}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Licencia</span>
+              <select name="licencia_tipo" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                <option value="" selected={!rec.licencia_tipo}>Sin licencia asignada</option>
+                <option value="abierta_cc_by_nc_sa" selected={rec.licencia_tipo === 'abierta_cc_by_nc_sa'}>CC BY-NC-SA</option>
+                <option value="abierta_cc_by" selected={rec.licencia_tipo === 'abierta_cc_by'}>CC BY</option>
+                <option value="uso_personal_no_redistribuible" selected={rec.licencia_tipo === 'uso_personal_no_redistribuible'}>Uso personal</option>
+                <option value="uso_comercial_proyecto" selected={rec.licencia_tipo === 'uso_comercial_proyecto'}>Uso comercial proyecto</option>
+                <option value="institucional" selected={rec.licencia_tipo === 'institucional'}>Institucional</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Estado editorial</span>
+              <select name="estado_editorial" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                {EDITORIAL_STATES.map((es) => <option value={es} selected={es === rec.estado_editorial}>{es}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Madurez técnica</span>
+              <select name="madurez_tecnica" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                {MATURITY_LEVELS.map((lv) => <option value={lv} selected={lv === rec.madurez_tecnica}>{lv}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Marca origen</span>
+              <select name="marcaDocumentId" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                {marcas.map((m) => <option value={m.documentId} selected={m.documentId === rec.marca?.documentId}>{m.nombre}</option>)}
+              </select>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+            <div>
+              <span class="font-semibold text-slate-700 block mb-1">Momentos de necesidad</span>
+              <div class="flex flex-wrap gap-2">
+                {MOMENTOS_NECESIDAD.map((m) => (
+                  <label class="flex items-center gap-1">
+                    <input type="checkbox" name="momentos_necesidad" value={m} checked={momentosActuales.has(m)} />
+                    <span>{m}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span class="font-semibold text-slate-700 block mb-1">Ayuda inmediata</span>
+              <select name="modalidad_ayuda_inmediata" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                {MODALIDADES_AYUDA_INMEDIATA.map((ay) => (
+                  <option value={ay} selected={ay === (rec.modalidad_ayuda_inmediata || 'no_aplica')}>{ay}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <span class="font-semibold text-slate-700 block mb-1">Contextos de uso</span>
+            <div class="flex flex-wrap gap-2">
+              {CONTEXTOS_USO.map((ctx) => (
+                <label class="flex items-center gap-1">
+                  <input type="checkbox" name="contextos_uso" value={ctx} checked={contextosActuales.has(ctx)} />
+                  <span>{ctx}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span class="font-semibold text-slate-700 block mb-1">Objetivos de aplicación (JSON)</span>
+            <textarea name="objetivos_aplicacion_json" rows="3" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]">{objetivosJsonStr}</textarea>
+          </div>
+
+          <div>
+            <span class="font-semibold text-slate-700 block mb-1">Competencias asociadas (JSON)</span>
+            <textarea name="competencias_tags_json" rows="3" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]">{competenciasJsonStr}</textarea>
+          </div>
+
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold cursor-pointer hover:opacity-90">
+            Guardar metadatos del recurso
+          </button>
+        </form>
+      </div>
+
+      <div class="space-y-6">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">2. Compositor de Misiones Vivas y Relaciones DAG (relacion-recurso)</h2>
+          <p class="text-xs text-slate-600">
+            Conecta recursos canónicos reutilizables (<code class="font-mono">part_of</code>, <code class="font-mono">requires</code>, <code class="font-mono">complements</code>). El backend valida grafo acíclico sin duplicados.
+          </p>
+
+          <form id="form-relacion-add" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs items-end">
+            <label class="block sm:col-span-2">
+              <span class="font-semibold text-slate-700">Recurso destino</span>
+              <select name="destinoSlug" required class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                {allRecursos.map((item) => (
+                  <option value={item.slug}>{item.titulo} ({item.tipo_recurso})</option>
+                ))}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Relación</span>
+              <select name="tipo_relacion" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                {RELATION_TYPES.map((rt) => <option value={rt}>{rt}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Orden</span>
+              <input name="orden" type="number" min="1" value="1" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5" />
+            </label>
+            <label class="block sm:col-span-3">
+              <span class="font-semibold text-slate-700">Notas / Propósito de composición</span>
+              <input name="notas" placeholder="Ej. Cápsula o guía reutilizable de la misión" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <button type="submit" class="px-3 py-2 rounded-lg bg-indigo-700 text-white font-semibold cursor-pointer hover:bg-indigo-600">
+              + Vincular
+            </button>
+          </form>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            {relaciones.length === 0 ? (
+              <p class="text-xs text-slate-500">Sin relaciones semánticas registradas todavía.</p>
+            ) : (
+              relaciones.map((rel: any) => {
+                const isOutgoing = rel.origen?.documentId === rec.documentId;
+                const peer = isOutgoing ? rel.destino : rel.origen;
+                return (
+                  <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs">
+                    <div>
+                      <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-[11px]">{rel.tipo_relacion}</span>
+                      <span class="mx-1.5 text-slate-400">{isOutgoing ? '→' : '←'}</span>
+                      <a href={`/operacion/recursos/${peer?.slug}`} class="font-semibold text-slate-900 hover:underline">
+                        {peer?.titulo || peer?.slug}
+                      </a>
+                      {rel.notas && <p class="text-[11px] text-slate-500 mt-0.5">{rel.notas}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      data-rel-id={rel.documentId}
+                      class="del-rel-btn px-2 py-1 rounded border border-rose-200 text-rose-700 bg-white hover:bg-rose-50 cursor-pointer text-[11px]"
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 text-xs">
+          <h2 class="text-base font-bold text-slate-900">3. Versiones, Activos Privados y Ofertas</h2>
+          <p class="text-slate-600">
+            Versión vigente: <strong>{bundle.versionVigente?.semver || 'Sin versión'}</strong> · Activos vinculados: <strong>{bundle.activos.length}</strong> · Ofertas: <strong>{bundle.ofertas.length}</strong>
+          </p>
+          <div class="flex flex-wrap gap-2">
+            {bundle.ofertas.map((of: any) => (
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-mono text-[11px]">
+                {of.codigo}: {of.es_gratuita ? 'Gratis' : `$${Number(of.precio_cop || 0).toLocaleString('es-CO')} COP`} · {of.disponibilidad_comercial} · {of.version_scope}
+              </span>
+            ))}
+          </div>
+          <p class="text-[11px] text-slate-500">
+            Para publicar versiones semver, subir archivos privados o activar ofertas usa los formularios de <a href="/operacion/recursos" class="underline font-semibold">/operacion/recursos</a> con el slug <code class="font-mono">{rec.slug}</code>.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">4. Ediciones Directas / EventEdition y Cupos Reservas (KH-06)</h2>
+              <p class="text-slate-600 mt-0.5">
+                Programa eventos, talleres o jornadas directamente sobre este recurso sin requerir módulos ni curso.
+              </p>
+            </div>
+            <a href="/operacion/asistencia" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-semibold text-slate-800 hover:bg-slate-100">
+              Check-in QR →
+            </a>
+          </div>
+
+          <form id="form-edicion-recurso" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+            <input type="hidden" name="recursoDocumentId" value={rec.documentId} />
+            <input type="hidden" name="recursoSlug" value={rec.slug} />
+            <label class="block">
+              <span class="font-semibold text-slate-700">Código edición</span>
+              <input name="codigo" required placeholder="EVT-2026-12" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono uppercase" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="font-semibold text-slate-700">Título de la edición</span>
+              <input name="titulo" placeholder="Jornada Práctica de Diciembre" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Tipo evento</span>
+              <select name="tipo_evento" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                {EVENT_EDITION_TYPES.map((t) => <option value={t} selected={t === (rec.tipo_recurso === 'taller' ? 'taller' : 'evento')}>{t}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Modalidad</span>
+              <select name="modalidad" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                {EVENT_MODALITIES.map((m) => <option value={m}>{m}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Cupo máximo</span>
+              <input name="cupo_maximo" type="number" min="1" value="15" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Inicio</span>
+              <input name="fecha_inicio" type="datetime-local" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Fin</span>
+              <input name="fecha_fin" type="datetime-local" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Horario texto</span>
+              <input name="horario_texto" placeholder="Sáb 08:30–12:30" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="font-semibold text-slate-700">Sede física o URL de enlace</span>
+              <input name="ubicacion_o_url" placeholder="Granja Iwagé · Vereda ..." class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Instructor / Anfitrión</span>
+              <input name="instructor_nombre" placeholder="Nombre facilitador" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="font-semibold text-slate-700">Slug en app_reservas (opcional)</span>
+              <input name="reservas_recurso_slug" placeholder={`evt-${rec.slug}`} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+            </label>
+            <label class="flex items-center gap-2 pb-1.5">
+              <input type="checkbox" name="syncReservas" value="true" checked />
+              <span class="font-semibold text-slate-700">Sync cupos Reservas</span>
+            </label>
+            <label class="block sm:col-span-3">
+              <span class="font-semibold text-slate-700">Agenda de sesiones JSON (opcional)</span>
+              <textarea name="agenda_sesiones_json" rows="2" placeholder='[{"orden":1,"hora_inicio":"08:30","hora_fin":"10:00","titulo":"Recepción y recorrido"}]' class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]"></textarea>
+            </label>
+            <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-600 cursor-pointer">
+              + Crear y sincronizar EventEdition
+            </button>
+          </form>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            {bundle.ediciones.length === 0 ? (
+              <p class="text-slate-500">Sin ediciones directas registradas todavía.</p>
+            ) : (
+              bundle.ediciones.map((ed: any) => (
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="font-semibold text-slate-900">
+                      <span class="font-mono text-emerald-900">{ed.codigo}</span> · {ed.titulo || ed.codigo}
+                      <span class="ml-1.5 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] uppercase">{ed.tipo_evento || 'evento'} · {ed.modalidad || 'presencial'} · {ed.estado}</span>
+                    </p>
+                    <p class="text-[11px] text-slate-600 mt-0.5">
+                      {ed.horario_texto || ed.fecha_inicio || 'Horario por definir'}
+                      {ed.ubicacion_o_url ? ` · ${ed.ubicacion_o_url}` : ''}
+                      {ed.cupo_maximo ? ` · Cupo máx: ${ed.cupo_maximo}` : ''}
+                    </p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-sync-ed-id={ed.documentId}
+                      class="sync-ed-btn px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-semibold hover:bg-amber-100 cursor-pointer"
+                    >
+                      Sync Reservas
+                    </button>
+                    <a href={`/operacion/asistencia?edicion=${encodeURIComponent(ed.codigo)}`} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold hover:bg-slate-100">
+                      Asistentes
+                    </a>
+                    <button
+                      type="button"
+                      data-del-ed-id={ed.documentId}
+                      class="del-ed-btn px-2.5 py-1 rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 cursor-pointer"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <pre id="op-res-log" class="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs overflow-auto min-h-[64px]">Listo.</pre>
+      </div>
+    </div>
+
+    <div id="gobernanza-kh07" class="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">5. Gobernanza Editorial, Compuerta Pedagógica (KH-PED-016) y Trazabilidad (KH-07)</h2>
+          <p class="text-xs text-slate-600 mt-1">
+            Roles activos:{' '}
+            <strong>{editorialRoles.map((r) => EDITORIAL_ROLE_LABELS[r] || r).join(' · ')}</strong> ·
+            Estado editorial actual: <span class="font-mono font-semibold">{rec.estado_editorial || 'borrador'}</span> ·
+            Madurez técnica independiente: <span class="font-mono font-semibold">{rec.madurez_tecnica || 'preliminar'}</span> ·
+            Ficha 22 campos: <span class="font-mono font-semibold">{ficha22.filled}/{ficha22.total}</span>
+          </p>
+        </div>
+        <span class={`px-3 py-1 rounded-full text-xs font-semibold ${pedGate.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
+          Compuerta Pedagógica: {pedGate.passedCount}/{pedGate.totalCriteria}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+        <form id="form-gobernanza-compuerta" class="space-y-4">
+          <h3 class="text-sm font-bold text-slate-900">5.1 Compuerta Pedagógica (8 criterios) y Ficha Estándar (22 campos)</h3>
+          <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            {PEDAGOGICAL_GATE_CRITERIA.map((cr) => (
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name={`gate_${cr.key}`}
+                  value="true"
+                  checked={Boolean(pedGate.criterios[cr.key])}
+                  class="mt-0.5"
+                />
+                <span>
+                  <strong class="text-slate-900">{cr.label}</strong>
+                  <span class="block text-[11px] text-slate-600">{cr.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="block">
+              <span class="font-semibold text-slate-700">Autor responsable</span>
+              <input name="f22_autor_responsable" value={ficha22.fields.autor_responsable} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Fuente original</span>
+              <input name="f22_fuente_original" value={ficha22.fields.fuente_original} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Proyecto / Experimento ref.</span>
+              <input name="f22_proyecto_experimento_ref" value={ficha22.fields.proyecto_experimento_ref} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Evidencia validación / SHA</span>
+              <input name="f22_evidencia_validacion" value={ficha22.fields.evidencia_validacion} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="font-semibold text-slate-700">Criterios de revisión técnica</span>
+              <textarea name="criteriosTecnicos" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5">{ficha22.fields.criterios_revision_tecnica}</textarea>
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="font-semibold text-slate-700">Observaciones de revisión / checklist</span>
+              <input name="observacionesChecklist" placeholder="Notas verificables para el registro de auditoría" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            disabled={!canSaveGovernanceChecklist}
+            class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold hover:opacity-90 cursor-pointer disabled:opacity-40"
+          >
+            Guardar Compuerta Pedagógica y Ficha 22
+          </button>
+        </form>
+
+        <div class="space-y-5">
+          <div class="rounded-xl border border-slate-200 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">5.2 Transiciones Auditadas del Ciclo Editorial</h3>
+            <p class="text-[11px] text-slate-600">
+              Flujo obligatorio: <code class="font-mono">borrador → revision_tecnica → revision_editorial → publicado</code>. No se permiten atajos ni publicar con compuerta pedagógica incompleta.
+            </p>
+            <label class="block">
+              <span class="font-semibold text-slate-700">Motivo / Observaciones de transición</span>
+              <textarea id="gov-tr-notes" rows="2" placeholder="Obligatorio en devoluciones, archivos o retiros" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              {allowedTransitions.length === 0 ? (
+                <span class="text-[11px] text-slate-500">Tu rol actual no tiene transiciones habilitadas desde {rec.estado_editorial || 'borrador'}.</span>
+              ) : (
+                allowedTransitions.map((tr) => (
+                  <button
+                    type="button"
+                    data-tr-to={tr.to}
+                    class="gov-slug-tr-btn px-3 py-1.5 rounded-lg bg-emerald-800 text-white font-semibold hover:bg-emerald-700 cursor-pointer"
+                  >
+                    {tr.label}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 p-4 space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">5.3 Madurez Técnica Independiente y Producción</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <form id="form-gov-maturity" class="space-y-2">
+                <label class="block">
+                  <span class="font-semibold text-slate-700">Madurez técnica (no afecta publicación)</span>
+                  <select name="madurez_tecnica" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                    {MATURITY_LEVELS.map((lv) => (
+                      <option value={lv} selected={lv === rec.madurez_tecnica}>{lv}</option>
+                    ))}
+                  </select>
+                </label>
+                <input name="observaciones" required placeholder="Evidencia técnica del nivel de madurez" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+                <button
+                  type="submit"
+                  disabled={!canUpdateMaturity}
+                  class="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-semibold hover:bg-amber-600 cursor-pointer disabled:opacity-40"
+                >
+                  Certificar Madurez
+                </button>
+              </form>
+
+              <form id="form-gov-production" class="space-y-2">
+                <label class="block">
+                  <span class="font-semibold text-slate-700">Estado de producción de activos</span>
+                  <select name="estado_produccion" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                    {PRODUCTION_STATES.map((ps) => (
+                      <option value={ps} selected={ps === rec.estado_produccion}>{ps}</option>
+                    ))}
+                  </select>
+                </label>
+                <input name="observaciones" placeholder="Nota de producción de activos" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+                <button
+                  type="submit"
+                  disabled={!canUpdateProduction}
+                  class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-40"
+                >
+                  Actualizar Producción
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 space-y-2">
+        <h3 class="text-sm font-bold text-slate-900">5.4 Historial de Trazabilidad del Recurso ({resourceAuditLog.length})</h3>
+        <div class="space-y-1.5 max-h-64 overflow-y-auto text-xs" data-testid="resource-audit-history">
+          {resourceAuditLog.length === 0 ? (
+            <p class="text-slate-500">Sin eventos auditados todavía para este recurso.</p>
+          ) : (
+            resourceAuditLog.map((ev: any) => (
+              <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-[10px] mr-1.5">{ev.accion}</span>
+                  <strong>{ev.actor_username}</strong> ({ev.editorial_role || ev.actor_role})
+                  {ev.estado_editorial_anterior || ev.estado_editorial_nuevo ? (
+                    <span class="ml-1.5 font-mono text-[11px]">{ev.estado_editorial_anterior || '—'} → {ev.estado_editorial_nuevo || '—'}</span>
+                  ) : null}
+                  {ev.madurez_anterior !== ev.madurez_nueva && (ev.madurez_anterior || ev.madurez_nueva) ? (
+                    <span class="ml-1.5 font-mono text-[11px] text-amber-900">madurez: {ev.madurez_anterior || '—'} → {ev.madurez_nueva || '—'}</span>
+                  ) : null}
+                  {ev.observaciones ? <span class="ml-2 text-slate-600">— {ev.observaciones}</span> : null}
+                </div>
+                <span class="font-mono text-[10px] text-slate-500">{String(ev.ocurrido_at || '').slice(0, 19).replace('T', ' ')}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline define:vars={{ recursoSlug: rec.slug }}>
+    const logEl = document.getElementById('op-res-log');
+    const showLog = (obj) => {
+      if (logEl) logEl.textContent = JSON.stringify(obj, null, 2);
+    };
+
+    document.getElementById('form-recurso-meta')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const form = ev.target;
+      const fd = new FormData(form);
+      let objetivos = [];
+      let competencias = [];
+      try {
+        objetivos = JSON.parse(String(fd.get('objetivos_aplicacion_json') || '[]'));
+        competencias = JSON.parse(String(fd.get('competencias_tags_json') || '[]'));
+      } catch {
+        showLog({ ok: false, error: 'JSON inválido en objetivos o competencias.' });
+        return;
+      }
+
+      const payload = {
+        documentId: fd.get('documentId'),
+        slug: fd.get('slug'),
+        titulo: fd.get('titulo'),
+        tipo_recurso: fd.get('tipo_recurso'),
+        modalidad_entrega: fd.get('modalidad_entrega'),
+        licencia_tipo: fd.get('licencia_tipo') || null,
+        estado_editorial: fd.get('estado_editorial'),
+        madurez_tecnica: fd.get('madurez_tecnica'),
+        marcaDocumentId: fd.get('marcaDocumentId'),
+        modalidad_ayuda_inmediata: fd.get('modalidad_ayuda_inmediata'),
+        momentos_necesidad: fd.getAll('momentos_necesidad'),
+        contextos_uso: fd.getAll('contextos_uso'),
+        objetivos_aplicacion_json: objetivos,
+        competencias_tags_json: competencias,
+      };
+
+      const res = await fetch('/api/operacion/recursos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      showLog(json);
+      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+    });
+
+    document.getElementById('form-relacion-add')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const res = await fetch('/api/operacion/recursos/relaciones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          origenSlug: recursoSlug,
+          destinoSlug: fd.get('destinoSlug'),
+          tipo_relacion: fd.get('tipo_relacion'),
+          orden: Number(fd.get('orden') || 1),
+          notas: fd.get('notas'),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      showLog(json);
+      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 500);
+    });
+
+    document.querySelectorAll('.del-rel-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/recursos/relaciones', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ documentId: btn.getAttribute('data-rel-id') }),
+        });
+        const json = await res.json().catch(() => ({}));
+        showLog(json);
+        if (res.ok && json.ok) setTimeout(() => window.location.reload(), 400);
+      });
+    });
+
+    document.getElementById('form-edicion-recurso')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const rawAgenda = String(fd.get('agenda_sesiones_json') || '').trim();
+      let agendaParsed = [];
+      if (rawAgenda) {
+        try {
+          agendaParsed = JSON.parse(rawAgenda);
+        } catch {
+          showLog({ ok: false, error: 'agenda_sesiones_json inválido.' });
+          return;
+        }
+      }
+      const res = await fetch('/api/operacion/recursos/ediciones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          recursoDocumentId: fd.get('recursoDocumentId'),
+          recursoSlug: fd.get('recursoSlug'),
+          codigo: fd.get('codigo'),
+          titulo: fd.get('titulo'),
+          tipo_evento: fd.get('tipo_evento'),
+          modalidad: fd.get('modalidad'),
+          cupo_maximo: fd.get('cupo_maximo'),
+          fecha_inicio: fd.get('fecha_inicio'),
+          fecha_fin: fd.get('fecha_fin'),
+          horario_texto: fd.get('horario_texto'),
+          ubicacion_o_url: fd.get('ubicacion_o_url'),
+          instructor_nombre: fd.get('instructor_nombre'),
+          reservas_recurso_slug: fd.get('reservas_recurso_slug'),
+          agenda_sesiones_json: agendaParsed,
+          syncReservas: fd.get('syncReservas') === 'true',
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      showLog(json);
+      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+    });
+
+    document.querySelectorAll('.sync-ed-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/recursos/ediciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sync',
+            recursoSlug,
+            edicionDocumentId: btn.getAttribute('data-sync-ed-id'),
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        showLog(json);
+      });
+    });
+
+    document.querySelectorAll('.del-ed-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/recursos/ediciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'delete',
+            recursoSlug,
+            edicionDocumentId: btn.getAttribute('data-del-ed-id'),
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        showLog(json);
+        if (res.ok && json.ok) setTimeout(() => window.location.reload(), 400);
+      });
+    });
+
+    const collectGateCriteria = () => {
+      const form = document.getElementById('form-gobernanza-compuerta');
+      const criteria = {};
+      if (!form) return criteria;
+      form.querySelectorAll('input[type="checkbox"][name^="gate_"]').forEach((el) => {
+        const key = el.name.replace(/^gate_/, '');
+        criteria[key] = Boolean(el.checked);
+      });
+      return criteria;
+    };
+
+    document.getElementById('form-gobernanza-compuerta')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const res = await fetch('/api/operacion/recursos/gobernanza', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_checklist',
+          recursoSlug,
+          criteriosPedagogicos: collectGateCriteria(),
+          criteriosTecnicos: fd.get('criteriosTecnicos'),
+          observaciones: fd.get('observacionesChecklist'),
+          fichaProduccion22: {
+            autor_responsable: fd.get('f22_autor_responsable'),
+            fuente_original: fd.get('f22_fuente_original'),
+            proyecto_experimento_ref: fd.get('f22_proyecto_experimento_ref'),
+            evidencia_validacion: fd.get('f22_evidencia_validacion'),
+            criterios_revision_tecnica: fd.get('criteriosTecnicos'),
+          },
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      showLog(json);
+      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+    });
+
+    document.querySelectorAll('.gov-slug-tr-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const toState = btn.getAttribute('data-tr-to');
+        const notesEl = document.getElementById('gov-tr-notes');
+        const criteriosTecnicosEl = document.querySelector('#form-gobernanza-compuerta textarea[name="criteriosTecnicos"]');
+        const res = await fetch('/api/operacion/recursos/gobernanza', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'transition_editorial',
+            recursoSlug,
+            toState,
+            observaciones: notesEl ? notesEl.value.trim() : '',
+            criteriosPedagogicos: collectGateCriteria(),
+            criteriosTecnicos: criteriosTecnicosEl ? criteriosTecnicosEl.value.trim() : '',
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        showLog(json);
+        if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+      });
+    });
+
+    document.getElementById('form-gov-maturity')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const res = await fetch('/api/operacion/recursos/gobernanza', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_maturity',
+          recursoSlug,
+          madurez_tecnica: fd.get('madurez_tecnica'),
+          observaciones: fd.get('observaciones'),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      showLog(json);
+      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+    });
+
+    document.getElementById('form-gov-production')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const res = await fetch('/api/operacion/recursos/gobernanza', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_production',
+          recursoSlug,
+          estado_produccion: fd.get('estado_produccion'),
+          observaciones: fd.get('observaciones'),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      showLog(json);
+      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+    });
+  </script>
+</PortalLayout>

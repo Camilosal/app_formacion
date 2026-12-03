@@ -1,0 +1,139 @@
+{
+  "kind": "collectionType",
+  "collectionName": "programas",
+  "info": {
+    "singularName": "programa",
+    "pluralName": "programas",
+    "displayName": "Programa Formativo",
+    "description": "Cursos, talleres presenciales, rutas de microlecciones, cohortes y guías"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "titulo",
+      "required": true
+    },
+    "subtitulo": {
+      "type": "string"
+    },
+    "descripcion_corta": {
+      "type": "text"
+    },
+    "descripcion": {
+      "type": "richtext"
+    },
+    "portada": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
+    },
+    "marca": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::marca-origen.marca-origen",
+      "inversedBy": "programas"
+    },
+    "modalidad": {
+      "type": "enumeration",
+      "enum": [
+        "microleccion_ruta",
+        "curso_asincrono",
+        "taller_presencial",
+        "cohorte_hibrida",
+        "guia_kit"
+      ],
+      "required": true
+    },
+    "nivel": {
+      "type": "enumeration",
+      "enum": ["basico", "intermedio", "avanzado", "todos"],
+      "default": "todos"
+    },
+    "nivel_acceso": {
+      "type": "enumeration",
+      "enum": [
+        "L0_esencial",
+        "L1_capsula",
+        "L2_intro_gratis",
+        "L3_microleccion",
+        "L4_ruta",
+        "L5_cohorte"
+      ],
+      "default": "L2_intro_gratis"
+    },
+    "requiere_pago": {
+      "type": "boolean",
+      "default": false
+    },
+    "precio_cop": {
+      "type": "decimal"
+    },
+    "moneda": {
+      "type": "string",
+      "default": "COP"
+    },
+    "reservas_recurso_slug": {
+      "type": "string"
+    },
+    "entitlement_requerido": {
+      "type": "string"
+    },
+    "fuente_externa_tipo": {
+      "type": "string"
+    },
+    "fuente_externa_id": {
+      "type": "string"
+    },
+    "url_vitrina_origen": {
+      "type": "string"
+    },
+    "certificable": {
+      "type": "boolean",
+      "default": false
+    },
+    "horas_certificadas": {
+      "type": "integer",
+      "min": 0
+    },
+    "minutos_practica_campo": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "reglas_certificado_json": {
+      "type": "json"
+    },
+    "modulos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::modulo.modulo",
+      "mappedBy": "programa"
+    },
+    "ediciones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::edicion-cohorte.edicion-cohorte",
+      "mappedBy": "programa"
+    },
+    "matriculas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::matricula.matricula",
+      "mappedBy": "programa"
+    },
+    "recurso_conocimiento": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "mappedBy": "programa_aprendizaje"
+    }
+  }
+}

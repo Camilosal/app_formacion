@@ -1,0 +1,227 @@
+---
+import HelpSectionCard from '../../components/HelpSectionCard.astro';
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
+import { helpAttrs } from '../../lib/operacion-help.mjs';
+import { strapiFetch } from '../../lib/strapi';
+
+const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
+if (!(await validateAdminSession(token))) {
+  return Astro.redirect('/operacion/login');
+}
+
+const stats = {
+  marcas: 0,
+  programas: 0,
+  estudiantes: 0,
+  matriculas: 0,
+  entregas: 0,
+  eventos: 0,
+};
+
+try {
+  const [m, p, e, mat, ent, ev] = await Promise.all([
+    strapiFetch('marcas-origen', { status: 'published', pagination: { pageSize: 1 } }),
+    strapiFetch('programas', { status: 'published', pagination: { pageSize: 1 } }),
+    strapiFetch('estudiantes', { pagination: { pageSize: 1 } }),
+    strapiFetch('matriculas', { pagination: { pageSize: 1 } }),
+    strapiFetch('entregas-practicas', { pagination: { pageSize: 1 } }),
+    strapiFetch('eventos-inbox', { pagination: { pageSize: 1 } }),
+  ]);
+  stats.marcas = m.meta?.pagination?.total ?? m.data.length;
+  stats.programas = p.meta?.pagination?.total ?? p.data.length;
+  stats.estudiantes = e.meta?.pagination?.total ?? e.data.length;
+  stats.matriculas = mat.meta?.pagination?.total ?? mat.data.length;
+  stats.entregas = ent.meta?.pagination?.total ?? ent.data.length;
+  stats.eventos = ev.meta?.pagination?.total ?? ev.data.length;
+} catch {
+  // graceful fallback
+}
+
+const workflowStages = [
+  {
+    step: '1. Creación y Estructura',
+    role: 'Rol: Diseño Curricular',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    desc: 'Da de alta nuevos programas en el Marketplace, define su categoría temática e importa temarios en Markdown.',
+    actions: [
+      { label: '+ Crear nuevo curso', href: '/operacion/cursos?accion=nuevo', primary: true },
+      { label: 'Catálogo de cursos', href: '/operacion/cursos', primary: false },
+      { label: 'Studio Recursos y Misiones', href: '/operacion/recursos', primary: false },
+    ],
+  },
+  {
+    step: '2. Edición Pedagógica',
+    role: 'Rol: Autor / Editor de Contenidos',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+    desc: 'Configura ficha maestra, portada, módulos/lecciones y redacta contenidos con fórmulas, imágenes, checklists y quizzes.',
+    actions: [
+      { label: 'Abrir Estudio de Cursos', href: '/operacion/cursos', primary: true },
+      { label: 'Explorar vitrina pública ↗', href: '/explorar', primary: false, external: true },
+    ],
+  },
+  {
+    step: '3. Divulgación y Cupos',
+    role: 'Rol: Marketing / Comercial',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    desc: 'Programa ediciones/cohortes presenciales, sincroniza cupos con Reservas y verifica el catálogo del Marketplace.',
+    actions: [
+      { label: 'Sync → Reservas', action: 'sync', primary: true },
+      { label: 'Gestionar ediciones', href: '/operacion/cursos', primary: false },
+    ],
+  },
+  {
+    step: '4. Seguimiento y Acompañamiento',
+    role: 'Rol: Tutor / Facilitador de Campo',
+    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
+    desc: 'Registra asistencia presencial mediante código QR, evalúa entregas prácticas y acompaña el avance por estudiante.',
+    actions: [
+      { label: 'Check-in Asistencia QR', href: '/operacion/asistencia', primary: true },
+      { label: 'Revisar entregas', href: '/operacion/entregas', primary: false },
+    ],
+  },
+  {
+    step: '5. Certificación y Gobernanza',
+    role: 'Rol: Secretaría Académica / Soporte',
+    badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    desc: 'Otorga becas o matrículas manuales, emite certificados verificables con QR y audita eventos de pago HMAC.',
+    actions: [
+      { label: 'Gobernanza Editorial KH-07', href: '/operacion/gobernanza', primary: true },
+      { label: 'Matrículas y Certificados', href: '/operacion/matriculas', primary: false },
+      { label: 'CMS Técnico Strapi ↗', href: '/admin', primary: false, external: true },
+    ],
+  },
+];
+---
+
+<PortalLayout title="Operación · Formación Hub" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Panel Operativo de Formación</h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Flujo de trabajo organizado por etapas y roles — usa la barra lateral izquierda para navegar entre módulos en cualquier momento.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <a
+          href="/operacion/cursos?accion=nuevo"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-95"
+          style="background-color: var(--brand-primary);"
+          {...helpAttrs('nav_nuevo_curso')}
+        >
+          + Nuevo Curso
+        </a>
+        <button id="op-logout" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer">
+          Salir
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4" {...helpAttrs('kpi_marcas')}>
+        <p class="text-xs text-slate-500">Marcas Hub <span class="help-badge" tabindex="0" {...helpAttrs('kpi_marcas')}>?</span></p>
+        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.marcas}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4" {...helpAttrs('kpi_programas')}>
+        <p class="text-xs text-slate-500">Programas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_programas')}>?</span></p>
+        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.programas}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <p class="text-xs text-slate-500">Estudiantes</p>
+        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.estudiantes}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4" {...helpAttrs('kpi_matriculas')}>
+        <p class="text-xs text-slate-500">Matrículas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_matriculas')}>?</span></p>
+        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.matriculas}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <p class="text-xs text-slate-500">Entregas prácticas</p>
+        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.entregas}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <p class="text-xs text-slate-500">Eventos Inbox</p>
+        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.eventos}</p>
+      </div>
+    </div>
+
+    <p id="sync-msg" class="hidden rounded-xl px-4 py-2.5 text-sm bg-amber-50 border border-amber-200 text-amber-900"></p>
+
+    <div class="space-y-3">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Flujo de Operación por Etapas y Roles</h2>
+        <p class="text-xs text-slate-600 mt-0.5">
+          Cada bloque agrupa las herramientas según el momento del ciclo de vida del programa y el equipo responsable.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {workflowStages.map((stage) => (
+          <article class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col justify-between gap-4 shadow-2xs">
+            <div>
+              <span class={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${stage.badgeClass}`}>
+                {stage.role}
+              </span>
+              <h3 class="mt-2.5 text-base font-bold text-slate-900">{stage.step}</h3>
+              <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">{stage.desc}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+              {stage.actions.map((act) =>
+                act.action === 'sync' ? (
+                  <button
+                    id="sync-reservas-btn"
+                    type="button"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 cursor-pointer"
+                    {...helpAttrs('sync_reservas_global')}
+                  >
+                    {act.label}
+                  </button>
+                ) : (
+                  <a
+                    href={act.href}
+                    target={act.external ? '_blank' : undefined}
+                    rel={act.external ? 'noopener noreferrer' : undefined}
+                    class={
+                      act.primary
+                        ? 'px-3.5 py-2 rounded-xl text-xs font-semibold text-white hover:opacity-95'
+                        : 'px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }
+                    style={act.primary ? 'background-color: var(--brand-primary);' : undefined}
+                  >
+                    {act.label}
+                  </a>
+                ),
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+
+    <HelpSectionCard sectionKey="panel_operativo" />
+  </section>
+
+  <script is:inline>
+    document.getElementById('op-logout')?.addEventListener('click', async () => {
+      await fetch('/api/operacion/logout', { method: 'POST' });
+      window.location.href = '/operacion/login';
+    });
+
+    const syncBtn = document.getElementById('sync-reservas-btn');
+    const syncMsg = document.getElementById('sync-msg');
+    syncBtn?.addEventListener('click', async () => {
+      syncBtn.setAttribute('disabled', 'true');
+      syncBtn.textContent = 'Sincronizando...';
+      try {
+        const r = await fetch('/api/operacion/sync-reservas', { method: 'POST' });
+        const j = await r.json().catch(() => ({}));
+        syncMsg.textContent = `Sincronizados: ${(j.synced || []).length} · Omitidos (gratis/no presencial): ${(j.skipped || []).length} · Errores: ${(j.errors || []).length}`;
+        syncMsg.classList.remove('hidden');
+      } finally {
+        syncBtn.removeAttribute('disabled');
+        syncBtn.textContent = 'Sync → Reservas';
+      }
+    });
+  </script>
+</PortalLayout>

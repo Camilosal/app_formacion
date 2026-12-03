@@ -1,0 +1,90 @@
+{
+  "kind": "collectionType",
+  "collectionName": "contribuciones_comunidad",
+  "info": {
+    "singularName": "contribucion-comunidad",
+    "pluralName": "contribuciones-comunidad",
+    "displayName": "Contribución de Comunidad",
+    "description": "Aportes, preguntas y reportes de campo moderados y consentidos vinculados a recursos (KH-09.2)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "contribuciones"
+    },
+    "hito": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::hito-proyecto.hito-proyecto"
+    },
+    "proyecto": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proyecto-usuario.proyecto-usuario"
+    },
+    "parent_contribucion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::contribucion-comunidad.contribucion-comunidad"
+    },
+    "actor_subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "autor_alias_publico": {
+      "type": "string"
+    },
+    "rol_participante": {
+      "type": "enumeration",
+      "enum": ["aprendiz", "peer_mentor", "mediador", "aliado"],
+      "default": "aprendiz"
+    },
+    "tipo": {
+      "type": "enumeration",
+      "enum": ["pregunta", "aporte", "reporte_campo", "respuesta"],
+      "default": "aporte"
+    },
+    "contenido_md": {
+      "type": "text",
+      "required": true
+    },
+    "estado_moderacion": {
+      "type": "enumeration",
+      "enum": ["pendiente", "publicada", "oculta", "resuelta"],
+      "default": "pendiente"
+    },
+    "consentimiento_publicacion_at": {
+      "type": "datetime"
+    },
+    "consentimiento_revocado_at": {
+      "type": "datetime"
+    },
+    "moderado_por": {
+      "type": "string"
+    },
+    "moderado_at": {
+      "type": "datetime"
+    },
+    "reconocimientos_white_hat": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "reconocedores_subject_keys_json": {
+      "type": "json"
+    },
+    "metadata_json": {
+      "type": "json"
+    }
+  }
+}

@@ -1,0 +1,530 @@
+---
+import FieldLabel from '../../../components/FieldLabel.astro';
+import HelpSectionCard from '../../../components/HelpSectionCard.astro';
+import PortalLayout from '../../../components/PortalLayout.astro';
+import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
+import {
+  NIVELES_ACCESO_LABELS,
+  NIVELES_LABELS,
+  VALID_MODALIDADES,
+  VALID_NIVELES,
+  VALID_NIVELES_ACCESO,
+} from '../../../lib/cursos-studio-core.mjs';
+import { helpAttrs } from '../../../lib/operacion-help.mjs';
+import { strapiFetch } from '../../../lib/strapi';
+import {
+  CATEGORIAS_MARKETPLACE,
+  MODALIDAD_LABELS,
+  resolveProgramaCategoria,
+  type CategoriaMarketplace,
+} from '../../../lib/tema-marca';
+
+const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
+if (!(await validateAdminSession(token))) {
+  return Astro.redirect('/operacion/login');
+}
+
+interface CatalogItem {
+  documentId: string;
+  titulo: string;
+  slug: string;
+  modalidad: string;
+  nivel: string;
+  nivel_acceso: string;
+  requiere_pago: boolean;
+  precio_cop: number | null;
+  certificable: boolean;
+  horas_certificadas: number | null;
+  marca?: { documentId: string; nombre: string; slug: string } | null;
+  categoria: CategoriaMarketplace;
+  modulosCount: number;
+  leccionesCount: number;
+  isPublished: boolean;
+}
+
+let marcas: any[] = [];
+let cursos: CatalogItem[] = [];
+
+try {
+  const [mRes, pubRes, draftRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('marcas-origen', {
+      status: 'published',
+      sort: ['nombre:asc'],
+      pagination: { pageSize: 50 },
+    }),
+    strapiFetch<Record<string, any>>('programas', {
+      status: 'published',
+      sort: ['titulo:asc'],
+      populate: {
+        marca: { fields: ['documentId', 'nombre', 'slug'] },
+        modulos: {
+          fields: ['documentId'],
+          populate: { lecciones: { fields: ['documentId'] } },
+        },
+      },
+      pagination: { pageSize: 100 },
+    }),
+    strapiFetch<Record<string, any>>('programas', {
+      status: 'draft',
+      sort: ['titulo:asc'],
+      populate: {
+        marca: { fields: ['documentId', 'nombre', 'slug'] },
+        modulos: {
+          fields: ['documentId'],
+          populate: { lecciones: { fields: ['documentId'] } },
+        },
+      },
+      pagination: { pageSize: 100 },
+    }),
+  ]);
+
+  marcas = mRes.data || [];
+  const publishedMap = new Map<string, any>();
+  for (const p of pubRes.data || []) {
+    if (p?.documentId) publishedMap.set(p.documentId, p);
+  }
+
+  const seenDocs = new Set<string>();
+  const combined: CatalogItem[] = [];
+
+  for (const draftItem of draftRes.data || []) {
+    if (!draftItem?.documentId || seenDocs.has(draftItem.documentId)) continue;
+    seenDocs.add(draftItem.documentId);
+    const pubItem = publishedMap.get(draftItem.documentId);
+    const source = pubItem || draftItem;
+    const mods = Array.isArray(source.modulos) ? source.modulos : [];
+    const lecsCount = mods.reduce((acc: number, m: any) => acc + (Array.isArray(m.lecciones) ? m.lecciones.length : 0), 0);
+
+    combined.push({
+      documentId: source.documentId,
+      titulo: source.titulo,
+      slug: source.slug,
+      modalidad: source.modalidad,
+      nivel: source.nivel || 'todos',
+      nivel_acceso: source.nivel_acceso || 'L2_intro_gratis',
+      requiere_pago: Boolean(source.requiere_pago),
+      precio_cop: source.precio_cop ? Number(source.precio_cop) : null,
+      certificable: Boolean(source.certificable),
+      horas_certificadas: source.horas_certificadas ? Number(source.horas_certificadas) : null,
+      marca: source.marca || null,
+      categoria: resolveProgramaCategoria(source),
+      modulosCount: mods.length,
+      leccionesCount: lecsCount,
+      isPublished: Boolean(pubItem),
+    });
+  }
+
+  // Por seguridad si existe alguno publicado sin aparecer en draft
+  for (const pubItem of pubRes.data || []) {
+    if (!pubItem?.documentId || seenDocs.has(pubItem.documentId)) continue;
+    seenDocs.add(pubItem.documentId);
+    const mods = Array.isArray(pubItem.modulos) ? pubItem.modulos : [];
+    const lecsCount = mods.reduce((acc: number, m: any) => acc + (Array.isArray(m.lecciones) ? m.lecciones.length : 0), 0);
+    combined.push({
+      documentId: pubItem.documentId,
+      titulo: pubItem.titulo,
+      slug: pubItem.slug,
+      modalidad: pubItem.modalidad,
+      nivel: pubItem.nivel || 'todos',
+      nivel_acceso: pubItem.nivel_acceso || 'L2_intro_gratis',
+      requiere_pago: Boolean(pubItem.requiere_pago),
+      precio_cop: pubItem.precio_cop ? Number(pubItem.precio_cop) : null,
+      certificable: Boolean(pubItem.certificable),
+      horas_certificadas: pubItem.horas_certificadas ? Number(pubItem.horas_certificadas) : null,
+      marca: pubItem.marca || null,
+      categoria: resolveProgramaCategoria(pubItem),
+      modulosCount: mods.length,
+      leccionesCount: lecsCount,
+      isPublished: true,
+    });
+  }
+
+  cursos = combined.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+} catch {
+  // graceful fallback
+}
+
+const totalPublicados = cursos.filter((c) => c.isPublished).length;
+const totalBorradores = cursos.filter((c) => !c.isPublished).length;
+---
+
+<PortalLayout title="Estudio de Cursos · Operación" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+      <div>
+        <a href="/operacion" class="text-xs text-slate-500 hover:underline">← Panel Operativo</a>
+        <h1 class="text-2xl font-bold text-slate-900 mt-1">Estudio y Catálogo de Cursos ({cursos.length})</h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Publicados: <strong>{totalPublicados}</strong> · Borradores: <strong>{totalBorradores}</strong>. Crea programas y organiza módulos y lecciones sin salir del portal.
+        </p>
+      </div>
+      <button
+        id="toggle-new-course-btn"
+        type="button"
+        class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-95 shrink-0"
+        style="background-color: var(--brand-primary);"
+      >
+        + Nuevo Curso
+      </button>
+    </div>
+
+    <HelpSectionCard sectionKey="catalogo_cursos" />
+
+    <div id="new-course-panel" class="hidden rounded-2xl border-2 border-emerald-200 bg-white p-6 space-y-4 shadow-sm">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Crear nuevo programa / curso</h2>
+        <button id="close-new-course-btn" type="button" class="text-xs text-slate-500 hover:text-slate-800 cursor-pointer">
+          Cerrar ✕
+        </button>
+      </div>
+      <form id="new-course-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="md:col-span-2">
+          <FieldLabel forId="new-titulo" helpKey="prog_titulo" label="Título del curso" required />
+          <input
+            id="new-titulo"
+            name="titulo"
+            type="text"
+            required
+            placeholder="Ej. Taller Práctico de Riego por Goteo en Ladera"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            {...helpAttrs('prog_titulo')}
+          />
+        </div>
+        <div>
+          <FieldLabel forId="new-slug" helpKey="prog_slug" label="Slug URL" required />
+          <input
+            id="new-slug"
+            name="slug"
+            type="text"
+            required
+            placeholder="taller-riego-goteo-ladera"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"
+            {...helpAttrs('prog_slug')}
+          />
+        </div>
+        <div>
+          <FieldLabel forId="new-categoria" helpKey="prog_categoria" label="Categoría temática (Marketplace)" />
+          <select id="new-categoria" name="categoriaSlug" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_categoria')}>
+            <option value="">Automática según tema</option>
+            {CATEGORIAS_MARKETPLACE.map((cat) => (
+              <option value={cat.slug}>{cat.icono} {cat.nombreCorto}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <FieldLabel forId="new-marca" helpKey="prog_marca" label="Marca del Hub" />
+          <select id="new-marca" name="marcaDocumentId" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_marca')}>
+            <option value="">Sin marca asignada</option>
+            {marcas.map((m) => (
+              <option value={m.documentId}>{m.nombre}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <FieldLabel forId="new-modalidad" helpKey="prog_modalidad" label="Modalidad" required />
+          <select id="new-modalidad" name="modalidad" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_modalidad')}>
+            {VALID_MODALIDADES.map((mod) => (
+              <option value={mod}>{MODALIDAD_LABELS[mod] || mod}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <FieldLabel forId="new-nivel" helpKey="prog_nivel" label="Nivel" />
+          <select id="new-nivel" name="nivel" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_nivel')}>
+            {VALID_NIVELES.map((nv) => (
+              <option value={nv} selected={nv === 'todos'}>{NIVELES_LABELS[nv] || nv}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <FieldLabel forId="new-acceso" helpKey="prog_nivel_acceso" label="Nivel de acceso" />
+          <select id="new-acceso" name="nivel_acceso" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_nivel_acceso')}>
+            {VALID_NIVELES_ACCESO.map((na) => (
+              <option value={na} selected={na === 'L2_intro_gratis'}>{NIVELES_ACCESO_LABELS[na] || na}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <FieldLabel forId="new-estado" helpKey="prog_estado" label="Estado inicial" />
+          <select id="new-estado" name="estadoPublicacion" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_estado')}>
+            <option value="draft">Borrador (oculto en catálogo público)</option>
+            <option value="published">Publicado inmediatamente</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button
+            id="new-course-submit"
+            type="submit"
+            class="w-full px-4 py-2 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-95"
+            style="background-color: var(--brand-primary);"
+          >
+            Crear y abrir Estudio →
+          </button>
+        </div>
+      </form>
+      <p id="new-course-msg" class="hidden text-xs rounded-xl px-3 py-2 border"></p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div>
+        <label for="filter-q" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Buscar</label>
+        <input
+          id="filter-q"
+          type="search"
+          placeholder="Título o slug..."
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+        />
+      </div>
+      <div>
+        <label for="filter-categoria" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Categoría</label>
+        <select id="filter-categoria" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+          <option value="">Todas las categorías ({CATEGORIAS_MARKETPLACE.length})</option>
+          {CATEGORIAS_MARKETPLACE.map((cat) => (
+            <option value={cat.slug}>{cat.icono} {cat.nombreCorto}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="filter-marca" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Marca</label>
+        <select id="filter-marca" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+          <option value="">Todas las marcas ({marcas.length})</option>
+          {marcas.map((m) => (
+            <option value={m.slug}>{m.nombre}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="filter-modalidad" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Modalidad</label>
+        <select id="filter-modalidad" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+          <option value="">Todas las modalidades</option>
+          {VALID_MODALIDADES.map((mod) => (
+            <option value={mod}>{MODALIDAD_LABELS[mod] || mod}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="filter-estado" class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Estado</label>
+        <select id="filter-estado" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+          <option value="">Todos ({cursos.length})</option>
+          <option value="published">Publicados ({totalPublicados})</option>
+          <option value="draft">Solo borrador ({totalBorradores})</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
+          <tr>
+            <th class="py-3 px-4">Curso / Slug</th>
+            <th class="py-3 px-4">Categoría, Marca y Modalidad</th>
+            <th class="py-3 px-4">Currículo</th>
+            <th class="py-3 px-4">Acceso / Precio</th>
+            <th class="py-3 px-4">Estado</th>
+            <th class="py-3 px-4 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="cursos-tbody" class="divide-y divide-slate-100">
+          {cursos.map((c) => (
+            <tr
+              class="curso-row hover:bg-slate-50/70"
+              data-q={`${c.titulo} ${c.slug} ${c.categoria.nombre}`.toLowerCase()}
+              data-categoria={c.categoria.slug}
+              data-marca={c.marca?.slug || ''}
+              data-modalidad={c.modalidad || ''}
+              data-estado={c.isPublished ? 'published' : 'draft'}
+            >
+              <td class="py-3 px-4">
+                <a href={`/operacion/cursos/${c.slug}`} class="font-semibold text-slate-900 text-sm hover:underline block">
+                  {c.titulo}
+                </a>
+                <span class="font-mono text-[11px] text-slate-500">/{c.slug}</span>
+              </td>
+              <td class="py-3 px-4 space-y-1">
+                <div class="font-semibold text-slate-800">{c.categoria.icono} {c.categoria.nombreCorto}</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px]">
+                    {MODALIDAD_LABELS[c.modalidad] || c.modalidad}
+                  </span>
+                  <span class="text-[11px] text-slate-500">{c.marca?.nombre || 'Sin marca'}</span>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-slate-700">
+                <div><strong>{c.modulosCount}</strong> módulos · <strong>{c.leccionesCount}</strong> lecciones</div>
+                {c.certificable && (
+                  <span class="text-[11px] text-emerald-800">
+                    Certificable{c.horas_certificadas ? ` · ${c.horas_certificadas}h` : ''}
+                  </span>
+                )}
+              </td>
+              <td class="py-3 px-4 text-slate-700">
+                <div class="font-semibold">
+                  {c.requiere_pago && c.precio_cop
+                    ? `$${c.precio_cop.toLocaleString('es-CO')} COP`
+                    : 'Gratuito'}
+                </div>
+                <span class="text-[11px] text-slate-500">{c.nivel_acceso}</span>
+              </td>
+              <td class="py-3 px-4">
+                {c.isPublished ? (
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[11px]">
+                    Publicado
+                  </span>
+                ) : (
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold text-[11px]">
+                    Borrador
+                  </span>
+                )}
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                <a
+                  href={`/p/${c.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium inline-block"
+                >
+                  Vitrina ↗
+                </a>
+                <a
+                  href={`/operacion/cursos/${c.slug}`}
+                  class="px-3 py-1.5 rounded-lg text-white font-semibold inline-block hover:opacity-95"
+                  style="background-color: var(--brand-primary);"
+                >
+                  Estudio →
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="empty-filter-msg" class="hidden py-8 text-center text-xs text-slate-500">
+        Ningún curso coincide con los filtros seleccionados.
+      </p>
+    </div>
+  </section>
+
+  <script is:inline>
+    function slugifyClient(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/ñ/gi, 'n')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 110);
+    }
+
+    const panel = document.getElementById('new-course-panel');
+    const toggleBtn = document.getElementById('toggle-new-course-btn');
+    const closeBtn = document.getElementById('close-new-course-btn');
+    toggleBtn?.addEventListener('click', () => panel?.classList.toggle('hidden'));
+    closeBtn?.addEventListener('click', () => panel?.classList.add('hidden'));
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('accion') === 'nuevo' && panel) {
+      panel.classList.remove('hidden');
+      setTimeout(() => document.getElementById('new-titulo')?.focus(), 80);
+    }
+
+    const newTitulo = document.getElementById('new-titulo');
+    const newSlug = document.getElementById('new-slug');
+    let slugEditedManually = false;
+    newSlug?.addEventListener('input', () => {
+      slugEditedManually = true;
+    });
+    newTitulo?.addEventListener('input', () => {
+      if (!slugEditedManually && newSlug) {
+        newSlug.value = slugifyClient(newTitulo.value);
+      }
+    });
+
+    const newForm = document.getElementById('new-course-form');
+    const newMsg = document.getElementById('new-course-msg');
+    const newSubmit = document.getElementById('new-course-submit');
+
+    newForm?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!newForm) return;
+      const fd = new FormData(newForm);
+      const payload = {
+        action: 'create',
+        titulo: fd.get('titulo'),
+        slug: fd.get('slug'),
+        categoriaSlug: fd.get('categoriaSlug') || '',
+        marcaDocumentId: fd.get('marcaDocumentId') || '',
+        modalidad: fd.get('modalidad'),
+        nivel: fd.get('nivel'),
+        nivel_acceso: fd.get('nivel_acceso'),
+        estadoPublicacion: fd.get('estadoPublicacion'),
+      };
+
+      newSubmit?.setAttribute('disabled', 'true');
+      if (newSubmit) newSubmit.textContent = 'Creando curso...';
+      newMsg?.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/operacion/cursos/programa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok && j.programa?.slug) {
+          window.location.href = `/operacion/cursos/${encodeURIComponent(j.programa.slug)}`;
+          return;
+        }
+        if (newMsg) {
+          newMsg.textContent = j.error || 'No se pudo crear el curso.';
+          newMsg.className = 'text-xs rounded-xl px-3 py-2 border border-rose-200 bg-rose-50 text-rose-800';
+          newMsg.classList.remove('hidden');
+        }
+      } catch {
+        if (newMsg) {
+          newMsg.textContent = 'Error de conexión creando el curso.';
+          newMsg.className = 'text-xs rounded-xl px-3 py-2 border border-rose-200 bg-rose-50 text-rose-800';
+          newMsg.classList.remove('hidden');
+        }
+      }
+
+      newSubmit?.removeAttribute('disabled');
+      if (newSubmit) newSubmit.textContent = 'Crear y abrir Estudio →';
+    });
+
+    const filterQ = document.getElementById('filter-q');
+    const filterCategoria = document.getElementById('filter-categoria');
+    const filterMarca = document.getElementById('filter-marca');
+    const filterMod = document.getElementById('filter-modalidad');
+    const filterEst = document.getElementById('filter-estado');
+    const emptyMsg = document.getElementById('empty-filter-msg');
+
+    function applyFilters() {
+      const q = (filterQ?.value || '').trim().toLowerCase();
+      const cat = filterCategoria?.value || '';
+      const marca = filterMarca?.value || '';
+      const mod = filterMod?.value || '';
+      const est = filterEst?.value || '';
+      const rows = document.querySelectorAll('.curso-row');
+      let visible = 0;
+
+      rows.forEach((row) => {
+        const matchQ = !q || (row.getAttribute('data-q') || '').includes(q);
+        const matchCat = !cat || row.getAttribute('data-categoria') === cat;
+        const matchM = !marca || row.getAttribute('data-marca') === marca;
+        const matchMod = !mod || row.getAttribute('data-modalidad') === mod;
+        const matchEst = !est || row.getAttribute('data-estado') === est;
+        const show = matchQ && matchCat && matchM && matchMod && matchEst;
+        row.classList.toggle('hidden', !show);
+        if (show) visible += 1;
+      });
+
+      emptyMsg?.classList.toggle('hidden', visible > 0);
+    }
+
+    filterQ?.addEventListener('input', applyFilters);
+    filterCategoria?.addEventListener('change', applyFilters);
+    filterMarca?.addEventListener('change', applyFilters);
+    filterMod?.addEventListener('change', applyFilters);
+    filterEst?.addEventListener('change', applyFilters);
+  </script>
+</PortalLayout>

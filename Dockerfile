@@ -1,0 +1,56 @@
+# ── Build Stage ────────────────────────────────────────────
+FROM node:26-alpine AS build
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+RUN npm install --legacy-peer-deps
+
+COPY . .
+RUN npm run build
+RUN npm prune --omit=dev
+
+# ── Production Stage ───────────────────────────────────────
+FROM node:26-alpine AS production
+WORKDIR /app
+
+RUN apk add --no-cache nginx libcap curl
+RUN mkdir -p /var/cache/nginx && chown -R nginx:nginx /var/cache/nginx
+
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/public ./public
+
+COPY --chown=root:nginx nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --chown=root:nginx nginx.conf /etc/nginx/http.d/default.conf
+
+RUN addgroup -g 1001 -S astro && adduser -u 1001 -S astro -G astro && \
+    mkdir -p /app/private-files/recursos /app/private-files/evidencias && \
+    chown -R astro:astro /app/private-files && \
+    chmod 750 /app/private-files && \
+    touch /etc/nginx/snippets/staging-robots.conf && \
+    chown root:nginx /etc/nginx/snippets/staging-robots.conf && \
+    chown -R nginx:nginx /var/lib/nginx /var/log/nginx /run /etc/nginx && \
+    setcap 'cap_net_bind_service=+ep' /usr/sbin/nginx
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1/api/health || exit 1
+
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    'mkdir -p /app/private-files/recursos /app/private-files/evidencias' \
+    'chown -R astro:astro /app/private-files' \
+    'chmod 750 /app/private-files' \
+    'if [ "${STAGING_NOINDEX:-0}" = "1" ]; then' \
+    '  printf "add_header X-Robots-Tag \"noindex, nofollow, noarchive\" always;\n" > /etc/nginx/snippets/staging-robots.conf' \
+    'else' \
+    '  : > /etc/nginx/snippets/staging-robots.conf' \
+    'fi' \
+    'su -s /bin/sh astro -c "HOST=127.0.0.1 PORT=4328 node ./dist/server/entry.mjs &"' \
+    'sleep 2' \
+    'exec nginx -g "daemon off;"' \
+    > /start.sh && chmod +x /start.sh
+
+CMD ["/start.sh"]

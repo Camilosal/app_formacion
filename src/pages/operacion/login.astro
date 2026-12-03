@@ -1,0 +1,68 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
+
+const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
+if (await validateAdminSession(token)) {
+  return Astro.redirect('/operacion');
+}
+---
+
+<PortalLayout title="Ingreso Operación · Formación Hub" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <div class="space-y-3">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+          Uso interno
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Panel Operativo de Formación</h1>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Acceso interno para gestión de cursos, constructor de lecciones, cohortes y reservas, asistencia QR, entregas prácticas y emisión de certificados.
+        </p>
+      </div>
+
+      <div>
+        <form id="op-login-form" class="space-y-4">
+          <div>
+            <label for="user" class="block text-sm font-medium text-slate-700 mb-1">Usuario</label>
+            <input id="user" name="user" type="text" required value="admin" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="pass" class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+            <input id="pass" name="pass" type="password" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white cursor-pointer"
+            style="background-color: var(--brand-primary);"
+          >
+            Ingresar
+          </button>
+        </form>
+        <p id="op-error" class="hidden mt-4 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const form = document.getElementById('op-login-form');
+    const errEl = document.getElementById('op-error');
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.classList.add('hidden');
+      const fd = new FormData(form);
+      const res = await fetch('/api/operacion/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user: fd.get('user'), pass: fd.get('pass') }),
+      });
+      if (res.ok) {
+        window.location.href = '/operacion';
+      } else {
+        const json = await res.json().catch(() => ({}));
+        errEl.textContent = json.error || 'Credenciales inválidas.';
+        errEl.classList.remove('hidden');
+      }
+    });
+  </script>
+</PortalLayout>

@@ -1,0 +1,102 @@
+{
+  "kind": "collectionType",
+  "collectionName": "registros_editoriales",
+  "info": {
+    "singularName": "registro-editorial",
+    "pluralName": "registros-editoriales",
+    "displayName": "Registro Editorial Auditado",
+    "description": "Bitácora append-only de trazabilidad editorial, revisiones, compuerta pedagógica y madurez técnica (KH-07)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "event_key": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "registros_editoriales"
+    },
+    "recurso_slug": {
+      "type": "string",
+      "required": true
+    },
+    "recurso_titulo": {
+      "type": "string"
+    },
+    "marca_slug": {
+      "type": "string"
+    },
+    "accion": {
+      "type": "enumeration",
+      "enum": [
+        "creacion_recurso",
+        "actualizacion_ficha",
+        "transicion_editorial",
+        "aprobacion_tecnica",
+        "aprobacion_pedagogica",
+        "publicacion",
+        "devolucion",
+        "cambio_madurez",
+        "cambio_produccion",
+        "cambio_version",
+        "cambio_oferta",
+        "cambio_relacion",
+        "archivo",
+        "retiro",
+        "edicion_evento",
+        "cambio_confianza_aliado",
+        "cambio_curaduria_marca",
+        "moderacion_comunidad"
+      ],
+      "required": true
+    },
+    "actor_username": {
+      "type": "string",
+      "required": true
+    },
+    "actor_role": {
+      "type": "string",
+      "required": true
+    },
+    "editorial_role": {
+      "type": "string"
+    },
+    "estado_editorial_anterior": {
+      "type": "string"
+    },
+    "estado_editorial_nuevo": {
+      "type": "string"
+    },
+    "madurez_anterior": {
+      "type": "string"
+    },
+    "madurez_nueva": {
+      "type": "string"
+    },
+    "estado_produccion_anterior": {
+      "type": "string"
+    },
+    "estado_produccion_nuevo": {
+      "type": "string"
+    },
+    "observaciones": {
+      "type": "text"
+    },
+    "snapshot_compuerta_json": {
+      "type": "json"
+    },
+    "metadata_json": {
+      "type": "json"
+    },
+    "ocurrido_at": {
+      "type": "datetime",
+      "required": true
+    }
+  }
+}

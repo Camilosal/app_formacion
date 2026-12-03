@@ -1,0 +1,67 @@
+{
+  "kind": "collectionType",
+  "collectionName": "versiones_recurso",
+  "info": {
+    "singularName": "version-recurso",
+    "pluralName": "versiones-recurso",
+    "displayName": "Versión de Recurso",
+    "description": "Versionado semántico inmutable con única versión vigente por recurso"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "versiones"
+    },
+    "recurso_document_id": {
+      "type": "string"
+    },
+    "semver": {
+      "type": "string",
+      "required": true
+    },
+    "titulo_version": {
+      "type": "string"
+    },
+    "changelog": {
+      "type": "text"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["borrador", "publicada", "archivada"],
+      "default": "borrador"
+    },
+    "es_vigente": {
+      "type": "boolean",
+      "default": false
+    },
+    "publicada_at": {
+      "type": "datetime"
+    },
+    "archivada_at": {
+      "type": "datetime"
+    },
+    "motivo_retiro_seguridad": {
+      "type": "text"
+    },
+    "metadatos_json": {
+      "type": "json"
+    },
+    "activos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::activo-conocimiento.activo-conocimiento",
+      "mappedBy": "version"
+    },
+    "concesiones_iniciales": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::concesion-acceso.concesion-acceso",
+      "mappedBy": "version_inicial_ref"
+    }
+  }
+}

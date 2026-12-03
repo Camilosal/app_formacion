@@ -1,0 +1,628 @@
+---
+import QRCode from 'qrcode';
+import PortalLayout from '../../components/PortalLayout.astro';
+import {
+  ACCESS_CONDITION_LABELS,
+  GRANT_ORIGIN_LABELS,
+  RESOURCE_TYPE_LABELS,
+  VERSION_SCOPE_LABELS,
+} from '../../lib/kh-catalog-core.mjs';
+import { serializeUserCollection } from '../../lib/kh-collections-core.mjs';
+import { loadPersonalLibraryByIdentity } from '../../lib/mi-biblioteca-loader';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { strapiFetch } from '../../lib/strapi';
+import { MODALIDAD_LABELS, resolveProgramaCover } from '../../lib/tema-marca';
+
+const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
+const portalAprendizajeUrl = `${reservasPublicUrl}/mi-cuenta/aprendizaje`;
+
+const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect(portalAprendizajeUrl);
+}
+
+const tipoFilter = (Astro.url.searchParams.get('tipo') || '').trim();
+const vistaFilter = (Astro.url.searchParams.get('vista') || 'vigentes').trim();
+
+const ORIGIN_LABELS = GRANT_ORIGIN_LABELS;
+
+let libraryItems: Array<Record<string, any>> = [];
+let legacyExtraMatriculas: Array<Record<string, any>> = [];
+let userCollections: Array<Record<string, any>> = [];
+let qrByMatriculaCode = new Map<string, string>();
+let firstLessonByProgSlug = new Map<string, string>();
+
+try {
+  const [library, mRes] = await Promise.all([
+    loadPersonalLibraryByIdentity({
+      subjectKey: session.subjectKey,
+      estudianteDocumentId: session.estudianteDocumentId,
+      email: session.email,
+    }),
+    strapiFetch<Record<string, any>>('matriculas', {
+      filters: { estudiante: { documentId: { $eq: session.estudianteDocumentId } } },
+      populate: {
+        programa: {
+          populate: {
+            marca: true,
+            portada: true,
+            modulos: {
+              sort: ['orden:asc'],
+              populate: { lecciones: { sort: ['orden:asc'], fields: ['slug', 'titulo'] } },
+            },
+          },
+        },
+        edicion: true,
+        certificado: true,
+      },
+      sort: ['createdAt:desc'],
+      pagination: { pageSize: 50 },
+    }),
+  ]);
+
+  libraryItems = library.items || [];
+  const coveredProgSlugs = new Set<string>();
+  for (const item of libraryItems) {
+    if (item.programaSlug) coveredProgSlugs.add(item.programaSlug);
+    const key = item.matricula?.codigo || item.recursoSlug;
+    if (item.qrToken && key && !qrByMatriculaCode.has(key)) {
+      const dataUrl = await QRCode.toDataURL(item.qrToken, { width: 120, margin: 1 }).catch(() => null);
+      if (dataUrl) qrByMatriculaCode.set(key, dataUrl);
+    }
+  }
+
+  for (const m of mRes.data || []) {
+    const progSlug = m.programa?.slug;
+    const firstLesson = m.programa?.modulos?.flatMap((mod: any) => mod.lecciones || [])?.[0] || null;
+    if (progSlug && firstLesson?.slug) {
+      firstLessonByProgSlug.set(progSlug, firstLesson.slug);
+    }
+    if (m.qr_token && m.codigo) {
+      const dataUrl = await QRCode.toDataURL(m.qr_token, { width: 120, margin: 1 }).catch(() => null);
+      if (dataUrl) qrByMatriculaCode.set(m.codigo, dataUrl);
+    }
+    if (!progSlug || !coveredProgSlugs.has(progSlug)) {
+      legacyExtraMatriculas.push({
+        ...m,
+        firstLesson,
+        qrDataUrl: m.codigo ? qrByMatriculaCode.get(m.codigo) || null : null,
+      });
+    }
+  }
+
+  const effectiveSubjectKey = library.subjectKey || session.subjectKey;
+  if (effectiveSubjectKey) {
+    const colRes = await strapiFetch<Record<string, any>>('colecciones-usuario', {
+      filters: { subject_key: { $eq: effectiveSubjectKey } },
+      populate: ['recursos'],
+      sort: ['es_favoritos:desc', 'orden:asc', 'createdAt:asc'],
+      pagination: { pageSize: 50 },
+    }).catch(() => ({ data: [] }));
+    userCollections = (colRes.data || []).map(serializeUserCollection);
+  }
+} catch {
+  // graceful fallback
+}
+
+const activeGrantsItems = libraryItems.filter((item) => item.accesoVigente);
+const historicalItems = libraryItems.filter((item) => !item.accesoVigente);
+
+const filterByTipo = (list: Array<Record<string, any>>) => {
+  if (!tipoFilter) return list;
+  return list.filter((i) => i.presentacion === tipoFilter || i.tipoRecurso === tipoFilter);
+};
+
+const displayedVigentes = filterByTipo(activeGrantsItems);
+const displayedHistorial = filterByTipo(historicalItems);
+
+const formatBytes = (bytes?: number | null) => {
+  if (!bytes || !Number.isFinite(bytes)) return null;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+};
+---
+
+<PortalLayout title="Mi Biblioteca · Iwagé Conocimiento" activeNav="mi-aprendizaje">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Mi Biblioteca y Aprendizaje</p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Hola, {session.nombre}</h1>
+        <p class="text-sm text-slate-600 mt-1">{session.email}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href={portalAprendizajeUrl} class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100">
+          ← Mi Cuenta en Reservas
+        </a>
+        <a href="/explorar" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white border border-slate-200 hover:bg-slate-50">
+          Explorar catálogo
+        </a>
+        <button
+          id="logout-btn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Vistas de Mi Biblioteca">
+        <a
+          href={`/mi-aprendizaje?vista=vigentes${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}`}
+          class={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+            vistaFilter === 'vigentes' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          Derechos vigentes ({activeGrantsItems.length + legacyExtraMatriculas.length})
+        </a>
+        <a
+          href={`/mi-aprendizaje?vista=historial${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}`}
+          class={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+            vistaFilter === 'historial' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          Historial / revocados / expirados ({historicalItems.length})
+        </a>
+        <a
+          href="/mi-aprendizaje?vista=colecciones"
+          class={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+            vistaFilter === 'colecciones' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          Favoritos y colecciones ({userCollections.length})
+        </a>
+        <a
+          href="/mi-aprendizaje/agenda"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100"
+        >
+          Mi Agenda y Pases QR →
+        </a>
+        <a
+          href="/mi-aprendizaje/proyectos"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100"
+        >
+          Proyectos y LTEM →
+        </a>
+        <a
+          href="/portafolio"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+        >
+          Portafolio Abierto
+        </a>
+        <a
+          href="/mi-aprendizaje/licencias"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+        >
+          Licencias Institucionales
+        </a>
+      </div>
+
+      {vistaFilter !== 'colecciones' && (
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          {[
+            { key: '', label: 'Todo' },
+            { key: 'descargable', label: 'Guías, planos y protocolos' },
+            { key: 'academico', label: 'Cursos y rutas' },
+            { key: 'evento', label: 'Talleres' },
+          ].map((opt) => (
+            <a
+              href={`/mi-aprendizaje?vista=${encodeURIComponent(vistaFilter)}${opt.key ? `&tipo=${opt.key}` : ''}`}
+              class={`px-3 py-1.5 rounded-lg border font-medium ${
+                tipoFilter === opt.key ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {opt.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {vistaFilter === 'vigentes' && (
+      <div class="space-y-6">
+        {displayedVigentes.length === 0 && legacyExtraMatriculas.length === 0 ? (
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 sm:p-10 text-center space-y-3">
+            <h2 class="text-base font-bold text-slate-900">Tu biblioteca está vacía para este filtro</h2>
+            <p class="text-sm text-slate-600">
+              Explora guías técnicas, protocolos, cursos y talleres en el catálogo para habilitar tus accesos y descargas.
+            </p>
+            <a
+              href="/explorar"
+              class="inline-block mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
+              style="background-color: var(--brand-primary);"
+            >
+              Explorar catálogo →
+            </a>
+          </div>
+        ) : (
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {displayedVigentes.map((item) => {
+              const firstLessonSlug = item.programaSlug ? firstLessonByProgSlug.get(item.programaSlug) : null;
+              const activeOrigin = (item.origenes || []).find((o: any) => o.activoVigente) || item.origenes?.[0] || {};
+              const originLabel = ORIGIN_LABELS[activeOrigin.origenActivacion] || activeOrigin.origenActivacion || 'Acceso';
+              const scopeLabel = VERSION_SCOPE_LABELS[activeOrigin.versionScope] || activeOrigin.versionScope;
+              const qrKey = item.matricula?.codigo || item.recursoSlug;
+              const qrDataUrl = qrKey ? qrByMatriculaCode.get(qrKey) : null;
+              const icsRefCode = activeOrigin.grantCodigo || item.matricula?.codigo || null;
+
+              return (
+                <article class="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between">
+                  <div>
+                    <div class="aspect-[16/9] w-full overflow-hidden bg-slate-100 border-b border-slate-100 relative">
+                      <img src={item.portadaUrl || '/images/cursos/hero-ecosistema.webp'} alt={item.titulo} loading="lazy" class="w-full h-full object-cover" />
+                      <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
+                          {originLabel}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/95 text-slate-800 border border-slate-200">
+                          {RESOURCE_TYPE_LABELS[item.tipoRecurso] || item.tipoRecurso}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="p-5 space-y-3">
+                      <div>
+                        <p class="text-xs text-slate-500">{item.marcaNombre} · {item.categoriaNombre}</p>
+                        <h2 class="mt-1 text-base font-bold text-slate-900">
+                          <a href={`/p/${item.recursoSlug}`} class="hover:underline">{item.titulo}</a>
+                        </h2>
+                      </div>
+
+                      {item.actualizacionDisponible && (
+                        <div class="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950">
+                          Nueva versión publicada: <strong class="font-mono">v{item.ultimaVersionPublicada}</strong> (tu política actual: {scopeLabel}).
+                        </div>
+                      )}
+
+                      <div class="text-xs text-slate-600 space-y-1">
+                        {scopeLabel && <p><strong>Cobertura de versiones:</strong> {scopeLabel}</p>}
+                        {activeOrigin.licenciaSnapshot && <p><strong>Licencia:</strong> {activeOrigin.licenciaSnapshot}</p>}
+                        {item.edicion && (
+                          <p>
+                            <strong>Edición:</strong> {item.edicion.titulo || item.edicion.codigo}
+                            {item.edicion.horarioTexto ? ` · ${item.edicion.horarioTexto}` : ''}
+                            {item.edicion.ubicacion ? ` · ${item.edicion.ubicacion}` : ''}
+                          </p>
+                        )}
+                        {item.asistenciaConfirmadaAt && (
+                          <p class="text-emerald-800 font-semibold">
+                            ✓ Asistencia confirmada ({new Date(item.asistenciaConfirmadaAt).toLocaleDateString('es-CO')})
+                          </p>
+                        )}
+                        {activeOrigin.expiraAt && (
+                          <p><strong>Vigencia hasta:</strong> {new Date(activeOrigin.expiraAt).toLocaleDateString('es-CO')}</p>
+                        )}
+                      </div>
+
+                      {item.matricula && (
+                        <div>
+                          <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
+                            <span>Progreso académico ({item.matricula.codigo})</span>
+                            <span>{item.matricula.progresoPct ?? 0}%</span>
+                          </div>
+                          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div class="h-full bg-emerald-600" style={`width: ${item.matricula.progresoPct ?? 0}%`} />
+                          </div>
+                        </div>
+                      )}
+
+                      {(item.versionesAccesibles || []).length > 0 && (
+                        <div class="pt-2 border-t border-slate-100 space-y-2">
+                          <p class="text-xs font-semibold text-slate-800">Versiones y archivos autorizados</p>
+                          <div class="space-y-2">
+                            {item.versionesAccesibles.map((ver: any) => (
+                              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                  <span class="font-mono font-semibold text-slate-900">v{ver.semver}</span>
+                                  {ver.esVigente && (
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Vigente</span>
+                                  )}
+                                </div>
+                                {(ver.activos || []).map((act: any) => (
+                                  <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-700 truncate">
+                                      {act.titulo} {formatBytes(act.tamanoBytes) ? `(${formatBytes(act.tamanoBytes)})` : ''}
+                                    </span>
+                                    {act.downloadUrl ? (
+                                      <a
+                                        href={act.downloadUrl}
+                                        class="px-2.5 py-1 rounded-lg font-semibold text-white shrink-0 hover:opacity-95"
+                                        style="background-color: var(--brand-primary);"
+                                      >
+                                        Descargar
+                                      </a>
+                                    ) : act.urlExterna ? (
+                                      <a href={act.urlExterna} target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-800 shrink-0">
+                                        Abrir
+                                      </a>
+                                    ) : null}
+                                  </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div class="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-2">
+                      {firstLessonSlug && item.programaSlug && (
+                        <a
+                          href={`/aula/${item.programaSlug}/${firstLessonSlug}`}
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white"
+                          style="background-color: var(--brand-primary);"
+                        >
+                          Entrar al aula →
+                        </a>
+                      )}
+                      <a href={`/p/${item.recursoSlug}`} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200">
+                        Ver ficha
+                      </a>
+                      {item.edicion && icsRefCode && (
+                        <a
+                          href={`/api/agenda/${encodeURIComponent(icsRefCode)}.ics`}
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100"
+                        >
+                          Calendario .ics
+                        </a>
+                      )}
+                      {item.matricula?.certificadoCodigo && (
+                        <a
+                          href={`/api/certificados/${item.matricula.certificadoCodigo}/pdf`}
+                          target="_blank"
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900"
+                        >
+                          Certificado PDF
+                        </a>
+                      )}
+                    </div>
+                    {qrDataUrl && (
+                      <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                        <img src={qrDataUrl} alt={`QR ${item.matricula?.codigo || activeOrigin.grantCodigo || item.recursoSlug}`} class="h-10 w-10 rounded border border-slate-200" />
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+
+            {!tipoFilter && legacyExtraMatriculas.map((m) => (
+              <article class="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div class="aspect-[16/9] w-full overflow-hidden bg-slate-100 border-b border-slate-100">
+                    <img src={resolveProgramaCover(m.programa)} alt={m.programa?.titulo || 'Programa'} loading="lazy" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="p-5 pb-0">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-semibold uppercase">{m.estado}</span>
+                      <span class="text-slate-500 font-mono">{m.codigo}</span>
+                    </div>
+                    <h3 class="mt-3 font-semibold text-slate-900">{m.programa?.titulo || 'Programa'}</h3>
+                    <p class="mt-1 text-xs text-slate-500">
+                      {m.programa?.marca?.nombre || 'Hub'} · {MODALIDAD_LABELS[m.programa?.modalidad] || m.programa?.modalidad}
+                    </p>
+                  </div>
+                </div>
+                <div class="mx-5 mb-5 mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                  {m.firstLesson ? (
+                    <a href={`/aula/${m.programa.slug}/${m.firstLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white" style="background-color: var(--brand-primary);">
+                      Entrar al aula →
+                    </a>
+                  ) : (
+                    <a href={`/p/${m.programa?.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white" style="background-color: var(--brand-primary);">
+                      Ver ficha
+                    </a>
+                  )}
+                  {m.certificado && (
+                    <a href={`/api/certificados/${m.certificado.codigo_verificacion}/pdf`} target="_blank" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900">
+                      Certificado PDF
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+
+    {vistaFilter === 'historial' && (
+      <div class="space-y-4">
+        <p class="text-xs text-slate-600">
+          Registro histórico de derechos revocados (p. ej. reembolso D-04) o expirados. El historial comercial, progreso académico y certificaciones obtenidas se conservan.
+        </p>
+        {displayedHistorial.length === 0 ? (
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+            No tienes derechos revocados ni expirados registrados.
+          </div>
+        ) : (
+          <div class="space-y-3">
+            {displayedHistorial.map((item) => (
+              <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-sm font-bold text-slate-900">
+                    <a href={`/p/${item.recursoSlug}`} class="hover:underline">{item.titulo}</a>
+                  </h2>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                    Sin acceso vigente
+                  </span>
+                </div>
+                <ul class="space-y-1.5 text-xs text-slate-600">
+                  {(item.origenes || []).map((orig: any) => (
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-1 border-t border-slate-100">
+                      <span>
+                        <strong>{ORIGIN_LABELS[orig.origenActivacion] || orig.origenActivacion}</strong>
+                        {orig.referenciaExterna ? ` · Ref: ${orig.referenciaExterna}` : ''}
+                        {orig.licenciaSnapshot ? ` · Licencia: ${orig.licenciaSnapshot}` : ''}
+                      </span>
+                      <span class="uppercase font-mono text-[11px] text-slate-500">
+                        {orig.estado}
+                        {orig.revocadoAt ? ` (${new Date(orig.revocadoAt).toLocaleDateString('es-CO')})` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+
+    {vistaFilter === 'colecciones' && (
+      <div class="space-y-6">
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+          <strong>Importante:</strong> Guardar un recurso en Favoritos o en tus colecciones privadas organiza tu lectura, pero <strong>no otorga acceso ni descarga protegida</strong> sobre materiales de pago o restringidos.
+        </div>
+
+        <form id="create-collection-form" class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+          <div class="flex-1">
+            <label for="new-collection-name" class="block text-xs font-semibold text-slate-700 mb-1">Nueva colección privada</label>
+            <input
+              id="new-collection-name"
+              type="text"
+              required
+              minlength="2"
+              maxlength="60"
+              placeholder="Ej: Protocolos finca 2026"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div class="flex-1">
+            <label for="new-collection-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descripción (opcional)</label>
+            <input
+              id="new-collection-desc"
+              type="text"
+              maxlength="200"
+              placeholder="Para consulta del equipo en campo"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-95"
+            style="background-color: var(--brand-primary);"
+          >
+            Crear colección
+          </button>
+        </form>
+        <p id="collection-feedback" class="hidden text-xs rounded-xl px-3.5 py-2.5 border"></p>
+
+        {userCollections.length === 0 ? (
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+            Aún no has guardado favoritos ni creado colecciones. Usa el botón <strong>☆ Guardar en Favoritos</strong> en cualquier ficha o crea una colección arriba.
+          </div>
+        ) : (
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {userCollections.map((col) => (
+              <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">
+                      {col.esFavoritos ? `★ ${col.nombre}` : col.nombre}
+                    </h2>
+                    {col.descripcion && <p class="text-xs text-slate-600 mt-0.5">{col.descripcion}</p>}
+                  </div>
+                  {!col.esFavoritos && (
+                    <button
+                      type="button"
+                      data-delete-collection={col.documentId}
+                      class="text-xs text-rose-700 hover:underline cursor-pointer"
+                    >
+                      Eliminar
+                    </button>
+                  )}
+                </div>
+                {(col.recursos || []).length === 0 ? (
+                  <p class="text-xs text-slate-500">Sin recursos guardados todavía.</p>
+                ) : (
+                  <ul class="space-y-2 text-xs">
+                    {col.recursos.map((rec: any) => (
+                      <li class="flex items-center justify-between gap-2 py-1.5 border-t border-slate-100">
+                        <a href={`/p/${rec.slug}`} class="font-semibold text-slate-800 hover:underline">
+                          {rec.titulo}
+                        </a>
+                        <button
+                          type="button"
+                          data-remove-from-col={col.documentId}
+                          data-recurso-slug={rec.slug}
+                          class="text-slate-500 hover:text-rose-700 cursor-pointer"
+                        >
+                          Quitar
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+  </section>
+
+  <script is:inline>
+    document.getElementById('logout-btn')?.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/auth/login';
+    });
+
+    const colForm = document.getElementById('create-collection-form');
+    const colFb = document.getElementById('collection-feedback');
+    const showColMsg = (msg, err) => {
+      if (!colFb) return;
+      colFb.textContent = msg;
+      colFb.className = err
+        ? 'text-xs rounded-xl px-3.5 py-2.5 border border-rose-200 bg-rose-50 text-rose-800'
+        : 'text-xs rounded-xl px-3.5 py-2.5 border border-emerald-200 bg-emerald-50 text-emerald-900';
+      colFb.classList.remove('hidden');
+    };
+
+    colForm?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const nombre = document.getElementById('new-collection-name')?.value?.trim() || '';
+      const descripcion = document.getElementById('new-collection-desc')?.value?.trim() || '';
+      const res = await fetch('/api/mi-biblioteca/colecciones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'create_collection', nombre, descripcion }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        window.location.reload();
+        return;
+      }
+      showColMsg(json.error || 'No se pudo crear la colección.', true);
+    });
+
+    document.querySelectorAll('[data-delete-collection]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const collectionDocumentId = btn.getAttribute('data-delete-collection');
+        const res = await fetch('/api/mi-biblioteca/colecciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_collection', collectionDocumentId }),
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+
+    document.querySelectorAll('[data-remove-from-col]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const collectionDocumentId = btn.getAttribute('data-remove-from-col');
+        const recursoSlug = btn.getAttribute('data-recurso-slug');
+        const res = await fetch('/api/mi-biblioteca/colecciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'remove_resource', collectionDocumentId, recursoSlug }),
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+  </script>
+</PortalLayout>

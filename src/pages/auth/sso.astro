@@ -1,0 +1,33 @@
+---
+import { adminSessionCookie } from '../../lib/auth';
+import { consumeSsoLogin, portalSessionCookie } from '../../lib/portal-auth';
+
+const source = (Astro.url.searchParams.get('source') || '').trim();
+const encodedPayload = Astro.url.searchParams.get('payload');
+const signature = Astro.url.searchParams.get('sig');
+
+const result = await consumeSsoLogin({
+  source,
+  encodedPayload,
+  signature,
+});
+
+if (!result.ok || !result.sessionToken) {
+  const reason = encodeURIComponent(result.reason || 'sso_invalid');
+  return Astro.redirect(`/auth/login?error=${reason}`);
+}
+
+const headers = new Headers({
+  Location: result.redirectTo || '/mi-aprendizaje',
+  'Cache-Control': 'no-store',
+});
+headers.append('Set-Cookie', portalSessionCookie(result.sessionToken));
+if (result.opSessionToken) {
+  headers.append('Set-Cookie', adminSessionCookie(result.opSessionToken));
+}
+
+return new Response(null, {
+  status: 302,
+  headers,
+});
+---

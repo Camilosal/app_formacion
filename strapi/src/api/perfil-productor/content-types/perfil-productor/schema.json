@@ -1,0 +1,72 @@
+{
+  "kind": "collectionType",
+  "collectionName": "perfiles_productores",
+  "info": {
+    "singularName": "perfil-productor",
+    "pluralName": "perfiles-productores",
+    "displayName": "Perfil de Productor / Aliado",
+    "description": "Atribución pública de autores, maestros de campo, colectivos e instituciones vinculadas a una marca (KH-09.1)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "nombre_publico": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "marca": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::marca-origen.marca-origen",
+      "inversedBy": "productores"
+    },
+    "subject_key": {
+      "type": "string"
+    },
+    "reservas_aliado_id": {
+      "type": "string"
+    },
+    "tipo_productor": {
+      "type": "enumeration",
+      "enum": ["experto", "colectivo", "institucion", "maestro_campo"],
+      "default": "experto"
+    },
+    "bio_corta": {
+      "type": "text"
+    },
+    "especialidad": {
+      "type": "string"
+    },
+    "territorio": {
+      "type": "string"
+    },
+    "sitio_url": {
+      "type": "string"
+    },
+    "redes_json": {
+      "type": "json"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["activo", "suspendido"],
+      "default": "activo"
+    },
+    "recursos": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "mappedBy": "productores"
+    }
+  }
+}

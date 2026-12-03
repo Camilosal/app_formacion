@@ -1,0 +1,267 @@
+---
+import FieldLabel from '../../FieldLabel.astro';
+import HelpSectionCard from '../../HelpSectionCard.astro';
+import { EDICION_ESTADO_LABELS, VALID_EDICION_ESTADOS } from '../../../lib/cursos-studio-core.mjs';
+import { helpAttrs } from '../../../lib/operacion-help.mjs';
+import { resolveReservasRecursoSlug } from '../../../lib/reservas-sync';
+import { MODALIDAD_LABELS } from '../../../lib/tema-marca';
+
+interface Props {
+  active: boolean;
+  programa: Record<string, any>;
+  ediciones: Array<Record<string, any>>;
+  disponibilidadBySlug: Map<string, { slots: number; cupos: number }>;
+  baseRecursoSlug: string;
+  isPresencial: boolean;
+  theme: { primary: string };
+}
+
+const { active, programa, ediciones, disponibilidadBySlug, baseRecursoSlug, isPresencial, theme } = Astro.props;
+
+function toDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 16);
+}
+---
+
+<div id="tab-panel-ediciones" class={active ? 'space-y-6' : 'hidden space-y-6'}>
+  <HelpSectionCard sectionKey="tab_ediciones" />
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 font-semibold">
+          {MODALIDAD_LABELS[programa.modalidad] || programa.modalidad}
+        </span>
+        <span class="font-semibold text-slate-800">
+          {programa.requiere_pago && programa.precio_cop
+            ? `$${Number(programa.precio_cop).toLocaleString('es-CO')} COP`
+            : 'Acceso gratuito'}
+        </span>
+        <span class="text-slate-500 font-mono">Recurso base: {baseRecursoSlug}</span>
+      </div>
+      <p class="text-xs text-slate-600">
+        Administra fechas/cohortes presenciales o sincroniza este programa directamente con el motor de disponibilidad y Wompi de <strong>app_reservas</strong>.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button
+        id="sync-base-reservas-btn"
+        type="button"
+        data-programa-id={programa.documentId}
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-950 cursor-pointer hover:bg-amber-100"
+        {...helpAttrs('edicion_sync')}
+      >
+        Sync curso base → Reservas
+      </button>
+      <button
+        id="toggle-add-edicion-btn"
+        type="button"
+        class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95"
+        style={`background-color: ${theme.primary};`}
+      >
+        + Nueva Edición / Cohorte
+      </button>
+    </div>
+  </div>
+
+  <p id="ediciones-feedback" class="hidden text-xs rounded-xl px-4 py-2.5 border font-medium"></p>
+
+  <form
+    id="add-edicion-form"
+    data-programa-id={programa.documentId}
+    class="hidden rounded-2xl border-2 border-emerald-200 bg-white p-6 space-y-4 shadow-sm"
+  >
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-bold text-slate-900">Crear nueva edición / cohorte</h2>
+      <button id="close-add-edicion-btn" type="button" class="text-xs text-slate-500 hover:text-slate-800 cursor-pointer">
+        Cerrar ✕
+      </button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+      <div>
+        <FieldLabel forId="new-ed-codigo" helpKey="edicion_codigo" label="Código edición" required />
+        <input id="new-ed-codigo" name="codigo" type="text" required placeholder="Ej. MELI-2026-12" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase" {...helpAttrs('edicion_codigo')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-titulo" helpKey="edicion_titulo" label="Título visible" />
+        <input id="new-ed-titulo" name="titulo" type="text" placeholder="Ej. Cohorte Diciembre 2026" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" {...helpAttrs('edicion_titulo')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-estado" helpKey="edicion_estado" label="Estado" />
+        <select id="new-ed-estado" name="estado" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('edicion_estado')}>
+          {VALID_EDICION_ESTADOS.map((est) => (
+            <option value={est}>{EDICION_ESTADO_LABELS[est] || est}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-inicio" helpKey="edicion_inicio" label="Fecha / hora inicio" />
+        <input id="new-ed-inicio" name="fecha_inicio" type="datetime-local" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" {...helpAttrs('edicion_inicio')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-fin" helpKey="edicion_fin" label="Fecha / hora fin" />
+        <input id="new-ed-fin" name="fecha_fin" type="datetime-local" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" {...helpAttrs('edicion_fin')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-cupo" helpKey="edicion_cupo" label="Cupo máximo" />
+        <input id="new-ed-cupo" name="cupo_maximo" type="number" min="1" placeholder="15" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" {...helpAttrs('edicion_cupo')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-horario" helpKey="edicion_horario" label="Horario texto (vitrina)" />
+        <input id="new-ed-horario" name="horario_texto" type="text" placeholder="Sábado 8:00 a.m. - 4:00 p.m." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" {...helpAttrs('edicion_horario')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-lugar" helpKey="edicion_lugar" label="Ubicación o URL" />
+        <input id="new-ed-lugar" name="ubicacion_o_url" type="text" placeholder="Finca Iwagé / Zoom" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" {...helpAttrs('edicion_lugar')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-instructor" helpKey="edicion_instructor" label="Instructor" />
+        <input id="new-ed-instructor" name="instructor_nombre" type="text" placeholder="Camilo Saldarriaga" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" {...helpAttrs('edicion_instructor')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-recurso" helpKey="edicion_recurso_slug" label="Slug recurso en Reservas (opcional)" />
+        <input id="new-ed-recurso" name="reservas_recurso_slug" type="text" placeholder="auto-generado si vacío" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" {...helpAttrs('edicion_recurso_slug')} />
+      </div>
+      <div>
+        <FieldLabel forId="new-ed-aliado" helpKey="edicion_aliado_id" label="ID Aliado Reservas (opcional)" />
+        <input id="new-ed-aliado" name="reservas_aliado_id" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" {...helpAttrs('edicion_aliado_id')} />
+      </div>
+      <div class="flex items-end pb-1">
+        <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer" {...helpAttrs('edicion_sync')}>
+          <input name="syncReservas" type="checkbox" checked={isPresencial} class="h-4 w-4 rounded border-slate-300" {...helpAttrs('edicion_sync')} />
+          <span>Sincronizar con Reservas Hub al crear</span>
+          <span class="help-badge" tabindex="0" {...helpAttrs('edicion_sync')}>?</span>
+        </label>
+      </div>
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95" style={`background-color: ${theme.primary};`}>
+        Crear Edición
+      </button>
+    </div>
+  </form>
+
+  {ediciones.length === 0 ? (
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+      Este curso todavía no tiene ediciones / cohortes registradas. Usa <strong>"+ Nueva Edición / Cohorte"</strong> para abrir fechas con cupos en Reservas.
+    </div>
+  ) : (
+    <div class="space-y-4">
+      {ediciones.map((ed: any) => {
+        const recursoSlug = resolveReservasRecursoSlug(programa, ed);
+        const liveDisp = disponibilidadBySlug.get(recursoSlug) || { slots: 0, cupos: 0 };
+        const matriculasCount = Array.isArray(ed.matriculas) ? ed.matriculas.length : 0;
+        return (
+          <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-900 text-white">{ed.codigo}</span>
+                  <h3 class="text-base font-bold text-slate-900">{ed.titulo || ed.codigo}</h3>
+                  <span class={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${ed.estado === 'abierta' || ed.estado === 'en_curso' ? 'bg-emerald-100 text-emerald-900' : ed.estado === 'llena' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}`}>
+                    {ed.estado}
+                  </span>
+                  <span class={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${liveDisp.slots > 0 ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-600'}`}>
+                    {liveDisp.slots > 0 ? `Reservas: ${liveDisp.slots} franjas · ${liveDisp.cupos} cupos` : 'Sin franjas activas en Reservas'}
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                  {ed.horario_texto && <span>Horario: {ed.horario_texto}</span>}
+                  {ed.ubicacion_o_url && <span>Lugar: {ed.ubicacion_o_url}</span>}
+                  {ed.cupo_maximo && <span>Cupo máx: {ed.cupo_maximo}</span>}
+                  {ed.instructor_nombre && <span>Instructor: {ed.instructor_nombre}</span>}
+                  <span>Matrículas: {matriculasCount}</span>
+                  <span class="font-mono text-[11px] text-slate-500">Slug: {recursoSlug}</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" data-programa-id={programa.documentId} data-edicion-id={ed.documentId} class="edicion-sync-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-950 hover:bg-amber-100 cursor-pointer">
+                  Sync → Reservas
+                </button>
+                <button type="button" data-recurso-slug={recursoSlug} data-slots-target={`slots-box-${ed.documentId}`} class="edicion-slots-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 border border-sky-200 text-sky-900 hover:bg-sky-100 cursor-pointer">
+                  Ver cupos en vivo
+                </button>
+                <button type="button" data-target={`edit-ed-${ed.documentId}`} class="toggle-ed-edit-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer">
+                  Editar
+                </button>
+                <button type="button" data-edicion-id={ed.documentId} data-codigo={ed.codigo} class="edicion-delete-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 border border-rose-200 bg-white hover:bg-rose-50 cursor-pointer">
+                  Eliminar
+                </button>
+              </div>
+            </div>
+
+            <div id={`slots-box-${ed.documentId}`} class="hidden rounded-xl border border-sky-200 bg-sky-50/40 p-3 text-xs text-slate-700"></div>
+
+            <form
+              id={`edit-ed-${ed.documentId}`}
+              data-programa-id={programa.documentId}
+              data-edicion-id={ed.documentId}
+              class="edicion-edit-form hidden pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs items-end"
+            >
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Código *</label>
+                <input name="codigo" type="text" required value={ed.codigo} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono uppercase" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Título</label>
+                <input name="titulo" type="text" value={ed.titulo || ''} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Estado</label>
+                <select name="estado" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                  {VALID_EDICION_ESTADOS.map((est) => (
+                    <option value={est} selected={est === ed.estado}>{EDICION_ESTADO_LABELS[est] || est}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Cupo máximo</label>
+                <input name="cupo_maximo" type="number" min="1" value={ed.cupo_maximo ?? ''} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Fecha inicio</label>
+                <input name="fecha_inicio" type="datetime-local" value={toDatetimeLocalValue(ed.fecha_inicio)} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Fecha fin</label>
+                <input name="fecha_fin" type="datetime-local" value={toDatetimeLocalValue(ed.fecha_fin)} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Horario texto</label>
+                <input name="horario_texto" type="text" value={ed.horario_texto || ''} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Ubicación / URL</label>
+                <input name="ubicacion_o_url" type="text" value={ed.ubicacion_o_url || ''} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Instructor</label>
+                <input name="instructor_nombre" type="text" value={ed.instructor_nombre || ''} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">Slug recurso Reservas</label>
+                <input name="reservas_recurso_slug" type="text" value={ed.reservas_recurso_slug || ''} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-600 mb-1">ID Aliado Reservas</label>
+                <input name="reservas_aliado_id" type="text" value={ed.reservas_aliado_id || ''} class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input name="syncReservas" type="checkbox" checked={isPresencial} class="h-3.5 w-3.5 rounded border-slate-300" />
+                  <span>Sync</span>
+                </label>
+                <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer" style={`background-color: ${theme.primary};`}>
+                  Guardar edición
+                </button>
+              </div>
+            </form>
+          </article>
+        );
+      })}
+    </div>
+  )}
+</div>

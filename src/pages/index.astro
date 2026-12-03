@@ -1,0 +1,183 @@
+---
+import PortalLayout from '../components/PortalLayout.astro';
+import ResourceCard from '../components/recurso/ResourceCard.astro';
+import { loadPublicCatalog } from '../lib/kh-catalog-loader';
+import { CATEGORIAS_MARKETPLACE } from '../lib/tema-marca';
+
+let items: Array<Record<string, any>> = [];
+let facets: Record<string, Array<{ value: string; label: string; count: number }>> = {};
+
+try {
+  const cat = await loadPublicCatalog();
+  items = cat.items || [];
+  facets = cat.facets || {};
+} catch {
+  // graceful fallback mientras Strapi inicializa
+}
+
+const countByCategoria = new Map<string, number>();
+for (const item of items) {
+  const cSlug = item.categoria?.slug;
+  if (cSlug) countByCategoria.set(cSlug, (countByCategoria.get(cSlug) || 0) + 1);
+}
+
+const disponiblesCount = items.filter((i) => i.adquirible).length;
+const disponiblesPrimero = [...items].sort((a, b) => Number(Boolean(b.adquirible)) - Number(Boolean(a.adquirible)));
+const destacados = disponiblesPrimero.slice(0, 12);
+const momentosDisponibles = facets.momentos || [];
+const tiposDisponibles = (facets.tipos || []).slice(0, 8);
+const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
+const miBibliotecaUrl = `${reservasPublicUrl}/mi-cuenta/aprendizaje`;
+---
+
+<PortalLayout title="Iwagé Conocimiento · Marketplace de Recursos, Cursos y Guías" activeNav="explorar">
+  <section class="border-b border-slate-200 bg-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+        Ecosistema Iwagé Conocimiento
+      </span>
+      <h1 class="mt-4 text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 max-w-4xl">
+        Conocimiento práctico para operar, construir y transformar en campo, taller y territorio
+      </h1>
+      <p class="mt-4 text-sm sm:text-lg text-slate-600 max-w-3xl">
+        Guías técnicas, protocolos de campo, planos, cursos aplicados y talleres presenciales reunidos en un solo catálogo con trazabilidad de versiones y licencias.
+      </p>
+
+      <div class="mt-6 flex flex-wrap gap-2">
+        {CATEGORIAS_MARKETPLACE.map((cat) => (
+          <a
+            href={`/explorar?categoria=${cat.slug}`}
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 transition"
+          >
+            <span>{cat.icono}</span>
+            <span>{cat.nombreCorto}</span>
+            <span class="text-[11px] text-slate-500">({countByCategoria.get(cat.slug) || 0})</span>
+          </a>
+        ))}
+      </div>
+
+      {momentosDisponibles.length > 0 && (
+        <div class="mt-5 flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-semibold text-slate-700">¿Qué necesitas hoy?</span>
+          {momentosDisponibles.map((m) => (
+            <a
+              href={`/explorar?momento=${encodeURIComponent(m.value)}`}
+              class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100"
+            >
+              {m.label} ({m.count})
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a
+          href="/explorar"
+          class="px-5 py-3 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-95 transition"
+          style="background-color: var(--brand-primary);"
+        >
+          Explorar catálogo completo ({items.length})
+        </a>
+        {disponiblesCount > 0 && (
+          <a
+            href="/explorar?disponibilidad=disponible"
+            class="px-5 py-3 rounded-xl text-sm font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100 transition"
+          >
+            Disponibles ahora ({disponiblesCount})
+          </a>
+        )}
+        <a
+          href={miBibliotecaUrl}
+          class="px-5 py-3 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition"
+        >
+          Mi Biblioteca y Aprendizaje
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {tiposDisponibles.length > 0 && (
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">Por formato:</span>
+        {tiposDisponibles.map((t) => (
+          <a
+            href={`/explorar?tipo=${encodeURIComponent(t.value)}`}
+            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:border-slate-300"
+          >
+            {t.label} <span class="text-slate-400">({t.count})</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <div class="flex items-end justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Explora por áreas del Hub</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Elige un tema práctico para filtrar guías, protocolos, cursos y experiencias.
+        </p>
+      </div>
+      <a href="/explorar" class="text-sm font-medium text-emerald-800 hover:underline shrink-0">Ver todo el catálogo →</a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {CATEGORIAS_MARKETPLACE.map((cat) => {
+        const count = countByCategoria.get(cat.slug) || 0;
+        return (
+          <a
+            href={`/explorar?categoria=${cat.slug}`}
+            class="group rounded-2xl border border-slate-200 bg-white p-5 hover:border-slate-300 hover:shadow-sm transition flex flex-col justify-between"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold"
+                  style={`background-color: ${cat.badgeBg}; color: ${cat.badgeText};`}
+                >
+                  <span>{cat.icono}</span>
+                  <span>{cat.nombreCorto}</span>
+                </span>
+                <span class="text-xs font-medium text-slate-500">
+                  {count} {count === 1 ? 'recurso' : 'recursos'}
+                </span>
+              </div>
+              <h3 class="mt-3 font-semibold text-slate-900 group-hover:underline">{cat.nombre}</h3>
+              <p class="mt-1.5 text-sm text-slate-600 line-clamp-2">{cat.descripcion}</p>
+            </div>
+            <span class="mt-4 text-xs font-semibold" style={`color: ${cat.accentHex};`}>
+              Explorar {cat.nombreCorto} →
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-12">
+    <div class="flex items-end justify-between gap-4 mb-4">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Recursos y programas destacados</h2>
+        <p class="text-sm text-slate-600 mt-0.5">
+          Diferencia claramente materiales disponibles, accesos gratuitos y contenidos en preparación.
+        </p>
+      </div>
+      <a href="/explorar" class="text-sm font-medium text-emerald-800 hover:underline shrink-0">
+        Filtrar {items.length} recursos →
+      </a>
+    </div>
+    {destacados.length === 0 ? (
+      <div class="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
+        El portal centralizador está operativo. Los recursos publicados aparecerán aquí automáticamente.
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {destacados.map((recurso) => (
+          <ResourceCard recurso={recurso} />
+        ))}
+      </div>
+    )}
+  </section>
+</PortalLayout>

@@ -1,0 +1,9 @@
+node_modules
+dist
+.cache
+.tmp
+.git
+public/uploads/*
+private-files/*
+!public/uploads/.gitkeep
+!private-files/.gitkeep

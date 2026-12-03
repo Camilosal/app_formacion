@@ -1,0 +1,32 @@
+{
+  "collectionName": "components_leccion_referencia_externas",
+  "info": {
+    "displayName": "Referencia Externa",
+    "description": "Enlace vivo a nodos del Jardín Digital, bitácoras o guías sin duplicar texto"
+  },
+  "options": {},
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "fuente": {
+      "type": "enumeration",
+      "enum": [
+        "jardin_digital",
+        "bitacora_iwage",
+        "bitacora_espacios",
+        "guia_iwagranja",
+        "otro"
+      ],
+      "required": true
+    },
+    "url": {
+      "type": "string",
+      "required": true
+    },
+    "resumen": {
+      "type": "text"
+    }
+  }
+}

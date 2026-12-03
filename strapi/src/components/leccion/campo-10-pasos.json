@@ -1,0 +1,98 @@
+{
+  "collectionName": "components_leccion_campo_10_pasos",
+  "info": {
+    "displayName": "Campo 10 Pasos",
+    "description": "Plantilla pedagógica de 10 bloques compatible con Escuela IwaGranja"
+  },
+  "options": {},
+  "attributes": {
+    "lesson_key": {
+      "type": "string",
+      "required": true
+    },
+    "purposes_json": {
+      "type": "json"
+    },
+    "species_json": {
+      "type": "json"
+    },
+    "block1_field_question": {
+      "type": "text",
+      "required": true
+    },
+    "block2_learning_benefit": {
+      "type": "text",
+      "required": true
+    },
+    "block3_plain_explanation": {
+      "type": "text",
+      "required": true
+    },
+    "block4_species_stage_example": {
+      "type": "text",
+      "required": true
+    },
+    "block5_checklist_json": {
+      "type": "json",
+      "required": true
+    },
+    "block6_practice_task": {
+      "type": "text",
+      "required": true
+    },
+    "block7_practice_module_href": {
+      "type": "string",
+      "required": true
+    },
+    "marca_contexto": {
+      "type": "string"
+    },
+    "error_frecuente_emt": {
+      "type": "text"
+    },
+    "advertencia_seguridad": {
+      "type": "text"
+    },
+    "block8_follow_up_insight_family": {
+      "type": "enumeration",
+      "enum": [
+        "huevos",
+        "alimentacion",
+        "mortalidad",
+        "venta",
+        "gasto",
+        "sanidad",
+        "reproduccion",
+        "incubacion",
+        "taller_obra",
+        "acabados",
+        "mantenimiento",
+        "bioseguridad",
+        "campo_general",
+        "trazabilidad",
+        "energia_agua",
+        "cosecha"
+      ],
+      "required": true
+    },
+    "block9_network_category": {
+      "type": "enumeration",
+      "enum": [
+        "proveedores",
+        "compradores",
+        "tecnicos",
+        "financiacion",
+        "formacion",
+        "programas",
+        "talleres_oficios",
+        "comunidad_aprendices",
+        "normativa_seguridad"
+      ],
+      "required": true
+    },
+    "block10_editorial_meta_json": {
+      "type": "json",
+      "required": true
+    }
+  }
+}

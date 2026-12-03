@@ -1,0 +1,104 @@
+{
+  "kind": "collectionType",
+  "collectionName": "eventos_aprendizaje",
+  "info": {
+    "singularName": "evento-aprendizaje",
+    "pluralName": "eventos-aprendizaje",
+    "displayName": "Evento de Aprendizaje (xAPI-ready)",
+    "description": "Registro estructurado append-only Actor-Verbo-Objeto-Resultado-Contexto por subject_key sin LRS separado (KH-08.2)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "event_id": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "occurred_at": {
+      "type": "datetime",
+      "required": true
+    },
+    "actor_subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "verb": {
+      "type": "enumeration",
+      "enum": [
+        "accessed",
+        "attempted",
+        "completed",
+        "diagnosed",
+        "logged_error",
+        "submitted_artifact",
+        "peer_reviewed",
+        "verified_field_check",
+        "transferred_followup",
+        "awarded_credential"
+      ],
+      "required": true
+    },
+    "object_type": {
+      "type": "enumeration",
+      "enum": [
+        "recurso-conocimiento",
+        "leccion",
+        "programa",
+        "proyecto-usuario",
+        "hito-proyecto",
+        "entrega-practica",
+        "edicion-cohorte",
+        "certificado"
+      ],
+      "required": true
+    },
+    "object_id": {
+      "type": "string",
+      "required": true
+    },
+    "object_slug": {
+      "type": "string"
+    },
+    "version_semver": {
+      "type": "string"
+    },
+    "marca_slug": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "enumeration",
+      "enum": [
+        "portal_web",
+        "aula_web",
+        "qr_estacion",
+        "iwagranja_app",
+        "espacios_plus",
+        "operacion_studio"
+      ],
+      "default": "portal_web"
+    },
+    "result_json": {
+      "type": "json"
+    },
+    "context_json": {
+      "type": "json"
+    },
+    "estudiante": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::estudiante.estudiante"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    },
+    "proyecto": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proyecto-usuario.proyecto-usuario"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "collectionName": "components_leccion_quizzes",
+  "info": {
+    "displayName": "Quiz",
+    "description": "Evaluación corta con puntaje mínimo de aprobación"
+  },
+  "options": {},
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "puntaje_minimo": {
+      "type": "integer",
+      "default": 70,
+      "min": 0,
+      "max": 100
+    },
+    "preguntas_json": {
+      "type": "json",
+      "required": true
+    }
+  }
+}

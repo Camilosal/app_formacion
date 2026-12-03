@@ -1,0 +1,107 @@
+{
+  "kind": "collectionType",
+  "collectionName": "matriculas",
+  "info": {
+    "singularName": "matricula",
+    "pluralName": "matriculas",
+    "displayName": "Matrícula",
+    "description": "Inscripción de un estudiante a un programa o edición"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "estudiante": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::estudiante.estudiante",
+      "inversedBy": "matriculas"
+    },
+    "programa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::programa.programa",
+      "inversedBy": "matriculas"
+    },
+    "edicion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::edicion-cohorte.edicion-cohorte",
+      "inversedBy": "matriculas"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": [
+        "pendiente_pago",
+        "activa",
+        "completada",
+        "expirada",
+        "revocada",
+        "en_revision"
+      ],
+      "default": "activa"
+    },
+    "origen_activacion": {
+      "type": "enumeration",
+      "enum": [
+        "gratis",
+        "pago_reservas",
+        "suscripcion_iwagranja",
+        "codigo_bono",
+        "beca_admin"
+      ],
+      "default": "gratis"
+    },
+    "referencia_externa": {
+      "type": "string"
+    },
+    "progreso_pct": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 100
+    },
+    "asistencia_confirmada_at": {
+      "type": "datetime"
+    },
+    "completada_at": {
+      "type": "datetime"
+    },
+    "qr_token": {
+      "type": "string",
+      "unique": true
+    },
+    "metadata": {
+      "type": "json"
+    },
+    "progresos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::progreso-leccion.progreso-leccion",
+      "mappedBy": "matricula"
+    },
+    "entregas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::entrega-practica.entrega-practica",
+      "mappedBy": "matricula"
+    },
+    "certificado": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::certificado.certificado",
+      "mappedBy": "matricula"
+    },
+    "concesiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::concesion-acceso.concesion-acceso",
+      "mappedBy": "matricula"
+    }
+  }
+}

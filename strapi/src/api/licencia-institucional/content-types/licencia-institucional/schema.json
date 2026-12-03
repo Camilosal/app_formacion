@@ -1,0 +1,80 @@
+{
+  "kind": "collectionType",
+  "collectionName": "licencias_institucionales",
+  "info": {
+    "singularName": "licencia-institucional",
+    "pluralName": "licencias-institucionales",
+    "displayName": "Licencia Institucional",
+    "description": "Convenios organizacionales e institucionales con cupo N, código/enlace híbrido y coordinador opcional (KH-09.1)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "organizacion_nombre": {
+      "type": "string",
+      "required": true
+    },
+    "organizacion_nit_o_ref": {
+      "type": "string"
+    },
+    "tipo_entidad": {
+      "type": "enumeration",
+      "enum": ["educativa", "sena_gremio", "empresa", "colectivo_rural"],
+      "default": "educativa"
+    },
+    "codigo_redencion_hash": {
+      "type": "string",
+      "unique": true
+    },
+    "codigo_cola": {
+      "type": "string"
+    },
+    "cupo_maximo": {
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "default": 10
+    },
+    "cupos_usados": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "recursos": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    },
+    "ediciones": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::edicion-cohorte.edicion-cohorte"
+    },
+    "vigencia_desde": {
+      "type": "datetime"
+    },
+    "vigencia_hasta": {
+      "type": "datetime"
+    },
+    "coordinadores_subject_keys_json": {
+      "type": "json"
+    },
+    "asientos_json": {
+      "type": "json"
+    },
+    "metadata_json": {
+      "type": "json"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["activa", "pausada", "expirada", "revocada"],
+      "default": "activa"
+    }
+  }
+}

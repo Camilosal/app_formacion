@@ -1,0 +1,56 @@
+{
+  "kind": "collectionType",
+  "collectionName": "relaciones_recurso",
+  "info": {
+    "singularName": "relacion-recurso",
+    "pluralName": "relaciones-recurso",
+    "displayName": "Relación Semántica entre Recursos",
+    "description": "Grafo tipado de relaciones reutilizables entre KnowledgeResource sin autorreferencias ni ciclos DAG"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "origen": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "relaciones_salientes"
+    },
+    "destino": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "relaciones_entrantes"
+    },
+    "origen_document_id": {
+      "type": "string"
+    },
+    "destino_document_id": {
+      "type": "string"
+    },
+    "tipo_relacion": {
+      "type": "enumeration",
+      "enum": [
+        "part_of",
+        "requires",
+        "complements",
+        "derived_from",
+        "implements",
+        "supersedes",
+        "used_in",
+        "validated_by",
+        "related_to"
+      ],
+      "required": true
+    },
+    "orden": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "notas": {
+      "type": "text"
+    }
+  }
+}

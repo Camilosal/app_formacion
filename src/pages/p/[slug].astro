@@ -1,0 +1,138 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import AdaptiveResourceDetail from '../../components/recurso/AdaptiveResourceDetail.astro';
+import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { FAVORITES_COLLECTION_SLUG, serializeUserCollection } from '../../lib/kh-collections-core.mjs';
+import { loadPublicResourceDetail } from '../../lib/kh-catalog-loader';
+import { operatorMatchesResourceBrand } from '../../lib/kh-governance-core.mjs';
+import { loadPersonalLibraryByIdentity } from '../../lib/mi-biblioteca-loader';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { strapiFetch } from '../../lib/strapi';
+import { resolveBrandTheme } from '../../lib/tema-marca';
+
+const { slug = '' } = Astro.params;
+const cookieHeader = Astro.request.headers.get('cookie');
+const [session, opSession] = await Promise.all([
+  getPortalSession(getPortalSessionToken(cookieHeader)),
+  getAdminSession(getAdminSessionToken(cookieHeader)),
+]);
+const isOperator = Boolean(opSession);
+
+const detail = await loadPublicResourceDetail(slug, { allowDraft: isOperator }).catch(() => null);
+if (!detail) {
+  return Astro.redirect('/explorar');
+}
+
+const { recurso, rawRecurso, modulos, activosDetalle, isDraftPreview } = detail;
+if (isDraftPreview && (!opSession || !operatorMatchesResourceBrand(opSession, rawRecurso))) {
+  return Astro.redirect('/explorar');
+}
+const theme = resolveBrandTheme(recurso.marca?.slug, recurso.marca?.tema);
+const isPresencial =
+  recurso.modalidadEntrega === 'presencial' ||
+  recurso.modalidadEntrega === 'hibrido' ||
+  recurso.presentacion === 'evento';
+
+let matricula: Record<string, any> | null = null;
+let activeGrantEntry: Record<string, any> | null = null;
+let userCollections: Array<Record<string, any>> = [];
+let isFavorited = false;
+
+if (session) {
+  try {
+    const library = await loadPersonalLibraryByIdentity({
+      subjectKey: session.subjectKey,
+      estudianteDocumentId: session.estudianteDocumentId,
+      email: session.email,
+    });
+    activeGrantEntry = (library.items || []).find((i: any) => i.recursoSlug === recurso.slug) || null;
+    if (activeGrantEntry?.matricula) {
+      matricula = activeGrantEntry.matricula;
+    }
+
+    if (!matricula && detail.programa?.documentId && session.estudianteDocumentId) {
+      const mRes = await strapiFetch<Record<string, any>>('matriculas', {
+        filters: {
+          estudiante: { documentId: { $eq: session.estudianteDocumentId } },
+          programa: { documentId: { $eq: detail.programa.documentId } },
+        },
+        pagination: { pageSize: 5 },
+      });
+      matricula = (mRes.data || []).find((m: any) => m.estado === 'activa' || m.estado === 'completada') || null;
+    }
+
+    const effectiveSubjectKey = library.subjectKey || session.subjectKey;
+    if (effectiveSubjectKey) {
+      const colsRes = await strapiFetch<Record<string, any>>('colecciones-usuario', {
+        filters: { subject_key: { $eq: effectiveSubjectKey } },
+        populate: ['recursos'],
+        sort: ['es_favoritos:desc', 'orden:asc'],
+        pagination: { pageSize: 50 },
+      }).catch(() => ({ data: [] }));
+      userCollections = (colsRes.data || []).map(serializeUserCollection);
+      const favCol = userCollections.find((c) => c.esFavoritos || c.slug === FAVORITES_COLLECTION_SLUG);
+      isFavorited = Boolean((favCol?.recursos || []).some((r: any) => r.slug === recurso.slug));
+    }
+  } catch {
+    // graceful fallback
+  }
+}
+
+const reservasApiUrl = (process.env.RESERVAS_API_URL || 'http://reservas_app:4326').replace(/\/+$/, '');
+const primaryOffer = (recurso.ofertas || []).find((o: any) => o.codigo === recurso.ofertaPrincipalCodigo) || recurso.ofertas?.[0] || null;
+const primaryReservasSlug =
+  recurso.edicionesAbiertas?.[0]?.reservasRecursoSlug ||
+  primaryOffer?.reservasRecursoSlug ||
+  recurso.programaSlug ||
+  recurso.slug;
+
+let initialSlots: any[] = [];
+if (recurso.adquirible && !activeGrantEntry?.accesoVigente && !matricula && isPresencial && primaryReservasSlug) {
+  try {
+    const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const hasta = new Date(manana.getTime() + 45 * 24 * 60 * 60 * 1000);
+    const dispRes = await fetch(
+      `${reservasApiUrl}/api/disponibilidad?recurso=${encodeURIComponent(primaryReservasSlug)}&desde=${manana.toISOString().slice(0, 10)}&hasta=${hasta.toISOString().slice(0, 10)}`,
+      { signal: AbortSignal.timeout(4000) },
+    );
+    if (dispRes.ok) {
+      const dispJson = await dispRes.json().catch(() => ({}));
+      initialSlots = (Array.isArray(dispJson?.data) ? dispJson.data : [])
+        .filter((s: any) => Number(s?.capacidad_disponible || 0) > 0)
+        .slice(0, 25);
+    }
+  } catch {
+    initialSlots = [];
+  }
+}
+
+const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
+const appPublicUrl = (process.env.APP_URL || Astro.url.origin).replace(/\/+$/, '');
+const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
+---
+
+<PortalLayout
+  title={`${recurso.titulo} · ${recurso.categoria?.nombreCorto || 'Iwagé Conocimiento'}`}
+  description={recurso.resumen || ''}
+  theme={theme}
+  brandName={recurso.marca?.nombre || 'Formación Hub'}
+  activeNav="explorar"
+>
+  <AdaptiveResourceDetail
+    recurso={recurso}
+    activosDetalle={activosDetalle}
+    modulos={modulos}
+    matricula={matricula}
+    activeGrantEntry={activeGrantEntry}
+    session={session}
+    isOperator={isOperator}
+    isDraftPreview={isDraftPreview}
+    isFavorited={isFavorited}
+    userCollections={userCollections}
+    initialSlots={initialSlots}
+    theme={theme}
+    reservasPublicUrl={reservasPublicUrl}
+    appPublicUrl={appPublicUrl}
+    accesoRequerido={accesoRequerido}
+  />
+</PortalLayout>

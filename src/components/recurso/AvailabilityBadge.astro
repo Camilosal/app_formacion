@@ -1,0 +1,51 @@
+---
+interface Props {
+  adquirible: boolean;
+  disponibilidad: string;
+  disponibilidadLabel: string;
+  condicionAcceso: string;
+  precioCop?: number | null;
+  moneda?: string;
+}
+
+const {
+  adquirible,
+  disponibilidad,
+  disponibilidadLabel,
+  condicionAcceso,
+  precioCop = null,
+  moneda = 'COP',
+} = Astro.props;
+
+let badgeText = disponibilidadLabel || 'En preparación';
+let badgeClass = 'bg-amber-50 text-amber-900 border-amber-200';
+
+if (adquirible) {
+  if (condicionAcceso === 'gratuito') {
+    badgeText = 'Disponible gratis';
+    badgeClass = 'bg-emerald-50 text-emerald-900 border-emerald-200';
+  } else if (condicionAcceso === 'suscripcion') {
+    badgeText = precioCop ? `Suscripción o $${Number(precioCop).toLocaleString('es-CO')} ${moneda}` : 'Incluido en suscripción';
+    badgeClass = 'bg-sky-50 text-sky-900 border-sky-200';
+  } else if (precioCop) {
+    badgeText = `$${Number(precioCop).toLocaleString('es-CO')} ${moneda}`;
+    badgeClass = 'bg-emerald-50 text-emerald-900 border-emerald-200';
+  } else {
+    badgeText = 'Disponible';
+    badgeClass = 'bg-emerald-50 text-emerald-900 border-emerald-200';
+  }
+} else if (disponibilidad === 'proximamente') {
+  badgeText = 'Próximamente';
+  badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+} else if (disponibilidad === 'temporalmente_no_disponible') {
+  badgeText = 'Temporalmente no disponible';
+  badgeClass = 'bg-rose-50 text-rose-900 border-rose-200';
+} else {
+  badgeText = 'En preparación';
+  badgeClass = 'bg-amber-50 text-amber-900 border-amber-200';
+}
+---
+
+<span class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}`}>
+  {badgeText}
+</span>

@@ -1,0 +1,608 @@
+---
+// Scripts encapsulados para el Studio Modular de Cursos (/operacion/cursos/[slug])
+---
+
+<script is:inline>
+  function slugifyClient(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ñ/gi, 'n')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 110);
+  }
+
+  const tabBtns = document.querySelectorAll('.studio-tab-btn');
+  const panelFicha = document.getElementById('tab-panel-ficha');
+  const panelCurriculo = document.getElementById('tab-panel-curriculo');
+  const panelEdiciones = document.getElementById('tab-panel-ediciones');
+  const panelEstudiantes = document.getElementById('tab-panel-estudiantes');
+
+  function activateTab(tabName) {
+    panelFicha?.classList.toggle('hidden', tabName !== 'ficha');
+    panelCurriculo?.classList.toggle('hidden', tabName !== 'curriculo');
+    panelEdiciones?.classList.toggle('hidden', tabName !== 'ediciones');
+    panelEstudiantes?.classList.toggle('hidden', tabName !== 'estudiantes');
+    tabBtns.forEach((b) => {
+      const isCurrent = b.getAttribute('data-tab-target') === tabName;
+      b.className = isCurrent
+        ? 'studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition bg-slate-900 text-white'
+        : 'studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+    });
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tabName);
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => activateTab(btn.getAttribute('data-tab-target') || 'ficha'));
+  });
+
+  const minProgSlider = document.getElementById('prog-min-progreso');
+  const minProgLabel = document.getElementById('prog-min-progreso-label');
+  minProgSlider?.addEventListener('input', () => {
+    if (minProgLabel) minProgLabel.textContent = `${minProgSlider.value}%`;
+  });
+
+  const progForm = document.getElementById('programa-form');
+  const progFb = document.getElementById('programa-feedback');
+  const saveProgBtn = document.getElementById('save-programa-btn');
+
+  function showBanner(el, msg, isError) {
+    if (!el) return;
+    el.textContent = msg;
+    el.className = isError
+      ? 'text-xs rounded-xl px-4 py-2.5 border border-rose-200 bg-rose-50 text-rose-800'
+      : 'text-xs rounded-xl px-4 py-2.5 border border-emerald-200 bg-emerald-50 text-emerald-900';
+    el.classList.remove('hidden');
+  }
+
+  progForm?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!progForm) return;
+    const fd = new FormData(progForm);
+    fd.set('action', 'update');
+    fd.set('documentId', progForm.getAttribute('data-document-id') || '');
+
+    saveProgBtn?.setAttribute('disabled', 'true');
+    if (saveProgBtn) saveProgBtn.textContent = 'Guardando...';
+    progFb?.classList.add('hidden');
+
+    try {
+      const res = await fetch('/api/operacion/cursos/programa', { method: 'POST', body: fd });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) {
+        const nextSlug = j.programa?.slug;
+        if (nextSlug && !window.location.pathname.endsWith('/' + nextSlug)) {
+          window.location.href = `/operacion/cursos/${encodeURIComponent(nextSlug)}?tab=ficha`;
+          return;
+        }
+        showBanner(progFb, 'Ficha del curso actualizada correctamente en Strapi.', false);
+        setTimeout(() => window.location.reload(), 600);
+        return;
+      }
+      showBanner(progFb, j.error || 'No se pudo guardar la ficha del curso.', true);
+    } catch {
+      showBanner(progFb, 'Error de conexión guardando la ficha.', true);
+    }
+
+    saveProgBtn?.removeAttribute('disabled');
+    if (saveProgBtn) saveProgBtn.textContent = 'Guardar Ficha del Curso';
+  });
+
+  const deleteProgBtn = document.getElementById('delete-programa-btn');
+  deleteProgBtn?.addEventListener('click', async () => {
+    const docId = deleteProgBtn.getAttribute('data-document-id');
+    const titulo = deleteProgBtn.getAttribute('data-titulo') || 'este curso';
+    if (!confirm(`¿Eliminar permanentemente "${titulo}"? Esta acción no se puede deshacer.`)) return;
+    const res = await fetch('/api/operacion/cursos/programa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', documentId: docId }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok) {
+      window.location.href = '/operacion/cursos';
+    } else {
+      showBanner(progFb, j.error || 'No se pudo eliminar el curso.', true);
+    }
+  });
+
+  const currFb = document.getElementById('curriculo-feedback');
+
+  async function postCurriculo(url, payload) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok) {
+      window.location.href = `${window.location.pathname}?tab=curriculo`;
+    } else {
+      showBanner(currFb, j.error || 'Error ejecutando operación en currículo.', true);
+    }
+  }
+
+  const addModForm = document.getElementById('add-modulo-form');
+  document.getElementById('toggle-add-modulo-btn')?.addEventListener('click', () => {
+    addModForm?.classList.toggle('hidden');
+  });
+
+  addModForm?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(addModForm);
+    await postCurriculo('/api/operacion/cursos/modulos', {
+      action: 'create',
+      programaDocumentId: addModForm.getAttribute('data-programa-id'),
+      titulo: fd.get('titulo'),
+      descripcion: fd.get('descripcion'),
+    });
+  });
+
+  document.querySelectorAll('.modulo-edit-form').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      await postCurriculo('/api/operacion/cursos/modulos', {
+        action: 'update',
+        moduloDocumentId: form.getAttribute('data-modulo-id'),
+        orden: Number(form.getAttribute('data-orden') || 1),
+        titulo: fd.get('titulo'),
+        descripcion: fd.get('descripcion'),
+      });
+    });
+  });
+
+  document.querySelectorAll('.modulo-reorder-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await postCurriculo('/api/operacion/cursos/modulos', {
+        action: 'reorder',
+        programaDocumentId: btn.getAttribute('data-programa-id'),
+        moduloDocumentId: btn.getAttribute('data-modulo-id'),
+        direction: btn.getAttribute('data-dir'),
+      });
+    });
+  });
+
+  document.querySelectorAll('.modulo-delete-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const titulo = btn.getAttribute('data-titulo') || 'este módulo';
+      if (!confirm(`¿Eliminar el módulo "${titulo}"?`)) return;
+      await postCurriculo('/api/operacion/cursos/modulos', {
+        action: 'delete',
+        moduloDocumentId: btn.getAttribute('data-modulo-id'),
+      });
+    });
+  });
+
+  document.querySelectorAll('.add-leccion-form').forEach((form) => {
+    const tInput = form.querySelector('.lec-add-titulo');
+    const sInput = form.querySelector('.lec-add-slug');
+    let manual = false;
+    sInput?.addEventListener('input', () => { manual = true; });
+    tInput?.addEventListener('input', () => {
+      if (!manual && sInput) sInput.value = slugifyClient(tInput.value);
+    });
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      await postCurriculo('/api/operacion/cursos/lecciones', {
+        action: 'create',
+        moduloDocumentId: form.getAttribute('data-modulo-id'),
+        titulo: fd.get('titulo'),
+        slug: fd.get('slug') || undefined,
+        duracion_minutos: fd.get('duracion_minutos') || undefined,
+        es_preview_gratis: form.querySelector('input[name="es_preview_gratis"]')?.checked || false,
+      });
+    });
+  });
+
+  document.querySelectorAll('.toggle-lec-edit-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.getAttribute('data-target') || '')?.classList.toggle('hidden');
+    });
+  });
+
+  document.querySelectorAll('.leccion-edit-form').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      await postCurriculo('/api/operacion/cursos/lecciones', {
+        action: 'update',
+        leccionDocumentId: form.getAttribute('data-leccion-id'),
+        orden: Number(form.getAttribute('data-orden') || 1),
+        titulo: fd.get('titulo'),
+        slug: fd.get('slug'),
+        duracion_minutos: fd.get('duracion_minutos') || null,
+        moduloDocumentId: fd.get('moduloDocumentId'),
+        nivel_acceso: fd.get('nivel_acceso'),
+        es_preview_gratis: form.querySelector('input[name="es_preview_gratis"]')?.checked || false,
+      });
+    });
+  });
+
+  document.querySelectorAll('.leccion-reorder-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await postCurriculo('/api/operacion/cursos/lecciones', {
+        action: 'reorder',
+        moduloDocumentId: btn.getAttribute('data-modulo-id'),
+        leccionDocumentId: btn.getAttribute('data-leccion-id'),
+        direction: btn.getAttribute('data-dir'),
+      });
+    });
+  });
+
+  document.querySelectorAll('.leccion-delete-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const titulo = btn.getAttribute('data-titulo') || 'esta lección';
+      if (!confirm(`¿Eliminar la lección "${titulo}"?`)) return;
+      await postCurriculo('/api/operacion/cursos/lecciones', {
+        action: 'delete',
+        leccionDocumentId: btn.getAttribute('data-leccion-id'),
+      });
+    });
+  });
+
+  const edFb = document.getElementById('ediciones-feedback');
+  const addEdForm = document.getElementById('add-edicion-form');
+  document.getElementById('toggle-add-edicion-btn')?.addEventListener('click', () => {
+    addEdForm?.classList.toggle('hidden');
+  });
+  document.getElementById('close-add-edicion-btn')?.addEventListener('click', () => {
+    addEdForm?.classList.add('hidden');
+  });
+
+  async function postEdicion(payload, successMsg) {
+    const res = await fetch('/api/operacion/cursos/ediciones', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok) {
+      if (successMsg) {
+        showBanner(edFb, successMsg(j), false);
+        setTimeout(() => { window.location.href = `${window.location.pathname}?tab=ediciones`; }, 900);
+      } else {
+        window.location.href = `${window.location.pathname}?tab=ediciones`;
+      }
+    } else {
+      showBanner(edFb, j.error || 'Error ejecutando operación en ediciones.', true);
+    }
+  }
+
+  addEdForm?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(addEdForm);
+    await postEdicion(
+      {
+        action: 'create',
+        programaDocumentId: addEdForm.getAttribute('data-programa-id'),
+        codigo: fd.get('codigo'),
+        titulo: fd.get('titulo'),
+        estado: fd.get('estado'),
+        fecha_inicio: fd.get('fecha_inicio'),
+        fecha_fin: fd.get('fecha_fin'),
+        cupo_maximo: fd.get('cupo_maximo') || null,
+        horario_texto: fd.get('horario_texto'),
+        ubicacion_o_url: fd.get('ubicacion_o_url'),
+        instructor_nombre: fd.get('instructor_nombre'),
+        reservas_recurso_slug: fd.get('reservas_recurso_slug'),
+        reservas_aliado_id: fd.get('reservas_aliado_id'),
+        syncReservas: addEdForm.querySelector('input[name="syncReservas"]')?.checked || false,
+      },
+      (j) =>
+        j.syncResult?.ok
+          ? `Edición "${j.edicion?.codigo}" creada y sincronizada en Reservas (${j.syncResult.slug}).`
+          : `Edición "${j.edicion?.codigo}" creada correctamente.`,
+    );
+  });
+
+  document.querySelectorAll('.toggle-ed-edit-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.getAttribute('data-target') || '')?.classList.toggle('hidden');
+    });
+  });
+
+  document.querySelectorAll('.edicion-edit-form').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      await postEdicion(
+        {
+          action: 'update',
+          programaDocumentId: form.getAttribute('data-programa-id'),
+          edicionDocumentId: form.getAttribute('data-edicion-id'),
+          codigo: fd.get('codigo'),
+          titulo: fd.get('titulo'),
+          estado: fd.get('estado'),
+          fecha_inicio: fd.get('fecha_inicio'),
+          fecha_fin: fd.get('fecha_fin'),
+          cupo_maximo: fd.get('cupo_maximo') || null,
+          horario_texto: fd.get('horario_texto'),
+          ubicacion_o_url: fd.get('ubicacion_o_url'),
+          instructor_nombre: fd.get('instructor_nombre'),
+          reservas_recurso_slug: fd.get('reservas_recurso_slug'),
+          reservas_aliado_id: fd.get('reservas_aliado_id'),
+          syncReservas: form.querySelector('input[name="syncReservas"]')?.checked || false,
+        },
+        (j) => `Edición "${j.edicion?.codigo}" actualizada.`,
+      );
+    });
+  });
+
+  document.getElementById('sync-base-reservas-btn')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    btn.setAttribute('disabled', 'true');
+    await postEdicion(
+      { action: 'sync', programaDocumentId: btn.getAttribute('data-programa-id') },
+      (j) => `Curso base sincronizado con Reservas (${j.recursoSlug}) · Franjas activas: ${j.slotsDisponibles}.`,
+    );
+    btn.removeAttribute('disabled');
+  });
+
+  document.querySelectorAll('.edicion-sync-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.setAttribute('disabled', 'true');
+      await postEdicion(
+        {
+          action: 'sync',
+          programaDocumentId: btn.getAttribute('data-programa-id'),
+          edicionDocumentId: btn.getAttribute('data-edicion-id'),
+        },
+        (j) => `Edición sincronizada en Reservas (${j.recursoSlug}) · ${j.slotsDisponibles} franjas / ${j.cuposTotales} cupos.`,
+      );
+      btn.removeAttribute('disabled');
+    });
+  });
+
+  document.querySelectorAll('.edicion-delete-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const codigo = btn.getAttribute('data-codigo') || 'esta edición';
+      if (!confirm(`¿Eliminar la edición "${codigo}" de Strapi?`)) return;
+      await postEdicion({ action: 'delete', edicionDocumentId: btn.getAttribute('data-edicion-id') });
+    });
+  });
+
+  document.querySelectorAll('.edicion-slots-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const recurso = btn.getAttribute('data-recurso-slug') || '';
+      const box = document.getElementById(btn.getAttribute('data-slots-target') || '');
+      if (!box || !recurso) return;
+      box.classList.remove('hidden');
+      box.textContent = 'Consultando disponibilidad en app_reservas...';
+      try {
+        const res = await fetch('/api/checkout/disponibilidad?recurso=' + encodeURIComponent(recurso));
+        const j = await res.json().catch(() => ({}));
+        const slots = Array.isArray(j?.slots) ? j.slots : [];
+        if (!res.ok) {
+          box.textContent = j.error || 'Recurso aún no sincronizado o sin horarios generados.';
+          return;
+        }
+        if (slots.length === 0) {
+          box.textContent = `Recurso "${recurso}" sin franjas disponibles en los próximos 45 días. Haz clic en "Sync → Reservas".`;
+          return;
+        }
+        box.innerHTML = '';
+        const title = document.createElement('p');
+        title.className = 'font-semibold text-sky-950 mb-1.5';
+        title.textContent = `Próximas franjas disponibles en "${recurso}" (${slots.length}):`;
+        box.appendChild(title);
+        const list = document.createElement('div');
+        list.className = 'flex flex-wrap gap-1.5';
+        slots.slice(0, 12).forEach((s) => {
+          const chip = document.createElement('span');
+          chip.className = 'px-2 py-0.5 rounded-md bg-white border border-sky-200 font-mono text-[11px]';
+          chip.textContent = `${s.fecha} ${String(s.hora_inicio || '').slice(0, 5)} (${s.capacidad_disponible} cupos)`;
+          list.appendChild(chip);
+        });
+        box.appendChild(list);
+      } catch {
+        box.textContent = 'Error de conexión consultando app_reservas.';
+      }
+    });
+  });
+
+  const importMdPanel = document.getElementById('import-md-panel');
+  const importMdText = document.getElementById('import-md-text');
+  const importMdPreview = document.getElementById('import-md-preview');
+  const importMdFile = document.getElementById('import-md-file');
+
+  document.getElementById('toggle-import-md-btn')?.addEventListener('click', () => {
+    importMdPanel?.classList.toggle('hidden');
+  });
+
+  const studioParams = new URLSearchParams(window.location.search);
+  if (studioParams.get('accion') === 'importar-md' && importMdPanel) {
+    importMdPanel.classList.remove('hidden');
+    setTimeout(() => importMdText?.focus(), 80);
+  }
+
+  document.getElementById('load-md-sample-btn')?.addEventListener('click', () => {
+    if (!importMdText) return;
+    importMdText.value = [
+      '## Módulo 1: Diagnóstico en campo',
+      'Aprende a evaluar condiciones iniciales del proyecto.',
+      '',
+      '### Lección 1: Inspección técnica inicial (15 min) [preview]',
+      'Observa las variables críticas antes de intervenir el lote.',
+      '',
+      'Video (Recorrido guía): https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      '',
+      '- [ ] Tomar medición base del terreno',
+      '- [ ] Registrar punto de control',
+      '',
+      ':::quiz Verificación rápida',
+      'Minimo: 70',
+      'P: ¿Cuál es el primer paso antes de diseñar la instalación?',
+      '- (*) Realizar diagnóstico en campo',
+      '- ( ) Comprar materiales sin medir',
+      'Explicación: El diagnóstico evita sobredimensionamientos.',
+      ':::',
+    ].join('\n');
+  });
+
+  importMdFile?.addEventListener('change', async () => {
+    const f = importMdFile.files?.[0];
+    if (!f || !importMdText) return;
+    importMdText.value = await f.text();
+  });
+
+  async function runImportMd(dryRun) {
+    const programaDocumentId = importMdPanel?.getAttribute('data-programa-id') || '';
+    const markdown = importMdText?.value || '';
+    if (!importMdPreview) return;
+    importMdPreview.textContent = dryRun ? 'Validando estructura...' : 'Importando módulos y lecciones a Strapi...';
+    const res = await fetch('/api/operacion/cursos/importar-md', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ programaDocumentId, markdown, dryRun }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) {
+      importMdPreview.textContent = j.error || 'Error procesando el Markdown.';
+      importMdPreview.className = 'text-xs text-rose-700 font-medium';
+      return;
+    }
+    if (dryRun) {
+      importMdPreview.textContent = `Vista previa OK: ${j.stats.modulosCount} módulos · ${j.stats.leccionesCount} lecciones · ${j.stats.bloquesCount} bloques listos para importar.`;
+      importMdPreview.className = 'text-xs text-emerald-800 font-semibold';
+      return;
+    }
+    window.location.href = `${window.location.pathname}?tab=curriculo`;
+  }
+
+  document.getElementById('dryrun-md-btn')?.addEventListener('click', () => runImportMd(true));
+  document.getElementById('execute-md-btn')?.addEventListener('click', () => runImportMd(false));
+
+  const gbSearch = document.getElementById('gradebook-search');
+  const gbEdFilter = document.getElementById('gradebook-edicion-filter');
+  const gbFb = document.getElementById('gradebook-feedback');
+
+  function filterGradebook() {
+    const q = (gbSearch?.value || '').trim().toLowerCase();
+    const edId = gbEdFilter?.value || '';
+    document.querySelectorAll('.gradebook-row').forEach((row) => {
+      const matchQ = !q || (row.getAttribute('data-q') || '').includes(q);
+      const matchEd = !edId || row.getAttribute('data-edicion') === edId;
+      row.classList.toggle('hidden', !(matchQ && matchEd));
+    });
+  }
+
+  gbSearch?.addEventListener('input', filterGradebook);
+  gbEdFilter?.addEventListener('change', filterGradebook);
+
+  const cursoEnrollForm = document.getElementById('curso-enroll-form');
+  document.getElementById('toggle-curso-enroll-btn')?.addEventListener('click', () => {
+    cursoEnrollForm?.classList.toggle('hidden');
+  });
+
+  cursoEnrollForm?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(cursoEnrollForm);
+    const res = await fetch('/api/operacion/matriculas/manual', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre: fd.get('nombre'),
+        email: fd.get('email'),
+        programaSlug: cursoEnrollForm.getAttribute('data-programa-slug'),
+        edicionCodigo: fd.get('edicionCodigo') || undefined,
+      }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok) {
+      window.location.href = `${window.location.pathname}?tab=estudiantes`;
+    } else {
+      showBanner(gbFb, j.error || 'No se pudo activar la matrícula.', true);
+    }
+  });
+
+  document.querySelectorAll('.gb-checkin-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.setAttribute('disabled', 'true');
+      const res = await fetch('/api/operacion/asistencia/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: btn.getAttribute('data-codigo') }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) {
+        window.location.href = `${window.location.pathname}?tab=estudiantes`;
+      } else {
+        showBanner(gbFb, j.error || 'Error registrando asistencia.', true);
+        btn.removeAttribute('disabled');
+      }
+    });
+  });
+
+  document.querySelectorAll('.gb-review-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.setAttribute('disabled', 'true');
+      const res = await fetch('/api/operacion/entregas/revisar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          entregaDocumentId: btn.getAttribute('data-entrega-id'),
+          estadoRevision: btn.getAttribute('data-decision'),
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) {
+        window.location.href = `${window.location.pathname}?tab=estudiantes`;
+      } else {
+        showBanner(gbFb, j.error || 'Error revisando entrega.', true);
+        btn.removeAttribute('disabled');
+      }
+    });
+  });
+
+  document.querySelectorAll('.gb-emit-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.setAttribute('disabled', 'true');
+      const res = await fetch('/api/operacion/certificados/emitir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ matriculaDocumentId: btn.getAttribute('data-mat-id') }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) {
+        window.location.href = `${window.location.pathname}?tab=estudiantes`;
+      } else {
+        showBanner(gbFb, j.error || 'No elegible para certificado.', true);
+        btn.removeAttribute('disabled');
+      }
+    });
+  });
+
+  const loteBtn = document.getElementById('emitir-lote-btn');
+  loteBtn?.addEventListener('click', async () => {
+    const edicionDocumentId = gbEdFilter?.value || '';
+    loteBtn.setAttribute('disabled', 'true');
+    loteBtn.textContent = 'Emitiendo certificados...';
+    const res = await fetch('/api/operacion/cursos/certificados-lote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        programaDocumentId: loteBtn.getAttribute('data-programa-id'),
+        ...(edicionDocumentId ? { edicionDocumentId } : {}),
+      }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok) {
+      showBanner(
+        gbFb,
+        `Emisión completada · Emitidos: ${(j.emitidos || []).length} · Ya certificados: ${(j.yaCertificados || []).length} · No elegibles: ${(j.noElegibles || []).length}.`,
+        false,
+      );
+      setTimeout(() => { window.location.href = `${window.location.pathname}?tab=estudiantes`; }, 1000);
+    } else {
+      showBanner(gbFb, j.error || 'Error ejecutando emisión masiva.', true);
+      loteBtn.removeAttribute('disabled');
+    }
+  });
+</script>

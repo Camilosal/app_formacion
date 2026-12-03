@@ -1,0 +1,80 @@
+{
+  "kind": "collectionType",
+  "collectionName": "certificados",
+  "info": {
+    "singularName": "certificado",
+    "pluralName": "certificados",
+    "displayName": "Certificado",
+    "description": "Certificados verificables emitidos por cumplimiento académico"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo_verificacion": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "matricula": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::matricula.matricula",
+      "inversedBy": "certificado"
+    },
+    "nombre_titular_snapshot": {
+      "type": "string",
+      "required": true
+    },
+    "titulo_programa_snapshot": {
+      "type": "string",
+      "required": true
+    },
+    "marca_snapshot": {
+      "type": "string",
+      "required": true
+    },
+    "horas_certificadas": {
+      "type": "integer",
+      "min": 0
+    },
+    "horas_digitales_minutos": {
+      "type": "integer",
+      "min": 0
+    },
+    "horas_practica_minutos": {
+      "type": "integer",
+      "min": 0
+    },
+    "desglose_horas_json": {
+      "type": "json"
+    },
+    "competencias_validadas_json": {
+      "type": "json"
+    },
+    "nivel_rubrica_alcanzado": {
+      "type": "json"
+    },
+    "emitido_at": {
+      "type": "datetime",
+      "required": true
+    },
+    "revocado_at": {
+      "type": "datetime"
+    },
+    "hash_integridad": {
+      "type": "string",
+      "required": true
+    },
+    "open_badge_json": {
+      "type": "json"
+    },
+    "open_badge_emitido_at": {
+      "type": "datetime"
+    },
+    "open_badge_version": {
+      "type": "string",
+      "default": "3.0"
+    }
+  }
+}

@@ -1,0 +1,169 @@
+name: formacion_staging
+
+services:
+  formacion_staging_db:
+    image: postgres:16-alpine
+    container_name: formacion_staging_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: formacion_staging
+      POSTGRES_USER: formacion_stg_user
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD}
+    volumes:
+      - formacion_staging_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U formacion_stg_user -d formacion_staging"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - formacion_staging_net
+
+  formacion_staging_redis:
+    image: redis:7-alpine
+    container_name: formacion_staging_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - formacion_staging_net
+
+  formacion_staging_sink:
+    image: node:26-alpine
+    container_name: formacion_staging_sink
+    restart: unless-stopped
+    command: ["node", "/app/staging-sink.mjs"]
+    volumes:
+      - ./scripts/staging-sink.mjs:/app/staging-sink.mjs:ro
+    ports:
+      - "127.0.0.1:8029:8025"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8025/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - formacion_staging_net
+
+  formacion_staging_strapi:
+    build:
+      context: ./strapi
+      dockerfile: Dockerfile
+    container_name: formacion_staging_strapi
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1351:1337"
+    volumes:
+      - formacion_staging_uploads:/app/public/uploads
+      - formacion_staging_private_files:/app/private-files
+    environment:
+      - DATABASE_CLIENT=postgres
+      - DATABASE_HOST=formacion_staging_db
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=formacion_staging
+      - DATABASE_USERNAME=formacion_stg_user
+      - DATABASE_PASSWORD=${STAGING_DB_PASSWORD}
+      - APP_KEYS=${STAGING_APP_KEYS}
+      - API_TOKEN_SALT=${STAGING_API_TOKEN_SALT}
+      - ADMIN_JWT_SECRET=${STAGING_ADMIN_JWT_SECRET}
+      - TRANSFER_TOKEN_SALT=${STAGING_TRANSFER_TOKEN_SALT}
+      - JWT_SECRET=${STAGING_JWT_SECRET}
+      - ENCRYPTION_KEY=${STAGING_ENCRYPTION_KEY}
+      - APP_URL=http://127.0.0.1:4338
+      - FORMACION_CACHE_URL=http://formacion_staging_app:80/api/internal/cache-invalidate
+      - FORMACION_CACHE_SECRET=${STAGING_CACHE_SECRET}
+      - RESERVAS_API_URL=${STAGING_RESERVAS_API_URL:-http://formacion_staging_sink:8025/reservas}
+      - RESERVAS_SYNC_TOKEN=${STAGING_RESERVAS_SYNC_TOKEN}
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=1337
+    depends_on:
+      formacion_staging_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:1337/_health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    networks:
+      formacion_staging_net:
+        aliases:
+          - formacion_strapi
+
+  formacion_staging_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: formacion_staging_app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4338:80"
+    volumes:
+      - formacion_staging_private_files:/app/private-files
+    environment:
+      APP_ENV: "staging"
+      STAGING_NOINDEX: "1"
+      WOMPI_ENV: "sandbox"
+      APP_URL: "http://127.0.0.1:4338"
+      STRAPI_URL: "http://formacion_staging_strapi:1337"
+      STRAPI_TOKEN: "${STAGING_STRAPI_TOKEN:-}"
+      REDIS_URL: "redis://formacion_staging_redis:6379/1"
+      REDIS_KEY_PREFIX: "frm_stg:"
+      PORTAL_COOKIE_NAME: "formacion_staging_session"
+      ADMIN_COOKIE_NAME: "formacion_staging_op_session"
+      PRIVATE_FILES_DIR: "/app/private-files"
+      RESERVAS_API_URL: "${STAGING_RESERVAS_API_URL:-http://formacion_staging_sink:8025/reservas}"
+      RESERVAS_PUBLIC_URL: "${STAGING_RESERVAS_PUBLIC_URL:-http://127.0.0.1:4338}"
+      RESERVAS_SYNC_TOKEN: "${STAGING_RESERVAS_SYNC_TOKEN}"
+      FORMACION_CACHE_SECRET: "${STAGING_CACHE_SECRET}"
+      FORMACION_RESERVAS_HMAC_SECRET: "${STAGING_RESERVAS_HMAC_SECRET}"
+      FORMACION_IWAGRANJA_SSO_SECRET: "${STAGING_IWAGRANJA_SSO_SECRET}"
+      FORMACION_RESERVAS_SSO_SECRET: "${STAGING_RESERVAS_SSO_SECRET}"
+      ADMIN_USER: "${STAGING_ADMIN_USER:-stg_admin}"
+      ADMIN_PASS_HASH: "${STAGING_ADMIN_PASS_HASH}"
+      OPERADORES_JSON_B64: "${STAGING_OPERADORES_JSON}"
+      SMTP_HOST: "formacion_staging_sink"
+      SMTP_PORT: "1025"
+      SMTP_USER: "staging"
+      SMTP_PASS: "staging"
+      SMTP_IGNORE_TLS: "true"
+      N8N_FORMACION_WEBHOOK_URL: "http://formacion_staging_sink:8025/n8n/webhook"
+      QDRANT_URL: "http://qdrant:6333"
+      QDRANT_COLLECTION: "kh09_staging_conocimiento"
+      QDRANT_API_KEY: "${QDRANT_API_KEY:-}"
+      NODE_ENV: "production"
+      HOST: "127.0.0.1"
+      PORT: "4328"
+    depends_on:
+      formacion_staging_strapi:
+        condition: service_healthy
+      formacion_staging_redis:
+        condition: service_healthy
+      formacion_staging_sink:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    networks:
+      - formacion_staging_net
+      - negocio_negocio_default
+
+volumes:
+  formacion_staging_pgdata:
+  formacion_staging_uploads:
+  formacion_staging_private_files:
+
+networks:
+  formacion_staging_net:
+    driver: bridge
+  negocio_negocio_default:
+    external: true

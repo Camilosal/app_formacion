@@ -1,0 +1,167 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { buildReservasPortalUrls } from '../../lib/reservas-sync';
+
+const existing = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
+const { aprendizajeUrl, loginUrl, registroUrl } = buildReservasPortalUrls({
+  volver: '/mi-cuenta/aprendizaje',
+});
+
+if (existing) {
+  return Astro.redirect(aprendizajeUrl);
+}
+
+const errorCode = (Astro.url.searchParams.get('error') || '').trim();
+const SSO_ERRORS: Record<string, string> = {
+  sso_expired: 'El enlace rápido de acceso expiró por seguridad. Entra nuevamente desde Mi Cuenta.',
+  sso_replay: 'Este enlace rápido ya fue usado anteriormente. Solicita un acceso nuevo desde Mi Cuenta.',
+  sso_invalid: 'No pudimos validar el acceso automático. Inicia sesión con tu correo en Mi Cuenta.',
+  sso_missing: 'Faltan parámetros del acceso rápido. Entra desde Mi Cuenta.',
+};
+const errorNotice = errorCode
+  ? SSO_ERRORS[errorCode] || 'No fue posible abrir tu sesión automáticamente. Inicia sesión con tu correo en Mi Cuenta.'
+  : null;
+---
+
+<PortalLayout title="Portal de Usuario · Formación Hub" activeNav="mi-aprendizaje">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-5">
+    {errorNotice && (
+      <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
+        <span>{errorNotice}</span>
+        <a href={loginUrl} class="font-semibold text-amber-900 underline shrink-0">
+          Entrar a Mi Cuenta →
+        </a>
+      </div>
+    )}
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <div class="space-y-4">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+          Cuenta única del ecosistema Iwagé
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
+          Tu acceso a cursos, aulas y certificados vive en Mi Cuenta
+        </h1>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Desde el Portal de Usuarios administrado en Reservas gestionas con una sola cuenta tus cursos inscritos, entregas, certificados PDF, reservas de talleres, compras, predios y alojamientos.
+        </p>
+
+        <div class="flex flex-wrap gap-1.5 pt-0.5 text-[11px] font-medium text-slate-600">
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Formación Hub</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Reservas</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Tierras</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Hospeda</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Naturaleza</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Café</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Meliponas</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Espacios Plus</span>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-1">
+          <a
+            href={loginUrl}
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-95"
+            style="background-color: var(--brand-primary);"
+          >
+            Entrar a Mi Cuenta →
+          </a>
+          <a
+            href={registroUrl}
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200"
+          >
+            Crear cuenta gratis
+          </a>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">¿Aún no tienes cuenta o quieres continuar con tu correo?</h2>
+          <p class="text-xs text-slate-600 mt-1">
+            Ingresa tu correo: verificaremos si ya existe tu cuenta o crearemos tu perfil de cliente para llevarte directo al registro e inscripción.
+          </p>
+        </div>
+
+        <form id="portal-check-form" class="space-y-3">
+          <div>
+            <label for="portal-nombre" class="block text-xs font-medium text-slate-700 mb-1">Nombre completo (si eres nuevo)</label>
+            <input
+              id="portal-nombre"
+              name="nombre"
+              type="text"
+              placeholder="Tu nombre y apellido"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label for="portal-email" class="block text-xs font-medium text-slate-700 mb-1">Correo electrónico *</label>
+            <input
+              id="portal-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="tu@correo.com"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            id="portal-check-btn"
+            class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white transition hover:opacity-95 cursor-pointer"
+            style="background-color: var(--brand-primary);"
+          >
+            Continuar al Portal de Usuarios →
+          </button>
+        </form>
+
+        <div id="portal-check-feedback" class="hidden rounded-xl px-4 py-3 text-xs border"></div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const form = document.getElementById('portal-check-form');
+    const feedback = document.getElementById('portal-check-feedback');
+    const btn = document.getElementById('portal-check-btn');
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      btn?.setAttribute('disabled', 'true');
+      if (btn) btn.textContent = 'Verificando...';
+      feedback?.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/auth/ir-portal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nombre: fd.get('nombre'),
+            email: fd.get('email'),
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok && json.targetUrl) {
+          window.location.href = json.targetUrl;
+          return;
+        }
+        if (feedback) {
+          feedback.textContent = json.error || 'No pudimos verificar tu correo.';
+          feedback.className = 'rounded-xl px-4 py-3 text-xs border bg-rose-50 border-rose-200 text-rose-900';
+          feedback.classList.remove('hidden');
+        }
+      } catch {
+        if (feedback) {
+          feedback.textContent = 'Error de conexión. Intenta nuevamente.';
+          feedback.className = 'rounded-xl px-4 py-3 text-xs border bg-rose-50 border-rose-200 text-rose-900';
+          feedback.classList.remove('hidden');
+        }
+      } finally {
+        btn?.removeAttribute('disabled');
+        if (btn) btn.textContent = 'Continuar al Portal de Usuarios →';
+      }
+    });
+  </script>
+</PortalLayout>

@@ -1,0 +1,233 @@
+{
+  "kind": "collectionType",
+  "collectionName": "recursos_conocimiento",
+  "info": {
+    "singularName": "recurso-conocimiento",
+    "pluralName": "recursos-conocimiento",
+    "displayName": "Recurso de Conocimiento",
+    "description": "Identidad canónica, taxonomía multidimensional, licenciamiento y procedencia de Iwagé Conocimiento"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "titulo",
+      "required": true
+    },
+    "subtitulo": {
+      "type": "string"
+    },
+    "resumen": {
+      "type": "text"
+    },
+    "descripcion": {
+      "type": "richtext"
+    },
+    "portada": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
+    },
+    "tipo_recurso": {
+      "type": "enumeration",
+      "enum": [
+        "curso",
+        "programa_ruta",
+        "microleccion",
+        "guia",
+        "protocolo",
+        "formato",
+        "plano",
+        "kit_tecnico",
+        "taller",
+        "evento",
+        "actividad"
+      ],
+      "required": true
+    },
+    "modalidad_entrega": {
+      "type": "enumeration",
+      "enum": [
+        "descargable",
+        "asincrono",
+        "presencial",
+        "hibrido",
+        "sincronico",
+        "interactivo"
+      ],
+      "required": true
+    },
+    "nivel": {
+      "type": "enumeration",
+      "enum": ["basico", "intermedio", "avanzado", "todos"],
+      "default": "todos"
+    },
+    "categoria_slug": {
+      "type": "enumeration",
+      "enum": [
+        "agroecologia-meliponicultura",
+        "arquitectura-mobiliario-espacios",
+        "cafe-gastronomia-origen",
+        "turismo-hospitalidad-naturaleza",
+        "tierras-finanzas-gestion-rural",
+        "tecnologia-ia-sistemas"
+      ]
+    },
+    "etiquetas_json": {
+      "type": "json"
+    },
+    "licencia_tipo": {
+      "type": "enumeration",
+      "enum": [
+        "abierta_cc_by",
+        "abierta_cc_by_nc_sa",
+        "uso_personal_no_redistribuible",
+        "uso_comercial_proyecto",
+        "institucional"
+      ]
+    },
+    "madurez_tecnica": {
+      "type": "enumeration",
+      "enum": [
+        "experimental",
+        "preliminar",
+        "revisado",
+        "validado",
+        "consolidado"
+      ]
+    },
+    "estado_editorial": {
+      "type": "enumeration",
+      "enum": [
+        "borrador",
+        "revision_tecnica",
+        "revision_editorial",
+        "publicado",
+        "en_actualizacion",
+        "archivado",
+        "retirado"
+      ],
+      "default": "borrador"
+    },
+    "estado_produccion": {
+      "type": "enumeration",
+      "enum": [
+        "identificado",
+        "en_recuperacion",
+        "en_produccion",
+        "en_revision_tecnica",
+        "en_revision_editorial",
+        "preparado",
+        "publicado",
+        "en_actualizacion",
+        "retirado"
+      ]
+    },
+    "procedencia_json": {
+      "type": "json"
+    },
+    "metadatos_legacy_json": {
+      "type": "json"
+    },
+    "momentos_necesidad": {
+      "type": "json"
+    },
+    "contextos_uso": {
+      "type": "json"
+    },
+    "objetivos_aplicacion_json": {
+      "type": "json"
+    },
+    "competencias_tags_json": {
+      "type": "json"
+    },
+    "modalidad_ayuda_inmediata": {
+      "type": "enumeration",
+      "enum": [
+        "ficha_visual",
+        "checklist_interactivo",
+        "microvideo_90s",
+        "guia_diagnostico",
+        "consulta_whatsapp",
+        "qr_estacion",
+        "no_aplica"
+      ]
+    },
+    "marca": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::marca-origen.marca-origen",
+      "inversedBy": "recursos_conocimiento"
+    },
+    "programa_aprendizaje": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::programa.programa",
+      "inversedBy": "recurso_conocimiento"
+    },
+    "versiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::version-recurso.version-recurso",
+      "mappedBy": "recurso"
+    },
+    "ofertas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::oferta-comercial.oferta-comercial",
+      "mappedBy": "recurso"
+    },
+    "concesiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::concesion-acceso.concesion-acceso",
+      "mappedBy": "recurso"
+    },
+    "ediciones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::edicion-cohorte.edicion-cohorte",
+      "mappedBy": "recurso"
+    },
+    "relaciones_salientes": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::relacion-recurso.relacion-recurso",
+      "mappedBy": "origen"
+    },
+    "relaciones_entrantes": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::relacion-recurso.relacion-recurso",
+      "mappedBy": "destino"
+    },
+    "gobernanza_json": {
+      "type": "json"
+    },
+    "registros_editoriales": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::registro-editorial.registro-editorial",
+      "mappedBy": "recurso"
+    },
+    "productores": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::perfil-productor.perfil-productor",
+      "inversedBy": "recursos"
+    },
+    "contribuciones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::contribucion-comunidad.contribucion-comunidad",
+      "mappedBy": "recurso"
+    }
+  }
+}

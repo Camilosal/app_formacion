@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_leccion_video_externos",
+  "info": {
+    "displayName": "Video Externo",
+    "description": "Video alojado en Bunny, Cloudflare Stream, YouTube o Vimeo"
+  },
+  "options": {},
+  "attributes": {
+    "titulo": {
+      "type": "string"
+    },
+    "proveedor": {
+      "type": "enumeration",
+      "enum": ["bunny", "cloudflare_stream", "youtube", "vimeo"],
+      "required": true
+    },
+    "video_id": {
+      "type": "string",
+      "required": true
+    },
+    "duracion_seg": {
+      "type": "integer",
+      "min": 0
+    },
+    "transcripcion": {
+      "type": "text"
+    }
+  }
+}

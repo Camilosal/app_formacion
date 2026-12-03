@@ -1,0 +1,108 @@
+{
+  "kind": "collectionType",
+  "collectionName": "ediciones_cohortes",
+  "info": {
+    "singularName": "edicion-cohorte",
+    "pluralName": "ediciones-cohortes",
+    "displayName": "Edición / Cohorte",
+    "description": "Fechas, cupos, instructores y sedes de talleres presenciales o cohortes"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "programa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::programa.programa",
+      "inversedBy": "ediciones"
+    },
+    "fecha_inicio": {
+      "type": "datetime"
+    },
+    "fecha_fin": {
+      "type": "datetime"
+    },
+    "horario_texto": {
+      "type": "string"
+    },
+    "ubicacion_o_url": {
+      "type": "string"
+    },
+    "cupo_maximo": {
+      "type": "integer",
+      "min": 1
+    },
+    "instructor_nombre": {
+      "type": "string"
+    },
+    "reservas_aliado_id": {
+      "type": "string"
+    },
+    "reservas_recurso_slug": {
+      "type": "string"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["abierta", "llena", "en_curso", "finalizada", "cancelada"],
+      "default": "abierta"
+    },
+    "tipo_evento": {
+      "type": "enumeration",
+      "enum": ["taller", "cohorte", "evento", "jornada", "actividad"],
+      "default": "cohorte"
+    },
+    "modalidad": {
+      "type": "enumeration",
+      "enum": ["presencial", "virtual", "hibrido"],
+      "default": "presencial"
+    },
+    "requiere_qr": {
+      "type": "boolean",
+      "default": true
+    },
+    "agenda_sesiones_json": {
+      "type": "json"
+    },
+    "config_disponibilidad_json": {
+      "type": "json"
+    },
+    "notas_logistica": {
+      "type": "text"
+    },
+    "sincronizado_reservas_at": {
+      "type": "datetime"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "ediciones"
+    },
+    "ofertas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::oferta-comercial.oferta-comercial",
+      "mappedBy": "edicion"
+    },
+    "matriculas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::matricula.matricula",
+      "mappedBy": "edicion"
+    },
+    "concesiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::concesion-acceso.concesion-acceso",
+      "mappedBy": "edicion"
+    }
+  }
+}

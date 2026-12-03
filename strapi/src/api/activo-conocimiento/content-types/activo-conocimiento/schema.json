@@ -1,0 +1,93 @@
+{
+  "kind": "collectionType",
+  "collectionName": "activos_conocimiento",
+  "info": {
+    "singularName": "activo-conocimiento",
+    "pluralName": "activos-conocimiento",
+    "displayName": "Activo de Conocimiento",
+    "description": "Entregable binario protegido o referencia externa versionada dentro de ResourceVersion"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "asset_key": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "version": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::version-recurso.version-recurso",
+      "inversedBy": "activos"
+    },
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "descripcion": {
+      "type": "text"
+    },
+    "formato": {
+      "type": "enumeration",
+      "enum": [
+        "pdf",
+        "dxf",
+        "zip",
+        "xlsx",
+        "csv",
+        "docx",
+        "txt",
+        "imagen",
+        "audio",
+        "video_externo",
+        "enlace",
+        "otro"
+      ],
+      "required": true
+    },
+    "rol_entregable": {
+      "type": "enumeration",
+      "enum": ["obligatorio", "complementario", "muestra_preview"],
+      "default": "obligatorio"
+    },
+    "visibilidad": {
+      "type": "enumeration",
+      "enum": ["publico", "preview", "solo_grant"],
+      "default": "solo_grant"
+    },
+    "storage_driver": {
+      "type": "enumeration",
+      "enum": ["private_fs", "external_url"],
+      "default": "private_fs"
+    },
+    "ruta_privada": {
+      "type": "string"
+    },
+    "url_externa": {
+      "type": "string"
+    },
+    "nombre_archivo": {
+      "type": "string"
+    },
+    "mime_type": {
+      "type": "string"
+    },
+    "tamano_bytes": {
+      "type": "biginteger"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "orden": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "activo": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

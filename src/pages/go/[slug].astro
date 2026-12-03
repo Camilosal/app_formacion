@@ -1,0 +1,33 @@
+---
+import { strapiFetch } from '../../lib/strapi';
+
+const rawSlug = String(Astro.params.slug || '').trim();
+const cleanSlug = rawSlug.replace(/[^a-zA-Z0-9_-]/g, '');
+const ctx = (Astro.url.searchParams.get('ctx') || '').trim();
+const estacion = (Astro.url.searchParams.get('estacion') || '').trim();
+
+if (!cleanSlug) {
+  return Astro.redirect('/explorar', 302);
+}
+
+try {
+  const res = await strapiFetch<Record<string, any>>('recursos-conocimiento', {
+    status: 'published',
+    filters: { slug: { $eq: cleanSlug } },
+    fields: ['slug', 'estado_editorial'],
+    pagination: { pageSize: 1 },
+  });
+  const rec = res.data?.[0];
+  if (rec?.slug && rec.estado_editorial !== 'retirado' && rec.estado_editorial !== 'archivado') {
+    if (ctx === 'qr' || estacion) {
+      const qs = new URLSearchParams({ ctx: ctx || 'qr', ...(estacion ? { estacion } : {}) }).toString();
+      return Astro.redirect(`/r/${encodeURIComponent(rec.slug)}?${qs}`, 302);
+    }
+    return Astro.redirect(`/p/${encodeURIComponent(rec.slug)}?origen=qr`, 302);
+  }
+} catch {
+  // fallback al catálogo
+}
+
+return Astro.redirect('/explorar', 302);
+---

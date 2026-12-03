@@ -1,0 +1,1923 @@
+---
+import HelpSectionCard from '../../../../../components/HelpSectionCard.astro';
+import PortalLayout from '../../../../../components/PortalLayout.astro';
+import { getAdminSessionToken, validateAdminSession } from '../../../../../lib/auth';
+import {
+  VALID_INSIGHT_FAMILIES,
+  VALID_NETWORK_CATEGORIES,
+  VALID_RECURSO_TIPOS,
+  VALID_REFERENCIA_FUENTES,
+  VALID_VIDEO_PROVIDERS,
+} from '../../../../../lib/bloques-builder-core.mjs';
+import { FIELD_HELP } from '../../../../../lib/operacion-help.mjs';
+import { strapiFetch, strapiFetchOne } from '../../../../../lib/strapi';
+import { resolveBrandTheme } from '../../../../../lib/tema-marca';
+
+const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
+if (!(await validateAdminSession(token))) {
+  return Astro.redirect('/operacion/login');
+}
+
+const { slug = '', leccionId = '' } = Astro.params;
+
+let programa: any = null;
+let leccion: any = null;
+
+try {
+  const [pubProgRes, draftProgRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('programas', {
+      status: 'published',
+      filters: { slug: { $eq: slug } },
+      populate: { marca: true },
+      pagination: { pageSize: 1 },
+    }),
+    strapiFetch<Record<string, any>>('programas', {
+      status: 'draft',
+      filters: { slug: { $eq: slug } },
+      populate: { marca: true },
+      pagination: { pageSize: 1 },
+    }),
+  ]);
+  programa = draftProgRes.data?.[0] || pubProgRes.data?.[0] || null;
+
+  if (programa) {
+    const draftLec = await strapiFetchOne<Record<string, any>>('lecciones', leccionId, {
+      status: 'draft',
+      populate: { bloques: { populate: '*' }, modulo: true },
+    }).catch(() => null);
+
+    const pubLec = await strapiFetchOne<Record<string, any>>('lecciones', leccionId, {
+      status: 'published',
+      populate: { bloques: { populate: '*' }, modulo: true },
+    }).catch(() => null);
+
+    leccion = draftLec?.data || pubLec?.data || null;
+  }
+} catch {
+  // graceful fallback
+}
+
+if (!programa || !leccion) {
+  return Astro.redirect(programa ? `/operacion/cursos/${programa.slug}?tab=curriculo` : '/operacion/cursos');
+}
+
+const theme = resolveBrandTheme(programa.marca?.slug, programa.marca?.tema_json);
+const initialBloques = Array.isArray(leccion.bloques) ? leccion.bloques : [];
+
+const serializedPayload = JSON.stringify({
+  leccionDocumentId: leccion.documentId,
+  leccionSlug: leccion.slug,
+  programaSlug: programa.slug,
+  bloques: initialBloques,
+  help: FIELD_HELP,
+  enums: {
+    videoProviders: VALID_VIDEO_PROVIDERS,
+    recursoTipos: VALID_RECURSO_TIPOS,
+    referenciaFuentes: VALID_REFERENCIA_FUENTES,
+    insightFamilies: VALID_INSIGHT_FAMILIES,
+    networkCategories: VALID_NETWORK_CATEGORIES,
+  },
+}).replace(/<\//g, '<\\/');
+---
+
+<PortalLayout
+  title={`Bloques: ${leccion.titulo} · ${programa.titulo}`}
+  theme={theme}
+  brandName={programa.marca?.nombre || 'Formación Hub'}
+  activeNav="operacion"
+  loadKatex={true}
+>
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <a href="/operacion" class="hover:underline">Panel Operativo</a>
+          <span>/</span>
+          <a href="/operacion/cursos" class="hover:underline">Cursos</a>
+          <span>/</span>
+          <a href={`/operacion/cursos/${programa.slug}?tab=curriculo`} class="hover:underline">{programa.titulo}</a>
+          <span>/</span>
+          <span class="text-slate-700 font-medium">{leccion.modulo?.titulo || 'Módulo'}</span>
+        </div>
+        <h1 class="mt-2 text-2xl font-bold text-slate-900">
+          Constructor de Bloques · {leccion.titulo}
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">
+          Agrega, edita y reordena los componentes pedagógicos sin escribir JSON. Total actual:{' '}
+          <strong id="bloques-count-label">{initialBloques.length}</strong> bloques.
+          <span id="unsaved-badge" class="hidden ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">
+            Cambios sin guardar
+          </span>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <a
+          href={`/operacion/cursos/${programa.slug}?tab=curriculo`}
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+        >
+          ← Volver al Currículo
+        </a>
+        <a
+          href={`/aula/${programa.slug}/${leccion.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100"
+        >
+          Vista previa Aula ↗
+        </a>
+        <button
+          id="save-bloques-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95 shadow-sm"
+          style={`background-color: ${theme.primary};`}
+        >
+          Guardar bloques en Strapi
+        </button>
+      </div>
+    </div>
+
+    <p id="builder-feedback" class="hidden text-xs rounded-xl px-4 py-3 border font-medium"></p>
+
+    <HelpSectionCard sectionKey="constructor_bloques" />
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">+ Agregar bloque pedagógico a esta lección</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        <button type="button" data-add-block="leccion.texto-enriquecido" class="add-block-btn rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-slate-900">Texto enriquecido</div>
+          <div class="text-[11px] text-slate-500">Editor visual WYSIWYG</div>
+        </button>
+        <button type="button" data-add-block="leccion.video-externo" class="add-block-btn rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-slate-900">Video</div>
+          <div class="text-[11px] text-slate-500">YT, Vimeo, Bunny</div>
+        </button>
+        <button type="button" data-add-block="leccion.checklist" class="add-block-btn rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-slate-900">Checklist</div>
+          <div class="text-[11px] text-slate-500">Lista interactiva</div>
+        </button>
+        <button type="button" data-add-block="leccion.quiz" class="add-block-btn rounded-xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-indigo-950">Quiz</div>
+          <div class="text-[11px] text-indigo-700">Preguntas y puntaje</div>
+        </button>
+        <button type="button" data-add-block="leccion.recurso-descargable" class="add-block-btn rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-emerald-950">Descargable</div>
+          <div class="text-[11px] text-emerald-700">PDF, DXF, ZIP</div>
+        </button>
+        <button type="button" data-add-block="leccion.campo-10-pasos" class="add-block-btn rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-emerald-950">10 Pasos</div>
+          <div class="text-[11px] text-emerald-700">Ficha campo app</div>
+        </button>
+        <button type="button" data-add-block="leccion.referencia-externa" class="add-block-btn rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-amber-950">Referencia</div>
+          <div class="text-[11px] text-amber-800">Enlace externo</div>
+        </button>
+      </div>
+    </div>
+
+    <div id="bloques-canvas" class="space-y-4"></div>
+  </section>
+
+  <script id="initial-bloques-data" type="application/json" set:html={serializedPayload} />
+  <script is:inline src="/vendor/katex/katex.min.js"></script>
+
+  <script is:inline>
+    (function () {
+      const payloadEl = document.getElementById('initial-bloques-data');
+      const initial = payloadEl ? JSON.parse(payloadEl.textContent || '{}') : {};
+      const leccionDocumentId = initial.leccionDocumentId || '';
+      const leccionSlug = initial.leccionSlug || '';
+      const programaSlug = initial.programaSlug || '';
+      const enums = initial.enums || {};
+      const helpMap = initial.help || {};
+
+      function hAttr(key) {
+        const entry = helpMap[key];
+        if (!entry) return '';
+        const ex = entry.example ? ` data-help-example="${escAttr(entry.example)}"` : '';
+        return ` data-help-title="${escAttr(entry.title)}" data-help-text="${escAttr(entry.text)}"${ex}`;
+      }
+
+      function lbl(text, key, cls = 'block text-xs font-medium text-slate-700 mb-1') {
+        const badge = helpMap[key]
+          ? `<span class="help-badge" tabindex="0"${hAttr(key)}>?</span>`
+          : '';
+        return `<label class="${cls}"><span>${text}</span>${badge}</label>`;
+      }
+
+      let bloques = Array.isArray(initial.bloques) ? JSON.parse(JSON.stringify(initial.bloques)) : [];
+      const canvas = document.getElementById('bloques-canvas');
+      const countLabel = document.getElementById('bloques-count-label');
+      const unsavedBadge = document.getElementById('unsaved-badge');
+      const saveBtn = document.getElementById('save-bloques-btn');
+      const fbEl = document.getElementById('builder-feedback');
+
+      const COMPONENT_TITLES = {
+        'leccion.texto-enriquecido': 'Texto enriquecido / Lectura',
+        'leccion.video-externo': 'Video externo',
+        'leccion.recurso-descargable': 'Recurso descargable protegido',
+        'leccion.checklist': 'Checklist interactivo',
+        'leccion.quiz': 'Quiz evaluable',
+        'leccion.campo-10-pasos': 'Ficha aplicada de campo (10 bloques)',
+        'leccion.referencia-externa': 'Referencia externa / Nodo relacionado',
+      };
+
+      function markDirty() {
+        unsavedBadge?.classList.remove('hidden');
+      }
+
+      function showFeedback(msg, isError) {
+        if (!fbEl) return;
+        fbEl.textContent = msg;
+        fbEl.className = isError
+          ? 'text-xs rounded-xl px-4 py-3 border border-rose-200 bg-rose-50 text-rose-800 font-medium'
+          : 'text-xs rounded-xl px-4 py-3 border border-emerald-200 bg-emerald-50 text-emerald-900 font-medium';
+        fbEl.classList.remove('hidden');
+      }
+
+      function escAttr(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function toEditorHtml(raw) {
+        const s = String(raw ?? '').trim();
+        if (!s) return '<p><br></p>';
+        if (/<\s*(?:p|h[1-6]|div|ul|ol|blockquote|pre|table|figure|img|strong|b|em|i|u|s|sup|sub|mark|details|summary|span|a)\b/i.test(s)) {
+          return s;
+        }
+        return s
+          .split(/\n{2,}/)
+          .map((para) => {
+            const p = para.trim();
+            if (p.startsWith('$$') && p.endsWith('$$') && p.length > 4) {
+              const expr = p.slice(2, -2).trim();
+              return `<div class="rt-math-block" data-latex="${escAttr(expr)}">${escAttr(expr)}</div>`;
+            }
+            if (p.startsWith('#### ')) return `<h4>${escAttr(p.slice(5))}</h4>`;
+            if (p.startsWith('### ')) return `<h3>${escAttr(p.slice(4))}</h3>`;
+            if (p.startsWith('## ')) return `<h2>${escAttr(p.slice(3))}</h2>`;
+            if (p.startsWith('# ')) return `<h1>${escAttr(p.slice(2))}</h1>`;
+            const withInlineMath = escAttr(p).replace(/(^|[\s(])\$([^\s$](?:[^$]*?[^\s$])?)\$(?=$|[\s.,;:!?)])/g, (_m, pre, expr) => {
+              return `${pre}<span class="rt-math-inline" data-latex="${expr}">${expr}</span>`;
+            });
+            return `<p>${withInlineMath.replace(/\n/g, '<br>')}</p>`;
+          })
+          .join('');
+      }
+
+      function extractVideoLocal(rawInput, hint) {
+        const raw = String(rawInput || '').trim();
+        let proveedor = hint || 'youtube';
+        let video_id = raw;
+        if (/^https?:\/\//i.test(raw)) {
+          try {
+            const u = new URL(raw);
+            const h = u.hostname.toLowerCase().replace(/^www\./, '');
+            if (h === 'youtu.be') {
+              proveedor = 'youtube';
+              video_id = u.pathname.replace(/^\/+/, '').split('/')[0] || '';
+            } else if (h === 'youtube.com' || h === 'm.youtube.com' || h === 'youtube-nocookie.com') {
+              proveedor = 'youtube';
+              const v = u.searchParams.get('v');
+              if (v) {
+                video_id = v.trim();
+              } else {
+                const p = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+                if (['embed', 'shorts', 'live'].includes(p[0])) video_id = p[1] || '';
+              }
+            } else if (h === 'vimeo.com' || h === 'player.vimeo.com') {
+              proveedor = 'vimeo';
+              const p = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+              video_id = [...p].reverse().find((x) => /^\d+$/.test(x)) || p[p.length - 1] || '';
+            } else if (h.includes('mediadelivery.net')) {
+              proveedor = 'bunny';
+              const p = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+              video_id = (p[0] === 'embed' || p[0] === 'play') && p.length >= 3 ? `${p[1]}/${p[2]}` : p.slice(-2).join('/');
+            } else if (h.includes('videodelivery.net') || h.includes('cloudflarestream.com')) {
+              proveedor = 'cloudflare_stream';
+              const p = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+              video_id = p.find((x) => /^[a-f0-9]{16,}$/i.test(x)) || p[0] || '';
+            }
+          } catch {}
+        }
+        return { proveedor, video_id };
+      }
+
+      function previewEmbedUrl(prov, vid) {
+        if (!vid) return null;
+        if (prov === 'youtube') return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}`;
+        if (prov === 'vimeo') return `https://player.vimeo.com/video/${encodeURIComponent(vid)}`;
+        if (prov === 'bunny') return `https://iframe.mediadelivery.net/embed/${vid}`;
+        if (prov === 'cloudflare_stream') return `https://iframe.videodelivery.net/${encodeURIComponent(vid)}`;
+        return null;
+      }
+
+      function createDefaultBlock(component) {
+        if (component === 'leccion.texto-enriquecido') {
+          return { __component: component, titulo: '', contenido: '' };
+        }
+        if (component === 'leccion.video-externo') {
+          return { __component: component, titulo: '', proveedor: 'youtube', video_id: '', duracion_seg: null, transcripcion: '' };
+        }
+        if (component === 'leccion.checklist') {
+          return { __component: component, titulo: 'Comprobaciones clave', items_json: ['Primer punto por verificar'] };
+        }
+        if (component === 'leccion.quiz') {
+          return {
+            __component: component,
+            titulo: 'Evaluación rápida',
+            puntaje_minimo: 70,
+            preguntas_json: [{ pregunta: '', opciones: ['Opción A', 'Opción B'], correcta: 0, explicacion: '' }],
+          };
+        }
+        if (component === 'leccion.recurso-descargable') {
+          return {
+            __component: component,
+            titulo: '',
+            descripcion: '',
+            tipo_archivo: 'pdf',
+            requiere_matricula: true,
+            ruta_privada: '',
+            archivo: null,
+          };
+        }
+        if (component === 'leccion.campo-10-pasos') {
+          return {
+            __component: component,
+            lesson_key: leccionSlug || 'leccion-campo-1',
+            purposes_json: [],
+            species_json: [],
+            marca_contexto: '',
+            error_frecuente_emt: '',
+            advertencia_seguridad: '',
+            block1_field_question: '',
+            block2_learning_benefit: '',
+            block3_plain_explanation: '',
+            block4_species_stage_example: '',
+            block5_checklist_json: ['Primer punto en campo'],
+            block6_practice_task: '',
+            block7_practice_module_href: '/registros',
+            block8_follow_up_insight_family: 'sanidad',
+            block9_network_category: 'formacion',
+            block10_editorial_meta_json: { version: '1.0.0', normCode: '', appGuideSlug: '', sources: [] },
+          };
+        }
+        return { __component: 'leccion.referencia-externa', titulo: '', fuente: 'jardin_digital', url: 'https://', resumen: '' };
+      }
+
+      function makeOptions(list, selected) {
+        return (list || [])
+          .map((item) => `<option value="${escAttr(item)}" ${item === selected ? 'selected' : ''}>${escAttr(item)}</option>`)
+          .join('');
+      }
+
+      function renderBody(b, idx) {
+        const c = b.__component;
+
+        if (c === 'leccion.texto-enriquecido') {
+          const initialHtml = toEditorHtml(b.contenido || '');
+          const quickSymbols = ['±', '°C', '°', 'µ', '≥', '≤', '≠', '≈', '×', '÷', '→', '↔', '✓', '✗', 'm²', 'm³', 'CO₂', 'H₂O', 'O₂', 'π', 'Δ', '∑', '%', '‰'];
+          const mathTemplates = [
+            { label: 'Fracción', tex: '\\frac{a}{b}' },
+            { label: 'Raíz', tex: '\\sqrt{x}' },
+            { label: 'Potencia', tex: 'x^{2}' },
+            { label: 'Subíndice', tex: 'C_{0}' },
+            { label: 'Sumatoria', tex: '\\sum_{i=1}^{n} x_i' },
+            { label: 'Integral', tex: '\\int_{a}^{b} f(x)\\,dx' },
+            { label: 'Caudal Q=A·v', tex: 'Q = A \\cdot v' },
+            { label: 'Densidad', tex: '\\rho = \\frac{m}{V}' },
+            { label: 'Regla % Δ', tex: '\\Delta\\% = \\frac{V_f - V_i}{V_i} \\times 100' },
+          ];
+          return `
+            <div class="space-y-3" data-rich-editor="${idx}">
+              <div>
+                ${lbl('Título opcional del apartado', 'bloque_texto_titulo')}
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Contexto y objetivo técnico" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_texto_titulo')} />
+              </div>
+              <div>
+                ${lbl('Contenido visual enriquecido *', 'bloque_texto_contenido')}
+                <div class="rt-editor-shell rounded-xl border border-slate-300 bg-white overflow-hidden">
+                  <div class="rt-toolbar">
+                    <div class="rt-toolbar-row">
+                      <div class="rt-group">
+                        <span class="rt-group-tag">Texto</span>
+                        <select class="rt-select rt-block-select" title="Estilo de bloque"${hAttr('rt_toolbar_heading')}>
+                          <option value="P">Párrafo</option>
+                          <option value="H1">Título H1</option>
+                          <option value="H2">Encabezado H2</option>
+                          <option value="H3">Subtítulo H3</option>
+                          <option value="H4">Apartado H4</option>
+                          <option value="BLOCKQUOTE">Cita textual</option>
+                          <option value="PRE">Bloque código</option>
+                        </select>
+                        <select class="rt-select rt-size-select" title="Tamaño de fuente"${hAttr('rt_toolbar_format')}>
+                          <option value="">Tamaño</option>
+                          <option value="rt-size-sm">Pequeño</option>
+                          <option value="rt-size-lg">Grande</option>
+                          <option value="rt-size-xl">Muy grande</option>
+                        </select>
+                      </div>
+
+                      <div class="rt-group">
+                        <span class="rt-group-tag">Estilo</span>
+                        <button type="button" data-rt-cmd="bold" class="rt-btn font-bold" title="Negrita"${hAttr('rt_toolbar_format')}>B</button>
+                        <button type="button" data-rt-cmd="italic" class="rt-btn italic" title="Cursiva">I</button>
+                        <button type="button" data-rt-cmd="underline" class="rt-btn underline" title="Subrayado">U</button>
+                        <button type="button" data-rt-cmd="strikeThrough" class="rt-btn line-through" title="Tachado">S</button>
+                        <button type="button" data-rt-cmd="superscript" class="rt-btn" title="Superíndice (m²)">X<sup>2</sup></button>
+                        <button type="button" data-rt-cmd="subscript" class="rt-btn" title="Subíndice (H₂O)">X<sub>2</sub></button>
+                        <button type="button" data-rt-inline-code="1" class="rt-btn font-mono" title="Código en línea">&lt;/&gt;</button>
+                      </div>
+
+                      <div class="rt-group">
+                        <span class="rt-group-tag">Color</span>
+                        <select class="rt-select rt-color-select" title="Color de texto"${hAttr('rt_toolbar_format')}>
+                          <option value="">Color</option>
+                          <option value="rt-color-slate">Negro pizarra</option>
+                          <option value="rt-color-emerald">Verde bosque</option>
+                          <option value="rt-color-amber">Ámbar</option>
+                          <option value="rt-color-rose">Rojo alerta</option>
+                          <option value="rt-color-sky">Azul cielo</option>
+                          <option value="rt-color-indigo">Índigo</option>
+                          <option value="rt-color-muted">Gris suave</option>
+                        </select>
+                        <select class="rt-select rt-bg-select" title="Resaltado"${hAttr('rt_toolbar_format')}>
+                          <option value="">Resaltado</option>
+                          <option value="rt-bg-yellow">Amarillo</option>
+                          <option value="rt-bg-emerald">Verde</option>
+                          <option value="rt-bg-sky">Azul</option>
+                          <option value="rt-bg-rose">Rosa</option>
+                        </select>
+                        <button type="button" data-rt-cmd="removeFormat" class="rt-btn" title="Limpiar formato">✕ Fmt</button>
+                      </div>
+
+                      <div class="rt-group">
+                        <span class="rt-group-tag">Párrafo</span>
+                        <button type="button" data-rt-cmd="justifyLeft" class="rt-btn" title="Alinear izquierda">Izq</button>
+                        <button type="button" data-rt-cmd="justifyCenter" class="rt-btn" title="Centrar">Centro</button>
+                        <button type="button" data-rt-cmd="justifyRight" class="rt-btn" title="Alinear derecha">Der</button>
+                        <button type="button" data-rt-cmd="justifyFull" class="rt-btn" title="Justificar">Justif</button>
+                        <button type="button" data-rt-cmd="insertUnorderedList" class="rt-btn" title="Lista con viñetas">• Lista</button>
+                        <button type="button" data-rt-cmd="insertOrderedList" class="rt-btn" title="Lista numerada">1. Lista</button>
+                        <button type="button" data-rt-indent="1" class="rt-btn" title="Aumentar sangría">→|</button>
+                        <button type="button" data-rt-outdent="1" class="rt-btn" title="Reducir sangría">|←</button>
+                      </div>
+                    </div>
+
+                    <div class="rt-toolbar-row">
+                      <div class="rt-group">
+                        <span class="rt-group-tag">Ciencias</span>
+                        <button type="button" data-rt-toggle-math="1" class="rt-btn rt-btn-accent"${hAttr('rt_toolbar_formula')}>∑ Fórmula</button>
+                        <button type="button" data-rt-toggle-symbols="1" class="rt-btn"${hAttr('rt_toolbar_symbols')}>Ω Símbolos</button>
+                      </div>
+
+                      <div class="rt-group">
+                        <span class="rt-group-tag">Medios</span>
+                        <button type="button" data-rt-toggle-link="1" class="rt-btn rt-btn-media"${hAttr('rt_toolbar_link')}>🔗 Enlace / CTA</button>
+                        <label class="rt-btn rt-btn-media"${hAttr('rt_toolbar_image')}>
+                          <span>🖼 Subir img</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" class="rt-img-file hidden" />
+                        </label>
+                        <button type="button" data-rt-toggle-imgurl="1" class="rt-btn"${hAttr('rt_toolbar_image')}>Img URL</button>
+                      </div>
+
+                      <div class="rt-group">
+                        <span class="rt-group-tag">Bloques</span>
+                        <select class="rt-select rt-callout-select rt-btn-block"${hAttr('rt_toolbar_callout')}>
+                          <option value="">+ Caja destacada</option>
+                          <option value="info">Nota informativa</option>
+                          <option value="tip">Consejo práctico</option>
+                          <option value="warning">Advertencia</option>
+                          <option value="danger">Alerta crítica</option>
+                        </select>
+                        <button type="button" data-rt-accordion="1" class="rt-btn"${hAttr('rt_toolbar_structure')}>▾ Desplegable</button>
+                        <button type="button" data-rt-cols2="1" class="rt-btn"${hAttr('rt_toolbar_structure')}>▥ 2 Cols</button>
+                        <button type="button" data-rt-toggle-table="1" class="rt-btn"${hAttr('rt_toolbar_table')}>▦ Tabla</button>
+                        <button type="button" data-rt-cmd="insertHorizontalRule" class="rt-btn" title="Línea separadora">―</button>
+                      </div>
+
+                      <div class="rt-group ml-auto">
+                        <span class="rt-group-tag">Vista</span>
+                        <button type="button" data-rt-cmd="undo" class="rt-btn" title="Deshacer">↶</button>
+                        <button type="button" data-rt-cmd="redo" class="rt-btn" title="Rehacer">↷</button>
+                        <button type="button" data-rt-fullscreen="1" class="rt-btn"${hAttr('rt_toolbar_fullscreen')}>⛶ Expandir</button>
+                        <button type="button" data-rt-toggle-html="1" class="rt-btn font-mono"${hAttr('rt_toolbar_html')}>HTML</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="rt-math-panel hidden p-3 bg-indigo-50/70 border-b border-indigo-200 space-y-2.5 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-bold text-indigo-950">Editor visual de fórmula LaTeX (KaTeX)</span>
+                      <div class="flex items-center gap-2">
+                        <label class="font-medium text-slate-700">Modo:</label>
+                        <select class="rt-math-mode rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+                          <option value="block">Bloque centrado ($$...$$)</option>
+                          <option value="inline">En línea dentro del párrafo ($...$)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${mathTemplates
+                        .map(
+                          (tpl) =>
+                            `<button type="button" data-math-tpl="${escAttr(tpl.tex)}" class="rt-math-tpl px-2 py-1 rounded-md border border-indigo-200 bg-white hover:bg-indigo-100 text-indigo-900 font-medium cursor-pointer">${escAttr(tpl.label)}</button>`,
+                        )
+                        .join('')}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+                      <div>
+                        <label class="block font-medium text-slate-700 mb-1">Código LaTeX</label>
+                        <textarea rows="3" placeholder="Ej. Q = A \\cdot v  o  \\frac{a}{b}" class="rt-math-input w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs"></textarea>
+                      </div>
+                      <div>
+                        <label class="block font-medium text-slate-700 mb-1">Vista previa en vivo</label>
+                        <div class="rt-math-preview min-h-[68px] rounded-lg border border-indigo-200 bg-white p-3 flex items-center justify-center overflow-x-auto text-slate-900">
+                          <span class="text-slate-400">Escribe una fórmula para previsualizar...</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button type="button" class="rt-math-apply px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-semibold cursor-pointer">Insertar fórmula</button>
+                      <button type="button" class="rt-math-delete hidden px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-800 font-semibold cursor-pointer">Eliminar fórmula</button>
+                      <button type="button" class="rt-math-cancel px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cancelar</button>
+                    </div>
+                  </div>
+
+                  <div class="rt-symbols-panel hidden p-3 bg-slate-100 border-b border-slate-200 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-semibold text-slate-800">Haz clic en un símbolo para insertarlo en el cursor:</span>
+                      <button type="button" class="rt-symbols-cancel px-2 py-0.5 rounded border border-slate-300 bg-white cursor-pointer">Cerrar</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${quickSymbols
+                        .map(
+                          (sym) =>
+                            `<button type="button" data-rt-sym="${escAttr(sym)}" class="rt-sym-btn min-w-[2.1rem] px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-200 font-semibold text-slate-900 cursor-pointer">${escAttr(sym)}</button>`,
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+
+                  <div class="rt-table-panel hidden p-3 bg-amber-50/60 border-b border-amber-200 flex flex-wrap items-end gap-3 text-xs">
+                    <div>
+                      <label class="block font-medium text-slate-700 mb-1">Filas</label>
+                      <input type="number" min="2" max="10" value="3" class="rt-tbl-rows w-16 rounded-lg border border-slate-300 bg-white px-2 py-1" />
+                    </div>
+                    <div>
+                      <label class="block font-medium text-slate-700 mb-1">Columnas</label>
+                      <input type="number" min="2" max="6" value="3" class="rt-tbl-cols w-16 rounded-lg border border-slate-300 bg-white px-2 py-1" />
+                    </div>
+                    <label class="flex items-center gap-1.5 pb-1 cursor-pointer">
+                      <input type="checkbox" checked class="rt-tbl-head h-4 w-4 rounded border-slate-300" />
+                      <span>Con fila de encabezado</span>
+                    </label>
+                    <button type="button" class="rt-tbl-insert px-3 py-1.5 rounded-lg bg-amber-700 text-white font-semibold cursor-pointer">Insertar tabla</button>
+                    <span class="hidden sm:inline h-6 w-px bg-amber-300"></span>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <span class="text-[11px] text-slate-600 mr-1">Tabla activa:</span>
+                      <button type="button" data-rt-tbl-op="addRow" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">+ Fila</button>
+                      <button type="button" data-rt-tbl-op="delRow" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">- Fila</button>
+                      <button type="button" data-rt-tbl-op="addCol" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">+ Col</button>
+                      <button type="button" data-rt-tbl-op="delCol" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">- Col</button>
+                    </div>
+                    <button type="button" class="rt-tbl-cancel ml-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cerrar</button>
+                  </div>
+
+                  <div class="rt-link-panel hidden p-3 bg-emerald-50/60 border-b border-emerald-200 flex flex-wrap items-end gap-2 text-xs">
+                    <div class="flex-1 min-w-[180px]">
+                      <label class="block font-medium text-slate-700 mb-1">URL del enlace *</label>
+                      <input type="text" placeholder="https://... o /p/curso" class="rt-link-url w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono" />
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                      <label class="block font-medium text-slate-700 mb-1">Texto visible (si no hay selección)</label>
+                      <input type="text" placeholder="Abrir guía técnica" class="rt-link-text w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                    </div>
+                    <label class="flex items-center gap-1.5 pb-1.5 cursor-pointer">
+                      <input type="checkbox" checked class="rt-link-blank h-4 w-4 rounded border-slate-300" />
+                      <span>Nueva pestaña</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 pb-1.5 cursor-pointer font-semibold text-emerald-900">
+                      <input type="checkbox" class="rt-link-cta h-4 w-4 rounded border-slate-300" />
+                      <span>Botón CTA</span>
+                    </label>
+                    <button type="button" class="rt-link-apply px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold cursor-pointer">Insertar enlace</button>
+                    <button type="button" class="rt-link-cancel px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cancelar</button>
+                  </div>
+
+                  <div class="rt-imgurl-panel hidden p-3 bg-sky-50/60 border-b border-sky-200 flex flex-wrap items-end gap-2 text-xs">
+                    <div class="flex-1 min-w-[200px]">
+                      <label class="block font-medium text-slate-700 mb-1">URL de imagen *</label>
+                      <input type="text" placeholder="https://.../imagen.jpg" class="rt-imgurl-src w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono" />
+                    </div>
+                    <div class="flex-1 min-w-[140px]">
+                      <label class="block font-medium text-slate-700 mb-1">Texto alternativo (alt)</label>
+                      <input type="text" placeholder="Descripción de la imagen" class="rt-imgurl-alt w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                    </div>
+                    <div class="flex-1 min-w-[140px]">
+                      <label class="block font-medium text-slate-700 mb-1">Pie de foto (opcional)</label>
+                      <input type="text" placeholder="Fuente o explicación" class="rt-imgurl-cap w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                    </div>
+                    <button type="button" class="rt-imgurl-apply px-3 py-1.5 rounded-lg bg-sky-700 text-white font-semibold cursor-pointer">Insertar imagen</button>
+                    <button type="button" class="rt-imgurl-cancel px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cancelar</button>
+                  </div>
+
+                  <div
+                    contenteditable="true"
+                    data-placeholder="Escribe aquí o pega texto e imágenes. Usa la barra superior para encabezados H1-H4, fórmulas LaTeX, callouts, 2 columnas, tablas dinámicas o fotografías..."
+                    class="rich-editor-surface min-h-[240px] max-h-[540px] overflow-y-auto p-4 text-sm focus:outline-none"
+                    ${hAttr('bloque_texto_contenido')}
+                  >${initialHtml}</div>
+
+                  <textarea
+                    rows="10"
+                    class="rt-html-source hidden w-full p-4 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none"
+                    placeholder="<p>Código HTML enriquecido...</p>"
+                  >${escAttr(b.contenido || '')}</textarea>
+
+                  <div class="rt-statusbar flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500">
+                    <span class="rt-stats-text font-medium text-slate-600">0 palabras · 0 caracteres · ~1 min lectura</span>
+                    <span class="hidden sm:inline">Tip: haz clic sobre una fórmula para editarla · pega imágenes con Ctrl+V</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (c === 'leccion.video-externo') {
+          const embed = previewEmbedUrl(b.proveedor, b.video_id);
+          return `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="md:col-span-3">
+                ${lbl('Título del video (opcional)', 'bloque_texto_titulo')}
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Recorrido demostrativo en campo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_texto_titulo')} />
+              </div>
+              <div>
+                ${lbl('Proveedor *', 'bloque_video_proveedor')}
+                <select data-bind="proveedor" class="blk-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"${hAttr('bloque_video_proveedor')}>
+                  ${makeOptions(enums.videoProviders, b.proveedor || 'youtube')}
+                </select>
+              </div>
+              <div>
+                ${lbl('Pega URL completa o ID del video *', 'bloque_video_id')}
+                <input type="text" value="${escAttr(b.video_id || '')}" data-video-url-idx="${idx}" placeholder="https://youtu.be/... o dQw4w9WgXcQ" class="blk-video-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"${hAttr('bloque_video_id')} />
+              </div>
+              <div>
+                ${lbl('Duración (segundos)', 'bloque_video_duracion')}
+                <input type="number" min="0" value="${escAttr(b.duracion_seg ?? '')}" data-bind="duracion_seg" placeholder="320" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_video_duracion')} />
+              </div>
+              <div class="md:col-span-3">
+                ${lbl('Transcripción o resumen (opcional)', 'bloque_video_transcripcion')}
+                <textarea rows="2" data-bind="transcripcion" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"${hAttr('bloque_video_transcripcion')}>${escAttr(b.transcripcion || '')}</textarea>
+              </div>
+              ${
+                embed
+                  ? `<div class="md:col-span-3 aspect-video max-w-md rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                      <iframe src="${escAttr(embed)}" class="w-full h-full" loading="lazy" allowfullscreen></iframe>
+                    </div>`
+                  : ''
+              }
+            </div>
+          `;
+        }
+
+        if (c === 'leccion.recurso-descargable') {
+          const archivo = b.archivo && typeof b.archivo === 'object' ? b.archivo : null;
+          return `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div class="md:col-span-2">
+                ${lbl('Título del recurso *', 'bloque_recurso_titulo')}
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Plantilla de cálculo en Excel / Guía PDF" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_recurso_titulo')} />
+              </div>
+              <div>
+                ${lbl('Tipo de archivo', 'bloque_recurso_tipo')}
+                <select data-bind="tipo_archivo" class="blk-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"${hAttr('bloque_recurso_tipo')}>
+                  ${makeOptions(enums.recursoTipos, b.tipo_archivo || 'pdf')}
+                </select>
+              </div>
+              <div class="md:col-span-3">
+                ${lbl('Descripción breve', 'bloque_recurso_titulo')}
+                <input type="text" value="${escAttr(b.descripcion || '')}" data-bind="descripcion" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"${hAttr('bloque_recurso_titulo')} />
+              </div>
+              <div class="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2">
+                ${lbl('Archivo privado protegido (máx. 15 MB)', 'bloque_recurso_archivo', 'block text-xs font-semibold text-emerald-950')}
+                ${
+                  b.ruta_privada
+                    ? `<p class="text-xs text-emerald-900">Privado: <strong class="font-mono">${escAttr(b.ruta_privada)}</strong></p>`
+                    : archivo?.id
+                      ? `<p class="text-xs text-amber-800">Legacy Strapi Media: <strong>${escAttr(archivo.name || 'Archivo #' + archivo.id)}</strong> (ID ${escAttr(archivo.id)}). Re-sube aquí para mover a almacenamiento privado.</p>`
+                      : '<p class="text-xs text-slate-500">Sin archivo privado subido todavía.</p>'
+                }
+                <div class="flex flex-wrap items-center gap-2">
+                  <input type="file" data-upload-idx="${idx}" class="blk-file-input text-xs flex-1"${hAttr('bloque_recurso_archivo')} />
+                  <button type="button" data-upload-btn="${idx}" class="blk-upload-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white cursor-pointer"${hAttr('bloque_recurso_archivo')}>
+                    Subir archivo privado
+                  </button>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div>
+                  ${lbl('Ruta privada servidor (opcional)', 'bloque_recurso_ruta_privada')}
+                  <input type="text" value="${escAttr(b.ruta_privada || '')}" data-bind="ruta_privada" placeholder="subcarpeta/guia.pdf" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-mono"${hAttr('bloque_recurso_ruta_privada')} />
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1"${hAttr('bloque_recurso_matricula')}>
+                  <input type="checkbox" data-bind-bool="requiere_matricula" ${b.requiere_matricula !== false ? 'checked' : ''} class="blk-check h-4 w-4 rounded border-slate-300"${hAttr('bloque_recurso_matricula')} />
+                  <span>Solo matriculados</span>
+                  <span class="help-badge" tabindex="0"${hAttr('bloque_recurso_matricula')}>?</span>
+                </label>
+              </div>
+            </div>
+          `;
+        }
+
+        if (c === 'leccion.checklist') {
+          const items = Array.isArray(b.items_json) ? b.items_json : [];
+          return `
+            <div class="space-y-3">
+              <div>
+                ${lbl('Título del checklist *', 'bloque_checklist_titulo')}
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_checklist_titulo')} />
+              </div>
+              <div class="space-y-2">
+                <p class="text-xs font-medium text-slate-700">Ítems verificables <span class="help-badge" tabindex="0"${hAttr('bloque_checklist_items')}>?</span>:</p>
+                ${items
+                  .map(
+                    (it, itemIdx) => `
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono text-slate-400 w-5">${itemIdx + 1}.</span>
+                    <input type="text" value="${escAttr(it)}" data-checklist-item="${itemIdx}" class="blk-checklist-input flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"${hAttr('bloque_checklist_items')} />
+                    <button type="button" data-checklist-move="${itemIdx}:up" class="blk-action-btn px-2 py-1 rounded border border-slate-200 text-xs cursor-pointer">↑</button>
+                    <button type="button" data-checklist-move="${itemIdx}:down" class="blk-action-btn px-2 py-1 rounded border border-slate-200 text-xs cursor-pointer">↓</button>
+                    <button type="button" data-checklist-del="${itemIdx}" class="blk-action-btn px-2 py-1 rounded border border-rose-200 text-rose-700 text-xs cursor-pointer">✕</button>
+                  </div>
+                `,
+                  )
+                  .join('')}
+                <button type="button" data-checklist-add="1" class="blk-action-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">
+                  + Añadir ítem
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (c === 'leccion.quiz') {
+          const preguntas = Array.isArray(b.preguntas_json) ? b.preguntas_json : [];
+          return `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  ${lbl('Título de la evaluación *', 'bloque_quiz_titulo')}
+                  <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_quiz_titulo')} />
+                </div>
+                <div>
+                  ${lbl('Puntaje mínimo (%)', 'bloque_quiz_minimo')}
+                  <input type="number" min="0" max="100" value="${escAttr(b.puntaje_minimo ?? 70)}" data-bind="puntaje_minimo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_quiz_minimo')} />
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                ${preguntas
+                  .map((q, qIdx) => {
+                    const opciones = Array.isArray(q.opciones) ? q.opciones : [];
+                    const correcta = Number(q.correcta ?? 0);
+                    return `
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/30 p-4 space-y-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-indigo-950">Pregunta #${qIdx + 1}</span>
+                        <button type="button" data-quiz-del-q="${qIdx}" class="blk-action-btn text-xs text-rose-700 hover:underline cursor-pointer">Eliminar pregunta</button>
+                      </div>
+                      <input type="text" value="${escAttr(q.pregunta || '')}" data-quiz-q-text="${qIdx}" placeholder="Enunciado de la pregunta..." class="blk-quiz-input w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"${hAttr('bloque_quiz_titulo')} />
+                      <div class="space-y-1.5 pl-2">
+                        <p class="text-[11px] text-slate-500">Marca con el círculo la respuesta correcta <span class="help-badge" tabindex="0"${hAttr('bloque_quiz_correcta')}>?</span>:</p>
+                        ${opciones
+                          .map(
+                            (op, optIdx) => `
+                          <div class="flex items-center gap-2">
+                            <input type="radio" name="quiz-correct-${idx}-${qIdx}" data-quiz-correct="${qIdx}:${optIdx}" ${optIdx === correcta ? 'checked' : ''} class="blk-quiz-radio h-4 w-4 text-indigo-600 cursor-pointer"${hAttr('bloque_quiz_correcta')} />
+                            <input type="text" value="${escAttr(op)}" data-quiz-opt="${qIdx}:${optIdx}" placeholder="Opción ${optIdx + 1}" class="blk-quiz-opt flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs" />
+                            <button type="button" data-quiz-del-opt="${qIdx}:${optIdx}" class="blk-action-btn px-2 py-0.5 rounded border border-rose-200 text-rose-700 text-xs cursor-pointer">✕</button>
+                          </div>
+                        `,
+                          )
+                          .join('')}
+                        <button type="button" data-quiz-add-opt="${qIdx}" class="blk-action-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-indigo-200 text-indigo-900 cursor-pointer">
+                          + Añadir opción
+                        </button>
+                      </div>
+                      <input type="text" value="${escAttr(q.explicacion || '')}" data-quiz-q-exp="${qIdx}" placeholder="Explicación opcional al responder..." class="blk-quiz-exp w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
+                    </div>
+                  `;
+                  })
+                  .join('')}
+                <button type="button" data-quiz-add-q="1" class="blk-action-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-950 cursor-pointer">
+                  + Añadir pregunta
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (c === 'leccion.campo-10-pasos') {
+          const b5 = Array.isArray(b.block5_checklist_json) ? b.block5_checklist_json : [];
+          const meta10 = b.block10_editorial_meta_json && typeof b.block10_editorial_meta_json === 'object'
+            ? b.block10_editorial_meta_json
+            : {};
+          return `
+            <div class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  ${lbl('lesson_key *', 'bloque_campo_lesson_key', 'block font-medium text-slate-700 mb-1')}
+                  <input type="text" value="${escAttr(b.lesson_key || '')}" data-bind="lesson_key" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"${hAttr('bloque_campo_lesson_key')} />
+                </div>
+                <div>
+                  ${lbl('Propósitos (coma)', 'bloque_campo_purposes', 'block font-medium text-slate-700 mb-1')}
+                  <input type="text" value="${escAttr((b.purposes_json || []).join(', '))}" data-bind-csv="purposes_json" class="blk-csv w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_purposes')} />
+                </div>
+                <div>
+                  ${lbl('Especies (coma)', 'bloque_campo_species', 'block font-medium text-slate-700 mb-1')}
+                  <input type="text" value="${escAttr((b.species_json || []).join(', '))}" data-bind-csv="species_json" class="blk-csv w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_species')} />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  ${lbl('1. Pregunta de campo *', 'bloque_campo_b1', 'block font-medium text-slate-700 mb-1')}
+                  <textarea rows="2" data-bind="block1_field_question" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b1')}>${escAttr(b.block1_field_question || '')}</textarea>
+                </div>
+                <div>
+                  ${lbl('2. Beneficio operativo *', 'bloque_campo_b2', 'block font-medium text-slate-700 mb-1')}
+                  <textarea rows="2" data-bind="block2_learning_benefit" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b2')}>${escAttr(b.block2_learning_benefit || '')}</textarea>
+                </div>
+                <div>
+                  ${lbl('3. Explicación directa *', 'bloque_campo_b3', 'block font-medium text-slate-700 mb-1')}
+                  <textarea rows="2" data-bind="block3_plain_explanation" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b3')}>${escAttr(b.block3_plain_explanation || '')}</textarea>
+                </div>
+                <div>
+                  ${lbl('4. Ejemplo práctico especie/etapa *', 'bloque_campo_b4', 'block font-medium text-slate-700 mb-1')}
+                  <textarea rows="2" data-bind="block4_species_stage_example" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b4')}>${escAttr(b.block4_species_stage_example || '')}</textarea>
+                </div>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <p class="font-medium text-slate-700">5. Comprobaciones en campo * <span class="help-badge" tabindex="0"${hAttr('bloque_campo_b5')}>?</span></p>
+                ${b5
+                  .map(
+                    (it, cIdx) => `
+                  <div class="flex items-center gap-2">
+                    <input type="text" value="${escAttr(it)}" data-b5-item="${cIdx}" class="blk-b5-input flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1"${hAttr('bloque_campo_b5')} />
+                    <button type="button" data-b5-del="${cIdx}" class="blk-action-btn px-2 py-1 rounded border border-rose-200 text-rose-700 cursor-pointer">✕</button>
+                  </div>
+                `,
+                  )
+                  .join('')}
+                <button type="button" data-b5-add="1" class="blk-action-btn px-2.5 py-1 rounded bg-white border border-slate-300 font-semibold cursor-pointer">+ Añadir comprobación</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  ${lbl('6. Tarea práctica en campo *', 'bloque_campo_b6', 'block font-medium text-slate-700 mb-1')}
+                  <textarea rows="2" data-bind="block6_practice_task" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b6')}>${escAttr(b.block6_practice_task || '')}</textarea>
+                </div>
+                <div>
+                  ${lbl('7. Ruta módulo en IwaGranja *', 'bloque_campo_b7', 'block font-medium text-slate-700 mb-1')}
+                  <input type="text" value="${escAttr(b.block7_practice_module_href || '')}" data-bind="block7_practice_module_href" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"${hAttr('bloque_campo_b7')} />
+                </div>
+                <div>
+                  ${lbl('8. Familia tarjeta seguimiento *', 'bloque_campo_b8', 'block font-medium text-slate-700 mb-1')}
+                  <select data-bind="block8_follow_up_insight_family" class="blk-select w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"${hAttr('bloque_campo_b8')}>
+                    ${makeOptions(enums.insightFamilies, b.block8_follow_up_insight_family || 'sanidad')}
+                  </select>
+                </div>
+                <div>
+                  ${lbl('9. Categoría Mi Red *', 'bloque_campo_b9', 'block font-medium text-slate-700 mb-1')}
+                  <select data-bind="block9_network_category" class="blk-select w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"${hAttr('bloque_campo_b9')}>
+                    ${makeOptions(enums.networkCategories, b.block9_network_category || 'formacion')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  ${lbl('10a. Versión', 'bloque_campo_b10', 'block font-medium text-slate-700 mb-1')}
+                  <input type="text" value="${escAttr(meta10.version || '1.0.0')}" data-meta10="version" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                </div>
+                <div>
+                  <label class="block font-medium text-slate-700 mb-1">10b. Código norma</label>
+                  <input type="text" value="${escAttr(meta10.normCode || '')}" data-meta10="normCode" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                </div>
+                <div>
+                  <label class="block font-medium text-slate-700 mb-1">10c. Slug manual app</label>
+                  <input type="text" value="${escAttr(meta10.appGuideSlug || '')}" data-meta10="appGuideSlug" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                </div>
+                <div>
+                  ${lbl('10d. Fuentes (coma)', 'bloque_campo_b10', 'block font-medium text-slate-700 mb-1')}
+                  <input type="text" value="${escAttr((meta10.sources || []).join(', '))}" data-meta10="sources" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-emerald-100 bg-emerald-50/30 p-3 rounded-xl">
+                <div>
+                  <label class="block font-medium text-slate-700 mb-1">Marca / contexto operativo (multi-marca)</label>
+                  <input type="text" value="${escAttr(b.marca_contexto || '')}" placeholder="iwagranja, espacios_plus, cafe..." data-bind="marca_contexto" class="blk-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                </div>
+                <div>
+                  <label class="block font-medium text-slate-700 mb-1">Error frecuente y diagnóstico (EMT)</label>
+                  <textarea rows="2" data-bind="error_frecuente_emt" placeholder="Qué falla con frecuencia y cómo detectarlo..." class="blk-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">${escAttr(b.error_frecuente_emt || '')}</textarea>
+                </div>
+                <div>
+                  <label class="block font-medium text-slate-700 mb-1">Advertencia de seguridad / EPP / norma</label>
+                  <textarea rows="2" data-bind="advertencia_seguridad" placeholder="Bioseguridad, EPP o límites NSR-10..." class="blk-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">${escAttr(b.advertencia_seguridad || '')}</textarea>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // leccion.referencia-externa
+        return `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              ${lbl('Fuente *', 'bloque_ref_fuente')}
+              <select data-bind="fuente" class="blk-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"${hAttr('bloque_ref_fuente')}>
+                ${makeOptions(enums.referenciaFuentes, b.fuente || 'jardin_digital')}
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              ${lbl('Título de referencia *', 'bloque_ref_fuente')}
+              <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_ref_fuente')} />
+            </div>
+            <div class="md:col-span-3">
+              ${lbl('URL destino *', 'bloque_ref_url')}
+              <input type="text" value="${escAttr(b.url || '')}" data-bind="url" placeholder="https://..." class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"${hAttr('bloque_ref_url')} />
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Resumen (opcional)</label>
+              <textarea rows="2" data-bind="resumen" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">${escAttr(b.resumen || '')}</textarea>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCanvas() {
+        if (!canvas) return;
+        if (countLabel) countLabel.textContent = String(bloques.length);
+
+        if (bloques.length === 0) {
+          canvas.innerHTML =
+            '<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Esta lección todavía no tiene bloques pedagógicos. Elige un tipo de bloque arriba para empezar.</div>';
+          return;
+        }
+
+        canvas.innerHTML = bloques
+          .map((b, idx) => {
+            const label = COMPONENT_TITLES[b.__component] || b.__component;
+            return `
+              <article class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs" data-block-idx="${idx}">
+                <header class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono font-bold">#${idx + 1}</span>
+                    <span class="font-bold text-slate-900 text-sm">${escAttr(label)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-move="up" ${idx === 0 ? 'disabled' : ''} class="blk-move-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold disabled:opacity-40 cursor-pointer">↑</button>
+                    <button type="button" data-move="down" ${idx === bloques.length - 1 ? 'disabled' : ''} class="blk-move-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold disabled:opacity-40 cursor-pointer">↓</button>
+                    <button type="button" data-dup="1" class="blk-dup-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 cursor-pointer hover:bg-slate-100">Duplicar</button>
+                    <button type="button" data-del="1" class="blk-del-btn px-2.5 py-1 rounded-lg border border-rose-200 bg-white text-xs font-semibold text-rose-700 cursor-pointer hover:bg-rose-50">Eliminar</button>
+                  </div>
+                </header>
+                <div class="p-5">${renderBody(b, idx)}</div>
+              </article>
+            `;
+          })
+          .join('');
+
+        bindCardEvents();
+      }
+
+      function bindCardEvents() {
+        document.querySelectorAll('article[data-block-idx]').forEach((card) => {
+          const idx = Number(card.getAttribute('data-block-idx'));
+          const b = bloques[idx];
+          if (!b) return;
+
+          card.querySelector('.blk-move-btn[data-move="up"]')?.addEventListener('click', () => {
+            if (idx <= 0) return;
+            const [item] = bloques.splice(idx, 1);
+            bloques.splice(idx - 1, 0, item);
+            markDirty();
+            renderCanvas();
+          });
+
+          card.querySelector('.blk-move-btn[data-move="down"]')?.addEventListener('click', () => {
+            if (idx >= bloques.length - 1) return;
+            const [item] = bloques.splice(idx, 1);
+            bloques.splice(idx + 1, 0, item);
+            markDirty();
+            renderCanvas();
+          });
+
+          card.querySelector('.blk-dup-btn')?.addEventListener('click', () => {
+            const copy = JSON.parse(JSON.stringify(b));
+            delete copy.id;
+            bloques.splice(idx + 1, 0, copy);
+            markDirty();
+            renderCanvas();
+          });
+
+          card.querySelector('.blk-del-btn')?.addEventListener('click', () => {
+            bloques.splice(idx, 1);
+            markDirty();
+            renderCanvas();
+          });
+
+          // Editor visual WYSIWYG completo para bloques texto-enriquecido
+          const rtRoot = card.querySelector('[data-rich-editor]');
+          if (rtRoot) {
+            const shell = rtRoot.querySelector('.rt-editor-shell');
+            const surface = rtRoot.querySelector('.rich-editor-surface');
+            const htmlArea = rtRoot.querySelector('.rt-html-source');
+            const statsEl = rtRoot.querySelector('.rt-stats-text');
+            const mathPanel = rtRoot.querySelector('.rt-math-panel');
+            const symbolsPanel = rtRoot.querySelector('.rt-symbols-panel');
+            const tablePanel = rtRoot.querySelector('.rt-table-panel');
+            const linkPanel = rtRoot.querySelector('.rt-link-panel');
+            const imgPanel = rtRoot.querySelector('.rt-imgurl-panel');
+            const allPanels = [mathPanel, symbolsPanel, tablePanel, linkPanel, imgPanel].filter(Boolean);
+            let savedRange = null;
+            let editingMathEl = null;
+
+            const closeAllPanels = () => {
+              allPanels.forEach((p) => p.classList.add('hidden'));
+            };
+
+            const openExclusivePanel = (panel) => {
+              if (!panel) return;
+              const willOpen = panel.classList.contains('hidden');
+              closeAllPanels();
+              if (willOpen) panel.classList.remove('hidden');
+            };
+
+            const serializeSurfaceHtml = () => {
+              if (!surface) return '';
+              const clone = surface.cloneNode(true);
+              clone.querySelectorAll('[data-latex]').forEach((el) => {
+                const tex = el.getAttribute('data-latex') || '';
+                el.removeAttribute('contenteditable');
+                el.textContent = tex;
+              });
+              clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+              return clone.innerHTML;
+            };
+
+            const hydrateMathNodes = () => {
+              if (!surface) return;
+              surface.querySelectorAll('.rt-math-block[data-latex], .rt-math-inline[data-latex]').forEach((el) => {
+                const tex = el.getAttribute('data-latex') || '';
+                const displayMode = el.classList.contains('rt-math-block');
+                el.setAttribute('contenteditable', 'false');
+                if (window.katex && typeof window.katex.render === 'function') {
+                  try {
+                    window.katex.render(tex, el, {
+                      displayMode,
+                      throwOnError: false,
+                      strict: false,
+                      trust: false,
+                    });
+                  } catch {
+                    el.textContent = tex;
+                  }
+                } else {
+                  el.textContent = tex;
+                }
+              });
+            };
+
+            const updateStats = () => {
+              if (!statsEl || !surface) return;
+              const clone = surface.cloneNode(true);
+              clone.querySelectorAll('[data-latex]').forEach((el) => {
+                el.textContent = el.getAttribute('data-latex') || '';
+              });
+              const text = (clone.textContent || '').replace(/\u00a0/g, ' ').trim();
+              const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+              const chars = text.length;
+              const mins = Math.max(1, Math.ceil(words / 200));
+              statsEl.textContent = `${words} palabras · ${chars} caracteres · ~${mins} min lectura`;
+            };
+
+            const syncFromSurface = () => {
+              if (!surface) return;
+              const serialized = serializeSurfaceHtml();
+              b.contenido = serialized;
+              if (htmlArea && htmlArea.classList.contains('hidden')) {
+                htmlArea.value = serialized;
+              }
+              updateStats();
+              markDirty();
+            };
+
+            const saveSelection = () => {
+              const sel = window.getSelection();
+              if (sel && sel.rangeCount > 0 && surface && surface.contains(sel.anchorNode)) {
+                savedRange = sel.getRangeAt(0).cloneRange();
+              }
+            };
+
+            const restoreSelection = () => {
+              if (!surface) return;
+              surface.focus();
+              if (savedRange) {
+                const sel = window.getSelection();
+                sel?.removeAllRanges();
+                sel?.addRange(savedRange);
+              }
+            };
+
+            const insertHtmlAtCursor = (htmlSnippet) => {
+              restoreSelection();
+              if (document.queryCommandSupported && document.queryCommandSupported('insertHTML')) {
+                document.execCommand('insertHTML', false, htmlSnippet);
+              } else if (surface) {
+                surface.insertAdjacentHTML('beforeend', htmlSnippet);
+              }
+              hydrateMathNodes();
+              saveSelection();
+              syncFromSurface();
+            };
+
+            const applySpanClass = (prefix, clsName) => {
+              restoreSelection();
+              const sel = window.getSelection();
+              if (!sel || sel.rangeCount === 0) return;
+              const range = sel.getRangeAt(0);
+              const anchorEl =
+                range.commonAncestorContainer.nodeType === 1
+                  ? range.commonAncestorContainer
+                  : range.commonAncestorContainer.parentElement;
+              const existingSpan = anchorEl?.closest?.('span');
+
+              if (existingSpan && surface?.contains(existingSpan) && (range.collapsed || existingSpan.textContent === sel.toString())) {
+                Array.from(existingSpan.classList)
+                  .filter((c) => c.startsWith(prefix))
+                  .forEach((c) => existingSpan.classList.remove(c));
+                if (clsName) {
+                  existingSpan.classList.add(clsName);
+                }
+                if (existingSpan.classList.length === 0 && existingSpan.attributes.length <= 1) {
+                  const parent = existingSpan.parentNode;
+                  while (existingSpan.firstChild) parent?.insertBefore(existingSpan.firstChild, existingSpan);
+                  existingSpan.remove();
+                }
+                syncFromSurface();
+                return;
+              }
+
+              if (!clsName) return;
+
+              if (range.collapsed) {
+                const span = document.createElement('span');
+                span.className = clsName;
+                span.textContent = 'texto';
+                range.insertNode(span);
+                const newRange = document.createRange();
+                newRange.selectNodeContents(span);
+                sel.removeAllRanges();
+                sel.addRange(newRange);
+              } else {
+                const span = document.createElement('span');
+                span.className = clsName;
+                span.appendChild(range.extractContents());
+                range.insertNode(span);
+                const newRange = document.createRange();
+                newRange.selectNodeContents(span);
+                sel.removeAllRanges();
+                sel.addRange(newRange);
+              }
+              saveSelection();
+              syncFromSurface();
+            };
+
+            const uploadEditorImage = async (file) => {
+              if (!file) return;
+              showFeedback(`Subiendo imagen "${file.name}" a Strapi...`, false);
+              const fd = new FormData();
+              fd.append('imagen', file);
+              try {
+                const res = await fetch('/api/operacion/cursos/lecciones/subir-imagen', { method: 'POST', body: fd });
+                const j = await res.json().catch(() => ({}));
+                if (res.ok && j.ok && j.imagen?.url) {
+                  const altText = String(file.name || 'Imagen').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+                  insertHtmlAtCursor(
+                    `<figure><img src="${escAttr(j.imagen.url)}" alt="${escAttr(altText)}" loading="lazy" /><figcaption>${escAttr(altText)}</figcaption></figure><p><br></p>`,
+                  );
+                  showFeedback(`Imagen "${j.imagen.name}" insertada en la lección.`, false);
+                } else {
+                  showFeedback(j.error || 'No se pudo subir la imagen.', true);
+                }
+              } catch {
+                showFeedback('Error de conexión subiendo imagen.', true);
+              }
+            };
+
+            hydrateMathNodes();
+            updateStats();
+
+            surface?.addEventListener('mouseup', saveSelection);
+            surface?.addEventListener('keyup', saveSelection);
+            surface?.addEventListener('blur', saveSelection);
+            surface?.addEventListener('input', syncFromSurface);
+            surface?.addEventListener('paste', (ev) => {
+              const items = ev.clipboardData?.items ? Array.from(ev.clipboardData.items) : [];
+              const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+              if (imgItem) {
+                ev.preventDefault();
+                const imgFile = imgItem.getAsFile();
+                if (imgFile) uploadEditorImage(imgFile);
+                return;
+              }
+              setTimeout(() => {
+                hydrateMathNodes();
+                syncFromSurface();
+              }, 0);
+            });
+
+            htmlArea?.addEventListener('input', () => {
+              b.contenido = htmlArea.value;
+              if (surface) {
+                surface.innerHTML = htmlArea.value;
+                hydrateMathNodes();
+                updateStats();
+              }
+              markDirty();
+            });
+
+            // Heading / Block selector (P, H1..H4, Blockquote, Pre)
+            rtRoot.querySelector('.rt-block-select')?.addEventListener('change', (ev) => {
+              const tag = ev.target.value;
+              if (!tag) return;
+              restoreSelection();
+              if (tag === 'PRE') {
+                const selText = window.getSelection()?.toString()?.trim() || 'código o comando aquí';
+                insertHtmlAtCursor(`<pre><code>${escAttr(selText)}</code></pre><p><br></p>`);
+              } else {
+                document.execCommand('formatBlock', false, tag);
+                saveSelection();
+                syncFromSurface();
+              }
+            });
+
+            rtRoot.querySelector('.rt-size-select')?.addEventListener('change', (ev) => {
+              const val = ev.target.value;
+              applySpanClass('rt-size-', val);
+              ev.target.value = '';
+            });
+
+            rtRoot.querySelector('.rt-color-select')?.addEventListener('change', (ev) => {
+              const val = ev.target.value;
+              applySpanClass('rt-color-', val);
+              ev.target.value = '';
+            });
+
+            rtRoot.querySelector('.rt-bg-select')?.addEventListener('change', (ev) => {
+              const val = ev.target.value;
+              applySpanClass('rt-bg-', val);
+              ev.target.value = '';
+            });
+
+            rtRoot.querySelectorAll('[data-rt-cmd]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const rawCmd = btn.getAttribute('data-rt-cmd') || '';
+                const [cmd, arg] = rawCmd.split(':');
+                restoreSelection();
+                document.execCommand(cmd, false, arg || null);
+                saveSelection();
+                syncFromSurface();
+              });
+            });
+
+            rtRoot.querySelector('[data-rt-inline-code]')?.addEventListener('click', () => {
+              restoreSelection();
+              const selText = window.getSelection()?.toString()?.trim() || 'código';
+              insertHtmlAtCursor(`<code>${escAttr(selText)}</code>&nbsp;`);
+            });
+
+            const adjustParagraphIndent = (delta) => {
+              restoreSelection();
+              const sel = window.getSelection();
+              const anchor = sel?.anchorNode;
+              const el = anchor?.nodeType === 1 ? anchor : anchor?.parentElement;
+              if (el?.closest?.('li')) {
+                document.execCommand(delta > 0 ? 'indent' : 'outdent', false, null);
+                saveSelection();
+                syncFromSurface();
+                return;
+              }
+              const blk = el?.closest?.('p, div, h1, h2, h3, h4, blockquote');
+              if (blk && surface?.contains(blk) && blk !== surface) {
+                const current = blk.classList.contains('rt-indent-2') ? 2 : blk.classList.contains('rt-indent-1') ? 1 : 0;
+                const next = Math.max(0, Math.min(2, current + delta));
+                blk.classList.remove('rt-indent-1', 'rt-indent-2');
+                if (next === 1) blk.classList.add('rt-indent-1');
+                if (next === 2) blk.classList.add('rt-indent-2');
+                syncFromSurface();
+              }
+            };
+            rtRoot.querySelector('[data-rt-indent]')?.addEventListener('click', () => adjustParagraphIndent(1));
+            rtRoot.querySelector('[data-rt-outdent]')?.addEventListener('click', () => adjustParagraphIndent(-1));
+
+            // Callouts semánticos
+            const CALLOUT_LABELS = {
+              info: 'Nota informativa:',
+              tip: 'Consejo práctico:',
+              warning: 'Advertencia clave:',
+              danger: 'Alerta crítica:',
+            };
+            rtRoot.querySelector('.rt-callout-select')?.addEventListener('change', (ev) => {
+              const kind = ev.target.value;
+              if (!kind) return;
+              const prefix = CALLOUT_LABELS[kind] || 'Nota:';
+              const selText = savedRange ? savedRange.toString().trim() : '';
+              const body = selText ? escAttr(selText) : 'escribe aquí la explicación o recomendación destacada.';
+              insertHtmlAtCursor(`<div class="rt-callout rt-callout-${kind}"><p><strong>${prefix}</strong> ${body}</p></div><p><br></p>`);
+              ev.target.value = '';
+            });
+
+            rtRoot.querySelector('[data-rt-accordion]')?.addEventListener('click', () => {
+              insertHtmlAtCursor(
+                '<details class="rt-accordion" open><summary>Título del bloque desplegable (clic para abrir/cerrar)</summary><p>Contenido detallado, glosario o paso a paso complementario...</p></details><p><br></p>',
+              );
+            });
+
+            rtRoot.querySelector('[data-rt-cols2]')?.addEventListener('click', () => {
+              insertHtmlAtCursor(
+                '<div class="rt-cols-2"><div class="rt-col"><p><strong>Columna 1</strong></p><p>Texto o comparación izquierda.</p></div><div class="rt-col"><p><strong>Columna 2</strong></p><p>Texto o comparación derecha.</p></div></div><p><br></p>',
+              );
+            });
+
+            // Panel Fórmulas LaTeX / KaTeX
+            const mathInput = mathPanel?.querySelector('.rt-math-input');
+            const mathMode = mathPanel?.querySelector('.rt-math-mode');
+            const mathPreview = mathPanel?.querySelector('.rt-math-preview');
+            const mathApplyBtn = mathPanel?.querySelector('.rt-math-apply');
+            const mathDeleteBtn = mathPanel?.querySelector('.rt-math-delete');
+
+            const renderMathPreview = () => {
+              if (!mathPreview || !mathInput) return;
+              const tex = mathInput.value.trim();
+              if (!tex) {
+                mathPreview.innerHTML = '<span class="text-slate-400">Escribe una fórmula para previsualizar...</span>';
+                return;
+              }
+              const displayMode = (mathMode?.value || 'block') === 'block';
+              if (window.katex && typeof window.katex.render === 'function') {
+                try {
+                  window.katex.render(tex, mathPreview, {
+                    displayMode,
+                    throwOnError: false,
+                    strict: false,
+                    trust: false,
+                  });
+                } catch {
+                  mathPreview.textContent = tex;
+                }
+              } else {
+                mathPreview.textContent = tex;
+              }
+            };
+
+            const openMathEditor = (existingEl) => {
+              saveSelection();
+              closeAllPanels();
+              editingMathEl = existingEl || null;
+              if (mathPanel) mathPanel.classList.remove('hidden');
+              if (existingEl) {
+                if (mathInput) mathInput.value = existingEl.getAttribute('data-latex') || '';
+                if (mathMode) mathMode.value = existingEl.classList.contains('rt-math-block') ? 'block' : 'inline';
+                if (mathApplyBtn) mathApplyBtn.textContent = 'Actualizar fórmula';
+                mathDeleteBtn?.classList.remove('hidden');
+              } else {
+                if (mathApplyBtn) mathApplyBtn.textContent = 'Insertar fórmula';
+                mathDeleteBtn?.classList.add('hidden');
+                if (mathInput && !mathInput.value) mathInput.value = '';
+              }
+              renderMathPreview();
+              mathInput?.focus();
+            };
+
+            rtRoot.querySelector('[data-rt-toggle-math]')?.addEventListener('click', () => {
+              if (mathPanel && !mathPanel.classList.contains('hidden') && !editingMathEl) {
+                mathPanel.classList.add('hidden');
+              } else {
+                openMathEditor(null);
+              }
+            });
+
+            mathInput?.addEventListener('input', renderMathPreview);
+            mathMode?.addEventListener('change', renderMathPreview);
+
+            mathPanel?.querySelectorAll('.rt-math-tpl').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                if (!mathInput) return;
+                mathInput.value = btn.getAttribute('data-math-tpl') || '';
+                renderMathPreview();
+                mathInput.focus();
+              });
+            });
+
+            mathApplyBtn?.addEventListener('click', () => {
+              const tex = mathInput?.value?.trim() || '';
+              if (!tex) {
+                showFeedback('Escribe la expresión LaTeX de la fórmula.', true);
+                return;
+              }
+              const mode = mathMode?.value || 'block';
+              if (editingMathEl && surface?.contains(editingMathEl)) {
+                editingMathEl.className = mode === 'block' ? 'rt-math-block' : 'rt-math-inline';
+                editingMathEl.setAttribute('data-latex', tex);
+                hydrateMathNodes();
+                syncFromSurface();
+              } else if (mode === 'block') {
+                insertHtmlAtCursor(`<div class="rt-math-block" data-latex="${escAttr(tex)}">${escAttr(tex)}</div><p><br></p>`);
+              } else {
+                insertHtmlAtCursor(`<span class="rt-math-inline" data-latex="${escAttr(tex)}">${escAttr(tex)}</span>&nbsp;`);
+              }
+              editingMathEl = null;
+              if (mathInput) mathInput.value = '';
+              mathPanel?.classList.add('hidden');
+            });
+
+            mathDeleteBtn?.addEventListener('click', () => {
+              if (editingMathEl && surface?.contains(editingMathEl)) {
+                editingMathEl.remove();
+                syncFromSurface();
+              }
+              editingMathEl = null;
+              if (mathInput) mathInput.value = '';
+              mathPanel?.classList.add('hidden');
+            });
+
+            mathPanel?.querySelector('.rt-math-cancel')?.addEventListener('click', () => {
+              editingMathEl = null;
+              mathPanel.classList.add('hidden');
+            });
+
+            surface?.addEventListener('click', (ev) => {
+              const mathTarget = ev.target?.closest?.('.rt-math-block[data-latex], .rt-math-inline[data-latex]');
+              if (mathTarget && surface.contains(mathTarget)) {
+                ev.preventDefault();
+                openMathEditor(mathTarget);
+              }
+            });
+
+            // Panel Símbolos técnicos
+            rtRoot.querySelector('[data-rt-toggle-symbols]')?.addEventListener('click', () => {
+              saveSelection();
+              openExclusivePanel(symbolsPanel);
+            });
+            symbolsPanel?.querySelector('.rt-symbols-cancel')?.addEventListener('click', () => symbolsPanel.classList.add('hidden'));
+            symbolsPanel?.querySelectorAll('.rt-sym-btn').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const sym = btn.getAttribute('data-rt-sym') || '';
+                if (sym) insertHtmlAtCursor(escAttr(sym));
+              });
+            });
+
+            // Panel Tabla configurador + operaciones activas
+            rtRoot.querySelector('[data-rt-toggle-table]')?.addEventListener('click', () => {
+              saveSelection();
+              openExclusivePanel(tablePanel);
+            });
+            tablePanel?.querySelector('.rt-tbl-cancel')?.addEventListener('click', () => tablePanel.classList.add('hidden'));
+            tablePanel?.querySelector('.rt-tbl-insert')?.addEventListener('click', () => {
+              const rows = Math.max(2, Math.min(10, Number(tablePanel.querySelector('.rt-tbl-rows')?.value || 3)));
+              const cols = Math.max(2, Math.min(6, Number(tablePanel.querySelector('.rt-tbl-cols')?.value || 3)));
+              const withHead = Boolean(tablePanel.querySelector('.rt-tbl-head')?.checked);
+              let thead = '';
+              let bodyRows = rows;
+              if (withHead) {
+                const ths = Array.from({ length: cols }, (_v, i) => `<th>Columna ${i + 1}</th>`).join('');
+                thead = `<thead><tr>${ths}</tr></thead>`;
+                bodyRows = Math.max(1, rows - 1);
+              }
+              const trs = Array.from({ length: bodyRows }, () => {
+                const tds = Array.from({ length: cols }, () => '<td>Dato</td>').join('');
+                return `<tr>${tds}</tr>`;
+              }).join('');
+              insertHtmlAtCursor(`<table class="rt-table">${thead}<tbody>${trs}</tbody></table><p><br></p>`);
+              tablePanel.classList.add('hidden');
+            });
+
+            tablePanel?.querySelectorAll('.rt-tbl-op').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const op = btn.getAttribute('data-rt-tbl-op');
+                const node = savedRange?.startContainer || window.getSelection()?.anchorNode;
+                const el = node?.nodeType === 1 ? node : node?.parentElement;
+                const cell = el?.closest?.('td, th');
+                const row = cell?.closest?.('tr');
+                const tbl = row?.closest?.('table');
+                if (!cell || !row || !tbl || !surface?.contains(tbl)) {
+                  showFeedback('Haz clic primero dentro de una celda de la tabla para modificar filas o columnas.', true);
+                  return;
+                }
+                const colCount = row.children.length;
+                const cellIdx = Array.from(row.children).indexOf(cell);
+
+                if (op === 'addRow') {
+                  const newRow = document.createElement('tr');
+                  for (let i = 0; i < colCount; i += 1) {
+                    const td = document.createElement('td');
+                    td.textContent = 'Dato';
+                    newRow.appendChild(td);
+                  }
+                  if (row.parentElement?.tagName === 'THEAD') {
+                    const tbody = tbl.querySelector('tbody') || tbl;
+                    tbody.prepend(newRow);
+                  } else {
+                    row.parentElement?.insertBefore(newRow, row.nextSibling);
+                  }
+                } else if (op === 'delRow') {
+                  if (tbl.querySelectorAll('tr').length <= 1) {
+                    tbl.remove();
+                  } else {
+                    row.remove();
+                  }
+                } else if (op === 'addCol') {
+                  tbl.querySelectorAll('tr').forEach((tr) => {
+                    const isHead = tr.parentElement?.tagName === 'THEAD';
+                    const newCell = document.createElement(isHead ? 'th' : 'td');
+                    newCell.textContent = isHead ? 'Nueva col' : 'Dato';
+                    const ref = tr.children[cellIdx + 1] || null;
+                    tr.insertBefore(newCell, ref);
+                  });
+                } else if (op === 'delCol') {
+                  if (colCount <= 1) {
+                    tbl.remove();
+                  } else {
+                    tbl.querySelectorAll('tr').forEach((tr) => {
+                      tr.children[cellIdx]?.remove();
+                    });
+                  }
+                }
+                syncFromSurface();
+              });
+            });
+
+            // Imágenes y Enlaces
+            rtRoot.querySelector('.rt-img-file')?.addEventListener('change', (ev) => {
+              const f = ev.target.files?.[0];
+              if (f) uploadEditorImage(f);
+              ev.target.value = '';
+            });
+
+            rtRoot.querySelector('[data-rt-toggle-link]')?.addEventListener('click', () => {
+              saveSelection();
+              openExclusivePanel(linkPanel);
+              const txtInput = linkPanel?.querySelector('.rt-link-text');
+              const selText = window.getSelection()?.toString()?.trim() || '';
+              if (txtInput && selText && !txtInput.value) txtInput.value = selText;
+              linkPanel?.querySelector('.rt-link-url')?.focus();
+            });
+
+            rtRoot.querySelector('.rt-link-cancel')?.addEventListener('click', () => linkPanel?.classList.add('hidden'));
+            rtRoot.querySelector('.rt-link-apply')?.addEventListener('click', () => {
+              const urlVal = linkPanel?.querySelector('.rt-link-url')?.value?.trim() || '';
+              const txtVal = linkPanel?.querySelector('.rt-link-text')?.value?.trim() || '';
+              const blank = Boolean(linkPanel?.querySelector('.rt-link-blank')?.checked);
+              const isCta = Boolean(linkPanel?.querySelector('.rt-link-cta')?.checked);
+              if (!urlVal) {
+                showFeedback('Indica la URL del enlace.', true);
+                return;
+              }
+              const selText = savedRange ? savedRange.toString().trim() : '';
+              const labelText = selText || txtVal || urlVal;
+              const targetAttrs = blank ? ' target="_blank" rel="noopener noreferrer"' : '';
+              const ctaClass = isCta ? ' class="rt-cta-link"' : '';
+              insertHtmlAtCursor(`<a${ctaClass} href="${escAttr(urlVal)}"${targetAttrs}>${escAttr(labelText)}</a>&nbsp;`);
+              if (linkPanel) {
+                linkPanel.classList.add('hidden');
+                linkPanel.querySelector('.rt-link-url').value = '';
+                linkPanel.querySelector('.rt-link-text').value = '';
+                const ctaCb = linkPanel.querySelector('.rt-link-cta');
+                if (ctaCb) ctaCb.checked = false;
+              }
+            });
+
+            rtRoot.querySelector('[data-rt-toggle-imgurl]')?.addEventListener('click', () => {
+              saveSelection();
+              openExclusivePanel(imgPanel);
+              imgPanel?.querySelector('.rt-imgurl-src')?.focus();
+            });
+
+            rtRoot.querySelector('.rt-imgurl-cancel')?.addEventListener('click', () => imgPanel?.classList.add('hidden'));
+            rtRoot.querySelector('.rt-imgurl-apply')?.addEventListener('click', () => {
+              const srcVal = imgPanel?.querySelector('.rt-imgurl-src')?.value?.trim() || '';
+              const altVal = imgPanel?.querySelector('.rt-imgurl-alt')?.value?.trim() || 'Imagen ilustrativa';
+              const capVal = imgPanel?.querySelector('.rt-imgurl-cap')?.value?.trim() || '';
+              if (!srcVal) {
+                showFeedback('Indica la URL de la imagen.', true);
+                return;
+              }
+              const figCap = capVal ? `<figcaption>${escAttr(capVal)}</figcaption>` : '';
+              insertHtmlAtCursor(`<figure><img src="${escAttr(srcVal)}" alt="${escAttr(altVal)}" loading="lazy" />${figCap}</figure><p><br></p>`);
+              if (imgPanel) {
+                imgPanel.classList.add('hidden');
+                imgPanel.querySelector('.rt-imgurl-src').value = '';
+                imgPanel.querySelector('.rt-imgurl-alt').value = '';
+                imgPanel.querySelector('.rt-imgurl-cap').value = '';
+              }
+            });
+
+            // Pantalla completa y cambio HTML/Visual
+            const fsBtn = rtRoot.querySelector('[data-rt-fullscreen]');
+            const toggleFullscreen = (forceOff) => {
+              if (!shell) return;
+              const isFs = forceOff ? false : !shell.classList.contains('rt-fullscreen');
+              shell.classList.toggle('rt-fullscreen', isFs);
+              if (fsBtn) fsBtn.textContent = isFs ? '✕ Salir' : '⛶ Expandir';
+            };
+            fsBtn?.addEventListener('click', () => toggleFullscreen(false));
+
+            document.addEventListener('keydown', (ev) => {
+              if (!rtRoot.isConnected) return;
+              if (ev.key === 'Escape') {
+                const anyPanelOpen = allPanels.some((p) => !p.classList.contains('hidden'));
+                if (anyPanelOpen) {
+                  closeAllPanels();
+                } else if (shell?.classList.contains('rt-fullscreen')) {
+                  toggleFullscreen(true);
+                }
+              }
+            });
+
+            rtRoot.querySelector('[data-rt-toggle-html]')?.addEventListener('click', (ev) => {
+              const showingHtml = !htmlArea?.classList.contains('hidden');
+              if (showingHtml) {
+                if (surface && htmlArea) {
+                  surface.innerHTML = toEditorHtml(htmlArea.value);
+                  hydrateMathNodes();
+                  updateStats();
+                }
+                htmlArea?.classList.add('hidden');
+                surface?.classList.remove('hidden');
+                ev.currentTarget.textContent = 'HTML';
+              } else {
+                closeAllPanels();
+                if (htmlArea && surface) htmlArea.value = serializeSurfaceHtml();
+                surface?.classList.add('hidden');
+                htmlArea?.classList.remove('hidden');
+                ev.currentTarget.textContent = 'Visual';
+              }
+            });
+          }
+
+          card.querySelectorAll('.blk-input, .blk-select').forEach((el) => {
+            const field = el.getAttribute('data-bind');
+            if (!field) return;
+            el.addEventListener('input', () => {
+              b[field] = el.value;
+              markDirty();
+            });
+            el.addEventListener('change', () => {
+              b[field] = el.value;
+              markDirty();
+              if (b.__component === 'leccion.video-externo' && field === 'proveedor') {
+                renderCanvas();
+              }
+            });
+          });
+
+          card.querySelectorAll('.blk-check').forEach((el) => {
+            const field = el.getAttribute('data-bind-bool');
+            el.addEventListener('change', () => {
+              b[field] = Boolean(el.checked);
+              markDirty();
+            });
+          });
+
+          card.querySelectorAll('.blk-csv').forEach((el) => {
+            const field = el.getAttribute('data-bind-csv');
+            el.addEventListener('input', () => {
+              b[field] = el.value.split(',').map((s) => s.trim()).filter(Boolean);
+              markDirty();
+            });
+          });
+
+          card.querySelector('.blk-video-input')?.addEventListener('change', (ev) => {
+            const parsed = extractVideoLocal(ev.target.value, b.proveedor);
+            b.proveedor = parsed.proveedor;
+            b.video_id = parsed.video_id;
+            markDirty();
+            renderCanvas();
+          });
+
+          card.querySelector('.blk-upload-btn')?.addEventListener('click', async () => {
+            const fileInput = card.querySelector('.blk-file-input');
+            const file = fileInput?.files?.[0];
+            if (!file) {
+              showFeedback('Selecciona primero un archivo en el bloque descargable.', true);
+              return;
+            }
+            const fd = new FormData();
+            fd.append('archivo', file);
+            if (programaSlug) fd.append('recursoSlug', programaSlug);
+            const res = await fetch('/api/operacion/cursos/lecciones/subir-recurso', { method: 'POST', body: fd });
+            const j = await res.json().catch(() => ({}));
+            if (res.ok && j.ok && j.ruta_privada) {
+              b.ruta_privada = j.ruta_privada;
+              b.archivo = null;
+              if (!b.titulo) b.titulo = file.name.replace(/\.[^.]+$/, '');
+              markDirty();
+              showFeedback(`Archivo "${j.archivo?.name || file.name}" guardado en almacenamiento privado. Haz clic en "Guardar bloques en Strapi" para confirmar.`, false);
+              renderCanvas();
+            } else {
+              showFeedback(j.error || 'Error subiendo archivo privado.', true);
+            }
+          });
+
+          // Checklist events
+          card.querySelectorAll('.blk-checklist-input').forEach((el) => {
+            const itemIdx = Number(el.getAttribute('data-checklist-item'));
+            el.addEventListener('input', () => {
+              b.items_json[itemIdx] = el.value;
+              markDirty();
+            });
+          });
+
+          card.querySelector('[data-checklist-add]')?.addEventListener('click', () => {
+            b.items_json = Array.isArray(b.items_json) ? b.items_json : [];
+            b.items_json.push('Nuevo punto de verificación');
+            markDirty();
+            renderCanvas();
+          });
+
+          card.querySelectorAll('[data-checklist-del]').forEach((btn) => {
+            const itemIdx = Number(btn.getAttribute('data-checklist-del'));
+            btn.addEventListener('click', () => {
+              b.items_json.splice(itemIdx, 1);
+              markDirty();
+              renderCanvas();
+            });
+          });
+
+          card.querySelectorAll('[data-checklist-move]').forEach((btn) => {
+            const [itemStr, dir] = String(btn.getAttribute('data-checklist-move')).split(':');
+            const iIdx = Number(itemStr);
+            btn.addEventListener('click', () => {
+              const targetIdx = dir === 'up' ? iIdx - 1 : iIdx + 1;
+              if (targetIdx < 0 || targetIdx >= b.items_json.length) return;
+              const [mv] = b.items_json.splice(iIdx, 1);
+              b.items_json.splice(targetIdx, 0, mv);
+              markDirty();
+              renderCanvas();
+            });
+          });
+
+          // Quiz events
+          card.querySelector('[data-quiz-add-q]')?.addEventListener('click', () => {
+            b.preguntas_json = Array.isArray(b.preguntas_json) ? b.preguntas_json : [];
+            b.preguntas_json.push({ pregunta: '', opciones: ['Opción 1', 'Opción 2'], correcta: 0, explicacion: '' });
+            markDirty();
+            renderCanvas();
+          });
+
+          card.querySelectorAll('[data-quiz-del-q]').forEach((btn) => {
+            const qIdx = Number(btn.getAttribute('data-quiz-del-q'));
+            btn.addEventListener('click', () => {
+              b.preguntas_json.splice(qIdx, 1);
+              markDirty();
+              renderCanvas();
+            });
+          });
+
+          card.querySelectorAll('[data-quiz-q-text]').forEach((el) => {
+            const qIdx = Number(el.getAttribute('data-quiz-q-text'));
+            el.addEventListener('input', () => {
+              b.preguntas_json[qIdx].pregunta = el.value;
+              markDirty();
+            });
+          });
+
+          card.querySelectorAll('[data-quiz-q-exp]').forEach((el) => {
+            const qIdx = Number(el.getAttribute('data-quiz-q-exp'));
+            el.addEventListener('input', () => {
+              b.preguntas_json[qIdx].explicacion = el.value;
+              markDirty();
+            });
+          });
+
+          card.querySelectorAll('[data-quiz-opt]').forEach((el) => {
+            const [qStr, oStr] = String(el.getAttribute('data-quiz-opt')).split(':');
+            el.addEventListener('input', () => {
+              b.preguntas_json[Number(qStr)].opciones[Number(oStr)] = el.value;
+              markDirty();
+            });
+          });
+
+          card.querySelectorAll('[data-quiz-correct]').forEach((el) => {
+            const [qStr, oStr] = String(el.getAttribute('data-quiz-correct')).split(':');
+            el.addEventListener('change', () => {
+              b.preguntas_json[Number(qStr)].correcta = Number(oStr);
+              markDirty();
+            });
+          });
+
+          card.querySelectorAll('[data-quiz-add-opt]').forEach((btn) => {
+            const qIdx = Number(btn.getAttribute('data-quiz-add-opt'));
+            btn.addEventListener('click', () => {
+              b.preguntas_json[qIdx].opciones.push('Nueva opción');
+              markDirty();
+              renderCanvas();
+            });
+          });
+
+          card.querySelectorAll('[data-quiz-del-opt]').forEach((btn) => {
+            const [qStr, oStr] = String(btn.getAttribute('data-quiz-del-opt')).split(':');
+            btn.addEventListener('click', () => {
+              const q = b.preguntas_json[Number(qStr)];
+              q.opciones.splice(Number(oStr), 1);
+              if (q.correcta >= q.opciones.length) q.correcta = Math.max(0, q.opciones.length - 1);
+              markDirty();
+              renderCanvas();
+            });
+          });
+
+          // Campo 10 pasos block 5 & 10
+          card.querySelectorAll('[data-b5-item]').forEach((el) => {
+            const cIdx = Number(el.getAttribute('data-b5-item'));
+            el.addEventListener('input', () => {
+              b.block5_checklist_json[cIdx] = el.value;
+              markDirty();
+            });
+          });
+          card.querySelector('[data-b5-add]')?.addEventListener('click', () => {
+            b.block5_checklist_json = Array.isArray(b.block5_checklist_json) ? b.block5_checklist_json : [];
+            b.block5_checklist_json.push('');
+            markDirty();
+            renderCanvas();
+          });
+          card.querySelectorAll('[data-b5-del]').forEach((btn) => {
+            const cIdx = Number(btn.getAttribute('data-b5-del'));
+            btn.addEventListener('click', () => {
+              b.block5_checklist_json.splice(cIdx, 1);
+              markDirty();
+              renderCanvas();
+            });
+          });
+          card.querySelectorAll('.blk-meta10').forEach((el) => {
+            const key = el.getAttribute('data-meta10');
+            el.addEventListener('input', () => {
+              b.block10_editorial_meta_json = b.block10_editorial_meta_json || {};
+              b.block10_editorial_meta_json[key] =
+                key === 'sources' ? el.value.split(',').map((s) => s.trim()).filter(Boolean) : el.value;
+              markDirty();
+            });
+          });
+        });
+      }
+
+      document.querySelectorAll('.add-block-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const comp = btn.getAttribute('data-add-block');
+          if (!comp) return;
+          bloques.push(createDefaultBlock(comp));
+          markDirty();
+          renderCanvas();
+        });
+      });
+
+      saveBtn?.addEventListener('click', async () => {
+        saveBtn.setAttribute('disabled', 'true');
+        const prevText = saveBtn.textContent;
+        saveBtn.textContent = 'Guardando en Strapi...';
+        fbEl?.classList.add('hidden');
+
+        try {
+          const res = await fetch('/api/operacion/cursos/lecciones/bloques', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ leccionDocumentId, bloques }),
+          });
+          const j = await res.json().catch(() => ({}));
+          if (res.ok && j.ok) {
+            if (Array.isArray(j.bloques)) {
+              bloques = j.bloques;
+            }
+            unsavedBadge?.classList.add('hidden');
+            showFeedback(`Bloques guardados correctamente (${j.bloquesCount ?? bloques.length} bloques publicados en Strapi).`, false);
+            renderCanvas();
+          } else {
+            showFeedback(j.error || 'No se pudieron guardar los bloques.', true);
+          }
+        } catch {
+          showFeedback('Error de conexión guardando bloques.', true);
+        }
+
+        saveBtn.removeAttribute('disabled');
+        saveBtn.textContent = prevText || 'Guardar bloques en Strapi';
+      });
+
+      renderCanvas();
+    })();
+  </script>
+</PortalLayout>

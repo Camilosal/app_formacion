@@ -1,0 +1,170 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { evaluateStationQrAccess } from '../../lib/kh-ecosistema-core.mjs';
+import { resolveStudentIdentity } from '../../lib/kh-projects-loader';
+import { emitLearningEvent } from '../../lib/kh-xapi';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { strapiFetch } from '../../lib/strapi';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const rawSlug = String(Astro.params.slug || '').trim();
+const ctx = (Astro.url.searchParams.get('ctx') || 'qr').trim();
+const estacion = (Astro.url.searchParams.get('estacion') || '').trim() || null;
+
+const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
+
+let recurso: Record<string, any> | null = null;
+let activos: any[] = [];
+let versiones: any[] = [];
+let grants: any[] = [];
+
+try {
+  const recRes = await strapiFetch<Record<string, any>>('recursos-conocimiento', {
+    status: 'published',
+    filters: { slug: { $eq: rawSlug } },
+    populate: ['marca', 'versiones'],
+    pagination: { pageSize: 1 },
+  });
+  recurso = recRes.data?.[0] || null;
+
+  if (recurso?.documentId) {
+    versiones = Array.isArray(recurso.versiones) ? recurso.versiones : [];
+    const activeVersionIds = versiones.map((v) => v?.documentId).filter(Boolean);
+    if (activeVersionIds.length > 0) {
+      const actRes = await strapiFetch<Record<string, any>>('activos-conocimiento', {
+        filters: { version: { documentId: { $in: activeVersionIds } }, activo: { $eq: true } },
+        populate: ['version'],
+        sort: ['orden:asc'],
+        pagination: { pageSize: 30 },
+      });
+      activos = actRes.data || [];
+    }
+
+    if (session) {
+      const identity = await resolveStudentIdentity({
+        subjectKey: session.subjectKey,
+        estudianteDocumentId: session.estudianteDocumentId,
+        email: session.email,
+      });
+      if (identity.subjectKey) {
+        const grantRes = await strapiFetch<Record<string, any>>('concesiones-acceso', {
+          filters: {
+            subject_key: { $eq: identity.subjectKey },
+            recurso: { documentId: { $eq: recurso.documentId } },
+          },
+          pagination: { pageSize: 20 },
+        });
+        grants = grantRes.data || [];
+
+        await emitLearningEvent({
+          actorSubjectKey: identity.subjectKey,
+          verb: 'accessed',
+          objectType: 'recurso-conocimiento',
+          objectId: recurso.documentId,
+          objectSlug: recurso.slug,
+          marcaSlug: recurso.marca?.slug || null,
+          channel: 'qr_estacion',
+          result: { ctx, estacion },
+          estudianteDocumentId: identity.estudianteDocumentId,
+          recursoDocumentId: recurso.documentId,
+        }).catch(() => {});
+      }
+    }
+  }
+} catch {
+  // graceful fallback
+}
+
+const access = evaluateStationQrAccess({
+  recurso,
+  estacion,
+  versiones,
+  activos,
+  portalSession: session,
+  grants,
+});
+
+if (!recurso || !access.ok) {
+  Astro.response.status = 404;
+}
+---
+
+<PortalLayout title={recurso ? `${recurso.titulo} · Estación QR` : 'Estación QR'} activeNav="explorar">
+  <section class="max-w-xl mx-auto px-4 py-8 space-y-5">
+    {!recurso || !access.ok ? (
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">
+        <p class="text-base font-bold text-slate-900">Guía de estación no disponible</p>
+        <p class="text-sm text-slate-600">Este código QR corresponde a un recurso retirado o no publicado.</p>
+        <a href="/explorar" class="inline-block px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">
+          Ir al catálogo →
+        </a>
+      </div>
+    ) : (
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
+        <header class="space-y-2 border-b border-slate-100 pb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">
+              {estacion ? `Estación física: ${estacion}` : 'Ayuda inmediata QR'}
+            </span>
+            <span class="text-slate-500">{recurso.marca?.nombre || 'Iwagé Conocimiento'}</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">{recurso.titulo}</h1>
+          {recurso.resumen && <p class="text-sm text-slate-700">{recurso.resumen}</p>}
+        </header>
+
+        {access.quickSteps && access.quickSteps.length > 0 && (
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Comprobación rápida en sitio</p>
+            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-800">
+              {access.quickSteps.map((step: string) => (
+                <li>{step}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {access.assets.length > 0 && (
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Material de apoyo autorizado</p>
+            <div class="space-y-2">
+              {access.assets.map((act) => (
+                <a
+                  href={act.downloadUrl || act.urlExterna || `/p/${recurso!.slug}`}
+                  class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 min-h-[44px] text-sm font-semibold text-emerald-950 hover:bg-emerald-100"
+                >
+                  <span>{act.titulo}</span>
+                  <span class="text-xs uppercase font-mono">{act.formato} →</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {access.requiresAuthForProtected && (
+          <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2 text-sm text-amber-950">
+            <p class="font-bold">Este recurso incluye activos privados bajo concesión (AccessGrant)</p>
+            <p class="text-xs">
+              Inicia sesión en Mi Biblioteca o adquiere el acceso en la ficha del recurso para desbloquear los archivos completos.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a href={`/p/${recurso.slug}`} class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold min-h-[44px] inline-flex items-center">
+                Ver ficha completa
+              </a>
+              <a href="/mi-aprendizaje" class="px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-amber-950 text-xs font-semibold min-h-[44px] inline-flex items-center">
+                Iniciar sesión en Mi Biblioteca
+              </a>
+            </div>
+          </div>
+        )}
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+          <a href={`/p/${recurso.slug}?origen=qr`} class="font-semibold text-emerald-800 underline">
+            Abrir ficha completa del recurso →
+          </a>
+          <span class="text-slate-400">ctx={ctx}</span>
+        </div>
+      </article>
+    )}
+  </section>
+</PortalLayout>

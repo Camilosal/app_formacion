@@ -1,0 +1,52 @@
+{
+  "kind": "collectionType",
+  "collectionName": "eventos_inbox",
+  "info": {
+    "singularName": "evento-inbox",
+    "pluralName": "eventos-inbox",
+    "displayName": "Evento Inbox",
+    "description": "Registro idempotente de eventos entrantes desde Reservas, IwaGranja o Admin"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "event_id": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "origen": {
+      "type": "enumeration",
+      "enum": ["reservas", "iwagranja", "admin"],
+      "required": true
+    },
+    "tipo_evento": {
+      "type": "string",
+      "required": true
+    },
+    "referencia": {
+      "type": "string"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["procesado", "ignorado_duplicado", "ignorado_fuera_de_orden", "revision", "fallido"],
+      "default": "procesado"
+    },
+    "payload_resumen_json": {
+      "type": "json"
+    },
+    "procesado_at": {
+      "type": "datetime"
+    },
+    "error": {
+      "type": "text"
+    },
+    "concesiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::concesion-acceso.concesion-acceso",
+      "mappedBy": "evento_inbox"
+    }
+  }
+}

@@ -1,0 +1,79 @@
+---
+import { SECTION_HELP } from '../lib/operacion-help.mjs';
+
+interface Props {
+  sectionKey: string;
+  defaultOpen?: boolean;
+}
+
+const { sectionKey, defaultOpen = false } = Astro.props;
+const help = SECTION_HELP[sectionKey];
+---
+
+{help && (
+  <details
+    open={defaultOpen}
+    class="rounded-2xl border border-sky-200 bg-sky-50/50 px-5 py-3.5 text-xs text-slate-700"
+  >
+    <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 select-none">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-700 text-white font-bold text-[11px]">
+          ?
+        </span>
+        <span class="font-bold text-slate-900 text-sm">Ayuda contextual · {help.title}</span>
+      </div>
+      <span class="text-[11px] font-semibold text-sky-900 hover:underline">
+        Ver guía y variables ▾
+      </span>
+    </summary>
+
+    <div class="mt-3 pt-3 border-t border-sky-200/80 space-y-3">
+      <p class="text-slate-700 leading-relaxed">{help.summary}</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-xl bg-white border border-sky-100 p-3.5 space-y-1.5">
+          <p class="font-bold text-slate-900 text-[11px] uppercase tracking-wider">Cómo usar esta sección</p>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-700">
+            {help.steps.map((step: string) => (
+              <li>{step}</li>
+            ))}
+          </ol>
+        </div>
+
+        <div class="space-y-3">
+          {help.variables && help.variables.length > 0 && (
+            <div class="rounded-xl bg-white border border-sky-100 p-3.5 space-y-2">
+              <p class="font-bold text-slate-900 text-[11px] uppercase tracking-wider">
+                Variables y parámetros clave (pasa el cursor encima)
+              </p>
+              <div class="flex flex-wrap gap-2">
+                {help.variables.map((v: { name: string; desc: string }) => (
+                  <span
+                    tabindex="0"
+                    data-help-title={`Variable: ${v.name}`}
+                    data-help-text={v.desc}
+                    class="help-var-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-mono text-[11px]"
+                  >
+                    <span>{v.name}</span>
+                    <span class="text-sky-700 font-sans font-bold">?</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {help.tips && help.tips.length > 0 && (
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 space-y-1">
+              <p class="font-bold text-amber-950 text-[11px] uppercase tracking-wider">Recomendaciones</p>
+              <ul class="list-disc pl-4 space-y-1 text-amber-950">
+                {help.tips.map((tip: string) => (
+                  <li>{tip}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </details>
+)}

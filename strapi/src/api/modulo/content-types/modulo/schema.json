@@ -1,0 +1,39 @@
+{
+  "kind": "collectionType",
+  "collectionName": "modulos",
+  "info": {
+    "singularName": "modulo",
+    "pluralName": "modulos",
+    "displayName": "Módulo",
+    "description": "Agrupación temática dentro de un programa formativo"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "descripcion": {
+      "type": "text"
+    },
+    "orden": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "programa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::programa.programa",
+      "inversedBy": "modulos"
+    },
+    "lecciones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::leccion.leccion",
+      "mappedBy": "modulo"
+    }
+  }
+}

@@ -1,0 +1,304 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
+import { EDITORIAL_STATES, MATURITY_LEVELS, RESOURCE_TYPES, DELIVERY_MODALITIES, VERSION_SCOPES } from '../../../lib/kh-domain-core.mjs';
+import { strapiFetch } from '../../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+let marcas: Array<Record<string, any>> = [];
+try {
+  const mRes = await strapiFetch<Record<string, any>>('marcas-origen', {
+    status: 'published',
+    sort: ['nombre:asc'],
+    pagination: { pageSize: 50 },
+  });
+  marcas = mRes.data || [];
+} catch {
+  marcas = [];
+}
+---
+
+<PortalLayout title="Recursos de Conocimiento · Operación" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div>
+        <div class="text-xs text-slate-500 mb-1">
+          <a href="/operacion" class="hover:underline">Operación</a> / Recursos de Conocimiento
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Studio Modular de Recursos y Misiones Vivas (KH-05)</h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Gestiona recursos canónicos, metadatos pedagógicos, versiones semver, archivos privados con SHA-256, ofertas, relaciones DAG (<code>relacion-recurso</code>) y <code>release_readiness</code>.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <a href="/operacion/gobernanza" class="px-3 py-2 rounded-lg bg-slate-900 text-white font-semibold hover:opacity-90">
+          Gobernanza Editorial KH-07 →
+        </a>
+        <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          Operador: <strong>{session.username}</strong> ({session.role})
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <h2 class="text-base font-semibold text-slate-900">1. Crear o actualizar recurso</h2>
+        <form id="form-recurso" class="space-y-3 text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Slug único</span>
+              <input name="slug" required placeholder="guia-ejemplo" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Título</span>
+              <input name="titulo" required placeholder="Título del recurso" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Tipo de recurso</span>
+              <select name="tipo_recurso" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5">
+                {RESOURCE_TYPES.map((t) => <option value={t}>{t}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Modalidad de entrega</span>
+              <select name="modalidad_entrega" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5">
+                {DELIVERY_MODALITIES.map((m) => <option value={m}>{m}</option>)}
+              </select>
+            </label>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Licencia</span>
+              <select name="licencia_tipo" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5">
+                <option value="abierta_cc_by_nc_sa">CC BY-NC-SA</option>
+                <option value="abierta_cc_by">CC BY</option>
+                <option value="uso_personal_no_redistribuible">Uso personal</option>
+                <option value="uso_comercial_proyecto">Uso comercial proyecto</option>
+                <option value="institucional">Institucional</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Madurez técnica</span>
+              <select name="madurez_tecnica" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5">
+                {MATURITY_LEVELS.map((lv) => <option value={lv}>{lv}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Estado editorial</span>
+              <select name="estado_editorial" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5">
+                {EDITORIAL_STATES.map((es) => <option value={es}>{es}</option>)}
+              </select>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Marca origen</span>
+              <select name="marcaSlug" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5">
+                {marcas.map((m) => <option value={m.slug}>{m.nombre}</option>)}
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-700">Programa vinculado (opcional)</span>
+              <input name="programaSlug" placeholder="(ninguno si es standalone)" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5" />
+            </label>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">
+            Guardar recurso
+          </button>
+        </form>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-semibold text-slate-900">2. Crear versión semver y subir activo privado</h2>
+          <form id="form-version" class="grid grid-cols-4 gap-2 text-sm">
+            <input name="recursoSlug" required placeholder="slug recurso" class="col-span-2 rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <input name="semver" required value="1.0.0" class="rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <select name="estado" class="rounded-lg border border-slate-300 px-2 py-1.5">
+              <option value="publicada">publicada</option>
+              <option value="borrador">borrador</option>
+              <option value="archivada">archivada</option>
+            </select>
+            <label class="col-span-2 flex items-center gap-2 text-xs text-slate-700">
+              <input type="checkbox" name="es_vigente" checked /> Marcar como versión vigente
+            </label>
+            <button type="submit" class="col-span-2 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-600">
+              Guardar versión
+            </button>
+          </form>
+
+          <form id="form-upload" class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-sm">
+            <input name="recursoSlug" required placeholder="slug recurso" class="rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <input name="semver" required value="1.0.0" class="rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <input name="titulo" required placeholder="Título del entregable" class="rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <select name="rol_entregable" class="rounded-lg border border-slate-300 px-2.5 py-1.5">
+              <option value="obligatorio">obligatorio</option>
+              <option value="complementario">complementario</option>
+              <option value="muestra_preview">muestra_preview</option>
+            </select>
+            <select name="visibilidad" class="rounded-lg border border-slate-300 px-2.5 py-1.5">
+              <option value="solo_grant">solo_grant</option>
+              <option value="preview">preview</option>
+              <option value="publico">publico</option>
+            </select>
+            <input type="file" name="archivo" required class="text-xs" />
+            <button type="submit" class="col-span-2 px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-medium hover:bg-sky-600">
+              Subir archivo privado (SHA-256)
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <h2 class="text-base font-semibold text-slate-900">3. Configurar oferta y habilitar (release_readiness)</h2>
+          <form id="form-oferta" class="grid grid-cols-3 gap-2 text-sm">
+            <input name="recursoSlug" required placeholder="slug recurso" class="rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <input name="codigo" required placeholder="OF-recurso-1" class="rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <input name="precio_cop" type="number" value="0" min="0" class="rounded-lg border border-slate-300 px-2.5 py-1.5" />
+            <select name="version_scope" class="rounded-lg border border-slate-300 px-2 py-1.5">
+              {VERSION_SCOPES.map((vs) => <option value={vs}>{vs}</option>)}
+            </select>
+            <select name="disponibilidad_comercial" class="rounded-lg border border-slate-300 px-2 py-1.5">
+              <option value="pausada">pausada</option>
+              <option value="disponible">disponible</option>
+              <option value="agotada">agotada</option>
+              <option value="retirada">retirada</option>
+            </select>
+            <label class="flex items-center gap-2 text-xs text-slate-700">
+              <input type="checkbox" name="es_gratuita" checked /> Gratuita
+            </label>
+            <button type="submit" class="col-span-3 px-3 py-1.5 rounded-lg bg-amber-700 text-white text-xs font-medium hover:bg-amber-600">
+              Guardar / Activar oferta (valida release_readiness)
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <pre id="op-log" class="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs overflow-auto min-h-[72px]">Listo para operar recursos de conocimiento.</pre>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-slate-900">Inventario de Recursos &amp; Release Readiness</h2>
+        <button id="btn-refresh" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium hover:bg-slate-50">
+          Actualizar lista
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-2 pr-3">Recurso</th>
+              <th class="py-2 pr-3">Tipo / Modalidad</th>
+              <th class="py-2 pr-3">Editorial / Madurez</th>
+              <th class="py-2 pr-3">Versión / Activos</th>
+              <th class="py-2 pr-3">Oferta</th>
+              <th class="py-2 pr-3">Readiness</th>
+              <th class="py-2">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-recursos"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const logEl = document.getElementById('op-log');
+    const tbody = document.getElementById('tbody-recursos');
+
+    function showLog(data) {
+      logEl.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function loadList() {
+      const res = await fetch('/api/operacion/recursos');
+      const data = await res.json();
+      if (!data.ok) {
+        showLog(data);
+        return;
+      }
+      tbody.innerHTML = (data.recursos || [])
+        .map((r) => {
+          const ready = r.readiness?.eligible
+            ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Elegible</span>'
+            : `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">${(r.readiness?.blockers || []).join(', ') || 'no_listo'}</span>`;
+          const ofertaTxt = r.ofertaPrincipal
+            ? `${r.ofertaPrincipal.codigo} (${r.ofertaPrincipal.disponibilidad})`
+            : 'sin_oferta';
+          return `<tr class="border-b border-slate-100">
+            <td class="py-2 pr-3"><strong>${r.titulo}</strong><br/><code class="text-slate-500">${r.slug}</code></td>
+            <td class="py-2 pr-3">${r.tipo_recurso} · ${r.modalidad_entrega}</td>
+            <td class="py-2 pr-3">${r.estado_editorial} / ${r.madurez_tecnica || '-'}</td>
+            <td class="py-2 pr-3">${r.versionVigente || '-'} (${r.activosCount} activos)</td>
+            <td class="py-2 pr-3">${ofertaTxt}</td>
+            <td class="py-2 pr-3">${ready}</td>
+            <td class="py-2"><a href="/operacion/recursos/${encodeURIComponent(r.slug)}" class="px-2.5 py-1 rounded bg-slate-900 text-white text-[11px] font-semibold hover:opacity-90">Editar Studio</a></td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    document.getElementById('btn-refresh')?.addEventListener('click', loadList);
+
+    document.getElementById('form-recurso')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = Object.fromEntries(fd.entries());
+      const res = await fetch('/api/operacion/recursos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      showLog(await res.json());
+      loadList();
+    });
+
+    document.getElementById('form-version')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = Object.fromEntries(fd.entries());
+      body.es_vigente = fd.has('es_vigente');
+      const res = await fetch('/api/operacion/recursos/versiones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      showLog(await res.json());
+      loadList();
+    });
+
+    document.getElementById('form-upload')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const res = await fetch('/api/operacion/recursos/activos/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      showLog(await res.json());
+      loadList();
+    });
+
+    document.getElementById('form-oferta')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const body = Object.fromEntries(fd.entries());
+      body.es_gratuita = fd.has('es_gratuita');
+      body.precio_cop = Number(body.precio_cop || 0);
+      const res = await fetch('/api/operacion/recursos/ofertas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      showLog(await res.json());
+      loadList();
+    });
+
+    loadList();
+  </script>
+</PortalLayout>

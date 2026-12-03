@@ -1,0 +1,210 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { operatorMatchesResourceBrand } from '../../lib/kh-governance-core.mjs';
+import { clusterCohortEmtDiagnostics } from '../../lib/kh-rag-core.mjs';
+import { checkQdrantHealth } from '../../lib/kh-rag-qdrant';
+import { strapiFetch } from '../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+const [recRes, entRes, qHealth] = await Promise.all([
+  strapiFetch<Record<string, any>>('recursos-conocimiento', {
+    populate: ['marca'],
+    sort: ['titulo:asc'],
+    pagination: { pageSize: 100 },
+  }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('entregas-practicas', {
+    populate: {
+      leccion: true,
+      matricula: { populate: { programa: { populate: ['marca', 'recurso_conocimiento'] } } },
+    },
+    sort: ['createdAt:desc'],
+    pagination: { pageSize: 150 },
+  }).catch(() => ({ data: [] })),
+  checkQdrantHealth().catch(() => ({ ok: false, status: 0, collection: 'kh09_staging_conocimiento' })),
+]);
+
+const recursos = (recRes.data || []).filter((r) => operatorMatchesResourceBrand(session, r));
+const scopedEntregas = (entRes.data || []).filter((e: any) => {
+  const prog = e?.matricula?.programa;
+  return operatorMatchesResourceBrand(session, { marca: prog?.marca || null });
+});
+const diagnostics = clusterCohortEmtDiagnostics(scopedEntregas);
+---
+
+<PortalLayout title="Copiloto Docente y Qdrant RAG · Operación KH-09.3" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <header class="border-b border-slate-200 pb-4 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <div class="text-xs text-slate-500 mb-1 flex gap-1.5">
+          <a href="/operacion" class="hover:underline">Operación</a>
+          <span>/</span>
+          <span class="font-semibold text-slate-700">Asistente Copiloto IA (KH-09.3)</span>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Copiloto de Aumentación y Qdrant RAG</h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Indexación vectorial sin PII pre-filtrada por AccessGrant. La evaluación Tier 6 sigue siendo 100% humana.
+        </p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
+        <p class="font-semibold text-slate-800">
+          Motor Qdrant: <span class={qHealth.ok ? 'text-emerald-700' : 'text-amber-700'}>{qHealth.ok ? 'Conectado ✓' : 'Sin conexión'}</span>
+        </p>
+        <p class="text-[11px] text-slate-500 font-mono">Colección: {qHealth.collection}</p>
+      </div>
+    </header>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900">Indexación Vectorial de Recursos ({recursos.length})</h2>
+          <button
+            id="index-all-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+          >
+            Indexar publicados
+          </button>
+        </div>
+        <div id="index-feedback" class="hidden rounded-lg px-3 py-2 text-xs font-medium"></div>
+        <div class="space-y-2 max-h-80 overflow-y-auto">
+          {recursos.map((r) => (
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs">
+              <div>
+                <p class="font-semibold text-slate-900">{r.titulo}</p>
+                <p class="text-[11px] text-slate-500 font-mono">{r.slug} · {r.marca?.slug || 'iwage_hub'} · {r.estado}</p>
+              </div>
+              <button
+                type="button"
+                class="index-one-btn px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-800 hover:bg-slate-50"
+                data-slug={r.slug}
+              >
+                Indexar
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+        <h2 class="text-base font-bold text-slate-900">Diagnóstico EMT de Cohortes (Solo lectura)</h2>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <p class="text-slate-500">Entregas</p>
+            <p class="text-lg font-bold text-slate-900">{diagnostics.totalEntregasAnalizadas}</p>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+            <p class="text-amber-700">Pendientes</p>
+            <p class="text-lg font-bold text-amber-900">{diagnostics.pendientesRevisionHumana}</p>
+          </div>
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-3">
+            <p class="text-rose-700">Ejecución &lt; 3</p>
+            <p class="text-lg font-bold text-rose-900">{diagnostics.entregasBajoUmbralNivel3}</p>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500">{diagnostics.disclaimer}</p>
+        <div class="space-y-2 max-h-60 overflow-y-auto text-xs">
+          {diagnostics.clustersPorLeccion.map((c) => (
+            <div class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
+              <span class="font-medium text-slate-800">{c.leccionTitulo}</span>
+              <span class="font-mono text-[11px] text-slate-600">
+                {c.totalEntregas} ent. · {c.bajoUmbral} bajo umbral · {c.pendientes} pend.
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+      <h2 class="text-base font-bold text-slate-900">Consulta Copiloto sobre Conocimiento de tu Alcance</h2>
+      <form id="copilot-form" class="flex flex-col sm:flex-row gap-2">
+        <input
+          id="copilot-query"
+          type="text"
+          required
+          minlength="4"
+          placeholder="Ej. Criterios clave de campo o brechas comunes en ejecución práctica..."
+          class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+        />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800">
+          Consultar Copiloto
+        </button>
+      </form>
+      <div id="copilot-output" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-2"></div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const idxFb = document.getElementById('index-feedback');
+    function showIdxMsg(ok, msg) {
+      if (!idxFb) return;
+      idxFb.textContent = msg;
+      idxFb.className = ok
+        ? 'rounded-lg px-3 py-2 text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200'
+        : 'rounded-lg px-3 py-2 text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200';
+      idxFb.classList.remove('hidden');
+    }
+
+    async function runIndex(payload) {
+      showIdxMsg(true, 'Indexando fragmentos en Qdrant...');
+      const res = await fetch('/api/operacion/qdrant/indexar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        showIdxMsg(true, `Indexación completada: ${data.indexedResources} recurso(s), ${data.totalUpserted} fragmentos vectoriales.`);
+      } else {
+        showIdxMsg(false, data.error || 'Error al indexar en Qdrant.');
+      }
+    }
+
+    document.getElementById('index-all-btn')?.addEventListener('click', () => runIndex({ allPublished: true }));
+    document.querySelectorAll('.index-one-btn').forEach((btn) => {
+      btn.addEventListener('click', () => runIndex({ recursoSlug: btn.getAttribute('data-slug') }));
+    });
+
+    const copForm = document.getElementById('copilot-form');
+    const copOut = document.getElementById('copilot-output');
+    copForm?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const query = document.getElementById('copilot-query')?.value || '';
+      if (!copOut) return;
+      copOut.classList.remove('hidden');
+      copOut.textContent = 'Consultando contexto autorizado...';
+      const res = await fetch('/api/operacion/asistente-cohorte', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        copOut.textContent = data.error || 'Error consultando copiloto.';
+        return;
+      }
+      const msg = data.assistant?.message || 'Sin fragmentos indexados aún.';
+      const cites = Array.isArray(data.assistant?.citations) ? data.assistant.citations : [];
+      copOut.replaceChildren();
+      const pEl = document.createElement('p');
+      pEl.className = 'font-medium text-slate-900';
+      pEl.textContent = msg;
+      copOut.appendChild(pEl);
+      if (cites.length > 0) {
+        const ul = document.createElement('ul');
+        ul.className = 'list-disc pl-4 text-[11px] text-slate-600 mt-1';
+        for (const c of cites) {
+          const li = document.createElement('li');
+          li.textContent = `${c.recursoSlug} · ${c.leccionTitulo} (${c.score})`;
+          ul.appendChild(li);
+        }
+        copOut.appendChild(ul);
+      }
+    });
+  </script>
+</PortalLayout>

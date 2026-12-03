@@ -1,0 +1,176 @@
+---
+import HelpSectionCard from '../../components/HelpSectionCard.astro';
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
+import { helpAttrs } from '../../lib/operacion-help.mjs';
+import { strapiFetch } from '../../lib/strapi';
+
+const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
+if (!(await validateAdminSession(token))) {
+  return Astro.redirect('/operacion/login');
+}
+
+let matriculas: any[] = [];
+let programas: any[] = [];
+let eventos: any[] = [];
+
+try {
+  const [mRes, pRes, eRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('matriculas', {
+      populate: ['estudiante', 'programa', 'certificado'],
+      sort: ['createdAt:desc'],
+      pagination: { pageSize: 50 },
+    }),
+    strapiFetch<Record<string, any>>('programas', {
+      status: 'published',
+      sort: ['titulo:asc'],
+      pagination: { pageSize: 100 },
+    }),
+    strapiFetch<Record<string, any>>('eventos-inbox', {
+      sort: ['createdAt:desc'],
+      pagination: { pageSize: 20 },
+    }),
+  ]);
+  matriculas = mRes.data || [];
+  programas = pRes.data || [];
+  eventos = eRes.data || [];
+} catch {
+  // fallback
+}
+---
+
+<PortalLayout title="Matrículas y Certificados · Operación" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <div class="flex items-center justify-between">
+      <div>
+        <a href="/operacion" class="text-xs text-slate-500 hover:underline">← Panel Operativo</a>
+        <h1 class="text-2xl font-bold text-slate-900 mt-1">Matrículas, Becas y Certificados</h1>
+      </div>
+    </div>
+
+    <HelpSectionCard sectionKey="matriculas_global" />
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6">
+      <h2 class="text-base font-bold text-slate-900 mb-3">
+        Alta manual / Beca <span class="help-badge" tabindex="0" {...helpAttrs('gb_beca_curso')}>?</span>
+      </h2>
+      <form id="manual-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <input name="nombre" type="text" required placeholder="Nombre completo" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <input name="email" type="email" required placeholder="correo@ejemplo.com" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <select name="programaSlug" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+          <option value="">Selecciona programa...</option>
+          {programas.map((p) => (
+            <option value={p.slug}>{p.titulo}</option>
+          ))}
+        </select>
+        <button type="submit" class="rounded-xl px-4 py-2 text-sm font-semibold text-white cursor-pointer" style="background-color: var(--brand-primary);">
+          Activar matrícula
+        </button>
+      </form>
+      <p id="manual-msg" class="hidden mt-3 text-sm"></p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Código</th>
+            <th class="px-4 py-3">Estudiante</th>
+            <th class="px-4 py-3">Programa</th>
+            <th class="px-4 py-3">Estado</th>
+            <th class="px-4 py-3">Asistencia</th>
+            <th class="px-4 py-3">Certificado</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {matriculas.map((m) => (
+            <tr>
+              <td class="px-4 py-3 font-mono text-xs">{m.codigo}</td>
+              <td class="px-4 py-3">
+                <p class="font-medium text-slate-900">{m.estudiante?.nombre}</p>
+                <p class="text-xs text-slate-500">{m.estudiante?.email}</p>
+              </td>
+              <td class="px-4 py-3 text-slate-700">{m.programa?.titulo}</td>
+              <td class="px-4 py-3">
+                <span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700">{m.estado}</span>
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-600">
+                {m.asistencia_confirmada_at ? String(m.asistencia_confirmada_at).slice(0, 10) : 'Pendiente'}
+              </td>
+              <td class="px-4 py-3">
+                {m.certificado ? (
+                  <a href={`/verificar/${m.certificado.codigo_verificacion}`} class="text-xs font-semibold text-emerald-700 underline">
+                    {m.certificado.codigo_verificacion}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    data-mat-id={m.documentId}
+                    class="emit-cert-btn px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white cursor-pointer"
+                  >
+                    Emitir
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <div id="inbox-hmac" class="rounded-2xl border border-slate-200 bg-white p-6">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Últimos eventos Inbox HMAC ({eventos.length})</h2>
+      <div class="space-y-2 text-xs">
+        {eventos.map((ev) => (
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <span class="font-mono text-slate-700">{ev.event_id}</span>
+            <span class="text-slate-500">{ev.origen} · {ev.tipo_evento}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">{ev.estado}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const mForm = document.getElementById('manual-form');
+    const mMsg = document.getElementById('manual-msg');
+    mForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(mForm);
+      const r = await fetch('/api/operacion/matriculas/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre: fd.get('nombre'),
+          email: fd.get('email'),
+          programaSlug: fd.get('programaSlug'),
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      mMsg.textContent = r.ok ? `Matrícula creada: ${j.matriculaCodigo}` : (j.error || 'Error');
+      mMsg.className = r.ok ? 'mt-3 text-sm text-emerald-700' : 'mt-3 text-sm text-rose-700';
+      mMsg.classList.remove('hidden');
+      if (r.ok) setTimeout(() => window.location.reload(), 800);
+    });
+
+    document.querySelectorAll('.emit-cert-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-mat-id');
+        btn.setAttribute('disabled', 'true');
+        const r = await fetch('/api/operacion/certificados/emitir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ matriculaDocumentId: id }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) {
+          window.location.reload();
+        } else {
+          alert(j.error || 'No elegible para certificado');
+          btn.removeAttribute('disabled');
+        }
+      });
+    });
+  </script>
+</PortalLayout>

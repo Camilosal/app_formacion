@@ -1,0 +1,192 @@
+---
+import HelpSectionCard from '../../components/HelpSectionCard.astro';
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
+import { helpAttrs } from '../../lib/operacion-help.mjs';
+
+const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
+if (!(await validateAdminSession(token))) {
+  return Astro.redirect('/operacion/login');
+}
+---
+
+<PortalLayout title="Asistencia QR · Operación Formación" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <a href="/operacion" class="text-xs text-slate-500 hover:underline">← Panel Operativo</a>
+        <h1 class="text-2xl font-bold text-slate-900 mt-1">Check-in de Asistencia Presencial (QR / Eventos)</h1>
+      </div>
+    </div>
+
+    <HelpSectionCard sectionKey="asistencia_qr" />
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+      <form id="checkin-form" class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="qr-input"
+          name="code"
+          type="text"
+          required
+          placeholder="Escanea QR-... o escribe código MAT-2026-... o CON-2026-..."
+          class="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-mono"
+          {...helpAttrs('op_qr_input')}
+        />
+        <button
+          type="submit"
+          class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
+          style="background-color: var(--brand-primary);"
+        >
+          Confirmar asistencia
+        </button>
+      </form>
+
+      <div id="checkin-result" class="hidden rounded-xl p-4 text-sm"></div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Lista de asistentes por edición o evento (KH-06)</h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Incluye inscripciones directas (<code class="font-mono">CON-...</code>) sin curso y matrículas (<code class="font-mono">MAT-...</code>).
+          </p>
+        </div>
+        <select id="edicion-roster-select" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white min-w-[260px]">
+          <option value="">Selecciona una edición / evento...</option>
+        </select>
+      </div>
+
+      <div id="roster-summary" class="hidden grid grid-cols-3 gap-3 text-xs"></div>
+      <div id="roster-list" class="space-y-2 text-xs text-slate-600">
+        <p class="text-slate-500">Elige una edición o evento abierto para cargar la lista de inscritos.</p>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const form = document.getElementById('checkin-form');
+    const input = document.getElementById('qr-input');
+    const resEl = document.getElementById('checkin-result');
+    const rosterSelect = document.getElementById('edicion-roster-select');
+    const rosterSummary = document.getElementById('roster-summary');
+    const rosterList = document.getElementById('roster-list');
+
+    async function runCheckin(payload) {
+      const r = await fetch('/api/operacion/asistencia/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) {
+        const reg = j.registro || j.matricula || {};
+        resEl.className = 'rounded-xl p-4 text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
+        resEl.textContent = `${j.alreadyChecked ? 'Asistencia ya registrada' : 'Asistencia confirmada'} · ${reg.estudiante || ''} (${reg.recurso || reg.programa || ''}) · ${reg.codigo || ''}`;
+        if (input) input.value = '';
+        if (rosterSelect && rosterSelect.value) {
+          await loadRoster(rosterSelect.value);
+        }
+      } else {
+        resEl.className = 'rounded-xl p-4 text-sm bg-rose-50 border border-rose-200 text-rose-900';
+        resEl.textContent = j.error || 'No se pudo registrar el check-in.';
+      }
+      resEl.classList.remove('hidden');
+      return j;
+    }
+
+    async function loadRoster(edicionCodigo) {
+      if (!edicionCodigo) {
+        rosterSummary.classList.add('hidden');
+        rosterList.innerHTML = '<p class="text-slate-500">Elige una edición o evento abierto para cargar la lista de inscritos.</p>';
+        return;
+      }
+      const r = await fetch(`/api/operacion/asistencia/checkin?edicionCodigo=${encodeURIComponent(edicionCodigo)}`);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) {
+        rosterSummary.classList.add('hidden');
+        rosterList.innerHTML = `<p class="text-rose-700">${j.error || 'No se pudo cargar la lista.'}</p>`;
+        return;
+      }
+
+      const s = j.summary || {};
+      rosterSummary.innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+          <span class="text-slate-500 block">Inscritos activos</span>
+          <strong class="text-lg text-slate-900">${s.totalInscritos ?? 0}${s.cupoMaximo ? ` / ${s.cupoMaximo}` : ''}</strong>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+          <span class="text-emerald-700 block">Asistencia confirmada</span>
+          <strong class="text-lg text-emerald-950">${s.asistidos ?? 0}</strong>
+        </div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+          <span class="text-amber-700 block">Pendientes de ingreso</span>
+          <strong class="text-lg text-amber-950">${s.pendientes ?? 0}</strong>
+        </div>
+      `;
+      rosterSummary.classList.remove('hidden');
+
+      const asistentes = Array.isArray(j.asistentes) ? j.asistentes : [];
+      if (asistentes.length === 0) {
+        rosterList.innerHTML = '<p class="text-slate-500">Sin participantes inscritos en esta edición todavía.</p>';
+        return;
+      }
+
+      rosterList.innerHTML = '';
+      for (const a of asistentes) {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5';
+        const info = document.createElement('div');
+        info.innerHTML = `
+          <p class="font-semibold text-slate-900">${a.estudiante} <span class="font-mono text-[11px] text-slate-500">(${a.codigo})</span></p>
+          <p class="text-[11px] text-slate-500">${a.email || ''} ${a.qrToken ? `· QR: <code class="font-mono">${a.qrToken}</code>` : ''}</p>
+        `;
+        row.appendChild(info);
+
+        if (a.asistenciaConfirmadaAt) {
+          const badge = document.createElement('span');
+          badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-semibold';
+          badge.textContent = `Confirmada (${new Date(a.asistenciaConfirmadaAt).toLocaleString('es-CO')})`;
+          row.appendChild(badge);
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer hover:opacity-95';
+          btn.style.backgroundColor = 'var(--brand-primary)';
+          btn.textContent = 'Check-in 1-clic';
+          btn.addEventListener('click', () => runCheckin({ codigo: a.codigo }));
+          row.appendChild(btn);
+        }
+        rosterList.appendChild(row);
+      }
+    }
+
+    (async () => {
+      const r = await fetch('/api/operacion/asistencia/checkin');
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok && Array.isArray(j.ediciones) && rosterSelect) {
+        for (const ed of j.ediciones) {
+          const opt = document.createElement('option');
+          opt.value = ed.codigo;
+          opt.textContent = `${ed.codigo} · ${ed.titulo} (${ed.tipoEvento} · ${ed.estado})`;
+          rosterSelect.appendChild(opt);
+        }
+        const pre = new URLSearchParams(window.location.search).get('edicion');
+        if (pre) {
+          rosterSelect.value = pre.toUpperCase();
+          if (rosterSelect.value) loadRoster(rosterSelect.value);
+        }
+      }
+    })();
+
+    rosterSelect?.addEventListener('change', () => loadRoster(rosterSelect.value));
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = String(input.value || '').trim();
+      const upper = raw.toUpperCase();
+      const payload = upper.startsWith('MAT-') || upper.startsWith('CON-') ? { codigo: upper } : { qrToken: raw };
+      await runCheckin(payload);
+    });
+  </script>
+</PortalLayout>

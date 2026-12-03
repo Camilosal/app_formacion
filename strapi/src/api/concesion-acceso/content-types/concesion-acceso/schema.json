@@ -1,0 +1,136 @@
+{
+  "kind": "collectionType",
+  "collectionName": "concesiones_acceso",
+  "info": {
+    "singularName": "concesion-acceso",
+    "pluralName": "concesiones-acceso",
+    "displayName": "Concesión de Acceso (AccessGrant)",
+    "description": "Derecho efectivo e independiente de acceso con snapshot inmutable y relación N:1 opcional a matrícula"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "estudiante": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::estudiante.estudiante",
+      "inversedBy": "concesiones"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "inversedBy": "concesiones"
+    },
+    "oferta": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::oferta-comercial.oferta-comercial",
+      "inversedBy": "concesiones"
+    },
+    "version_inicial_ref": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::version-recurso.version-recurso",
+      "inversedBy": "concesiones_iniciales"
+    },
+    "matricula": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::matricula.matricula",
+      "inversedBy": "concesiones"
+    },
+    "edicion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::edicion-cohorte.edicion-cohorte",
+      "inversedBy": "concesiones"
+    },
+    "qr_token": {
+      "type": "string",
+      "unique": true
+    },
+    "asistencia_confirmada_at": {
+      "type": "datetime"
+    },
+    "checkin_metadata_json": {
+      "type": "json"
+    },
+    "evento_inbox": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::evento-inbox.evento-inbox",
+      "inversedBy": "concesiones"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["pendiente", "activo", "expirado", "suspendido", "revocado"],
+      "default": "pendiente"
+    },
+    "origen_activacion": {
+      "type": "enumeration",
+      "enum": [
+        "abierto_publico",
+        "gratis",
+        "pago_reservas",
+        "suscripcion_iwagranja",
+        "codigo_bono",
+        "beca_admin",
+        "paquete"
+      ],
+      "required": true
+    },
+    "referencia_externa": {
+      "type": "string"
+    },
+    "origin_dedup_key": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "oferta_codigo": {
+      "type": "string"
+    },
+    "version_inicial": {
+      "type": "string"
+    },
+    "version_scope": {
+      "type": "enumeration",
+      "enum": ["fixed_version", "minor_updates", "all_versions", "time_boxed"],
+      "required": true
+    },
+    "version_scope_base": {
+      "type": "enumeration",
+      "enum": ["fixed_version", "minor_updates", "all_versions"]
+    },
+    "licencia_snapshot": {
+      "type": "string"
+    },
+    "otorgado_at": {
+      "type": "datetime",
+      "required": true
+    },
+    "expira_at": {
+      "type": "datetime"
+    },
+    "revocado_at": {
+      "type": "datetime"
+    },
+    "motivo_revocacion": {
+      "type": "text"
+    },
+    "condiciones_comerciales_json": {
+      "type": "json"
+    }
+  }
+}

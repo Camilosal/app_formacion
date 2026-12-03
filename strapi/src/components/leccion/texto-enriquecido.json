@@ -1,0 +1,17 @@
+{
+  "collectionName": "components_leccion_texto_enriquecidos",
+  "info": {
+    "displayName": "Texto Enriquecido",
+    "description": "Contenido textual o markdown de una lección"
+  },
+  "options": {},
+  "attributes": {
+    "titulo": {
+      "type": "string"
+    },
+    "contenido": {
+      "type": "richtext",
+      "required": true
+    }
+  }
+}

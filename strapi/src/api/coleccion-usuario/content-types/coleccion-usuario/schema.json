@@ -1,0 +1,48 @@
+{
+  "kind": "collectionType",
+  "collectionName": "colecciones_usuario",
+  "info": {
+    "singularName": "coleccion-usuario",
+    "pluralName": "colecciones-usuario",
+    "displayName": "Colección de Usuario",
+    "description": "Favoritos y colecciones privadas del usuario en Mi Biblioteca (KH-04.5); no otorga derechos de acceso"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "nombre": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "string",
+      "required": true
+    },
+    "descripcion": {
+      "type": "text"
+    },
+    "es_favoritos": {
+      "type": "boolean",
+      "default": false
+    },
+    "subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "orden": {
+      "type": "integer",
+      "default": 0
+    },
+    "estudiante": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::estudiante.estudiante"
+    },
+    "recursos": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    }
+  }
+}

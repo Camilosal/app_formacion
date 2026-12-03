@@ -1,0 +1,38 @@
+{
+  "collectionName": "components_leccion_recurso_descargables",
+  "info": {
+    "displayName": "Recurso Descargable",
+    "description": "Archivo PDF, plano DXF, plantilla o guía protegida por matrícula"
+  },
+  "options": {},
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "descripcion": {
+      "type": "text"
+    },
+    "archivo": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["files", "images"]
+    },
+    "ruta_privada": {
+      "type": "string"
+    },
+    "activo_key": {
+      "type": "string"
+    },
+    "tipo_archivo": {
+      "type": "enumeration",
+      "enum": ["pdf", "dxf", "plantilla", "guia", "zip", "otro"],
+      "default": "pdf"
+    },
+    "requiere_matricula": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

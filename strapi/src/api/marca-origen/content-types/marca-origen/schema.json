@@ -1,0 +1,82 @@
+{
+  "kind": "collectionType",
+  "collectionName": "marcas_origen",
+  "info": {
+    "singularName": "marca-origen",
+    "pluralName": "marcas-origen",
+    "displayName": "Marca de Origen",
+    "description": "Proyectos y marcas del Hub que publican procesos de formación"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "nombre": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "nombre",
+      "required": true
+    },
+    "dominio_publico": {
+      "type": "string"
+    },
+    "descripcion": {
+      "type": "text"
+    },
+    "logo": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
+    },
+    "tema_json": {
+      "type": "json"
+    },
+    "webhook_url": {
+      "type": "string"
+    },
+    "activa": {
+      "type": "boolean",
+      "default": true
+    },
+    "tipo_marca": {
+      "type": "enumeration",
+      "enum": ["hub", "aliado"],
+      "default": "hub"
+    },
+    "reservas_aliado_id": {
+      "type": "string"
+    },
+    "estado_curaduria": {
+      "type": "enumeration",
+      "enum": ["pendiente", "activo", "suspendido"],
+      "default": "activo"
+    },
+    "nivel_confianza": {
+      "type": "enumeration",
+      "enum": ["curado", "verificado_autonomo"],
+      "default": "curado"
+    },
+    "productores": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::perfil-productor.perfil-productor",
+      "mappedBy": "marca"
+    },
+    "programas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::programa.programa",
+      "mappedBy": "marca"
+    },
+    "recursos_conocimiento": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::recurso-conocimiento.recurso-conocimiento",
+      "mappedBy": "marca"
+    }
+  }
+}

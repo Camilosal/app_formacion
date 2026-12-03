@@ -1,0 +1,393 @@
+---
+import FieldLabel from '../../FieldLabel.astro';
+import HelpSectionCard from '../../HelpSectionCard.astro';
+import type { ConciliatedHoursSummary } from '../../../lib/certificados-core.mjs';
+import {
+  NIVELES_ACCESO_LABELS,
+  NIVELES_LABELS,
+  VALID_MODALIDADES,
+  VALID_NIVELES,
+  VALID_NIVELES_ACCESO,
+  type ReglasCertificado,
+} from '../../../lib/cursos-studio-core.mjs';
+import { helpAttrs } from '../../../lib/operacion-help.mjs';
+import { CATEGORIAS_MARKETPLACE, MODALIDAD_LABELS } from '../../../lib/tema-marca';
+
+interface Props {
+  active: boolean;
+  programa: Record<string, any>;
+  isPublished: boolean;
+  marcas: Array<Record<string, any>>;
+  categoriaActual: { nombreCorto: string };
+  explicitCategoriaSlug: string;
+  reglasCert: ReglasCertificado;
+  horasConciliacion: ConciliatedHoursSummary;
+  theme: { primary: string };
+}
+
+const {
+  active,
+  programa,
+  isPublished,
+  marcas,
+  categoriaActual,
+  explicitCategoriaSlug,
+  reglasCert,
+  horasConciliacion,
+  theme,
+} = Astro.props;
+---
+
+<div id="tab-panel-ficha" class={active ? 'space-y-6' : 'hidden space-y-6'}>
+  <HelpSectionCard sectionKey="tab_ficha" />
+  <form
+    id="programa-form"
+    data-document-id={programa.documentId}
+    enctype="multipart/form-data"
+    class="rounded-2xl border border-slate-200 bg-white p-6 space-y-6"
+  >
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="md:col-span-2">
+        <FieldLabel forId="prog-titulo" helpKey="prog_titulo" label="Título del curso" required />
+        <input
+          id="prog-titulo"
+          name="titulo"
+          type="text"
+          required
+          value={programa.titulo}
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          {...helpAttrs('prog_titulo')}
+        />
+      </div>
+      <div>
+        <FieldLabel forId="prog-slug" helpKey="prog_slug" label="Slug URL" required />
+        <input
+          id="prog-slug"
+          name="slug"
+          type="text"
+          required
+          value={programa.slug}
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"
+          {...helpAttrs('prog_slug')}
+        />
+      </div>
+
+      <div class="md:col-span-2">
+        <FieldLabel forId="prog-subtitulo" helpKey="prog_subtitulo" label="Subtítulo / Promesa" />
+        <input
+          id="prog-subtitulo"
+          name="subtitulo"
+          type="text"
+          value={programa.subtitulo || ''}
+          placeholder="Ej. Aprende paso a paso desde el diagnóstico hasta la cosecha..."
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          {...helpAttrs('prog_subtitulo')}
+        />
+      </div>
+      <div>
+        <FieldLabel forId="prog-categoria" helpKey="prog_categoria" label="Categoría temática (Marketplace)" />
+        <select id="prog-categoria" name="categoriaSlug" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_categoria')}>
+          <option value="" selected={!explicitCategoriaSlug}>
+            Automática ({categoriaActual.nombreCorto})
+          </option>
+          {CATEGORIAS_MARKETPLACE.map((cat) => (
+            <option value={cat.slug} selected={explicitCategoriaSlug === cat.slug}>
+              {cat.icono} {cat.nombreCorto}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <FieldLabel forId="prog-marca" helpKey="prog_marca" label="Marca origen" />
+        <select id="prog-marca" name="marcaDocumentId" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_marca')}>
+          <option value="">Sin marca asignada</option>
+          {marcas.map((m) => (
+            <option value={m.documentId} selected={m.documentId === programa.marca?.documentId}>
+              {m.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <FieldLabel forId="prog-modalidad" helpKey="prog_modalidad" label="Modalidad" required />
+        <select id="prog-modalidad" name="modalidad" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_modalidad')}>
+          {VALID_MODALIDADES.map((mod) => (
+            <option value={mod} selected={mod === programa.modalidad}>
+              {MODALIDAD_LABELS[mod] || mod}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <FieldLabel forId="prog-nivel" helpKey="prog_nivel" label="Nivel" />
+        <select id="prog-nivel" name="nivel" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_nivel')}>
+          {VALID_NIVELES.map((nv) => (
+            <option value={nv} selected={nv === (programa.nivel || 'todos')}>
+              {NIVELES_LABELS[nv] || nv}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <FieldLabel forId="prog-acceso" helpKey="prog_nivel_acceso" label="Nivel de acceso" />
+        <select id="prog-acceso" name="nivel_acceso" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" {...helpAttrs('prog_nivel_acceso')}>
+          {VALID_NIVELES_ACCESO.map((na) => (
+            <option value={na} selected={na === (programa.nivel_acceso || 'L2_intro_gratis')}>
+              {NIVELES_ACCESO_LABELS[na] || na}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+      <div>
+        <FieldLabel forId="prog-desc-corta" helpKey="prog_desc_corta" label="Descripción corta (catálogo)" />
+        <textarea
+          id="prog-desc-corta"
+          name="descripcion_corta"
+          rows="3"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          {...helpAttrs('prog_desc_corta')}
+        >{programa.descripcion_corta || ''}</textarea>
+      </div>
+      <div>
+        <FieldLabel forId="prog-desc" helpKey="prog_desc" label="Descripción detallada del programa" />
+        <textarea
+          id="prog-desc"
+          name="descripcion"
+          rows="3"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          {...helpAttrs('prog_desc')}
+        >{programa.descripcion || ''}</textarea>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 items-start">
+      <div>
+        <FieldLabel forId="prog-portada" helpKey="prog_portada" label="Imagen de portada (opcional, máx. 5 MB)" />
+        <input
+          id="prog-portada"
+          name="portada"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white"
+          {...helpAttrs('prog_portada')}
+        />
+        {programa.portada?.url && (
+          <div class="mt-2 flex items-center gap-2 text-xs text-slate-600">
+            <img src={programa.portada.url} alt={programa.titulo} class="h-12 w-16 object-cover rounded-lg border border-slate-200" />
+            <span class="truncate">{programa.portada.name || 'Portada actual'}</span>
+          </div>
+        )}
+      </div>
+      <div>
+        <FieldLabel forId="prog-vitrina" helpKey="prog_vitrina" label="URL vitrina origen (marca externa)" />
+        <input
+          id="prog-vitrina"
+          name="url_vitrina_origen"
+          type="text"
+          value={programa.url_vitrina_origen || ''}
+          placeholder="https://iwage.co/..."
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          {...helpAttrs('prog_vitrina')}
+        />
+      </div>
+      <div>
+        <FieldLabel forId="prog-recurso" helpKey="prog_recurso" label="Slug recurso en Reservas Hub" />
+        <input
+          id="prog-recurso"
+          name="reservas_recurso_slug"
+          type="text"
+          value={programa.reservas_recurso_slug || ''}
+          placeholder="Auto o slug explícito"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"
+          {...helpAttrs('prog_recurso')}
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-100">
+      <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Modelo de acceso y precio</h2>
+        <label class="flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer" {...helpAttrs('prog_requiere_pago')}>
+          <input
+            id="prog-requiere-pago"
+            name="requiere_pago"
+            type="checkbox"
+            checked={Boolean(programa.requiere_pago)}
+            class="h-4 w-4 rounded border-slate-300"
+            {...helpAttrs('prog_requiere_pago')}
+          />
+          <span>Requiere pago previo con Wompi / Reservas</span>
+          <span class="help-badge" tabindex="0" {...helpAttrs('prog_requiere_pago')}>?</span>
+        </label>
+        <div>
+          <FieldLabel forId="prog-precio" helpKey="prog_precio" label="Precio (COP)" />
+          <input
+            id="prog-precio"
+            name="precio_cop"
+            type="number"
+            min="0"
+            step="1000"
+            value={programa.precio_cop ?? ''}
+            placeholder="180000"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            {...helpAttrs('prog_precio')}
+          />
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-900">Certificación (D-06) y Rúbrica LTEM (D-PED-04)</h2>
+          <span
+            class={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+              horasConciliacion.conciliadoD06
+                ? 'bg-emerald-100 text-emerald-900'
+                : 'bg-amber-100 text-amber-900'
+            }`}
+          >
+            {horasConciliacion.conciliadoD06 ? 'D-06 Conciliado ✓' : `D-06 Revisar (${horasConciliacion.reason})`}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer col-span-3 sm:col-span-1" {...helpAttrs('prog_certificable')}>
+            <input
+              id="prog-certificable"
+              name="certificable"
+              type="checkbox"
+              checked={Boolean(programa.certificable)}
+              class="h-4 w-4 rounded border-slate-300"
+              {...helpAttrs('prog_certificable')}
+            />
+            <span>Certificable</span>
+          </label>
+          <div>
+            <FieldLabel forId="prog-horas" helpKey="prog_horas" label="Horas cert." />
+            <input
+              id="prog-horas"
+              name="horas_certificadas"
+              type="number"
+              min="0"
+              value={programa.horas_certificadas ?? ''}
+              placeholder="4"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              {...helpAttrs('prog_horas')}
+            />
+          </div>
+          <div>
+            <label for="prog-practica-min" class="block text-xs font-medium text-slate-700 mb-1">Min. práctica campo</label>
+            <input
+              id="prog-practica-min"
+              name="minutos_practica_campo"
+              type="number"
+              min="0"
+              value={programa.minutos_practica_campo ?? 0}
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-white border border-emerald-200/70 px-3 py-2 text-[11px] text-slate-700 flex flex-wrap gap-3">
+          <span>Digital: <strong>{horasConciliacion.digitalMinutes} min</strong></span>
+          <span>Práctica campo: <strong>{horasConciliacion.practiceMinutes} min</strong></span>
+          <span>Total verificable: <strong>{horasConciliacion.totalMinutes} min ({horasConciliacion.horasExactas}h)</strong></span>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs font-medium text-slate-700 mb-1">
+            <FieldLabel forId="prog-min-progreso" helpKey="prog_min_progreso" label="Progreso mínimo de lecciones requerido" className="text-xs font-medium text-slate-700" />
+            <span id="prog-min-progreso-label" class="font-bold text-emerald-900">{reglasCert.minProgresoPct}%</span>
+          </div>
+          <input
+            id="prog-min-progreso"
+            name="minProgresoPct"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value={reglasCert.minProgresoPct}
+            class="w-full accent-emerald-700"
+            {...helpAttrs('prog_min_progreso')}
+          />
+        </div>
+
+        <div class="space-y-1.5 text-xs text-slate-700">
+          <label class="flex items-center gap-2 cursor-pointer" {...helpAttrs('prog_req_asistencia')}>
+            <input
+              name="requiereAsistencia"
+              type="checkbox"
+              checked={reglasCert.requiereAsistencia}
+              class="h-4 w-4 rounded border-slate-300"
+              {...helpAttrs('prog_req_asistencia')}
+            />
+            <span>Exigir asistencia presencial QR confirmada</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer" {...helpAttrs('prog_req_practica')}>
+            <input
+              name="requierePracticaAprobada"
+              type="checkbox"
+              checked={reglasCert.requierePracticaAprobada}
+              class="h-4 w-4 rounded border-slate-300"
+              {...helpAttrs('prog_req_practica')}
+            />
+            <span>Exigir entrega práctica aprobada por instructor</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input
+              name="requiereRubrica4N"
+              type="checkbox"
+              checked={Boolean(reglasCert.requiereRubrica4N)}
+              class="h-4 w-4 rounded border-slate-300"
+            />
+            <span>Exigir Rúbrica 4 Niveles LTEM Tier 6 (Ejecución ≥ 3, resto ≥ 2)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input
+              name="requiereReflexionMetacognitiva"
+              type="checkbox"
+              checked={Boolean(reglasCert.requiereReflexionMetacognitiva)}
+              class="h-4 w-4 rounded border-slate-300"
+            />
+            <span>Exigir reflexión metacognitiva individual anti-free-riding</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <FieldLabel forId="prog-estado" helpKey="prog_estado" label="Publicación:" className="text-xs font-semibold text-slate-700" />
+        <select id="prog-estado" name="estadoPublicacion" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white font-medium" {...helpAttrs('prog_estado')}>
+          <option value="published" selected={isPublished}>Publicado en portal</option>
+          <option value="draft" selected={!isPublished}>Guardar como borrador</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="delete-programa-btn"
+          type="button"
+          data-document-id={programa.documentId}
+          data-titulo={programa.titulo}
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+        >
+          Eliminar curso
+        </button>
+        <button
+          id="save-programa-btn"
+          type="submit"
+          class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-95"
+          style={`background-color: ${theme.primary};`}
+        >
+          Guardar Ficha del Curso
+        </button>
+      </div>
+    </div>
+
+    <p id="programa-feedback" class="hidden text-xs rounded-xl px-4 py-2.5 border"></p>
+  </form>
+</div>

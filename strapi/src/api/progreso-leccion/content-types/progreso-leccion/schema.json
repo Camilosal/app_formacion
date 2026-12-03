@@ -1,0 +1,47 @@
+{
+  "kind": "collectionType",
+  "collectionName": "progresos_lecciones",
+  "info": {
+    "singularName": "progreso-leccion",
+    "pluralName": "progresos-lecciones",
+    "displayName": "Progreso de Lección",
+    "description": "Avance, checklist y puntaje de quiz por lección y matrícula"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "matricula": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::matricula.matricula",
+      "inversedBy": "progresos"
+    },
+    "leccion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::leccion.leccion"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["no_iniciada", "en_progreso", "completada"],
+      "default": "en_progreso"
+    },
+    "checklist_marcado_json": {
+      "type": "json"
+    },
+    "puntaje_quiz": {
+      "type": "integer",
+      "min": 0,
+      "max": 100
+    },
+    "tiempo_segundos": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "completada_at": {
+      "type": "datetime"
+    }
+  }
+}

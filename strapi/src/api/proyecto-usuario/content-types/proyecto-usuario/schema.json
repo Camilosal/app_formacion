@@ -1,0 +1,100 @@
+{
+  "kind": "collectionType",
+  "collectionName": "proyectos_usuario",
+  "info": {
+    "singularName": "proyecto-usuario",
+    "pluralName": "proyectos-usuario",
+    "displayName": "Proyecto de Usuario",
+    "description": "Proyecto personal aplicado del usuario con ciclo configurable de seguimiento 30/60/90d e impacto LTEM (KH-08.1)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "descripcion": {
+      "type": "text"
+    },
+    "dominio": {
+      "type": "enumeration",
+      "enum": [
+        "granja",
+        "meliponas",
+        "carpinteria_espacios",
+        "cafe",
+        "tierras",
+        "general"
+      ],
+      "default": "general"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": [
+        "borrador",
+        "activo",
+        "en_pausa",
+        "completado",
+        "archivado"
+      ],
+      "default": "activo"
+    },
+    "fecha_inicio": {
+      "type": "datetime"
+    },
+    "seguimiento_dias_json": {
+      "type": "json"
+    },
+    "seguimiento_checks_json": {
+      "type": "json"
+    },
+    "impacto_json": {
+      "type": "json"
+    },
+    "consentimiento_portafolio": {
+      "type": "boolean",
+      "default": false
+    },
+    "metadata_json": {
+      "type": "json"
+    },
+    "estudiante": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::estudiante.estudiante"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    },
+    "matricula": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::matricula.matricula"
+    },
+    "hitos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::hito-proyecto.hito-proyecto",
+      "mappedBy": "proyecto"
+    },
+    "entregas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::entrega-practica.entrega-practica",
+      "mappedBy": "proyecto"
+    }
+  }
+}

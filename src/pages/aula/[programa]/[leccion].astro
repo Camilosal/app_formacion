@@ -1,0 +1,1031 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
+import { resolveExternalPracticeAppUrl } from '../../../lib/kh-ecosistema-core.mjs';
+import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
+import { renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
+import { strapiFetch } from '../../../lib/strapi';
+import { resolveBrandTheme } from '../../../lib/tema-marca';
+
+const { programa: programaSlug = '', leccion: leccionSlug = '' } = Astro.params;
+const cookieHeader = Astro.request.headers.get('cookie');
+const [session, isOperator] = await Promise.all([
+  getPortalSession(getPortalSessionToken(cookieHeader)),
+  validateAdminSession(getAdminSessionToken(cookieHeader)),
+]);
+
+let programa: any = null;
+let leccionActual: any = null;
+let matricula: any = null;
+let isDraftPreview = false;
+let completadasSet = new Set<string>();
+let savedChecklist = new Set<string>();
+let savedQuizScore: number | null = null;
+let entregaActual: any = null;
+
+try {
+  const populatePrograma = {
+    marca: true,
+    recurso_conocimiento: true,
+    modulos: {
+      sort: ['orden:asc'],
+      populate: {
+        lecciones: {
+          sort: ['orden:asc'],
+          fields: ['titulo', 'slug', 'orden', 'duracion_minutos', 'es_preview_gratis'],
+        },
+      },
+    },
+  };
+  const pRes = await strapiFetch<Record<string, any>>('programas', {
+    status: 'published',
+    filters: { slug: { $eq: programaSlug } },
+    populate: populatePrograma,
+    pagination: { pageSize: 1 },
+  });
+  programa = pRes.data[0] || null;
+  if (!programa && isOperator) {
+    const draftProgRes = await strapiFetch<Record<string, any>>('programas', {
+      status: 'draft',
+      filters: { slug: { $eq: programaSlug } },
+      populate: populatePrograma,
+      pagination: { pageSize: 1 },
+    });
+    programa = draftProgRes.data[0] || null;
+    if (programa) isDraftPreview = true;
+  }
+
+  if (programa) {
+    const lRes = await strapiFetch<Record<string, any>>('lecciones', {
+      status: 'published',
+      filters: {
+        slug: { $eq: leccionSlug },
+        modulo: { programa: { documentId: { $eq: programa.documentId } } },
+      },
+      populate: { bloques: { populate: '*' }, modulo: true },
+      pagination: { pageSize: 1 },
+    });
+    leccionActual = lRes.data[0] || null;
+    if (!leccionActual && isOperator) {
+      const draftLecRes = await strapiFetch<Record<string, any>>('lecciones', {
+        status: 'draft',
+        filters: {
+          slug: { $eq: leccionSlug },
+          modulo: { programa: { documentId: { $eq: programa.documentId } } },
+        },
+        populate: { bloques: { populate: '*' }, modulo: true },
+        pagination: { pageSize: 1 },
+      });
+      leccionActual = draftLecRes.data[0] || null;
+      if (leccionActual) isDraftPreview = true;
+    }
+
+    if (session) {
+      const mRes = await strapiFetch<Record<string, any>>('matriculas', {
+        filters: {
+          estudiante: { documentId: { $eq: session.estudianteDocumentId } },
+          programa: { documentId: { $eq: programa.documentId } },
+        },
+        pagination: { pageSize: 5 },
+      });
+      matricula = (mRes.data || []).find((m: any) => m.estado === 'activa' || m.estado === 'completada') || null;
+      if (matricula) {
+        const progRes = await strapiFetch<Record<string, any>>('progresos-lecciones', {
+          filters: {
+            matricula: { documentId: { $eq: matricula.documentId } },
+          },
+          populate: ['leccion'],
+          pagination: { pageSize: 200 },
+        });
+        for (const item of progRes.data || []) {
+          if (item.estado === 'completada' && item.leccion?.documentId) {
+            completadasSet.add(item.leccion.documentId);
+          }
+          if (leccionActual && item.leccion?.documentId === leccionActual.documentId) {
+            if (Array.isArray(item.checklist_marcado_json)) {
+              for (const k of item.checklist_marcado_json) {
+                savedChecklist.add(String(k));
+              }
+            }
+            if (typeof item.puntaje_quiz === 'number') {
+              savedQuizScore = item.puntaje_quiz;
+            }
+          }
+        }
+        if (leccionActual) {
+          const entRes = await strapiFetch<Record<string, any>>('entregas-practicas', {
+            filters: {
+              matricula: { documentId: { $eq: matricula.documentId } },
+              leccion: { documentId: { $eq: leccionActual.documentId } },
+            },
+            populate: ['archivo'],
+            sort: ['createdAt:desc'],
+            pagination: { pageSize: 1 },
+          });
+          entregaActual = entRes.data[0] || null;
+        }
+      }
+    }
+  }
+} catch {
+  // fallback
+}
+
+if (!programa || !leccionActual) {
+  return Astro.redirect(programa ? `/p/${programa.slug}` : '/explorar');
+}
+
+const tieneAcceso = Boolean(matricula || leccionActual.es_preview_gratis || isOperator);
+if (!tieneAcceso) {
+  return Astro.redirect(`/p/${programa.slug}?acceso=requerido`);
+}
+
+const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
+const theme = resolveBrandTheme(programa.marca?.slug, programa.marca?.tema_json);
+const modulos = Array.isArray(programa.modulos) ? programa.modulos : [];
+const flatLessons: any[] = modulos.flatMap((m: any) => m.lecciones || []);
+const currentIdx = flatLessons.findIndex((l) => l.slug === leccionActual.slug);
+const prevLesson = currentIdx > 0 ? flatLessons[currentIdx - 1] : null;
+const nextLesson = currentIdx >= 0 && currentIdx < flatLessons.length - 1 ? flatLessons[currentIdx + 1] : null;
+const bloques = Array.isArray(leccionActual.bloques) ? leccionActual.bloques : [];
+
+function videoEmbedUrl(proveedor: string, videoId: string): string | null {
+  if (!videoId) return null;
+  if (proveedor === 'youtube') return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
+  if (proveedor === 'vimeo') return `https://player.vimeo.com/video/${encodeURIComponent(videoId)}`;
+  if (proveedor === 'bunny') return `https://iframe.mediadelivery.net/embed/${videoId}`;
+  if (proveedor === 'cloudflare_stream') return `https://iframe.videodelivery.net/${encodeURIComponent(videoId)}`;
+  return null;
+}
+---
+
+<PortalLayout
+  title={`${leccionActual.titulo} · ${programa.titulo}`}
+  theme={theme}
+  brandName={programa.marca?.nombre || 'Formación Hub'}
+  activeNav="mi-aprendizaje"
+  loadKatex={true}
+>
+  {isOperator && !matricula && (
+    <div class="bg-slate-900 text-white text-xs py-2 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span>
+          Vista Previa Operador {isDraftPreview ? '(Borrador)' : ''} · Acceso habilitado para revisión sin matrícula.
+        </span>
+        <a href={`/operacion/cursos/${programa.slug}?tab=curriculo`} class="font-semibold text-amber-300 hover:underline">
+          ← Volver al Estudio del Curso
+        </a>
+      </div>
+    </div>
+  )}
+  {!matricula && !isOperator && leccionActual.es_preview_gratis && (
+    <div class="bg-emerald-950 text-white text-xs py-2.5 px-4 sm:px-6">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span>Lección de vista previa gratuita · Inscríbete para desbloquear todas las lecciones y el certificado.</span>
+        <a href={`/p/${programa.slug}`} class="font-semibold text-emerald-300 hover:underline shrink-0">
+          Ver programa e inscribirme →
+        </a>
+      </div>
+    </div>
+  )}
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
+    <aside class="lg:col-span-1 space-y-4">
+      <div class="space-y-1.5">
+        <a href={`/p/${programa.slug}`} class="text-xs font-medium text-slate-500 hover:text-slate-900 block">
+          ← Ficha de {programa.titulo}
+        </a>
+        {matricula && (
+          <a href={`${reservasPublicUrl}/mi-cuenta/aprendizaje`} class="text-xs font-semibold text-emerald-800 hover:underline block">
+            ← Mis cursos en Mi Cuenta
+          </a>
+        )}
+      </div>
+      {matricula && (
+        <div class="rounded-xl border border-slate-200 bg-white p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-600 mb-1.5">
+            <span>Tu progreso</span>
+            <span class="font-semibold">{matricula.progreso_pct ?? 0}%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full bg-emerald-600" style={`width: ${matricula.progreso_pct ?? 0}%`} />
+          </div>
+        </div>
+      )}
+
+      <nav class="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+        {modulos.map((mod: any) => (
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">{mod.orden}. {mod.titulo}</p>
+            <ul class="space-y-1">
+              {(mod.lecciones || []).map((lec: any) => {
+                const active = lec.slug === leccionActual.slug;
+                const done = completadasSet.has(lec.documentId);
+                return (
+                  <li>
+                    <a
+                      href={`/aula/${programa.slug}/${lec.slug}`}
+                      class={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition ${
+                        active ? 'bg-emerald-50 text-emerald-900 font-semibold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span class="truncate">{lec.orden}. {lec.titulo}</span>
+                      {done && <span class="text-emerald-600 font-bold">✓</span>}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </aside>
+
+    <div class="lg:col-span-3 space-y-6">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>{leccionActual.modulo?.titulo || programa.titulo}</span>
+          {leccionActual.duracion_minutos && <span>{leccionActual.duracion_minutos} min</span>}
+        </div>
+        <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">{leccionActual.titulo}</h1>
+
+        <div class="mt-6 space-y-6">
+          {bloques.length === 0 ? (
+            <p class="text-sm text-slate-500">Esta lección aún no tiene bloques de contenido.</p>
+          ) : (
+            bloques.map((b: any, idx: number) => {
+              if (b.__component === 'leccion.texto-enriquecido') {
+                return (
+                  <section class="rounded-xl bg-slate-50 border border-slate-200 p-5 sm:p-6">
+                    {b.titulo && <h2 class="text-lg font-bold text-slate-900 mb-3">{b.titulo}</h2>}
+                    <div
+                      class="rich-content text-sm text-slate-700"
+                      set:html={renderRichHtmlForAula(b.contenido)}
+                    />
+                  </section>
+                );
+              }
+              if (b.__component === 'leccion.video-externo') {
+                const embed = videoEmbedUrl(b.proveedor, b.video_id);
+                return (
+                  <section class="space-y-2">
+                    {b.titulo && <h2 class="text-base font-semibold text-slate-900">{b.titulo}</h2>}
+                    {embed ? (
+                      <div class="aspect-video w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
+                        <iframe src={embed} title={b.titulo || 'Video'} class="w-full h-full" allowfullscreen loading="lazy" />
+                      </div>
+                    ) : (
+                      <p class="text-xs text-slate-500">Video ({b.proveedor}): {b.video_id}</p>
+                    )}
+                    {b.transcripcion && (
+                      <details class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                        <summary class="cursor-pointer font-semibold text-slate-800">Ver transcripción / notas del video</summary>
+                        <p class="mt-2 whitespace-pre-line leading-relaxed">{b.transcripcion}</p>
+                      </details>
+                    )}
+                  </section>
+                );
+              }
+              if (b.__component === 'leccion.recurso-descargable') {
+                return (
+                  <section class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">{b.titulo}</p>
+                      {b.descripcion && <p class="text-xs text-slate-600 mt-0.5">{b.descripcion}</p>}
+                    </div>
+                    <a
+                      href={`/api/descargas/${leccionActual.documentId}/${idx}`}
+                      class="px-4 py-2 rounded-lg text-xs font-semibold text-white shrink-0 text-center"
+                      style={`background-color: ${theme.primary};`}
+                    >
+                      Descargar ({b.tipo_archivo || 'archivo'})
+                    </a>
+                  </section>
+                );
+              }
+              if (b.__component === 'leccion.checklist') {
+                const items = Array.isArray(b.items_json) ? b.items_json : [];
+                return (
+                  <section class="rounded-xl border border-slate-200 p-5">
+                    <h2 class="text-base font-semibold text-slate-900 mb-3">{b.titulo}</h2>
+                    <ul class="space-y-2">
+                      {items.map((item: any, itemIdx: number) => {
+                        const checkKey = `${idx}:${itemIdx}`;
+                        return (
+                          <li class="flex items-start gap-2.5 text-sm text-slate-700">
+                            <input
+                              type="checkbox"
+                              class="lesson-checklist-item mt-1 h-4 w-4 rounded border-slate-300"
+                              data-check-key={checkKey}
+                              checked={savedChecklist.has(checkKey)}
+                            />
+                            <span>{typeof item === 'string' ? item : item?.label || JSON.stringify(item)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              }
+              if (b.__component === 'leccion.quiz') {
+                const preguntas = Array.isArray(b.preguntas_json) ? b.preguntas_json : [];
+                const puntajeMinimo = Number(b.puntaje_minimo ?? 70);
+                return (
+                  <section
+                    class="lesson-quiz-block rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 space-y-4"
+                    data-min-score={puntajeMinimo}
+                    data-quiz-idx={idx}
+                  >
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-indigo-700">Comprensión causal · LTEM Capa 2 (no sustituye práctica)</span>
+                        <h2 class="text-base font-semibold text-slate-900">{b.titulo || 'Evaluación de la lección'}</h2>
+                      </div>
+                      <div class="flex items-center gap-2 text-xs">
+                        <span class="px-2.5 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-800 font-medium">
+                          Puntaje mínimo: {puntajeMinimo}%
+                        </span>
+                        {savedQuizScore !== null && (
+                          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold">
+                            Último resultado: {savedQuizScore}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {preguntas.length === 0 ? (
+                      <p class="text-xs text-slate-500">Esta evaluación no tiene preguntas configuradas todavía.</p>
+                    ) : (
+                      <div class="space-y-4">
+                        {preguntas.map((q: any, qIdx: number) => {
+                          const enunciado = q?.pregunta || q?.enunciado || q?.question || `Pregunta ${qIdx + 1}`;
+                          const opciones = Array.isArray(q?.opciones)
+                            ? q.opciones
+                            : Array.isArray(q?.options)
+                              ? q.options
+                              : [];
+                          const correcta = Number(q?.correcta ?? q?.respuesta_correcta ?? q?.answerIndex ?? 0);
+                          const explicacion = typeof q?.explicacion === 'string' ? q.explicacion : '';
+                          return (
+                            <fieldset
+                              class="quiz-question rounded-lg bg-white border border-slate-200 p-4 space-y-2"
+                              data-correct={correcta}
+                              data-explanation={explicacion}
+                            >
+                              <legend class="text-sm font-medium text-slate-900 px-1">
+                                {qIdx + 1}. {enunciado}
+                              </legend>
+                              <div class="space-y-1.5 pt-1">
+                                {opciones.map((opt: any, optIdx: number) => (
+                                  <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                                    <input
+                                      type="radio"
+                                      name={`quiz-${idx}-q-${qIdx}`}
+                                      value={String(optIdx)}
+                                      class="h-4 w-4 border-slate-300 text-indigo-600"
+                                    />
+                                    <span>{typeof opt === 'string' ? opt : opt?.label || JSON.stringify(opt)}</span>
+                                  </label>
+                                ))}
+                              </div>
+                              <p class="quiz-question-note hidden text-xs text-slate-600 pt-1"></p>
+                            </fieldset>
+                          );
+                        })}
+                        <div class="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            class="quiz-evaluate-btn px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer"
+                            style={`background-color: ${theme.primary};`}
+                          >
+                            Evaluar respuestas
+                          </button>
+                          <div class="quiz-feedback hidden text-xs font-medium px-3 py-1.5 rounded-lg border"></div>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                );
+              }
+              if (b.__component === 'leccion.referencia-externa') {
+                return (
+                  <section class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">{b.fuente}</span>
+                      <p class="text-sm font-semibold text-slate-900 mt-0.5">{b.titulo}</p>
+                      {b.resumen && <p class="text-xs text-slate-600 mt-1">{b.resumen}</p>}
+                    </div>
+                    <a
+                      href={b.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 shrink-0"
+                    >
+                      Abrir recurso ↗
+                    </a>
+                  </section>
+                );
+              }
+              if (b.__component === 'leccion.campo-10-pasos') {
+                const checkItems = Array.isArray(b.block5_checklist_json) ? b.block5_checklist_json : [];
+                const meta10 =
+                  b.block10_editorial_meta_json && typeof b.block10_editorial_meta_json === 'object'
+                    ? b.block10_editorial_meta_json
+                    : {};
+                const sourcesList = Array.isArray(meta10.sources) ? meta10.sources : [];
+                return (
+                  <section class="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-5 space-y-4">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ficha aplicada de campo (10 bloques)</div>
+                    <div>
+                      <p class="text-xs font-semibold text-slate-500">1. Pregunta de campo</p>
+                      <p class="text-base font-semibold text-slate-900">{b.block1_field_question}</p>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-4 text-sm">
+                      <div class="bg-white rounded-xl p-3.5 border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500">2. Beneficio operativo</p>
+                        <p class="mt-1 text-slate-700">{b.block2_learning_benefit}</p>
+                      </div>
+                      <div class="bg-white rounded-xl p-3.5 border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500">4. Ejemplo práctico</p>
+                        <p class="mt-1 text-slate-700">{b.block4_species_stage_example}</p>
+                      </div>
+                    </div>
+                    <div class="bg-white rounded-xl p-3.5 border border-slate-200 text-sm">
+                      <p class="text-xs font-semibold text-slate-500">3. Explicación directa</p>
+                      <p class="mt-1 text-slate-700">{b.block3_plain_explanation}</p>
+                    </div>
+                    {checkItems.length > 0 && (
+                      <div class="bg-white rounded-xl p-3.5 border border-slate-200 text-sm">
+                        <p class="text-xs font-semibold text-slate-500 mb-2">5. Comprobaciones en campo</p>
+                        <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                          {checkItems.map((c: any) => <li>{String(c)}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                    <div class="bg-emerald-900 text-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p class="text-xs uppercase tracking-wider text-emerald-200">6–7. Hazlo en tu proyecto</p>
+                        <p class="text-sm mt-1">{b.block6_practice_task}</p>
+                      </div>
+                      <a
+                        href={resolveExternalPracticeAppUrl({
+                          href: b.block7_practice_module_href,
+                          marcaContexto: b.marca_contexto || programa?.marca?.slug || '',
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-4 py-2 rounded-lg bg-amber-400 text-slate-900 text-xs font-bold shrink-0"
+                      >
+                        Abrir módulo en App ↗
+                      </a>
+                    </div>
+                    <div class="grid sm:grid-cols-3 gap-3 text-xs">
+                      <div class="bg-white rounded-xl p-3.5 border border-slate-200">
+                        <p class="font-semibold text-slate-500">8. Seguimiento operativo</p>
+                        <p class="mt-1 font-medium text-slate-800">
+                          Familia de pulso: {b.block8_follow_up_insight_family || 'general'}
+                        </p>
+                      </div>
+                      <div class="bg-white rounded-xl p-3.5 border border-slate-200">
+                        <p class="font-semibold text-slate-500">9. Red territorial</p>
+                        <p class="mt-1 font-medium text-slate-800">
+                          Categoría: {b.block9_network_category || 'formacion'}
+                        </p>
+                      </div>
+                      <div class="bg-white rounded-xl p-3.5 border border-slate-200">
+                        <p class="font-semibold text-slate-500">10. Trazabilidad y software</p>
+                        <p class="mt-1 text-slate-700">
+                          {meta10.version ? `v${meta10.version}` : 'v1.0.0'}
+                          {meta10.normCode ? ` · ${meta10.normCode}` : ''}
+                        </p>
+                        {sourcesList.length > 0 && (
+                          <p class="mt-0.5 text-[11px] text-slate-500 truncate" title={sourcesList.join(', ')}>
+                            {sourcesList.join(' · ')}
+                          </p>
+                        )}
+                        {meta10.appGuideSlug && (
+                          <a
+                            href={`https://app.iwage.co/guia/${meta10.appGuideSlug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="mt-1.5 inline-block font-semibold text-emerald-800 hover:underline"
+                          >
+                            Ver manual de pantallas en IwaGranja ↗
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                    {(b.error_frecuente_emt || b.advertencia_seguridad) && (
+                      <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                        {b.error_frecuente_emt && (
+                          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+                            <p class="font-semibold text-amber-900">Error frecuente y diagnóstico (EMT)</p>
+                            <p class="mt-1 text-slate-700 whitespace-pre-line">{b.error_frecuente_emt}</p>
+                          </div>
+                        )}
+                        {b.advertencia_seguridad && (
+                          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5">
+                            <p class="font-semibold text-rose-900">Advertencia técnica y de seguridad</p>
+                            <p class="mt-1 text-slate-700 whitespace-pre-line">{b.advertencia_seguridad}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                );
+              }
+              return null;
+            })
+          )}
+        </div>
+
+        {matricula && (
+          <section id="entrega-practica-card" class="mt-8 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Entrega práctica / Evidencia de campo</h2>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  Comparte tus observaciones, enlace o archivo de respaldo (PDF, imagen, documento o ZIP, máx. 10 MB).
+                </p>
+              </div>
+              {entregaActual?.estado_revision && (
+                <span
+                  class={`text-xs font-semibold px-3 py-1 rounded-full border ${
+                    entregaActual.estado_revision === 'aprobada'
+                      ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                      : entregaActual.estado_revision === 'ajustes_solicitados'
+                        ? 'bg-amber-100 border-amber-300 text-amber-900'
+                        : 'bg-sky-50 border-sky-200 text-sky-900'
+                  }`}
+                >
+                  {entregaActual.estado_revision === 'aprobada'
+                    ? 'Aprobada ✓'
+                    : entregaActual.estado_revision === 'ajustes_solicitados'
+                      ? 'Ajustes solicitados'
+                      : 'Pendiente de revisión'}
+                </span>
+              )}
+            </div>
+
+            {entregaActual && (
+              <div class="rounded-xl bg-white border border-slate-200 p-4 text-xs space-y-2">
+                {entregaActual.evidencia_texto && (
+                  <div>
+                    <p class="font-semibold text-slate-500">Evidencia enviada:</p>
+                    <p class="mt-0.5 text-slate-800 whitespace-pre-line">{entregaActual.evidencia_texto}</p>
+                  </div>
+                )}
+                {(entregaActual.archivo_privado_ruta || entregaActual.archivo?.url) && (
+                  <p>
+                    <span class="font-semibold text-slate-500">Archivo adjunto protegido: </span>
+                    <a
+                      href={`/api/evidencias/${entregaActual.documentId}/archivo`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="font-semibold text-emerald-800 underline"
+                    >
+                      {entregaActual.archivo_privado_nombre || entregaActual.archivo?.name || 'Descargar evidencia'} ↗
+                    </a>
+                  </p>
+                )}
+                {entregaActual.external_practice_ref && (
+                  <p>
+                    <span class="font-semibold text-slate-500">Referencia externa: </span>
+                    <span class="font-mono text-slate-700">{entregaActual.external_practice_ref}</span>
+                  </p>
+                )}
+                {entregaActual.feedback_instructor && (
+                  <div class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-amber-950">
+                    <p class="font-semibold">Retroalimentación del instructor:</p>
+                    <p class="mt-0.5">{entregaActual.feedback_instructor}</p>
+                  </div>
+                )}
+                {entregaActual.error_observado_emt && (
+                  <p><span class="font-semibold text-slate-500">Error diagnosticado (EMT): </span>{entregaActual.error_observado_emt}</p>
+                )}
+                {entregaActual.reflexion_metacognitiva && (
+                  <p><span class="font-semibold text-slate-500">Reflexión metacognitiva: </span>{entregaActual.reflexion_metacognitiva}</p>
+                )}
+                {entregaActual.rubrica_evaluacion_json?.scores && (
+                  <div class="rounded-lg bg-indigo-50 border border-indigo-200 p-3 text-indigo-950">
+                    <p class="font-semibold">
+                      Evaluación por Rúbrica 4 Niveles (LTEM Tier 6 · Promedio {entregaActual.rubrica_evaluacion_json.promedio}/4):
+                    </p>
+                    <p class="mt-1 font-mono text-[11px]">
+                      Diagnóstico: {entregaActual.rubrica_evaluacion_json.scores.A_diagnostico}/4 · Ejecución: {entregaActual.rubrica_evaluacion_json.scores.B_ejecucion}/4 · Gestión de errores: {entregaActual.rubrica_evaluacion_json.scores.C_gestion_errores}/4 · Documentación: {entregaActual.rubrica_evaluacion_json.scores.D_documentacion}/4
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(!entregaActual || entregaActual.estado_revision !== 'aprobada') && (
+              <form
+                id="entrega-form"
+                data-matricula={matricula.documentId}
+                data-leccion={leccionActual.documentId}
+                enctype="multipart/form-data"
+                class="space-y-3"
+              >
+                <div>
+                  <label for="entrega-texto" class="block text-xs font-medium text-slate-700 mb-1">
+                    Descripción / resultado de tu práctica
+                  </label>
+                  <textarea
+                    id="entrega-texto"
+                    name="evidenciaTexto"
+                    rows="3"
+                    placeholder="Describe qué implementaste, medidas observadas o hallazgos de campo..."
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  >{entregaActual?.evidencia_texto || ''}</textarea>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="entrega-emt" class="block text-xs font-medium text-slate-700 mb-1">
+                      Diagnóstico de error o desviación en práctica (EMT)
+                    </label>
+                    <textarea
+                      id="entrega-emt"
+                      name="errorObservadoEmt"
+                      rows="2"
+                      placeholder="¿Qué fallo detectaste, cuál fue la causa y cómo lo corregiste?"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    >{entregaActual?.error_observado_emt || ''}</textarea>
+                  </div>
+                  <div>
+                    <label for="entrega-reflexion" class="block text-xs font-medium text-slate-700 mb-1">
+                      Reflexión individual metacognitiva {programa?.reglas_certificado_json?.requiereReflexionMetacognitiva ? '*' : '(recomendada)'}
+                    </label>
+                    <textarea
+                      id="entrega-reflexion"
+                      name="reflexionMetacognitiva"
+                      rows="2"
+                      required={Boolean(programa?.reglas_certificado_json?.requiereReflexionMetacognitiva)}
+                      placeholder="¿Por qué elegiste esta ruta técnica y qué supuesto cambió al aplicarla?"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    >{entregaActual?.reflexion_metacognitiva || ''}</textarea>
+                  </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="entrega-archivo" class="block text-xs font-medium text-slate-700 mb-1">
+                      Archivo o fotografía (opcional, máx. 10 MB)
+                    </label>
+                    <input
+                      id="entrega-archivo"
+                      name="archivo"
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.csv,.txt,.zip"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label for="entrega-ref" class="block text-xs font-medium text-slate-700 mb-1">
+                      Enlace o código de registro (opcional)
+                    </label>
+                    <input
+                      id="entrega-ref"
+                      name="externalPracticeRef"
+                      type="text"
+                      value={entregaActual?.external_practice_ref || ''}
+                      placeholder="https://... o /ubicaciones"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  <button
+                    id="entrega-submit-btn"
+                    type="submit"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95"
+                    style={`background-color: ${theme.primary};`}
+                  >
+                    {entregaActual ? 'Reenviar entrega práctica' : 'Enviar entrega práctica'}
+                  </button>
+                  <p id="entrega-feedback" class="hidden text-xs font-medium"></p>
+                </div>
+              </form>
+            )}
+          </section>
+        )}
+
+        {matricula && (
+          <section id="asistente-pedagogico-panel" class="mt-8 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Tutor Socrático y Resistencia Calibrada (KH-09.3)</h2>
+                <p class="text-xs text-slate-600">
+                  Te acompaña con preguntas de criterio LTEM filtradas por tu AccessGrant vigente. No resuelve exámenes ni entregas.
+                </p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-white border border-indigo-200 text-[11px] font-medium text-indigo-800">
+                No resolutivo · Qdrant RAG
+              </span>
+            </div>
+            <form
+              id="aula-rag-form"
+              class="space-y-2.5"
+              data-recurso-slug={programa?.recurso_conocimiento?.slug || programaSlug}
+              data-leccion-slug={leccionActual?.slug || leccionSlug}
+              data-leccion-titulo={leccionActual?.titulo || ''}
+            >
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="ragMode" value="tutor_socratico" checked />
+                  <span>Tutor Socrático</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="ragMode" value="resistencia_calibrada" />
+                  <span>Resistencia Calibrada</span>
+                </label>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="aula-rag-query"
+                  type="text"
+                  minlength="4"
+                  required
+                  placeholder="Describe tu hipótesis de campo o duda sobre esta lección..."
+                  class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+                <button
+                  id="aula-rag-submit"
+                  type="submit"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-700 hover:bg-indigo-800"
+                >
+                  Consultar guía
+                </button>
+              </div>
+            </form>
+            <div id="aula-rag-output" class="hidden rounded-xl border border-indigo-200 bg-white p-3.5 text-xs space-y-2"></div>
+          </section>
+        )}
+
+        <div class="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-2">
+            {prevLesson && (
+              <a href={`/aula/${programa.slug}/${prevLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800">
+                ← Anterior
+              </a>
+            )}
+            {nextLesson && (
+              <a href={`/aula/${programa.slug}/${nextLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800">
+                Siguiente →
+              </a>
+            )}
+          </div>
+
+          {matricula && (
+            <button
+              id="complete-lesson-btn"
+              type="button"
+              data-matricula={matricula.documentId}
+              data-leccion={leccionActual.documentId}
+              data-completed={completadasSet.has(leccionActual.documentId) ? 'true' : 'false'}
+              data-saved-quiz={savedQuizScore !== null ? String(savedQuizScore) : ''}
+              data-next={nextLesson ? `/aula/${programa.slug}/${nextLesson.slug}` : ''}
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-95"
+              style={`background-color: ${theme.primary};`}
+            >
+              {completadasSet.has(leccionActual.documentId) ? 'Lección completada ✓' : 'Marcar lección completada'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    const cBtn = document.getElementById('complete-lesson-btn');
+    const savedQuizRaw = cBtn?.getAttribute('data-saved-quiz');
+    let latestQuizScore = savedQuizRaw !== null && savedQuizRaw !== '' ? Number(savedQuizRaw) : null;
+    const isAlreadyCompleted = cBtn?.getAttribute('data-completed') === 'true';
+
+    function collectChecklistKeys() {
+      const checked = document.querySelectorAll('.lesson-checklist-item:checked');
+      return Array.from(checked)
+        .map((el) => el.getAttribute('data-check-key'))
+        .filter(Boolean);
+    }
+
+    async function savePartialProgress(extra) {
+      if (!cBtn) return;
+      try {
+        await fetch('/api/aula/progreso', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            matriculaDocumentId: cBtn.getAttribute('data-matricula'),
+            leccionDocumentId: cBtn.getAttribute('data-leccion'),
+            estado: isAlreadyCompleted ? 'completada' : 'en_progreso',
+            checklistMarcado: collectChecklistKeys(),
+            ...extra,
+          }),
+        });
+      } catch {
+        // best-effort background save
+      }
+    }
+
+    let checklistSaveTimer = null;
+    document.querySelectorAll('.lesson-checklist-item').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (checklistSaveTimer) clearTimeout(checklistSaveTimer);
+        checklistSaveTimer = setTimeout(() => {
+          savePartialProgress(latestQuizScore !== null ? { puntajeQuiz: latestQuizScore } : {});
+        }, 500);
+      });
+    });
+
+    document.querySelectorAll('.lesson-quiz-block').forEach((quizEl) => {
+      const evalBtn = quizEl.querySelector('.quiz-evaluate-btn');
+      const feedbackEl = quizEl.querySelector('.quiz-feedback');
+      const minScore = Number(quizEl.getAttribute('data-min-score') || 70);
+
+      evalBtn?.addEventListener('click', async () => {
+        const questions = Array.from(quizEl.querySelectorAll('.quiz-question'));
+        if (questions.length === 0) return;
+
+        let unanswered = false;
+        let correctCount = 0;
+
+        questions.forEach((qEl) => {
+          const selected = qEl.querySelector('input[type="radio"]:checked');
+          const expected = Number(qEl.getAttribute('data-correct') || 0);
+          const explanation = qEl.getAttribute('data-explanation') || '';
+          const noteEl = qEl.querySelector('.quiz-question-note');
+
+          if (!selected) {
+            unanswered = true;
+            return;
+          }
+          const picked = Number(selected.value);
+          const ok = picked === expected;
+          if (ok) correctCount += 1;
+
+          if (noteEl) {
+            noteEl.textContent = ok
+              ? (explanation ? `Correcto. ${explanation}` : 'Respuesta correcta.')
+              : (explanation ? `Revisa esta opción. ${explanation}` : 'Respuesta incorrecta. Intenta de nuevo.');
+            noteEl.className = ok
+              ? 'quiz-question-note text-xs text-emerald-700 pt-1'
+              : 'quiz-question-note text-xs text-rose-700 pt-1';
+          }
+        });
+
+        if (unanswered) {
+          if (feedbackEl) {
+            feedbackEl.textContent = 'Responde todas las preguntas antes de evaluar.';
+            feedbackEl.className = 'quiz-feedback text-xs font-medium px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900';
+          }
+          return;
+        }
+
+        const score = Math.round((correctCount / questions.length) * 100);
+        latestQuizScore = score;
+        const passed = score >= minScore;
+
+        if (feedbackEl) {
+          feedbackEl.textContent = passed
+            ? `Aprobado con ${score}% (${correctCount}/${questions.length}).`
+            : `Obtuviste ${score}% (${correctCount}/${questions.length}). Mínimo requerido: ${minScore}%.`;
+          feedbackEl.className = passed
+            ? 'quiz-feedback text-xs font-medium px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900'
+            : 'quiz-feedback text-xs font-medium px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-800';
+        }
+
+        await savePartialProgress({ puntajeQuiz: score });
+      });
+    });
+
+    cBtn?.addEventListener('click', async () => {
+      cBtn.setAttribute('disabled', 'true');
+      cBtn.textContent = 'Guardando...';
+      const payload = {
+        matriculaDocumentId: cBtn.getAttribute('data-matricula'),
+        leccionDocumentId: cBtn.getAttribute('data-leccion'),
+        estado: 'completada',
+        checklistMarcado: collectChecklistKeys(),
+      };
+      if (latestQuizScore !== null) {
+        payload.puntajeQuiz = latestQuizScore;
+      }
+      const res = await fetch('/api/aula/progreso', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const nextUrl = cBtn.getAttribute('data-next');
+        window.location.href = nextUrl || window.location.href;
+      } else {
+        cBtn.removeAttribute('disabled');
+        cBtn.textContent = 'Reintentar guardar avance';
+      }
+    });
+
+    const entregaForm = document.getElementById('entrega-form');
+    const entregaSubmitBtn = document.getElementById('entrega-submit-btn');
+    const entregaFb = document.getElementById('entrega-feedback');
+
+    entregaForm?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!entregaForm || !entregaSubmitBtn) return;
+
+      const fd = new FormData(entregaForm);
+      fd.set('matriculaDocumentId', entregaForm.getAttribute('data-matricula') || '');
+      fd.set('leccionDocumentId', entregaForm.getAttribute('data-leccion') || '');
+
+      entregaSubmitBtn.setAttribute('disabled', 'true');
+      const prevLabel = entregaSubmitBtn.textContent;
+      entregaSubmitBtn.textContent = 'Subiendo evidencia...';
+      if (entregaFb) entregaFb.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/aula/entregas', {
+          method: 'POST',
+          body: fd,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          if (entregaFb) {
+            entregaFb.textContent = 'Entrega enviada. Actualizando estado...';
+            entregaFb.className = 'text-xs font-medium text-emerald-800';
+            entregaFb.classList.remove('hidden');
+          }
+          window.location.reload();
+          return;
+        }
+        if (entregaFb) {
+          entregaFb.textContent = json.error || 'No se pudo enviar la entrega.';
+          entregaFb.className = 'text-xs font-medium text-rose-700';
+          entregaFb.classList.remove('hidden');
+        }
+      } catch {
+        if (entregaFb) {
+          entregaFb.textContent = 'Error de conexión enviando la entrega.';
+          entregaFb.className = 'text-xs font-medium text-rose-700';
+          entregaFb.classList.remove('hidden');
+        }
+      }
+
+      entregaSubmitBtn.removeAttribute('disabled');
+      entregaSubmitBtn.textContent = prevLabel || 'Enviar entrega práctica';
+    });
+
+    const ragForm = document.getElementById('aula-rag-form');
+    const ragOut = document.getElementById('aula-rag-output');
+    ragForm?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!ragOut) return;
+      const query = document.getElementById('aula-rag-query')?.value || '';
+      const modeInput = ragForm.querySelector('input[name="ragMode"]:checked');
+      const mode = modeInput ? modeInput.value : 'tutor_socratico';
+      ragOut.classList.remove('hidden');
+      ragOut.textContent = 'Consultando contexto autorizado...';
+      try {
+        const res = await fetch('/api/aula/asistente', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            mode,
+            recursoSlug: ragForm.getAttribute('data-recurso-slug') || '',
+            leccionSlug: ragForm.getAttribute('data-leccion-slug') || '',
+            leccionTitulo: ragForm.getAttribute('data-leccion-titulo') || '',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          ragOut.textContent = data.error || 'No fue posible consultar el asistente.';
+          return;
+        }
+        const a = data.assistant || {};
+        ragOut.replaceChildren();
+        const msgEl = document.createElement('p');
+        msgEl.className = 'font-medium text-slate-900';
+        msgEl.textContent = a.message || '';
+        ragOut.appendChild(msgEl);
+        if (Array.isArray(a.guidingQuestions) && a.guidingQuestions.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'list-disc pl-4 space-y-1 text-slate-700';
+          for (const q of a.guidingQuestions) {
+            const li = document.createElement('li');
+            li.textContent = String(q);
+            ul.appendChild(li);
+          }
+          ragOut.appendChild(ul);
+        }
+        if (Array.isArray(a.citations) && a.citations.length > 0) {
+          const cP = document.createElement('p');
+          cP.className = 'text-[11px] text-slate-500 pt-1 border-t border-slate-100';
+          cP.textContent = 'Fuentes autorizadas: ' + a.citations.map((c) => `${c.recursoSlug}/${c.leccionTitulo}`).join(' · ');
+          ragOut.appendChild(cP);
+        }
+      } catch {
+        ragOut.textContent = 'Error de red consultando al tutor.';
+      }
+    });
+  </script>
+</PortalLayout>

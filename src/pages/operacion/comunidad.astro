@@ -1,0 +1,113 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { PARTICIPANT_ROLE_LABELS, projectPublicContribution } from '../../lib/kh-comunidad-core.mjs';
+import { operatorMatchesResourceBrand } from '../../lib/kh-governance-core.mjs';
+import { strapiFetch } from '../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+const res = await strapiFetch<Record<string, any>>('contribuciones-comunidad', {
+  populate: { recurso: { populate: ['marca'] }, parent_contribucion: true },
+  sort: ['createdAt:desc'],
+  pagination: { pageSize: 150 },
+}).catch(() => ({ data: [] }));
+
+const items = (res.data || [])
+  .filter((item: any) => operatorMatchesResourceBrand(session, item.recurso || {}))
+  .map((item: any) => ({
+    ...projectPublicContribution(item),
+    consentimientoVigente: Boolean(item.consentimiento_publicacion_at && !item.consentimiento_revocado_at),
+  }));
+---
+
+<PortalLayout title="Moderación Comunitaria y Peer Mentors · Operación KH-09.2" activeNav="operacion">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <header class="border-b border-slate-200 pb-4">
+      <div class="text-xs text-slate-500 mb-1 flex gap-1.5">
+        <a href="/operacion" class="hover:underline">Operación</a>
+        <span>/</span>
+        <span class="font-semibold text-slate-700">Comunidad y Mediación KH-09.2</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900">Cola de Moderación Curada y Mediadores</h1>
+      <p class="text-sm text-slate-600 mt-1">
+        Aprueba o resuelve contribuciones dentro de las marcas de tu alcance; asigna rol Peer Mentor / Mediador sin activar rankings punitivos.
+      </p>
+    </header>
+
+    <div class="space-y-3">
+      {items.length === 0 ? (
+        <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          No hay contribuciones registradas dentro de tu alcance de marca.
+        </div>
+      ) : (
+        items.map((item) => (
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono font-bold text-slate-900">{item.codigo}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 font-semibold">{item.estado_moderacion}</span>
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-900">{PARTICIPANT_ROLE_LABELS[item.rol_participante] || item.rol_participante}</span>
+                <span class="text-slate-500">Recurso: {item.recursoSlug}</span>
+              </div>
+              <span class={item.consentimientoVigente ? 'text-emerald-800 font-semibold' : 'text-rose-700 font-semibold'}>
+                {item.consentimientoVigente ? 'Consentimiento vigente' : 'Sin consentimiento / revocado'}
+              </span>
+            </div>
+            <p class="text-sm text-slate-800">{item.contenido_md}</p>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              {item.consentimientoVigente && (
+                <>
+                  <button type="button" data-mod-action data-codigo={item.codigo} data-estado="publicada" class="px-3 py-1 rounded-lg bg-emerald-700 text-white font-semibold cursor-pointer">
+                    Publicar
+                  </button>
+                  <button type="button" data-mod-action data-codigo={item.codigo} data-estado="resuelta" class="px-3 py-1 rounded-lg bg-indigo-700 text-white font-semibold cursor-pointer">
+                    Marcar resuelta
+                  </button>
+                </>
+              )}
+              <button type="button" data-mod-action data-codigo={item.codigo} data-estado="oculta" class="px-3 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 font-semibold cursor-pointer">
+                Ocultar
+              </button>
+              <button type="button" data-mod-role data-codigo={item.codigo} data-rol="peer_mentor" class="px-3 py-1 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 cursor-pointer">
+                Destacar Peer Mentor
+              </button>
+            </div>
+          </article>
+        ))
+      )}
+    </div>
+  </section>
+
+  <script is:inline>
+    document.querySelectorAll('[data-mod-action]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/comunidad', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            codigo: btn.getAttribute('data-codigo'),
+            estado_moderacion: btn.getAttribute('data-estado'),
+          }),
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+    document.querySelectorAll('[data-mod-role]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/comunidad', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            codigo: btn.getAttribute('data-codigo'),
+            rol_participante: btn.getAttribute('data-rol'),
+          }),
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+  </script>
+</PortalLayout>

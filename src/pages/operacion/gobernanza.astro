@@ -1,0 +1,401 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { listGovernanceAudit } from '../../lib/kh-governance-audit';
+import {
+  EDITORIAL_ROLES,
+  EDITORIAL_ROLE_LABELS,
+  GOVERNANCE_CAPABILITIES,
+  ROLE_CAPABILITIES_MATRIX,
+  evaluateFicha22Completeness,
+  evaluatePedagogicalGate,
+  hasOperatorCapability,
+  listAllowedTransitionsForSession,
+  normalizeEditorialRoles,
+  operatorMatchesResourceBrand,
+} from '../../lib/kh-governance-core.mjs';
+import { EDITORIAL_STATES, MATURITY_LEVELS } from '../../lib/kh-domain-core.mjs';
+import { strapiFetch } from '../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+const editorialRoles = normalizeEditorialRoles(session);
+const url = new URL(Astro.request.url);
+const filterMarca = (url.searchParams.get('marca') || '').trim().toLowerCase();
+const filterEstado = (url.searchParams.get('estado') || '').trim();
+const filterMadurez = (url.searchParams.get('madurez') || '').trim();
+
+const [pubRes, draftRes, marcasRes, historial] = await Promise.all([
+  strapiFetch<Record<string, any>>('recursos-conocimiento', {
+    status: 'published',
+    populate: ['marca', 'programa_aprendizaje'],
+    sort: ['updatedAt:desc'],
+    pagination: { pageSize: 200 },
+  }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('recursos-conocimiento', {
+    status: 'draft',
+    populate: ['marca', 'programa_aprendizaje'],
+    sort: ['updatedAt:desc'],
+    pagination: { pageSize: 200 },
+  }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('marcas-origen', {
+    status: 'published',
+    sort: ['nombre:asc'],
+    pagination: { pageSize: 50 },
+  }).catch(() => ({ data: [] })),
+  listGovernanceAudit({
+    operatorSession: session,
+    marcaSlug: filterMarca || undefined,
+    pageSize: 60,
+  }),
+]);
+
+const byDoc = new Map<string, Record<string, any>>();
+for (const rec of [...(draftRes.data || []), ...(pubRes.data || [])]) {
+  if (!rec?.documentId) continue;
+  const prev = byDoc.get(rec.documentId);
+  if (!prev) {
+    byDoc.set(rec.documentId, rec);
+  } else {
+    const curTs = Date.parse(String(rec.updatedAt || '')) || 0;
+    const prevTs = Date.parse(String(prev.updatedAt || '')) || 0;
+    if (curTs > prevTs) byDoc.set(rec.documentId, rec);
+  }
+}
+
+const scopedResources = Array.from(byDoc.values())
+  .filter((r) => operatorMatchesResourceBrand(session, r))
+  .map((rec) => {
+    const gob = rec.gobernanza_json && typeof rec.gobernanza_json === 'object' ? rec.gobernanza_json : {};
+    const gate = evaluatePedagogicalGate({ recurso: rec, gobernanza: gob });
+    const ficha22 = evaluateFicha22Completeness({ recurso: rec, gobernanza: gob });
+    const allowedTransitions = listAllowedTransitionsForSession({
+      estadoActual: rec.estado_editorial || 'borrador',
+      operatorSession: session,
+      recurso: rec,
+    });
+    return {
+      ...rec,
+      estadoEditorialEff: rec.estado_editorial || 'borrador',
+      madurezEff: rec.madurez_tecnica || 'preliminar',
+      produccionEff: rec.estado_produccion || 'identificado',
+      marcaSlug: rec.marca?.slug || '',
+      marcaNombre: rec.marca?.nombre || 'Hub Iwagé',
+      gate,
+      ficha22,
+      allowedTransitions,
+      canUpdateMaturity: hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.UPDATE_MATURITY, rec),
+    };
+  });
+
+const filteredResources = scopedResources.filter((r) => {
+  if (filterMarca && r.marcaSlug.toLowerCase() !== filterMarca) return false;
+  if (filterEstado && r.estadoEditorialEff !== filterEstado) return false;
+  if (filterMadurez && r.madurezEff !== filterMadurez) return false;
+  return true;
+});
+
+const editorialCounts: Record<string, number> = {};
+for (const st of EDITORIAL_STATES) editorialCounts[st] = 0;
+for (const r of scopedResources) {
+  editorialCounts[r.estadoEditorialEff] = (editorialCounts[r.estadoEditorialEff] || 0) + 1;
+}
+
+const EDITORIAL_BADGE_MAP: Record<string, string> = {
+  borrador: 'bg-slate-100 text-slate-700 border-slate-200',
+  revision_tecnica: 'bg-amber-50 text-amber-900 border-amber-200',
+  revision_editorial: 'bg-sky-50 text-sky-900 border-sky-200',
+  publicado: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+  en_actualizacion: 'bg-indigo-50 text-indigo-900 border-indigo-200',
+  archivado: 'bg-zinc-100 text-zinc-700 border-zinc-300',
+  retirado: 'bg-rose-50 text-rose-900 border-rose-200',
+};
+---
+
+<PortalLayout title="Gobernanza Editorial por Marca · Operación KH-07" activeNav="operacion">
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div>
+        <div class="text-xs text-slate-500 mb-1 flex flex-wrap gap-1.5">
+          <a href="/operacion" class="hover:underline">Operación</a>
+          <span>/</span>
+          <a href="/operacion/recursos" class="hover:underline">Recursos &amp; Misiones</a>
+          <span>/</span>
+          <span class="font-semibold text-slate-700">Gobernanza Editorial KH-07</span>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Gobernanza Editorial, Compuerta Pedagógica y Trazabilidad (KH-07)</h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Flujo auditable <code class="font-mono text-xs">borrador → revision_tecnica → revision_editorial → publicado</code> por marca, con compuerta pedagógica de 8 criterios (KH-PED-016) y madurez técnica independiente.
+        </p>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs space-y-1 shrink-0" data-testid="operator-governance-scope">
+        <div>
+          Operador: <strong class="text-slate-900">{session.username}</strong>
+          <span class="ml-1 px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-[11px]">{session.role}</span>
+        </div>
+        <div class="flex flex-wrap gap-1">
+          {editorialRoles.map((er) => (
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[11px]">
+              {EDITORIAL_ROLE_LABELS[er] || er}
+            </span>
+          ))}
+        </div>
+        <div class="text-slate-600">
+          Marcas asignadas:{' '}
+          <strong class="font-mono">
+            {editorialRoles.includes('superadmin')
+              ? 'Todas (*)'
+              : session.marcas.length > 0
+                ? session.marcas.join(', ')
+                : session.programas.join(', ') || 'Sin marcas asignadas'}
+          </strong>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      {EDITORIAL_STATES.map((st) => (
+        <a
+          href={`?estado=${encodeURIComponent(st)}${filterMarca ? `&marca=${encodeURIComponent(filterMarca)}` : ''}`}
+          class={`rounded-xl border p-3 transition hover:shadow-xs ${
+            filterEstado === st ? 'ring-2 ring-slate-900 bg-white border-slate-400' : 'bg-white border-slate-200'
+          }`}
+        >
+          <p class="text-[11px] font-mono text-slate-500 truncate">{st}</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1">{editorialCounts[st] || 0}</p>
+        </a>
+      ))}
+    </div>
+
+    <form method="get" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-end gap-3 text-xs">
+      <label class="block">
+        <span class="font-semibold text-slate-700">Marca productora</span>
+        <select name="marca" class="mt-1 rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+          <option value="">Todas mis marcas</option>
+          {(marcasRes.data || []).map((m: any) => (
+            <option value={m.slug} selected={filterMarca === String(m.slug).toLowerCase()}>
+              {m.nombre} ({m.slug})
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="block">
+        <span class="font-semibold text-slate-700">Estado editorial</span>
+        <select name="estado" class="mt-1 rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+          <option value="">Todos</option>
+          {EDITORIAL_STATES.map((st) => (
+            <option value={st} selected={filterEstado === st}>{st}</option>
+          ))}
+        </select>
+      </label>
+      <label class="block">
+        <span class="font-semibold text-slate-700">Madurez técnica</span>
+        <select name="madurez" class="mt-1 rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+          <option value="">Todas</option>
+          {MATURITY_LEVELS.map((m) => (
+            <option value={m} selected={filterMadurez === m}>{m}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white font-semibold cursor-pointer hover:opacity-90">
+        Filtrar
+      </button>
+      {(filterMarca || filterEstado || filterMadurez) && (
+        <a href="/operacion/gobernanza" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">
+          Limpiar filtros
+        </a>
+      )}
+    </form>
+
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-bold text-slate-900">Cola Editorial Accionable ({filteredResources.length})</h2>
+        <div class="text-xs text-slate-500">
+          Observaciones rápidas para transición/madurez:
+          <input
+            id="gov-global-notes"
+            type="text"
+            placeholder="Motivo o evidencia de revisión (obligatorio en devolución/madurez/archivo)"
+            class="ml-2 w-72 sm:w-96 rounded-lg border border-slate-300 px-2.5 py-1 text-xs"
+          />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs divide-y divide-slate-200">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]">
+            <tr>
+              <th class="px-4 py-3 text-left">Recurso &amp; Marca</th>
+              <th class="px-4 py-3 text-left">Estado Editorial</th>
+              <th class="px-4 py-3 text-left">Madurez (Indep.)</th>
+              <th class="px-4 py-3 text-left">Compuerta KH-PED-016</th>
+              <th class="px-4 py-3 text-left">Ficha 22</th>
+              <th class="px-4 py-3 text-left">Acciones según tu Rol</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {filteredResources.length === 0 ? (
+              <tr>
+                <td colspan="6" class="px-4 py-8 text-center text-slate-500">
+                  No hay recursos en tu alcance de marca que coincidan con el filtro actual.
+                </td>
+              </tr>
+            ) : (
+              filteredResources.map((r: any) => (
+                <tr class="hover:bg-slate-50/70" data-gov-row={r.slug}>
+                  <td class="px-4 py-3 align-top">
+                    <a href={`/operacion/recursos/${r.slug}#gobernanza-kh07`} class="font-semibold text-slate-900 hover:underline">
+                      {r.titulo}
+                    </a>
+                    <div class="font-mono text-[11px] text-slate-500">{r.slug}</div>
+                    <div class="text-[11px] text-slate-600 mt-0.5">
+                      Marca: <strong>{r.marcaNombre}</strong> · Tipo: <span class="font-mono">{r.tipo_recurso}</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <span class={`inline-block px-2.5 py-1 rounded-full border font-semibold ${EDITORIAL_BADGE_MAP[r.estadoEditorialEff] || 'bg-slate-100 text-slate-700'}`}>
+                      {r.estadoEditorialEff}
+                    </span>
+                    <div class="text-[11px] text-slate-500 mt-1">Prod: {r.produccionEff}</div>
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <span class="inline-block px-2.5 py-1 rounded-full border border-slate-200 bg-white text-slate-800 font-semibold">
+                      {r.madurezEff}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <span class={`inline-block px-2 py-0.5 rounded font-mono font-semibold ${r.gate.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
+                      {r.gate.passedCount}/{r.gate.totalCriteria}
+                    </span>
+                    {!r.gate.ok && (
+                      <p class="text-[10px] text-slate-500 mt-1 max-w-[180px] truncate" title={r.gate.missingCriteria.join(', ')}>
+                        Faltan: {r.gate.missingCriteria.length} criterio(s)
+                      </p>
+                    )}
+                  </td>
+                  <td class="px-4 py-3 align-top font-mono text-slate-700">
+                    {r.ficha22.filled}/{r.ficha22.total}
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <div class="flex flex-wrap gap-1.5">
+                      <a
+                        href={`/operacion/recursos/${r.slug}#gobernanza-kh07`}
+                        class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-100"
+                      >
+                        Abrir Studio →
+                      </a>
+                      {r.allowedTransitions.map((tr: any) => (
+                        <button
+                          type="button"
+                          data-gov-slug={r.slug}
+                          data-gov-to={tr.to}
+                          class="gov-quick-tr-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold hover:opacity-90 cursor-pointer"
+                          title={tr.label}
+                        >
+                          → {tr.to}
+                        </button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <pre id="gov-board-log" class="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs overflow-auto min-h-[52px]">Listo para acciones de gobernanza editorial.</pre>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Bitácora de Trazabilidad Editorial (registros_editoriales)</h2>
+        <div class="space-y-2 max-h-[420px] overflow-y-auto pr-1" data-testid="governance-audit-log">
+          {historial.length === 0 ? (
+            <p class="text-xs text-slate-500">Aún no hay eventos registrados en registros_editoriales para tu alcance.</p>
+          ) : (
+            historial.map((ev: any) => (
+              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-[11px]">{ev.accion}</span>
+                  <span class="text-[11px] text-slate-500 font-mono">{String(ev.ocurrido_at || '').slice(0, 19).replace('T', ' ')}</span>
+                </div>
+                <div class="font-semibold text-slate-900">
+                  <a href={`/operacion/recursos/${ev.recurso_slug}#gobernanza-kh07`} class="hover:underline">
+                    {ev.recurso_titulo || ev.recurso_slug}
+                  </a>
+                  {ev.marca_slug && <span class="ml-1.5 text-[11px] font-normal text-slate-500">({ev.marca_slug})</span>}
+                </div>
+                <div class="text-[11px] text-slate-700">
+                  Actor: <strong>{ev.actor_username}</strong> ({ev.editorial_role || ev.actor_role})
+                  {ev.estado_editorial_anterior || ev.estado_editorial_nuevo ? (
+                    <span class="ml-2 font-mono">
+                      Editorial: {ev.estado_editorial_anterior || '—'} → {ev.estado_editorial_nuevo || '—'}
+                    </span>
+                  ) : null}
+                  {ev.madurez_anterior !== ev.madurez_nueva && (ev.madurez_anterior || ev.madurez_nueva) ? (
+                    <span class="ml-2 font-mono text-amber-900">
+                      Madurez: {ev.madurez_anterior || '—'} → {ev.madurez_nueva || '—'}
+                    </span>
+                  ) : null}
+                </div>
+                {ev.observaciones && <p class="text-[11px] text-slate-600">{ev.observaciones}</p>}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Matriz Canónica de 9 Roles Editoriales por Marca</h2>
+        <div class="space-y-2 text-xs">
+          {EDITORIAL_ROLES.map((roleKey) => (
+            <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/50">
+              <div class="flex items-center justify-between gap-2">
+                <strong class="text-slate-900">{EDITORIAL_ROLE_LABELS[roleKey] || roleKey}</strong>
+                <span class="font-mono text-[11px] text-slate-500">{roleKey}</span>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-1 font-mono">
+                {(ROLE_CAPABILITIES_MATRIX[roleKey] || []).length} capacidad(es): {(ROLE_CAPABILITIES_MATRIX[roleKey] || []).slice(0, 5).join(', ')}
+                {(ROLE_CAPABILITIES_MATRIX[roleKey] || []).length > 5 ? ', …' : ''}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const logEl = document.getElementById('gov-board-log');
+    const showGovLog = (obj) => {
+      if (logEl) logEl.textContent = JSON.stringify(obj, null, 2);
+    };
+    document.querySelectorAll('.gov-quick-tr-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const recursoSlug = btn.getAttribute('data-gov-slug');
+        const toState = btn.getAttribute('data-gov-to');
+        const notesInput = document.getElementById('gov-global-notes');
+        const observaciones = notesInput ? notesInput.value.trim() : '';
+        const res = await fetch('/api/operacion/recursos/gobernanza', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'transition_editorial',
+            recursoSlug,
+            toState,
+            observaciones,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        showGovLog(json);
+        if (res.ok && json.ok) {
+          setTimeout(() => window.location.reload(), 600);
+        }
+      });
+    });
+  </script>
+</PortalLayout>

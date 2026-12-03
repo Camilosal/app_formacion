@@ -1,0 +1,280 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import {
+  isInstitutionalCoordinator,
+  normalizeInstitutionalSeats,
+  summarizeInstitutionalProgress,
+} from '../../lib/kh-licencias-core.mjs';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { strapiFetch } from '../../lib/strapi';
+
+const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
+const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
+if (!session) {
+  return Astro.redirect(`${reservasPublicUrl}/mi-cuenta/login?volver=${encodeURIComponent('/mi-aprendizaje/licencias')}`);
+}
+
+const prefilledCode = (Astro.url.searchParams.get('codigo') || '').trim();
+const cleanEmail = session.email.trim().toLowerCase();
+const cleanSubj = (session.subjectKey || '').trim();
+
+const [licRes, matRes, certRes] = await Promise.all([
+  strapiFetch<Record<string, any>>('licencias-institucionales', {
+    populate: ['recursos'],
+    sort: ['createdAt:desc'],
+    pagination: { pageSize: 100 },
+  }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('matriculas', {
+    populate: ['estudiante'],
+    pagination: { pageSize: 250 },
+  }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('certificados', {
+    populate: ['matricula'],
+    pagination: { pageSize: 250 },
+  }).catch(() => ({ data: [] })),
+]);
+
+const asignadas: Array<Record<string, any>> = [];
+const coordinadas: Array<Record<string, any>> = [];
+
+for (const lic of licRes.data || []) {
+  const seats = normalizeInstitutionalSeats(lic.asientos_json);
+  const mySeat = seats.find(
+    (s) => s.estado === 'activo' && ((cleanSubj && s.subjectKey === cleanSubj) || (cleanEmail && s.email === cleanEmail)),
+  );
+  if (mySeat) {
+    asignadas.push({ ...lic, mySeat });
+  }
+  if (isInstitutionalCoordinator({ licencia: lic, subjectKey: cleanSubj, email: cleanEmail })) {
+    coordinadas.push({
+      lic,
+      summary: summarizeInstitutionalProgress({
+        licencia: lic,
+        matriculas: matRes.data || [],
+        certificados: certRes.data || [],
+      }),
+      asientosActivos: seats.filter((s) => s.estado === 'activo'),
+    });
+  }
+}
+---
+
+<PortalLayout title="Licencias Institucionales · Mi Aprendizaje" activeNav="mi-aprendizaje">
+  <section class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <header class="space-y-2 border-b border-slate-200 pb-4">
+      <a href="/mi-aprendizaje" class="text-xs font-medium text-slate-500 hover:underline">← Volver a Mi Biblioteca</a>
+      <h1 class="text-2xl font-bold text-slate-900">Convenios y Licencias Institucionales</h1>
+      <p class="text-sm text-slate-600">
+        Activa tu acceso mediante código institucional o consulta los convenios asignados a tu entidad.
+      </p>
+    </header>
+
+    <div id="lic-feedback" class="hidden rounded-xl px-4 py-3 text-xs border"></div>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+      <h2 class="text-base font-bold text-slate-900">Canjear código institucional</h2>
+      <form id="form-redeem-lic" class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="lic-code-input"
+          name="codigo"
+          required
+          value={prefilledCode}
+          placeholder="Ej. INST-XXXX-XXXX-XXXX"
+          class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono uppercase"
+        />
+        <button
+          type="submit"
+          class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
+          style="background-color: var(--brand-primary);"
+        >
+          Activar acceso
+        </button>
+      </form>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-base font-bold text-slate-900">Tus licencias institucionales activas ({asignadas.length})</h2>
+      {asignadas.length === 0 ? (
+        <p class="text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
+          No tienes licencias institucionales asignadas todavía.
+        </p>
+      ) : (
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {asignadas.map((lic) => (
+            <article class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <strong class="text-sm text-slate-900">{lic.organizacion_nombre}</strong>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold">
+                  {lic.estado}
+                </span>
+              </div>
+              <p class="font-mono text-slate-500">{lic.codigo} · Vía: {lic.mySeat?.via}</p>
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                {(lic.recursos || []).map((r: any) => (
+                  <a href={`/p/${r.slug}`} class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium">
+                    {r.titulo} →
+                  </a>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+
+    {coordinadas.length > 0 && (
+      <section class="space-y-4">
+        <h2 class="text-lg font-bold text-slate-900">Panel de Coordinador Institucional (Métricas Agregadas)</h2>
+        {coordinadas.map(({ lic, summary, asientosActivos }) => (
+          <article class="rounded-2xl border border-indigo-200 bg-white p-5 space-y-4 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">{summary.organizacion_nombre}</h3>
+                <p class="font-mono text-slate-500">{summary.codigo}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 font-semibold">
+                  Cupos: {summary.cuposUsados} / {summary.cupoMaximo}
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-semibold">
+                  Progreso promedio: {summary.progresoPromedioPct}%
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-semibold">
+                  Certificados: {summary.certificadosEmitidos}
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <button type="button" data-coord-evidence data-codigo={summary.codigo} class="min-h-12 underline">
+                Ver evidencias compartidas desde IwaGranja
+              </button>
+              <ul data-coord-evidence-result aria-live="polite" class="space-y-1"></ul>
+            </div>
+
+            <form class="form-coord-assign grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100" data-codigo={summary.codigo}>
+              <input name="email" type="email" required placeholder="correo@beneficiario.com" class="rounded-lg border border-slate-300 px-3 py-2" />
+              <input name="nombre" type="text" placeholder="Nombre (opcional)" class="rounded-lg border border-slate-300 px-3 py-2" />
+              <button type="submit" class="px-4 py-2 rounded-lg font-semibold text-white bg-indigo-800 hover:bg-indigo-900 cursor-pointer">
+                Asignar asiento
+              </button>
+            </form>
+
+            {asientosActivos.length > 0 && (
+              <ul class="divide-y divide-slate-100">
+                {asientosActivos.map((s: any) => (
+                  <li class="py-1.5 flex items-center justify-between gap-2">
+                    <span>
+                      <strong>{s.nombre || s.email}</strong> <span class="text-slate-500">({s.email}) · {s.via}</span>
+                    </span>
+                    <button
+                      type="button"
+                      data-coord-revoke
+                      data-codigo={summary.codigo}
+                      data-email={s.email}
+                      class="text-rose-700 hover:underline cursor-pointer"
+                    >
+                      Revocar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        ))}
+      </section>
+    )}
+  </section>
+
+  <script is:inline>
+    const licFb = document.getElementById('lic-feedback');
+    const showLicMsg = (msg, err) => {
+      if (!licFb) return;
+      licFb.textContent = msg;
+      licFb.className = err
+        ? 'rounded-xl px-4 py-3 text-xs border border-rose-200 bg-rose-50 text-rose-900'
+        : 'rounded-xl px-4 py-3 text-xs border border-emerald-200 bg-emerald-50 text-emerald-900';
+      licFb.classList.remove('hidden');
+    };
+
+    document.getElementById('form-redeem-lic')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const codigo = document.getElementById('lic-code-input')?.value?.trim() || '';
+      const res = await fetch('/api/mi-aprendizaje/licencias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'redeem', codigo }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        window.location.reload();
+        return;
+      }
+      showLicMsg(json.error || 'No se pudo activar el código institucional.', true);
+    });
+
+    document.querySelectorAll('.form-coord-assign').forEach((form) => {
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(form);
+        const res = await fetch('/api/mi-aprendizaje/licencias', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'assign_seat',
+            licenciaCodigo: form.getAttribute('data-codigo'),
+            email: fd.get('email'),
+            nombre: fd.get('nombre'),
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          window.location.reload();
+          return;
+        }
+        showLicMsg(json.error || 'No se pudo asignar el cupo.', true);
+      });
+    });
+
+    document.querySelectorAll('[data-coord-evidence]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const target = button.parentElement?.querySelector('[data-coord-evidence-result]');
+        if (!target) return;
+        target.textContent = 'Consultando…';
+        try {
+          const response = await fetch('/api/mi-aprendizaje/licencias', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'cohort_evidence', licenciaCodigo: button.getAttribute('data-codigo') }),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'No se pudo consultar el reporte.');
+          target.replaceChildren();
+          if (!result.cohorts?.length) target.textContent = 'Este convenio aún no tiene cohortes vinculadas.';
+          for (const cohort of result.cohorts ?? []) {
+            const row = document.createElement('li');
+            row.textContent = `${cohort.title} · ${cohort.participants} participantes · ${cohort.evidence} evidencias compartidas`;
+            target.append(row);
+          }
+        } catch (error) {
+          target.textContent = error instanceof Error ? error.message : 'Vuelve a intentar la consulta.';
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-coord-revoke]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/mi-aprendizaje/licencias', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'revoke_seat',
+            licenciaCodigo: btn.getAttribute('data-codigo'),
+            email: btn.getAttribute('data-email'),
+          }),
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+  </script>
+</PortalLayout>

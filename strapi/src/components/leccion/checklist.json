@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_leccion_checklists",
+  "info": {
+    "displayName": "Checklist",
+    "description": "Lista verificable interactiva para el estudiante"
+  },
+  "options": {},
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "items_json": {
+      "type": "json",
+      "required": true
+    }
+  }
+}

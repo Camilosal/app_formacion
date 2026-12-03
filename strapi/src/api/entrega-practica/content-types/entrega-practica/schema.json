@@ -1,0 +1,107 @@
+{
+  "kind": "collectionType",
+  "collectionName": "entregas_practicas",
+  "info": {
+    "singularName": "entrega-practica",
+    "pluralName": "entregas-practicas",
+    "displayName": "Entrega Práctica",
+    "description": "Evidencias enviadas en aula o confirmadas desde campo/app"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "matricula": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::matricula.matricula",
+      "inversedBy": "entregas"
+    },
+    "leccion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::leccion.leccion"
+    },
+    "origen": {
+      "type": "enumeration",
+      "enum": ["aula", "iwagranja_app", "espacios_plus", "presencial"],
+      "default": "aula"
+    },
+    "evidencia_texto": {
+      "type": "text"
+    },
+    "archivo": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["files", "images"]
+    },
+    "archivo_privado_ruta": {
+      "type": "string"
+    },
+    "archivo_privado_nombre": {
+      "type": "string"
+    },
+    "archivo_privado_mime": {
+      "type": "string"
+    },
+    "archivo_privado_sha256": {
+      "type": "string"
+    },
+    "privacidad": {
+      "type": "enumeration",
+      "enum": ["privada_titular", "compartible_anonimizada", "publicable_autorizada"],
+      "default": "privada_titular"
+    },
+    "external_practice_ref": {
+      "type": "string"
+    },
+    "estado_revision": {
+      "type": "enumeration",
+      "enum": ["pendiente", "aprobada", "ajustes_solicitados"],
+      "default": "pendiente"
+    },
+    "feedback_instructor": {
+      "type": "text"
+    },
+    "reflexion_metacognitiva": {
+      "type": "text"
+    },
+    "error_observado_emt": {
+      "type": "text"
+    },
+    "rubrica_evaluacion_json": {
+      "type": "json"
+    },
+    "metadata_json": {
+      "type": "json"
+    },
+    "revisado_at": {
+      "type": "datetime"
+    },
+    "proyecto": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proyecto-usuario.proyecto-usuario",
+      "inversedBy": "entregas"
+    },
+    "hito": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::hito-proyecto.hito-proyecto",
+      "inversedBy": "entregas"
+    },
+    "consentimiento_publicacion_at": {
+      "type": "datetime"
+    },
+    "consentimiento_revocado_at": {
+      "type": "datetime"
+    },
+    "autor_alias_publico": {
+      "type": "string"
+    },
+    "revisiones_pares_json": {
+      "type": "json"
+    }
+  }
+}

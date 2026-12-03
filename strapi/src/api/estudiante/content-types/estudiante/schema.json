@@ -1,0 +1,67 @@
+{
+  "kind": "collectionType",
+  "collectionName": "estudiantes",
+  "info": {
+    "singularName": "estudiante",
+    "pluralName": "estudiantes",
+    "displayName": "Estudiante",
+    "description": "Identidad única de estudiantes del Hub (sin contraseña propia)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "nombre": {
+      "type": "string",
+      "required": true
+    },
+    "subject_key": {
+      "type": "string",
+      "unique": true
+    },
+    "email": {
+      "type": "email",
+      "required": true,
+      "unique": true
+    },
+    "telefono": {
+      "type": "string"
+    },
+    "documento_tipo": {
+      "type": "string"
+    },
+    "documento_numero": {
+      "type": "string"
+    },
+    "reservas_user_id": {
+      "type": "string"
+    },
+    "reservas_cliente_id": {
+      "type": "string"
+    },
+    "iwagranja_user_id": {
+      "type": "string"
+    },
+    "twenty_contact_id": {
+      "type": "string"
+    },
+    "entitlements_json": {
+      "type": "json"
+    },
+    "metadata": {
+      "type": "json"
+    },
+    "matriculas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::matricula.matricula",
+      "mappedBy": "estudiante"
+    },
+    "concesiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::concesion-acceso.concesion-acceso",
+      "mappedBy": "estudiante"
+    }
+  }
+}

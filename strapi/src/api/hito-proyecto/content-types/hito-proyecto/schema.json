@@ -1,0 +1,83 @@
+{
+  "kind": "collectionType",
+  "collectionName": "hitos_proyecto",
+  "info": {
+    "singularName": "hito-proyecto",
+    "pluralName": "hitos-proyecto",
+    "displayName": "Hito de Proyecto",
+    "description": "Hito privado de aplicación real dentro de un proyecto personal del estudiante (KH-08.1)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "descripcion": {
+      "type": "text"
+    },
+    "orden": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": [
+        "pendiente",
+        "en_progreso",
+        "completado"
+      ],
+      "default": "pendiente"
+    },
+    "dia_objetivo": {
+      "type": "integer",
+      "min": 1
+    },
+    "completado_at": {
+      "type": "datetime"
+    },
+    "app_origen": {
+      "type": "enumeration",
+      "enum": [
+        "formacion",
+        "iwagranja_app",
+        "espacios_plus",
+        "presencial"
+      ],
+      "default": "formacion"
+    },
+    "external_ref": {
+      "type": "string"
+    },
+    "notas_avance": {
+      "type": "text"
+    },
+    "metadata_json": {
+      "type": "json"
+    },
+    "proyecto": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proyecto-usuario.proyecto-usuario",
+      "inversedBy": "hitos"
+    },
+    "entregas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::entrega-practica.entrega-practica",
+      "mappedBy": "hito"
+    }
+  }
+}
