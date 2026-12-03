@@ -41,6 +41,8 @@ repowiki:
       author: knowledge-plan
     - text: "Idioma del wiki: ingles (el IDE solo genera en-US o zh-CN; la copia en espanol preexistente en .qoder/repowiki/es/ se conserva como referencia bilingue). Manten sin traducir identificadores de codigo, rutas de archivo, nombres de content-types de Strapi y variables de entorno."
       author: knowledge-plan
+    - text: "Estado real entregado: el producto esta en V3 activa; los incrementos KH-01 a KH-09 estan implementados y sus gates pasados (evidencias en docs/kh-00/GATE-KH-01-EVIDENCIAS.md a GATE-KH-09-EVIDENCIAS.md; pruebas en tests/kh08-*.test.mjs y tests/kh09-*.test.mjs). Los documentos de planificacion (PLAN-MAESTRO.md, ROADMAP.md, PLAN-PROMOCION-PRODUCCION-V2.md y -V3.md) son planes base escritos antes de la implementacion: NO presentes los incrementos como pendientes ni el alcance como solo V1; describe las capacidades como ya entregadas y los gates como cumplidos."
+      author: knowledge-plan
 
   # Outline cerrado por capacidades de negocio y viajes de usuario (modo estricto).
   documents:
