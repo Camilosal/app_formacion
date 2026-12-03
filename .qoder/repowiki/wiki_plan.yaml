@@ -1,0 +1,65 @@
+version: 1
+
+# Alcance: repo completo (BFF Astro + backend Strapi + infra + docs de gobierno).
+# Sin whitelist de include; solo se excluyen artefactos generados, dependencias,
+# almacenamiento privado de usuarios y binarios de prueba.
+scope:
+  include: []
+  exclude:
+    - "dist/**"
+    - ".astro/**"
+    - "node_modules/**"
+    - ".env"
+    - ".mpec-pdf-check.html"
+    - ".mpec-pdf-check.pdf"
+    - "package-lock.json"
+    - "strapi/package-lock.json"
+    - "strapi/dist/**"
+    - "strapi/build/**"
+    - "strapi/.tmp/**"
+    - "strapi/.cache/**"
+    - "strapi/private-files/**"
+    - "strapi/public/uploads/**"
+
+repowiki:
+  template: architecture
+
+  notes:
+    - text: "El sistema son dos entornos de ejecucion separados con su propio despliegue: un BFF Astro 7 en SSR (adaptador @astrojs/node, Dockerfile en la raiz) que sirve el portal formacion.iwage.co, y un Strapi 5 sobre PostgreSQL (strapi/Dockerfile), ambos detras de nginx.conf. No los describas como una sola aplicacion."
+      author: knowledge-plan
+    - text: "Node >= 26 es un requisito declarado en package.json (engines); tomalo como dato normativo y no lo infieras de las versiones de dependencias."
+      author: knowledge-plan
+    - text: "Convencion canonica de src/lib: los cores de dominio son modulos ESM .mjs con su .d.mts escrito a mano (33 pares), mas 20 archivos .ts de glue. No existe paso de compilacion sobre los .mjs, asi que no documentes un build de TypeScript para ellos."
+      author: knowledge-plan
+    - text: "Hay dos planos de autenticacion que no deben mezclarse: sesion de operador (bcrypt + Redis, cookie formacion_op_session, roles superadmin/revisor/operador y roles editoriales derivados de kh-governance-core) y acceso de estudiante (src/pages/auth: login, magic, sso)."
+      author: knowledge-plan
+    - text: "La integracion entre servicios se firma con HMAC sobre un canonical request (src/lib/hmac.mjs) con control de skew temporal. Cita unicamente los nombres de las variables de entorno implicadas; nunca reproduzcas valores de secretos."
+      author: knowledge-plan
+    - text: "Los archivos privados (evidencias y recursos) viven en strapi/private-files/, fuera de strapi/public/uploads/, y solo se exponen mediante endpoints del BFF con ACL (src/lib/downloads-acl.mjs, src/lib/evidencias-acl.mjs). Documenta explicitamente que no existen URLs publicas directas a ese contenido."
+      author: knowledge-plan
+    - text: "Las pruebas usan el runner nativo: npm test equivale a node --test tests/*.test.mjs (28 archivos). No hay framework de testing ni configuracion de coverage, no los inventes."
+      author: knowledge-plan
+    - text: "docs/kh-00/ es la fuente de verdad de gobierno (gates KH-01 a KH-09, ROADMAP, PLAN-MAESTRO, CONTRATOS-API-VIGENTES) y docs/kh-ped-01/ define el modelo pedagogico de misiones. Tratalos como contexto normativo del proyecto, no como documentacion generada por el codigo."
+      author: knowledge-plan
+    - text: "scripts/verify-khNN-staging.mjs son verificadores de evidencia por incremento (KH-01 a KH-09) contra staging; describelos como herramienta de gate de salida, no como tests unitarios."
+      author: knowledge-plan
+    - text: "Idioma del wiki: espanol, igual que la documentacion existente. Manten sin traducir identificadores de codigo, rutas de archivo, nombres de content-types de Strapi y variables de entorno."
+      author: knowledge-plan
+
+  # Auto-plan: se deja vacio adrede para que el planner decida el outline.
+  documents: []
+
+knowledgecard:
+  notes:
+    - text: "Fragmenta las tarjetas por dominio funcional de negocio, no por capa tecnica: identidad y accesos; catalogo y aula; matriculas y checkout; certificacion; entregas y evidencias; eventos y agenda; comunidad; gobernanza y auditoria; aliados y licencias; panel de operacion/studio; integraciones externas; infraestructura y verificacion."
+      author: knowledge-plan
+    - text: "No crees una tarjeta por cada archivo de src/lib (86) ni por cada content-type de strapi/src/api (25); agrupa por dominio y cita solo los archivos representativos de cada uno."
+      author: knowledge-plan
+    - text: "Cada tarjeta de dominio debe cruzar los dos entornos: que endpoints del BFF (src/pages/api/<dominio>), que cores de src/lib y que content-types de Strapi participan, incluyendo los lifecycles cuando existan."
+      author: knowledge-plan
+    - text: "El backoffice (src/pages/operacion y src/components/operacion/studio) es un modulo unico, separado del portal publico del estudiante (src/pages/aula, explorar, mis-cursos, mi-aprendizaje, portafolio, comunidad)."
+      author: knowledge-plan
+    - text: "Incluye un modulo de infraestructura y entrega que cubra Dockerfile, strapi/Dockerfile, docker-compose.staging.yml, nginx.conf, nginx/security-headers.conf y scripts/."
+      author: knowledge-plan
+    - text: "Registra como convenciones del modulo: ESM .mjs con .d.mts escritos a mano en src/lib, y verificacion con node --test tests/*.test.mjs."
+      author: knowledge-plan
