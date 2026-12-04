@@ -1,6 +1,6 @@
 # ADR-008: Direccionamiento de Contenido por Actor, Anclas de Sitio y Roles Funcionales de Aliado (`V4 / KH-10`)
 
-- **Estado:** **Aceptado** el `2026-12-04` por Arquitectura / Dirección. `AJ-03` satisfecho: autoriza `KH-10.1`, `KH-10.2` y `KH-10.3`. `KH-10.4` queda fuera (cada marca con su propio ciclo spec → plan).
+- **Estado:** Aprobado por dirección en chat el `2026-12-04` (alcance exclusivo: staging). `AJ-03` satisfecho: autoriza `KH-10.1`, `KH-10.2` y `KH-10.3`. `KH-10.4` queda fuera (cada marca con su propio ciclo spec → plan).
 - **Fecha:** `2026-12-04`
 - **Épica propuesta:** `KH-10` (`KH-10.1` Roles funcionales en `app_reservas`, `KH-10.2` Actor y anclas en `app_formacion`, `KH-10.3` Vinculación página→recurso en `app_iwage`, `KH-10.4` Producción de contenido por marca)
 - **Referencias:** [`PLAN-MAESTRO.md`](../PLAN-MAESTRO.md), [`ROADMAP.md`](../ROADMAP.md) (termina en `KH-09`), [`VOCABULARIO-Y-ESTADOS.md`](../VOCABULARIO-Y-ESTADOS.md), [`CONTRATOS-API-VIGENTES.md`](../CONTRATOS-API-VIGENTES.md), [`ADR-001`](./ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md), [`ADR-007`](./ADR-007-red-aliados-comunidad-open-badges-e-ia-segura-kh09.md), y el diseño origen: `app_iwage/docs/superpowers/specs/2026-12-04-contenido-formativo-actores-iwage-design.md`
@@ -150,4 +150,4 @@ Bajo la política `AJ-05`, primero en `formacion_staging` y entornos aislados de
 - `app_iwage` obtiene contexto formativo por página sin alojar contenido ni duplicar el cuerpo de reglas de `/ayuda`.
 - Ninguna colección nueva: **tres campos aditivos y cuatro catálogos**, lo que mantiene el modelo dentro del núcleo de 6+11 colecciones de `ADR-001`.
 - El comodín `aliado` de `tipo` queda sin función tras el backfill, pero no se retira en este ciclo.
-- Queda registrado como trabajo pendiente y **no** autorizado: ADR-008 necesita aprobación formal, fila en el registro maestro de `INDICE-DOCUMENTACION-VIGENTE.md`, entrada de `KH-10` en `ROADMAP.md`, y las cuatro secciones de taxonomía en `VOCABULARIO-Y-ESTADOS.md`.
+- Aprobación y registro ya existentes desde el `2026-12-04`: aprobación formal de dirección, fila en el registro maestro de `INDICE-DOCUMENTACION-VIGENTE.md` y entrada de `KH-10` en `ROADMAP.md`, con `AJ-03` satisfecho para `KH-10.1`–`KH-10.3`. **`KH-10.4` queda fuera** de esta autorización. Único trabajo pendiente declarado: las cuatro secciones de taxonomía en `VOCABULARIO-Y-ESTADOS.md`, redactadas y listas para aterrizar con la tarea siguiente (`Task 3`).

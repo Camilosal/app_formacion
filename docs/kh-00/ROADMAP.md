@@ -30,7 +30,7 @@ flowchart LR
     GateV2 --> KH08["KH-08 Laboratorio, Proyectos y Evidencias V3"]
     KH08 --> KH09["KH-09 Comunidad Curada e IA Segura V3"]
     KH09 --> GateV3["Gate V3: Apropiación y Ecosistema Colaborativo"]
-    GateV3 --> KH10["KH-10 Actor, Anclas de Sitio y Roles de Aliado (ADR-008 Aceptado)"]
+    GateV3 --> KH10["KH-10 Actor, Anclas de Sitio y Roles de Aliado (ADR-008 Aprobado)"]
     KH10 --> GateKH10["Gate KH-10: Direccionamiento por actor verificado"]
 ```
 
@@ -53,7 +53,7 @@ flowchart LR
 | **V2** | **KH-07** | Fase 07 | 12 | P1 | Gobernanza editorial completa: roles por marca, flujo borrador -> revisión técnica -> revisión editorial -> publicado, madurez independiente y trazabilidad | **Gate V2:** exige **`KH-05 + KH-06 + KH-07`** aprobados integralmente |
 | **V3** | **KH-08** | Fase 08 | 13–15 | P2 | Proyectos personales (`proyecto-usuario`), hitos, evidencias privadas por defecto con consentimiento revocable e integración operativa con apps (BioCorral, El Corral, Configuradores) | Piloto de proyecto aplicado verificado |
 | **V3** | **KH-09** | Fase 09 | 16–18 | P3 | Aliados curados, comunidad moderada, licencias institucionales e inteligencia contextual con autorización previa por `AccessGrant` y `subject_key` | **Gate V3:** cero fuga de datos y métricas validadas |
-| **V4** | **KH-10** | Fase 10 *(nueva; excede las 10 fases originales `00–09`)* | 19+ *(excede los sprints nominales `0–18`)* | P2 | **`ADR-008` (Aceptado `2026-12-04`; `KH-10.1`–`KH-10.3` en staging, `KH-10.4` fuera):** `aliado.roles` en `app_reservas` + backfill determinista; `actores_objetivo` y `anclas_sitio` en `recurso-conocimiento` con 4 catálogos en `VOCABULARIO-Y-ESTADOS.md`; filtros `ancla`/`actor` en `/api/public/recursos`; reflejo `marca-origen.aliado_roles` por sincronización (no por claim SSO); vinculación página→recurso en `app_iwage` | **Gate KH-10:** intersección actor×marca×ancla probada, backfill con cero aliados sin `roles` ni `clasificacion_pendiente`, `app_reservas` y `app_iwage` en verde, reseñas de Hospeda no visibles hasta existir el flujo post-estadía, y regresiones `KH-01`/`05`/`06`/`07`/`08`/`09` |
+| **V4** | **KH-10** | Fase 10 *(nueva; excede las 10 fases originales `00–09`)* | 19+ *(excede los sprints nominales `0–18`)* | P2 | **`ADR-008` (Aprobado `2026-12-04`; `KH-10.1`–`KH-10.3` en staging, `KH-10.4` fuera):** `aliado.roles` en `app_reservas` + backfill determinista; `actores_objetivo` y `anclas_sitio` en `recurso-conocimiento` con 4 catálogos en `VOCABULARIO-Y-ESTADOS.md`; filtros `ancla`/`actor` en `/api/public/recursos`; reflejo `marca-origen.aliado_roles` por sincronización (no por claim SSO); vinculación página→recurso en `app_iwage` | **Gate KH-10:** intersección actor×marca×ancla probada, backfill con cero aliados sin `roles` ni `clasificacion_pendiente`, `app_reservas` y `app_iwage` en verde, reseñas de Hospeda no visibles hasta existir el flujo post-estadía, y regresiones `KH-01`/`05`/`06`/`07`/`08`/`09` |
 
 ---
 
