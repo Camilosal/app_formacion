@@ -1,6 +1,7 @@
 import { PILOTO_P1_LESSON_SPECS } from './biocorral-lessons-p1.mjs';
 import { PILOTO_P6_AND_CORE_LESSON_SPECS } from './biocorral-lessons-p6-core.mjs';
 import { RESTANTE_P2_TO_P7_LESSON_SPECS } from './biocorral-lessons-p2-p5-p7.mjs';
+import { getFieldWorksheetBlockForLessonKey } from './biocorral-field-sheets.mjs';
 import { validateAndNormalizeBloques } from './bloques-builder-core.mjs';
 
 function escapeHtml(text) {
@@ -86,6 +87,11 @@ export function buildFullLessonBlocks(spec) {
       })),
     },
   ];
+
+  const worksheetBlock = getFieldWorksheetBlockForLessonKey(spec.canonicalKey);
+  if (worksheetBlock) {
+    blocks.push(worksheetBlock);
+  }
 
   if (spec.bioCorralHref) {
     const cleanPath = spec.bioCorralHref.startsWith('/') ? spec.bioCorralHref : `/${spec.bioCorralHref}`;

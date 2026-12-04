@@ -19,6 +19,10 @@ import {
   buildFullLessonBlocks,
   getFullLessonBlocksByKey,
 } from '../src/lib/biocorral-lesson-content.mjs';
+import {
+  buildFieldWorksheetPdfBytes,
+  getFieldWorksheetBlockForLessonKey,
+} from '../src/lib/biocorral-field-sheets.mjs';
 import { PILOTO_P1_LESSON_SPECS } from '../src/lib/biocorral-lessons-p1.mjs';
 import { PILOTO_P6_AND_CORE_LESSON_SPECS } from '../src/lib/biocorral-lessons-p6-core.mjs';
 import { RESTANTE_P2_TO_P7_LESSON_SPECS } from '../src/lib/biocorral-lessons-p2-p5-p7.mjs';
@@ -245,4 +249,32 @@ test('resolveBioCorralStationContext resuelve los 14 módulos por legacyRouteSlu
     estacion: 'granja_reproduccion_reemplazo',
   });
   assert.equal(byStation.module?.moduleKey, 'RM07');
+});
+
+test('Los 14 módulos inaugurales incluyen ficha de campo descargable PDF válida sin códigos internos', async () => {
+  let worksheetsInBlocks = 0;
+  for (const mod of BIOCORRAL_MODULES) {
+    const desc = getFieldWorksheetBlockForLessonKey(mod.inauguralLessonKey);
+    assert.ok(desc, `Falta ficha descargable para ${mod.moduleKey} (${mod.inauguralLessonKey})`);
+    assert.doesNotMatch(desc.titulo, INTERNAL_CODE_RE);
+    assert.doesNotMatch(desc.ruta_privada, INTERNAL_CODE_RE);
+    assert.equal(desc.requiere_matricula, mod.moduleKey !== 'RM01');
+
+    const blocks = getFullLessonBlocksByKey(mod.inauguralLessonKey);
+    assert.ok(
+      blocks?.some((b) => b.__component === 'leccion.recurso-descargable' && b.ruta_privada === desc.ruta_privada),
+      `Bloque descargable faltante en ${mod.inauguralLessonKey}`,
+    );
+    worksheetsInBlocks += 1;
+  }
+  assert.equal(worksheetsInBlocks, 14);
+
+  const sampleMod = BIOCORRAL_MODULES[0];
+  const sampleMicro = BIOCORRAL_SEED_MICROLESSONS.filter((m) => m.moduleKey === sampleMod.moduleKey);
+  const bytes = await buildFieldWorksheetPdfBytes({
+    moduleMeta: sampleMod,
+    fullSpec: FULL_LESSON_SPEC_BY_KEY.get(sampleMod.inauguralLessonKey),
+    microLessons: sampleMicro,
+  });
+  assert.ok(Buffer.from(bytes).toString('latin1', 0, 5) === '%PDF-', 'Debe generar cabecera PDF válida');
 });

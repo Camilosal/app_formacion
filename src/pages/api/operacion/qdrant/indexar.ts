@@ -99,6 +99,9 @@ export const POST: APIRoute = async ({ request }) => {
     let failed = 0;
 
     for (const r of scopedRecursos) {
+      if (r?.slug) {
+        await deleteResourceChunksFromQdrant(r.slug).catch(() => null);
+      }
       const idx = await upsertResourceChunksToQdrant(r);
       totalUpserted += idx.upserted || 0;
       if (!idx.ok) failed++;

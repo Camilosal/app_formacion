@@ -132,6 +132,64 @@ test('KH-09.3 Qdrant RAG: chunking sin PII, UUID determinístico y pre-filtrado 
   assert.doesNotMatch(serialized, /tutor@privado\.org|300 123 4567/);
   assert.match(serialized, /\[redacted-email\]/);
 
+  const richChunks = buildKnowledgeChunksForResource({
+    documentId: 'rec-doc-2',
+    slug: 'escuela-operacion-iwagranja',
+    titulo: 'Escuela de Operación BioCorral',
+    marca: { slug: 'app_iwagranja' },
+    programa_aprendizaje: {
+      modulos: [
+        {
+          titulo: 'Diagnóstico y plan de mejora',
+          lecciones: [
+            {
+              slug: 'que-me-gustaria-que-funcionara-mejor',
+              titulo: 'Elegir qué problema vale la pena mejorar primero',
+              bloques: [
+                {
+                  __component: 'leccion.texto-enriquecido',
+                  titulo: 'Marco técnico',
+                  contenido: '<p>Priorizar un problema observable de agua o ventilación en gallinas ponedoras.</p>',
+                },
+                {
+                  __component: 'leccion.checklist',
+                  titulo: 'Criterios de logro',
+                  items_json: ['Anotar episodio reciente con fecha'],
+                },
+                {
+                  __component: 'leccion.quiz',
+                  titulo: 'Comprobación',
+                  preguntas_json: [
+                    {
+                      pregunta: '¿Por qué conviene elegir un solo problema prioritario al iniciar?',
+                      opciones: ['A', 'B', 'C'],
+                      correcta: 1,
+                      explicacion: 'EXPLICACION_NO_EXPONER_EN_RAG',
+                    },
+                  ],
+                },
+                {
+                  __component: 'leccion.campo-10-pasos',
+                  block1_field_question: '¿Qué dificultad de la última semana quieres resolver primero?',
+                  block2_learning_benefit: 'Evita dispersar insumos.',
+                  block3_plain_explanation: 'Compara registro diario frente a la meta.',
+                  block4_species_stage_example: 'Postura en corral.',
+                  block5_checklist_json: ['Revisar bebederos'],
+                  block6_practice_task: 'Confirma propósito en la app.',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const richSerialized = JSON.stringify(richChunks);
+  assert.match(richSerialized, /ventilaci[oó]n en gallinas ponedoras/i);
+  assert.match(richSerialized, /Anotar episodio reciente/i);
+  assert.match(richSerialized, /Por qu[eé] conviene elegir un solo problema prioritario/i);
+  assert.doesNotMatch(richSerialized, /EXPLICACION_NO_EXPONER_EN_RAG/);
+
   // Resolver slugs SOLO de grants vigentes
   const allowedSlugs = resolveAuthorizedResourceSlugs([
     { recursoSlug: 'compostaje-vivo', accesoVigente: true },

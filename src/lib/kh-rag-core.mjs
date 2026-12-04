@@ -113,6 +113,52 @@ export function splitTextIntoChunks(rawText, { maxChars = 750, overlapChars = 12
   return chunks;
 }
 
+function extractBlockTextForRag(block) {
+  if (!block || typeof block !== 'object') return '';
+  const parts = [];
+
+  for (const key of [
+    'titulo',
+    'contenido',
+    'contenido_html',
+    'texto',
+    'resumen',
+    'descripcion',
+    'consigna',
+    'block1_field_question',
+    'block2_learning_benefit',
+    'block3_plain_explanation',
+    'block4_species_stage_example',
+    'block6_practice_task',
+    'error_frecuente_emt',
+    'advertencia_seguridad',
+  ]) {
+    const val = stripHtmlAndPii(block[key] || '');
+    if (val) parts.push(val);
+  }
+
+  for (const arrKey of ['items_json', 'block5_checklist_json']) {
+    if (Array.isArray(block[arrKey])) {
+      for (const item of block[arrKey]) {
+        const text =
+          typeof item === 'string'
+            ? stripHtmlAndPii(item)
+            : stripHtmlAndPii(item?.label || item?.texto || '');
+        if (text) parts.push(text);
+      }
+    }
+  }
+
+  if (Array.isArray(block.preguntas_json)) {
+    for (const q of block.preguntas_json) {
+      const prompt = stripHtmlAndPii(q?.pregunta || q?.enunciado || q?.question || '');
+      if (prompt) parts.push(prompt);
+    }
+  }
+
+  return parts.join('. ');
+}
+
 export function buildKnowledgeChunksForResource(recurso, { maxChars = 750 } = {}) {
   if (!recurso || typeof recurso !== 'object') return [];
   const recursoSlug = cleanStr(recurso.slug);
@@ -156,10 +202,7 @@ export function buildKnowledgeChunksForResource(recurso, { maxChars = 750 } = {}
       const lecSlug = cleanStr(lec?.slug || lec?.documentId || `leccion-${sections.length + 1}`);
       const lecTitle = cleanStr(lec?.titulo) || lecSlug;
       const bloquesTexto = Array.isArray(lec?.bloques)
-        ? lec.bloques
-            .map((b) => stripHtmlAndPii(b?.contenido_html || b?.texto || b?.titulo || b?.pregunta || b?.consigna || ''))
-            .filter(Boolean)
-            .join('. ')
+        ? lec.bloques.map(extractBlockTextForRag).filter(Boolean).join('. ')
         : '';
       const lecText = [
         modTitle ? `Módulo: ${modTitle}` : '',
