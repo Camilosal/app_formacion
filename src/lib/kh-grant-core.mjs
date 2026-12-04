@@ -111,7 +111,7 @@ export function parseIwaGranjaIncludedSlugs(envValue) {
 }
 
 /**
- * Decisión D-03: suscripciones elegibles de IwaGranja conceden acceso únicamente a la
+ * Decisión D-03: suscripciones elegibles de BioCorral conceden acceso únicamente a la
  * Escuela de Operación y rutas explícitamente configuradas; nunca acceso indiscriminado.
  */
 export function isResourceAllowedForIwaGranjaSubscription({

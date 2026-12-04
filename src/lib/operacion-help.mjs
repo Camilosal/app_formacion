@@ -14,8 +14,8 @@ export const SECTION_HELP = {
       'El botón "Strapi Admin ↗" abre el CMS técnico en caso de necesitar ajustes de auditoría avanzada.',
     ],
     variables: [
-      { name: 'Marcas Hub', desc: 'Las 9 marcas del ecosistema (6 Iwagé, App IwaGranja, Espacios Plus y Marca Personal).' },
-      { name: 'Eventos Inbox', desc: 'Cola idempotente de eventos recibidos vía HMAC desde app_reservas y App IwaGranja.' },
+      { name: 'Marcas Hub', desc: 'Las 9 marcas del ecosistema (6 Iwagé, BioCorral, Espacios Plus y Marca Personal).' },
+      { name: 'Eventos Inbox', desc: 'Cola idempotente de eventos recibidos vía HMAC desde app_reservas y BioCorral.' },
     ],
   },
   catalogo_cursos: {
@@ -148,7 +148,7 @@ export const SECTION_HELP = {
     steps: [
       'Usa "Alta manual / Beca" para matricular gratis a un usuario existente o nuevo y enviarle acceso sin contraseña por correo.',
       'Revisa la tabla de matrículas activas y pulsa "Emitir" cuando un estudiante cumpla las reglas del programa.',
-      'Consulta "Últimos eventos Inbox HMAC" para auditar pagos confirmados desde Wompi / app_reservas o suscripciones IwaGranja.',
+      'Consulta "Últimos eventos Inbox HMAC" para auditar pagos confirmados desde Wompi / app_reservas o suscripciones BioCorral.',
     ],
     tips: [
       'Para gestionar becas, asistencia y entregas enfocadas en un solo curso, puedes usar la Pestaña 4 dentro de /operacion/cursos/<slug>.',
@@ -172,7 +172,7 @@ export const SECTION_HELP = {
     ],
     variables: [
       { name: 'estado_revision', desc: 'Estados válidos en Strapi: pendiente, aprobada o ajustes_solicitados.' },
-      { name: 'external_practice_ref', desc: 'Enlace o referencia hacia un registro real en App IwaGranja u otra herramienta.' },
+      { name: 'external_practice_ref', desc: 'Enlace o referencia hacia un registro real en BioCorral u otra herramienta.' },
     ],
   },
 };
@@ -218,7 +218,7 @@ export const FIELD_HELP = {
   },
   kpi_matriculas: {
     title: 'Variable: Matrículas',
-    text: 'Registros totales de inscripción (pagadas vía Wompi, gratuitas, becas manuales o suscripción IwaGranja).',
+    text: 'Registros totales de inscripción (pagadas vía Wompi, gratuitas, becas manuales o suscripción BioCorral).',
   },
 
   // Ficha maestra programa
@@ -465,12 +465,12 @@ export const FIELD_HELP = {
   },
   bloque_campo_lesson_key: {
     title: 'Clave estable (lesson_key)',
-    text: 'Identificador técnico que conecta esta ficha de 10 pasos con las rutas guiadas de App IwaGranja.',
+    text: 'Identificador técnico que conecta esta ficha de 10 pasos con las rutas guiadas de BioCorral.',
     example: 'gallinas-postura-agua-01',
   },
   bloque_campo_purposes: {
     title: 'Propósitos (purposes_json)',
-    text: 'Etiquetas separadas por coma que indican a qué propósitos de App IwaGranja aplica la ficha (ej. egg, meat, double).',
+    text: 'Etiquetas separadas por coma que indican a qué propósitos de BioCorral aplica la ficha (ej. egg, meat, double).',
   },
   bloque_campo_species: {
     title: 'Especies (species_json)',
@@ -501,13 +501,13 @@ export const FIELD_HELP = {
     text: 'Acción que el estudiante debe ejecutar y registrar en su proyecto.',
   },
   bloque_campo_b7: {
-    title: '7. Ruta módulo IwaGranja (block7_practice_module_href)',
+    title: '7. Ruta módulo BioCorral (block7_practice_module_href)',
     text: 'Ruta interna en https://biocorral.iwage.co hacia donde apunta el botón "Abrir módulo en App".',
     example: '/registros',
   },
   bloque_campo_b8: {
     title: '8. Familia tarjeta de pulso',
-    text: 'Familia de analítica de App IwaGranja vinculada a este seguimiento (huevos, alimentacion, mortalidad, sanidad, etc.).',
+    text: 'Familia de analítica de BioCorral vinculada a este seguimiento (huevos, alimentacion, mortalidad, sanidad, etc.).',
   },
   bloque_campo_b9: {
     title: '9. Categoría Mi Red',
@@ -519,7 +519,7 @@ export const FIELD_HELP = {
   },
   bloque_ref_fuente: {
     title: 'Fuente de referencia externa',
-    text: 'Identifica si enlaza a Jardín Digital, Bitácora Iwagé, Bitácora Espacios, Guía IwaGranja u otro sitio.',
+    text: 'Identifica si enlaza a Jardín Digital, Bitácora Iwagé, Bitácora Espacios, Guía BioCorral u otro sitio.',
   },
   bloque_ref_url: {
     title: 'URL de destino',

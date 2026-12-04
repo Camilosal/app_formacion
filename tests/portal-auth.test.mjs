@@ -118,6 +118,23 @@ test('Magic Link es de un solo uso y SSO HMAC rechaza replay', async () => {
     const ssoReplay = await authMod.consumeSsoLogin({ source: 'reservas', encodedPayload: payload, signature: sig });
     assert.equal(ssoReplay.ok, false);
     assert.equal(ssoReplay.reason, 'sso_replay_detected');
+
+    process.env.FORMACION_BIOCORRAL_SSO_SECRET = 'biocorral-test-secret';
+    const fieldSso = signSsoPayload({
+      secret: process.env.FORMACION_BIOCORRAL_SSO_SECRET,
+      payload: {
+        email: 'campo@ejemplo.com',
+        nonce: 'nonce-biocorral-1',
+        source: 'biocorral',
+        biocorralUserId: 'field-user',
+        exp: Math.floor(Date.now() / 1000) + 60,
+      },
+    });
+    const signedLogin = { encodedPayload: fieldSso.payload, signature: fieldSso.sig };
+    assert.equal((await authMod.consumeSsoLogin({ source: 'biocorral', ...signedLogin })).ok, true);
+    assert.equal(estudiantes.find((row) => row.email === 'campo@ejemplo.com').iwagranja_user_id, 'field-user');
+    const crossAliasReplay = await authMod.consumeSsoLogin({ source: 'iwagranja', ...signedLogin });
+    assert.equal(crossAliasReplay.reason, 'sso_replay_detected');
   } finally {
     await vite.close();
     strapiServer.close();

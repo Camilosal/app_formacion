@@ -1,3 +1,4 @@
+import { BIOCORRAL_SCHOOL_SLUG } from '../../../../lib/biocorral-brand';
 import { createHash } from 'node:crypto';
 import type { APIRoute } from 'astro';
 import {
@@ -111,6 +112,7 @@ export const GET: APIRoute = async () => {
         appGuideSlug: item.appGuideSlug,
         formacionLessonSlug: master?.slug || item.canonicalKey,
         formacionProgramSlug: FLAGSHIP_PROGRAM_SLUG,
+    formacionProgramHref: `/p/${BIOCORRAL_SCHOOL_SLUG}`,
         editorialVersion: '1.0.0',
         editorialMeta: {
           version: '1.0.0',
@@ -150,6 +152,7 @@ export const GET: APIRoute = async () => {
     defaultLevel: m.defaultLevel,
     inauguralLessonKey: m.inauguralLessonKey,
     formacionProgramSlug: FLAGSHIP_PROGRAM_SLUG,
+    formacionProgramHref: `/p/${BIOCORRAL_SCHOOL_SLUG}`,
   }));
 
   const payload = {

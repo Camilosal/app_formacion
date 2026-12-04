@@ -1,3 +1,4 @@
+import { resolveBioCorralSchoolSlug } from '../../../../lib/biocorral-brand';
 import type { APIRoute } from 'astro';
 import { loadPublicResourceDetail } from '../../../../lib/kh-catalog-loader';
 
@@ -23,7 +24,7 @@ function corsHeaders(originHeader: string | null): Record<string, string> {
 
 export const GET: APIRoute = async ({ params, request }) => {
   const originHeader = request.headers.get('origin');
-  const slug = String(params.slug || '').trim();
+  const slug = resolveBioCorralSchoolSlug(String(params.slug || '').trim());
   if (!slug) {
     return new Response(JSON.stringify({ ok: false, error: 'slug requerido' }), {
       status: 400,

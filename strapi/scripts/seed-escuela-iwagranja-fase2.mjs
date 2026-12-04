@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Siembra idempotente de la Fase 2 (Escuela IwaGranja) en formacion_strapi:
+ * Siembra idempotente de la Fase 2 (Escuela BioCorral) en formacion_strapi:
  *   - 1 programa integral: `escuela-operacion-iwagranja` (8 módulos ordenados + 8 lecciones con plantilla 10 bloques)
  *   - 8 programas individuales por ruta: `iwg-ruta-<route-id>` (cada uno con su módulo y microlección)
  *
@@ -446,7 +446,7 @@ function buildBloques(lesson) {
     },
     {
       __component: 'leccion.referencia-externa',
-      titulo: 'Guía paso a paso en la app IwaGranja',
+      titulo: 'Guía paso a paso en la app BioCorral',
       fuente: 'guia_iwagranja',
       url: `https://biocorral.iwage.co/guia/${lesson.block10EditorialMeta.appGuideSlug}`,
       resumen: `Manual operativo del módulo conectado (${lesson.block7PracticeModuleHref}).`,
@@ -457,16 +457,16 @@ function buildBloques(lesson) {
 async function run() {
   const marcaId = await getMarcaDocId('app_iwagranja');
 
-  // 1. Programa integral de las 8 rutas de la Escuela IwaGranja
+  // 1. Programa integral de las 8 rutas de la Escuela BioCorral
   const flagshipSlug = 'escuela-operacion-iwagranja';
   const flagshipProg = await upsertPrograma(flagshipSlug, {
-    titulo: 'Escuela de Operación de Granja IwaGranja: 8 Rutas de Campo',
+    titulo: 'Escuela de Operación de Granja BioCorral: 8 Rutas de Campo',
     slug: flagshipSlug,
     subtitulo: 'Manejo animal, nutrición, sanidad, producción, economía, comercialización, tecnología offline y sostenibilidad',
     descripcion_corta:
       'Formación práctica en campo diseñada con plantilla de 10 bloques y conectada directamente a los módulos operativos de biocorral.iwage.co.',
     descripcion:
-      'Aprende a operar tu granja apoyándote en IwaGranja. Cada ruta traduce buenas prácticas zootécnicas, sanitarias, financieras y de sostenibilidad en acciones concretas dentro de tu finca.',
+      'Aprende a operar tu granja apoyándote en BioCorral. Cada ruta traduce buenas prácticas zootécnicas, sanitarias, financieras y de sostenibilidad en acciones concretas dentro de tu finca.',
     marca: marcaId,
     modalidad: 'microleccion_ruta',
     nivel: 'basico',
@@ -504,7 +504,7 @@ async function run() {
     // 2. Programa individual por ruta (para enlazar desde micro-insights o rutas temáticas)
     const routeSlug = `iwg-ruta-${route.id.replace(/_/g, '-')}`;
     const routeProg = await upsertPrograma(routeSlug, {
-      titulo: `Ruta IwaGranja: ${route.title}`,
+      titulo: `Ruta BioCorral: ${route.title}`,
       slug: routeSlug,
       subtitulo: lesson.title,
       descripcion_corta: route.objective,
@@ -538,7 +538,7 @@ async function run() {
     });
   }
 
-  console.log('✅ Fase 2 sembrada: 1 programa integral (8 módulos/8 lecciones) + 8 rutas individuales de Escuela IwaGranja.');
+  console.log('✅ Fase 2 sembrada: 1 programa integral (8 módulos/8 lecciones) + 8 rutas individuales de Escuela BioCorral.');
 }
 
 run().catch((err) => {

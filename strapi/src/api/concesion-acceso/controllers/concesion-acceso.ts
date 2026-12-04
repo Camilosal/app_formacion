@@ -436,7 +436,7 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
             }
           }
 
-          // D-03: validar elegibilidad explícita de suscripción IwaGranja
+          // D-03: validar elegibilidad explícita de suscripción BioCorral
           if (isActivation && origenActivacion === 'suscripcion_iwagranja') {
             const included = getIwaGranjaIncludedSlugs();
             const cleanRecSlug = cleanStr(recurso.slug).toLowerCase();

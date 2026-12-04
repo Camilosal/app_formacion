@@ -1,3 +1,4 @@
+import { resolveBioCorralSchoolSlug } from './biocorral-brand';
 import { nanoid } from 'nanoid';
 import { createAdminSession } from './auth';
 import { resolveAllyGovernanceAccess } from './kh-aliados-core.mjs';
@@ -222,7 +223,7 @@ export async function consumeMagicLinkToken(token: string): Promise<{
 
 function resolveSsoSecret(source: string): string {
   if (source === 'reservas') return (process.env.FORMACION_RESERVAS_SSO_SECRET || '').trim();
-  if (source === 'iwagranja') return (process.env.FORMACION_IWAGRANJA_SSO_SECRET || '').trim();
+  if (source === 'iwagranja') return (process.env.FORMACION_BIOCORRAL_SSO_SECRET?.trim() || process.env.FORMACION_IWAGRANJA_SSO_SECRET?.trim() || '');
   return '';
 }
 
@@ -237,7 +238,9 @@ export async function consumeSsoLogin(input: {
   opSessionToken?: string;
   redirectTo?: string;
 }> {
-  const secret = resolveSsoSecret(input.source);
+  // Both source names share the existing nonce and grant keys during the transition.
+  const source = input.source === 'biocorral' ? 'iwagranja' : input.source;
+  const secret = resolveSsoSecret(source);
   const verified = verifySsoPayload({
     secret,
     encodedPayload: input.encodedPayload,
@@ -252,7 +255,7 @@ export async function consumeSsoLogin(input: {
     return { ok: false, reason: 'redis_unavailable' };
   }
 
-  const nonceKey = `${REDIS_KEY_PREFIX}sso:nonce:${input.source}:${verified.claims.nonce}`;
+  const nonceKey = `${REDIS_KEY_PREFIX}sso:nonce:${source}:${verified.claims.nonce}`;
   const acquired = await redis.set(nonceKey, '1', 'EX', SSO_NONCE_TTL, 'NX');
   if (acquired !== 'OK') {
     return { ok: false, reason: 'sso_replay_detected' };
@@ -269,12 +272,14 @@ export async function consumeSsoLogin(input: {
 
   const resolvedRedirect = sanitizeRedirectPath(verified.claims.redirectTo, '/mi-aprendizaje');
 
-  // Auto-concesión controlada D-03 vía SSO firmado desde la app IwaGranja
-  if (input.source === 'iwagranja') {
-    const autoSlugs = new Set<string>(parseIwaGranjaIncludedSlugs(process.env.IWAGRANJA_INCLUDED_SLUGS));
+  // Auto-concesión controlada D-03 vía SSO firmado desde la app BioCorral
+  if (source === 'iwagranja') {
+    const configuredSlugs = process.env.BIOCORRAL_INCLUDED_SLUGS?.trim() || process.env.IWAGRANJA_INCLUDED_SLUGS;
+    const autoSlugs = new Set(parseIwaGranjaIncludedSlugs(configuredSlugs).map(resolveBioCorralSchoolSlug));
     const matchTarget = resolvedRedirect.match(/^\/(?:aula|p|recursos)\/([a-z0-9-]+)(?:\/|$)/i);
-    if (matchTarget?.[1] && (matchTarget[1].startsWith('iwg-ruta-') || autoSlugs.has(matchTarget[1]))) {
-      autoSlugs.add(matchTarget[1].toLowerCase());
+    const target = resolveBioCorralSchoolSlug(matchTarget?.[1]?.toLowerCase() || '');
+    if (target.startsWith('iwg-ruta-') || autoSlugs.has(target)) {
+      autoSlugs.add(target);
     }
     for (const targetSlug of autoSlugs) {
       const actRes = await strapiAction<Record<string, any>>('concesiones-acceso/procesar-evento', 'POST', {

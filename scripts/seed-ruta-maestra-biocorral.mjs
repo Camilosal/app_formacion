@@ -60,6 +60,10 @@ async function api(method, endpoint, body) {
   return parsed;
 }
 
+const consolidatedPracticeBlocks = JSON.parse(
+  readFileSync(new URL('../src/lib/biocorral-practicas-consolidadas.json', import.meta.url), 'utf8'),
+);
+
 const LEGACY_MODULE_TO_RM = {
   'Manejo animal y bienestar': 'RM03',
   'Nutrición y bodega': 'RM04',
@@ -220,6 +224,9 @@ async function main() {
       null;
 
     const pilotBlocks = getFullLessonBlocksByKey(lecDef.canonicalKey);
+    if (pilotBlocks && consolidatedPracticeBlocks[lecDef.canonicalKey]) {
+      pilotBlocks.push(consolidatedPracticeBlocks[lecDef.canonicalKey]);
+    }
     if (pilotBlocks) populatedLessons += 1;
 
     const data = {

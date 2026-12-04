@@ -563,7 +563,7 @@ async function run() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: ssoA.portalCookie },
     body: JSON.stringify({
-      query: 'Protocolos de granja IwaGranja',
+      query: 'Protocolos de granja BioCorral',
       mode: 'tutor_socratico',
       recursoSlug: 'escuela-operacion-iwagranja',
     }),

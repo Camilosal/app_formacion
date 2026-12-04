@@ -148,7 +148,7 @@ async function run() {
     body: JSON.stringify({
       action: 'add_milestone',
       proyectoDocumentId: proyecto.documentId,
-      titulo: 'Validar altura de comederos en la app IwaGranja',
+      titulo: 'Validar altura de comederos en la app BioCorral',
       appOrigen: 'iwagranja_app',
       diaObjetivo: 15,
     }),
@@ -377,7 +377,7 @@ async function run() {
     `Portafolio abierto con consentimiento revocable, Peer Review 4N y ${xapiList.json.total} eventos xAPI sin PII OK`,
   );
 
-  // 3. KH-08.3: Guías contextuales, Estación QR /r/[slug] ACL + Webhook HMAC IwaGranja / Espacios Plus
+  // 3. KH-08.3: Guías contextuales, Estación QR /r/[slug] ACL + Webhook HMAC BioCorral / Espacios Plus
   const guidesRes = await reqJson(`${FORMACION_APP}/api/public/contextual-guides?limit=4`);
   assert.equal(guidesRes.status, 200);
   assert.ok(Array.isArray(guidesRes.json?.guias) && guidesRes.json.guias.length >= 1);
@@ -399,7 +399,7 @@ async function run() {
     recursoSlug: qrPublicSlug,
     programaSlug: 'escuela-operacion-iwagranja',
     leccionSlug: firstLesson.slug,
-    evidenciaTexto: 'Cierre diario validado desde app IwaGranja con densidad y consumo óptimos.',
+    evidenciaTexto: 'Cierre diario validado desde app BioCorral con densidad y consumo óptimos.',
     cliente: {
       email: emailA,
       nombre: 'Laura Campo',
@@ -485,7 +485,7 @@ async function run() {
 
   pass(
     'KH08-ECOSISTEMA-APPS-QR-3',
-    `Guías contextuales, estación QR /r/${qrPublicSlug} y webhooks HMAC IwaGranja + Espacios Plus idempotentes OK`,
+    `Guías contextuales, estación QR /r/${qrPublicSlug} y webhooks HMAC BioCorral + Espacios Plus idempotentes OK`,
   );
 
   // 4. UI Playwright Chromium + Capturas reales KH-08

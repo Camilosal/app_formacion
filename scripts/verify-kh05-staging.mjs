@@ -99,7 +99,7 @@ async function run() {
   const opPass = process.env.STAGING_ADMIN_PASS || 'StgAdmin#2026!';
   const opCookie = await loginOperator(opUser, opPass);
 
-  // 1. Studio Modular, Gestor de Recursos/Relaciones DAG y retrocompatibilidad IwaGranja
+  // 1. Studio Modular, Gestor de Recursos/Relaciones DAG y retrocompatibilidad BioCorral
   const studioHtml = await reqJson(`${FORMACION_APP}/operacion/cursos/escuela-operacion-iwagranja`, {
     headers: { Cookie: opCookie },
   });
@@ -112,7 +112,7 @@ async function run() {
     headers: { Cookie: opCookie },
   });
   assert.equal(recStudioHtml.status, 200);
-  assert.ok(recStudioHtml.text.includes('iwg-ruta-manejo-bienestar'), 'Debe listar las cápsulas part_of de IwaGranja');
+  assert.ok(recStudioHtml.text.includes('iwg-ruta-manejo-bienestar'), 'Debe listar las cápsulas part_of de BioCorral');
 
   // Validar grafo DAG: autorreferencia (409) y ciclo inverso a part_of (409)
   const selfRel = await reqJson(`${FORMACION_APP}/api/operacion/recursos/relaciones`, {

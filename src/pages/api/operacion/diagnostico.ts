@@ -132,8 +132,9 @@ export const GET: APIRoute = async ({ request }) => {
   const haConfigured = Boolean(
     (process.env.HOME_ASSISTANT_URL || '').trim() && (process.env.HOME_ASSISTANT_TOKEN || '').trim(),
   );
-  const bridgeIwaGranjaConfigured = Boolean(
-    (process.env.IWAGRANJA_PROJECT_HMAC_SECRET || '').trim() && (process.env.FORMACION_IWAGRANJA_SSO_SECRET || '').trim(),
+  const bridgeBioCorralConfigured = Boolean(
+    (process.env.BIOCORRAL_PROJECT_HMAC_SECRET?.trim() || process.env.IWAGRANJA_PROJECT_HMAC_SECRET?.trim()) &&
+    (process.env.FORMACION_BIOCORRAL_SSO_SECRET?.trim() || process.env.FORMACION_IWAGRANJA_SSO_SECRET?.trim()),
   );
   const bridgeEspaciosConfigured = Boolean((process.env.FORMACION_ESPACIOS_HMAC_SECRET || '').trim());
 
@@ -170,7 +171,7 @@ export const GET: APIRoute = async ({ request }) => {
     smtp: smtpCheck,
     n8n: { status: (n8nConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
     homeAssistant: { status: (haConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
-    bridgeIwaGranja: { status: (bridgeIwaGranjaConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
+    bridgeBioCorral: { status: (bridgeBioCorralConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
     bridgeEspaciosPlus: { status: (bridgeEspaciosConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
   };
 

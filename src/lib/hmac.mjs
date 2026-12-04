@@ -110,7 +110,9 @@ export function verifySsoPayload({ secret, encodedPayload, signature, nowMs = Da
       source: typeof parsed.source === 'string' ? parsed.source : 'unknown',
       reservasUserId: typeof parsed.reservasUserId === 'string' ? parsed.reservasUserId : null,
       reservasClienteId: typeof parsed.reservasClienteId === 'string' ? parsed.reservasClienteId : null,
-      iwagranjaUserId: typeof parsed.iwagranjaUserId === 'string' ? parsed.iwagranjaUserId : null,
+      iwagranjaUserId: typeof parsed.biocorralUserId === 'string' && parsed.biocorralUserId.trim()
+        ? parsed.biocorralUserId.trim()
+        : typeof parsed.iwagranjaUserId === 'string' ? parsed.iwagranjaUserId : null,
       rol: typeof parsed.rol === 'string' ? parsed.rol : null,
       aliadoId: typeof parsed.aliadoId === 'string' ? parsed.aliadoId : null,
       entitlements: Array.isArray(parsed.entitlements)

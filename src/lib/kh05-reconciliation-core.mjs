@@ -3,7 +3,7 @@
  * 1) Conciliación horaria D-06 (híbrida aprobada: retirar en descargables, ajustar rutas cortas
  *    y documentar minutos de práctica verificable en cursos/talleres presenciales).
  * 2) Reglas D-PED-04 (LTEM Tier 6: rúbrica 4 niveles + reflexión metacognitiva).
- * 3) Reutilización canónica IwaGranja vía relacion-recurso (part_of -> escuela-operacion-iwagranja).
+ * 3) Reutilización canónica BioCorral vía relacion-recurso (part_of -> escuela-operacion-iwagranja).
  */
 
 import { computeConciliatedProgramHours } from './certificados-core.mjs';
@@ -150,7 +150,7 @@ export function computeProgramD06Target(programa = {}, modulos = []) {
   let modo = 'curso_taller_practica_campo';
 
   if (slug === 'escuela-operacion-iwagranja') {
-    // 8 módulos x (cápsula digital + ~25 min práctica en granja con IwaGranja = 240 min = 4h reales)
+    // 8 módulos x (cápsula digital + ~25 min práctica en granja con BioCorral = 240 min = 4h reales)
     targetHours = 4;
     modo = 'mision_escuela_consolidada_d06';
   } else if (modalidad === 'microleccion_ruta') {
@@ -208,7 +208,7 @@ export function computeProgramD06Target(programa = {}, modulos = []) {
 }
 
 /**
- * Construye el plan completo de relaciones canónicas IwaGranja + conciliación D-06
+ * Construye el plan completo de relaciones canónicas BioCorral + conciliación D-06
  * preservando compatibilidad 100% con /p/iwg-ruta-* y SSO app_gallinero.
  */
 export function buildKh05ReconciliationPlan({
@@ -293,7 +293,7 @@ export function buildKh05ReconciliationPlan({
           destinoSlug: flagshipRec.slug,
           tipo_relacion: 'part_of',
           orden: idx + 1,
-          notas: 'Cápsula reutilizable consolidada dentro de Escuela de Operación IwaGranja (KH-05.2 / preserva SSO app_gallinero).',
+          notas: 'Cápsula reutilizable consolidada dentro de Escuela de Operación BioCorral (KH-05.2 / preserva SSO app_gallinero).',
         });
       }
     });

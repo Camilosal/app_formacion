@@ -1,0 +1,345 @@
+{
+  "RM03.L01": {
+    "lesson_key": "esc-manejo-espacio-v1",
+    "purposes_json": [
+      "hogar",
+      "aprendizaje",
+      "reproduccion"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿Están cómodos mis animales con el espacio, agua y aire que tienen hoy?",
+    "block2_learning_benefit": "Detectar hacinamiento o bebederos mal regulados previene picaje, caídas de postura y enfermedades.",
+    "block3_plain_explanation": "Un animal con agua fresca a la altura correcta y suficiente espacio por metro cuadrado aprovecha mejor el alimento y enferma mucho menos.",
+    "block4_species_stage_example": "En gallinas ponedoras en piso verifica densidad recomendada y altura de bebederos al nivel del dorso; en cuyes o conejos revisa cama seca, ventilación sin corrientes directas y acceso constante a agua.",
+    "block5_checklist_json": [
+      "Agua limpia y bebederos al alcance de todos los animales sin charcos en la cama.",
+      "Sin olor fuerte a amoníaco ni animales amontonados en una esquina por frío o calor.",
+      "Espacio suficiente para comer al mismo tiempo sin peleas ni picaje."
+    ],
+    "block6_practice_task": "Haz una ronda por el galpón o corral principal, verifica altura de agua/cama y actualiza capacidad o estado.",
+    "block7_practice_module_href": "/ubicaciones",
+    "block8_follow_up_insight_family": "reproduccion",
+    "block9_network_category": "tecnicos",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 §80",
+        "Guías de bienestar ICA por especie"
+      ],
+      "version": "1.0.0",
+      "normCode": "Res. ICA 3651 / Bienestar Animal",
+      "reviewedBy": "Pendiente validación zootécnica final",
+      "appGuideSlug": "lugares-manejo",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  },
+  "RM04.L02": {
+    "lesson_key": "esc-nutricion-comederos-v1",
+    "purposes_json": [
+      "hogar",
+      "ingresos",
+      "sostenibilidad"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿El alimento está llegando realmente al animal o se pierde en la cama y la bodega?",
+    "block2_learning_benefit": "Bajar desperdicio en tolvas y planificar pedidos antes de quedar sin stock evita sobrecostos y cambios bruscos de dieta.",
+    "block3_plain_explanation": "Gran parte del costo diario está en la comida. Llenar comederos por encima de un tercio o apoyarlos sobre tarimas húmedas dispara pérdidas silenciosas.",
+    "block4_species_stage_example": "En aves de postura y engorde regula la tolva al nivel del dorso del ave; en conejos y cuyes orea el forraje verde antes de servir y balancea con concentrado sobre estiba limpia.",
+    "block5_checklist_json": [
+      "Comederos regulados a la altura del dorso y llenos máximo hasta 1/3–1/2 de su plato.",
+      "Bultos en bodega sobre estibas separados de pared y suelo, rotando primero lo más antiguo (PEPS).",
+      "Sin presencia visible de roedores ni alimento regado en la cama alrededor de tolvas."
+    ],
+    "block6_practice_task": "Pesa o mide una ración real hoy y registra la salida en bodega para verificar cuántos días de cobertura quedan.",
+    "block7_practice_module_href": "/inventarios/alimentacion",
+    "block8_follow_up_insight_family": "alimentacion",
+    "block9_network_category": "proveedores",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 §80",
+        "Protocolo de manejo de bodega agropecuaria"
+      ],
+      "version": "1.0.0",
+      "reviewedBy": "Pendiente validación nutricional",
+      "appGuideSlug": "alimentar-aves",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  },
+  "RM05.L01": {
+    "lesson_key": "esc-sanidad-observacion-v1",
+    "purposes_json": [
+      "hogar",
+      "ingresos",
+      "aprendizaje",
+      "proyecto"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿Qué señales tempranas debo anotar y cuándo detener venta/consumo por tiempo de retiro?",
+    "block2_learning_benefit": "Anotar causas observables y tiempos de carencia protege la salud de tu familia, compradores y evita sanciones.",
+    "block3_plain_explanation": "Observar cambios en consumo de agua, respiración o heces permite actuar temprano. Todo medicamento o antiparasitario exige respetar sus días de retiro antes de consumir o vender huevo o carne.",
+    "block4_species_stage_example": "Si aplicas un tratamiento con 7 días de retiro a un galpón de gallinas o lote de engorde, marca la fecha de liberación en Sanidad y separa o descarta productos durante la ventana activa.",
+    "block5_checklist_json": [
+      "Pediluvio o desinfección en entrada limpia y registro de ingreso de personas ajenas al corral.",
+      "Revisión visual de plumaje/pelaje, secreciones, diarreas y consumo anormal de agua.",
+      "Fecha límite de retiro sanitario verificada antes de despachar huevos, leche o carne."
+    ],
+    "block6_practice_task": "Verifica las alertas activas y completa la lista de chequeo sanitaria del módulo vigente (sin sustituir concepto veterinario).",
+    "block7_practice_module_href": "/sanidad/bioseguridad",
+    "block8_follow_up_insight_family": "sanidad",
+    "block9_network_category": "tecnicos",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 §80",
+        "Resoluciones ICA 3650–3652"
+      ],
+      "version": "1.0.0",
+      "normCode": "ICA 3650 / Retiros",
+      "reviewedBy": "Pendiente validación veterinaria",
+      "appGuideSlug": "bioseguridad-bienestar",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  },
+  "RM06.L01": {
+    "lesson_key": "esc-produccion-lectura-v1",
+    "purposes_json": [
+      "hogar",
+      "ingresos",
+      "reproduccion"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿Mi lote está rindiendo según su edad, su clima y el destino real de lo que produce?",
+    "block2_learning_benefit": "Separar huevos/kilos rotos, reservados al hogar y disponibles para venta evita decisiones equivocadas por conteo incompleto.",
+    "block3_plain_explanation": "Un descenso en la recolección puede deberse a menor número real de aves tras bajas no descontadas, calor extremo (ITH) o rotura dentro del nidal. Compara siempre contra aves activas reales y tu curva calibrada.",
+    "block4_species_stage_example": "En ponedoras clasifica por peso según NTC 1240 y registra cuánto va al hogar vs. venta; en pollo o cuy pesa una muestra semanal en la misma hora del día para vigilar uniformidad (CV%).",
+    "block5_checklist_json": [
+      "Aves o ejemplares activos al día antes de calcular porcentaje de postura o consumo por animal.",
+      "Separación clara entre merma (rotos/descarte), destino al hogar y saldo comercializable.",
+      "Comparación frente a la curva autocalibrada de tu propia finca en Análisis → Curvas."
+    ],
+    "block6_practice_task": "Registra hoy una recolección o muestra de peso y compara el resultado contra la curva autocalibrada en Análisis.",
+    "block7_practice_module_href": "/analisis/razas",
+    "block8_follow_up_insight_family": "huevos",
+    "block9_network_category": "compradores",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 §80",
+        "Norma Técnica NTC 1240"
+      ],
+      "version": "1.0.0",
+      "normCode": "NTC 1240",
+      "reviewedBy": "Pendiente validación zootécnica final",
+      "appGuideSlug": "recoger-huevos",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  },
+  "RM09.L03": {
+    "lesson_key": "esc-economia-margen-v1",
+    "purposes_json": [
+      "ingresos",
+      "aprendizaje",
+      "proyecto"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿El dinero que entró hoy por ventas es ganancia neta o solo recuperación de caja?",
+    "block2_learning_benefit": "Separar inversión de equipos, compra de inventario en bodega y costo consumido evita gastar capital de trabajo pensando que es utilidad.",
+    "block3_plain_explanation": "Comprar bultos de concentrado o comederos reduce la plata en efectivo hoy, pero su costo entra al resultado solo cuando se consume o amortiza. Tampoco confundas ingreso bruto ni ahorro estimado con ganancia neta.",
+    "block4_species_stage_example": "Si vendes 3 cubetas hoy y solo descontaste el concentrado del día, obtienes un margen parcial estimado; para conocer utilidad real debes sumar sanidad, empaque, mano de obra y servicios del lote.",
+    "block5_checklist_json": [
+      "Egresos clasificados por especie/lote (directos) o marcados para reparto (indirectos).",
+      "Compras de bultos ingresadas a bodega y no cargadas completas como pérdida instantánea.",
+      "Revisión de qué costos faltan cuando la tarjeta muestre \"margen parcial estimado\"."
+    ],
+    "block6_practice_task": "Anota un egreso menor o gasto directo del día asignándole especie/lote y revisa el reporte analítico.",
+    "block7_practice_module_href": "/finanzas/egresos",
+    "block8_follow_up_insight_family": "gasto",
+    "block9_network_category": "financiacion",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 §65 y §80"
+      ],
+      "version": "1.0.0",
+      "normCode": "Costeo Analítico Agro",
+      "reviewedBy": "Pendiente validación financiero-contable",
+      "appGuideSlug": "balance-financiero",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  },
+  "RM10.L02": {
+    "lesson_key": "esc-comercio-oferta-v1",
+    "purposes_json": [
+      "ingresos",
+      "proyecto"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿Con qué precio mínimo cubro mis costos y cómo controlo ventas fiadas o por calibre?",
+    "block2_learning_benefit": "Vender sobre costo real conocido y registrar fecha límite de cobro protege el capital de trabajo de la granja.",
+    "block3_plain_explanation": "Mezclar huevos grandes en cubeta genérica o entregar a crédito sin fecha límite es una de las fugas más frecuentes de margen. Define unidad, calibre/peso, condición de pago y compara tu precio con SIPSA.",
+    "block4_species_stage_example": "Antes de pactar entrega de huevos o aves en pie, revisa el inventario disponible real y la referencia de plaza local en Fuentes Externas; si fías, registra fecha de vencimiento en Cuentas por Cobrar.",
+    "block5_checklist_json": [
+      "Cantidad disponible confirmada en inventario (sin incluir huevos rotos ni reservados al hogar).",
+      "Precio unitario contrastado contra costo estimado y referencia SIPSA de la región.",
+      "Si es crédito, comprador vinculado con fecha límite en Cuentas por Cobrar."
+    ],
+    "block6_practice_task": "Registra una venta real (contado o crédito) con comprador y verifica el resumen del módulo de ventas.",
+    "block7_practice_module_href": "/finanzas/ventas",
+    "block8_follow_up_insight_family": "venta",
+    "block9_network_category": "compradores",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 §80 y §82.3"
+      ],
+      "version": "1.0.0",
+      "reviewedBy": "Pendiente validación comercial",
+      "appGuideSlug": "registrar-venta",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  },
+  "RM02.L03": {
+    "lesson_key": "esc-tech-offline-qr-v1",
+    "purposes_json": [
+      "aprendizaje",
+      "proyecto"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿Cómo aseguro que mis registros en campo sin internet queden guardados y no se pierdan?",
+    "block2_learning_benefit": "Preparar la copia offline antes de salir al galpón y distinguir \"guardado local\" de \"sincronizado\" evita pérdidas y duplicados.",
+    "block3_plain_explanation": "Un dato anotado en modo avión se guarda en el teléfono, no todavía en el servidor. Mantén la sesión activa, verifica el botón de copia offline en la barra superior y escanea placas QR dentro de la app.",
+    "block4_species_stage_example": "En zonas sin cobertura en la tarde, abre la PWA instalada, escanea la placa de la puerta del galpón con Escáner QR para preseleccionar ubicación/lote y sincroniza al volver a señal.",
+    "block5_checklist_json": [
+      "Copia offline descargada mientras tenías señal antes de entrar al galpón.",
+      "Indicador de pendientes revisado al regresar a cobertura hasta confirmar envío.",
+      "No cerrar sesión ni borrar caché del navegador mientras existan registros pendientes."
+    ],
+    "block6_practice_task": "Abre el Escáner QR de campo o revisa el estado de sincronización en la barra superior.",
+    "block7_practice_module_href": "/escanear",
+    "block8_follow_up_insight_family": "incubacion",
+    "block9_network_category": "formacion",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 Cap. XII y XVIII"
+      ],
+      "version": "1.0.0",
+      "reviewedBy": "Equipo Ingeniería & Campo Iwagé",
+      "appGuideSlug": "modo-offline-voz",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  },
+  "RM11.L01": {
+    "lesson_key": "esc-sostenibilidad-mermas-v1",
+    "purposes_json": [
+      "hogar",
+      "sostenibilidad"
+    ],
+    "species_json": [
+      "gallina",
+      "pollo",
+      "codorniz",
+      "pato",
+      "conejo",
+      "cuy"
+    ],
+    "block1_field_question": "¿Qué valor dejan los residuos estabilizados y los productos destinados al hogar?",
+    "block2_learning_benefit": "Compostar adecuadamente corta olores/moscas y documentar el destino al hogar hace visible cuánto aporta el predio.",
+    "block3_plain_explanation": "La gallinaza fresca quema cultivos y dispersa patógenos, pero estabilizada térmicamente a 55–65 °C se convierte en abono aprovechable o vendible. Igual ocurre al registrar por separado lo que consume la familia.",
+    "block4_species_stage_example": "Si destinas 12 huevos al hogar y compostas mortalidad o cama en pila 7:2:2, regístralo en Soberanía y Compostaje sin sumarlo como venta de efectivo.",
+    "block5_checklist_json": [
+      "Pila de compostaje aireada y volteada según banda térmica (55–65 °C).",
+      "Mortalidades retiradas en la primera ronda hacia compostera cerrada, nunca a cielo abierto.",
+      "Registro separado del autoconsumo familiar en Soberanía sin mezclarlo con ventas."
+    ],
+    "block6_practice_task": "Registra un lote/evento de compostaje o el destino de autoconsumo real de hoy en Soberanía.",
+    "block7_practice_module_href": "/operaciones/compostaje",
+    "block8_follow_up_insight_family": "mortalidad",
+    "block9_network_category": "programas",
+    "block10_editorial_meta_json": {
+      "sources": [
+        "Manual Maestro Flujo Onbarding v2.3 §80 y §112",
+        "Protocolo POE compostaje térmico"
+      ],
+      "version": "1.0.0",
+      "reviewedBy": "Pendiente validación ambiental/zootécnica",
+      "appGuideSlug": "compostaje",
+      "lastReviewedAt": "2026-11-22"
+    },
+    "marca_contexto": null,
+    "error_frecuente_emt": null,
+    "advertencia_seguridad": null,
+    "__component": "leccion.campo-10-pasos"
+  }
+}

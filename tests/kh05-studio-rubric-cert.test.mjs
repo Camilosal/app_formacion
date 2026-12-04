@@ -264,7 +264,7 @@ test('KH-05.4 / D-06 concilia horas verificables, bloquea desfase D-06 y genera 
   assert.equal(Buffer.from(pdfBytes.slice(0, 5)).toString('ascii'), '%PDF-');
 });
 
-test('KH-05.2 buildKh05ReconciliationPlan retira descargables, consolida 8 rutas IwaGranja part_of y concilia D-06', () => {
+test('KH-05.2 buildKh05ReconciliationPlan retira descargables, consolida 8 rutas BioCorral part_of y concilia D-06', () => {
   const plan = buildKh05ReconciliationPlan({
     programas: [
       {

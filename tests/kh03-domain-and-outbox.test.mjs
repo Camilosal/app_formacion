@@ -65,7 +65,7 @@ test('1. Identidad: resuelve prioridad reservas_user_id -> reservas_cliente_id -
   assert.equal(conflictEmailMismatch.reason, 'email_mismatch_for_external_id');
 });
 
-test('2. Comercio y D-03: consistencia de monto/moneda y alcance configurable de suscripción IwaGranja', () => {
+test('2. Comercio y D-03: consistencia de monto/moneda y alcance configurable de suscripción BioCorral', () => {
   const paidOffer = {
     codigo: 'OF-1',
     es_gratuita: false,
@@ -93,7 +93,7 @@ test('2. Comercio y D-03: consistencia de monto/moneda y alcance configurable de
   assert.equal(presaleReadiness.eligible, false);
   assert.ok(presaleReadiness.blockers.includes('preventa_deshabilitada_v1'));
 
-  // D-03: IwaGranja solo accede a Escuela de Operación y rutas explícitas configuradas
+  // D-03: BioCorral solo accede a Escuela de Operación y rutas explícitas configuradas
   const included = parseIwaGranjaIncludedSlugs('escuela-operacion-iwagranja, iwg-ruta-suelos');
   assert.equal(isResourceAllowedForIwaGranjaSubscription({ recursoSlug: 'escuela-operacion-iwagranja', includedSlugs: included }).allowed, true);
   assert.equal(isResourceAllowedForIwaGranjaSubscription({ recursoSlug: 'iwg-ruta-suelos', includedSlugs: included }).allowed, true);
@@ -115,7 +115,7 @@ test('2. Comercio y D-03: consistencia de monto/moneda y alcance configurable de
   );
 });
 
-test('3. Concesiones, D-04, expiración IwaGranja, eventos fuera de orden AJ-13 e idempotencia dual', () => {
+test('3. Concesiones, D-04, expiración BioCorral, eventos fuera de orden AJ-13 e idempotencia dual', () => {
   const keyA = computeOriginDedupKey({
     origenActivacion: 'pago_reservas',
     referenciaExterna: 'ORD-100',

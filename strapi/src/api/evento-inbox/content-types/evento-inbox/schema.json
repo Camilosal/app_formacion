@@ -5,7 +5,7 @@
     "singularName": "evento-inbox",
     "pluralName": "eventos-inbox",
     "displayName": "Evento Inbox",
-    "description": "Registro idempotente de eventos entrantes desde Reservas, IwaGranja o Admin"
+    "description": "Registro idempotente de eventos entrantes desde Reservas, BioCorral o Admin"
   },
   "options": {
     "draftAndPublish": false

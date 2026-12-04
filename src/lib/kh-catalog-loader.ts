@@ -83,6 +83,11 @@ export async function loadPublicCatalog(): Promise<{
     .filter((r) => {
       if (!r || !['publicado', 'en_actualizacion'].includes(r.estado_editorial || 'borrador')) return false;
       if (r.marca && !isPartnerBrandPublic(r.marca)) return false;
+      const consolidatedSchoolRoute = String(r.slug || '').startsWith('iwg-ruta-') &&
+        (relOutByRec.get(r.documentId) || []).some((relation) =>
+          relation.tipo === 'part_of' && relation.recursoSlug === 'escuela-operacion-iwagranja',
+        );
+      if (consolidatedSchoolRoute) return false;
       return true;
     })
     .map((recurso) => {

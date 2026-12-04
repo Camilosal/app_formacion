@@ -52,7 +52,7 @@ export const GRANT_ORIGIN_LABELS = {
   pago_reservas: 'Compra en Reservas',
   gratis: 'Acceso gratuito',
   abierto_publico: 'Acceso abierto',
-  suscripcion_iwagranja: 'Suscripción IwaGranja',
+  suscripcion_iwagranja: 'Suscripción BioCorral',
   codigo_bono: 'Bono / Cupón',
   beca_admin: 'Beca / Cortesía',
   paquete: 'Paquete incluido',

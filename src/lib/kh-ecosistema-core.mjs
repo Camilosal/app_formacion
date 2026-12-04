@@ -4,6 +4,7 @@ import { evaluateVersionAccess } from './kh-domain-core.mjs';
 export const ECOSISTEMA_PRACTICE_ORIGINS = ['iwagranja_app', 'espacios_plus'];
 
 export const BRAND_APP_BASE_URLS = {
+  biocorral: 'https://biocorral.iwage.co',
   iwagranja: 'https://biocorral.iwage.co',
   iwage_granja: 'https://biocorral.iwage.co',
   iwage_meliponas: 'https://iwage.co',
@@ -51,7 +52,8 @@ export function resolveExternalPracticeAppUrl({
 export function normalizeExternalPracticeEvent(input = {}) {
   const src = input && typeof input === 'object' ? input : {};
   const eventId = String(src.eventId || '').trim();
-  const origen = String(src.origen || src.source || '').trim();
+  const source = String(src.origen || src.source || '').trim();
+  const origen = source === 'biocorral' ? 'iwagranja_app' : source;
   const externalPracticeRef = String(src.externalPracticeRef || src.external_practice_ref || '').trim();
   const evidenciaTexto = String(src.evidenciaTexto || src.evidencia_texto || '').trim();
 
@@ -71,11 +73,12 @@ export function normalizeExternalPracticeEvent(input = {}) {
   const cliente = src.cliente && typeof src.cliente === 'object' ? src.cliente : {};
   const email = typeof cliente.email === 'string' && cliente.email.includes('@') ? cliente.email.trim().toLowerCase() : '';
   const subjectKey = typeof cliente.subjectKey === 'string' ? cliente.subjectKey.trim() : '';
-  const iwagranjaUserId = typeof cliente.iwagranjaUserId === 'string' ? cliente.iwagranjaUserId.trim() : '';
+  const bioCorralUserId = typeof cliente.biocorralUserId === 'string' ? cliente.biocorralUserId.trim() : '';
+  const iwagranjaUserId = bioCorralUserId || (typeof cliente.iwagranjaUserId === 'string' ? cliente.iwagranjaUserId.trim() : '');
   const reservasClienteId = typeof cliente.reservasClienteId === 'string' ? cliente.reservasClienteId.trim() : '';
 
   if (!email && !subjectKey && !iwagranjaUserId && !reservasClienteId) {
-    return { ok: false, error: 'cliente debe incluir email, subjectKey, iwagranjaUserId o reservasClienteId.' };
+    return { ok: false, error: 'cliente debe incluir email, subjectKey, biocorralUserId o reservasClienteId.' };
   }
 
   const proyectoCodigo = typeof src.proyectoCodigo === 'string' ? src.proyectoCodigo.trim() : '';

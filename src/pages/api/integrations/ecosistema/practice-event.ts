@@ -17,6 +17,7 @@ function json(body: unknown, status = 200) {
 function resolveEcosystemSecret(source: string): string {
   if (source === 'iwagranja_app') {
     return (
+      process.env.FORMACION_BIOCORRAL_SSO_SECRET?.trim() ||
       process.env.FORMACION_IWAGRANJA_SSO_SECRET ||
       process.env.FORMACION_ECOSISTEMA_HMAC_SECRET ||
       ''
@@ -104,20 +105,15 @@ export const POST: APIRoute = async ({ request }) => {
     let linkedRecursoDocId: string | null = null;
 
     if (ev.recursoSlug) {
+      const resourceSlug = ev.origen === 'iwagranja_app' && ev.recursoSlug.startsWith('iwg-ruta-')
+        ? 'escuela-operacion-iwagranja'
+        : ev.recursoSlug;
       const recRes = await strapiFetch<Record<string, any>>('recursos-conocimiento', {
         status: 'published',
-        filters: { slug: { $eq: ev.recursoSlug } },
+        filters: { slug: { $eq: resourceSlug }, estado_editorial: { $in: ['publicado', 'en_actualizacion'] } },
         pagination: { pageSize: 1 },
       });
       linkedRecursoDocId = recRes.data?.[0]?.documentId || null;
-      if (!linkedRecursoDocId && ev.recursoSlug.startsWith('iwg-ruta-')) {
-        const flagshipRes = await strapiFetch<Record<string, any>>('recursos-conocimiento', {
-          status: 'published',
-          filters: { slug: { $eq: 'escuela-operacion-iwagranja' } },
-          pagination: { pageSize: 1 },
-        });
-        linkedRecursoDocId = flagshipRes.data?.[0]?.documentId || null;
-      }
     }
 
     // 3. Vincular / completar hito de proyecto personal si aplica
@@ -140,7 +136,7 @@ export const POST: APIRoute = async ({ request }) => {
         const createdPry = await strapiCreate<Record<string, any>>('proyectos-usuario', {
           codigo: pryCode,
           subject_key: resolved.subjectKey,
-          titulo: `Aplicación desde ${ev.origen === 'iwagranja_app' ? 'IwaGranja' : 'Espacios Plus'}`,
+          titulo: `Aplicación desde ${ev.origen === 'iwagranja_app' ? 'BioCorral' : 'Espacios Plus'}`,
           dominio: ev.origen === 'iwagranja_app' ? 'granja' : 'carpinteria_espacios',
           estado: 'activo',
           fecha_inicio: ev.occurredAt,

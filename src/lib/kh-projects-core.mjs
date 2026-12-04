@@ -12,7 +12,7 @@ export const PROJECT_DOMAINS = [
 ];
 
 export const PROJECT_DOMAIN_LABELS = {
-  granja: 'Granja Iwagé / IwaGranja',
+  granja: 'Granja Iwagé / BioCorral',
   meliponas: 'Meliponas y Biodiversidad',
   carpinteria_espacios: 'Carpintería y Espacios Plus',
   cafe: 'Café y Origen',

@@ -558,7 +558,7 @@ async function main() {
   assert.equal((await fetch(`${APP_BASE}/api/assets/${keyB2}/download`, { headers: { Cookie: studentCookie } })).status, 200, 'Nueva compra inicia en 2.0.0 y habilita descarga');
   pass('5.2-D04-D05-AJ13', `Recurso B validado (${bundleB.json?.recurso?.documentId}): checkout servidor, versionamiento, reembolso D-04, out-of-order y recompra`);
 
-  // 5. Conflicto de identidad sin fusión silenciosa + D-03 IwaGranja + expiración sin revocar compra independiente
+  // 5. Conflicto de identidad sin fusión silenciosa + D-03 BioCorral + expiración sin revocar compra independiente
   const conflictRes = await signedPost('/api/integrations/reservas/access-grant', {
     eventId: `conflict_${ts}`,
     eventType: 'grant.activated',
@@ -608,7 +608,7 @@ async function main() {
   assert.equal(iwgExpire.json?.enrollmentStatus, 'revoked');
   // Compra independiente de Recurso B sigue intacta tras expiración de suscripción
   assert.equal((await fetch(`${APP_BASE}/api/assets/${keyB2}/download`, { headers: { Cookie: studentCookie } })).status, 200);
-  pass('D03-identidad', 'D-03 IwaGranja restringido, expiración no revoca compra independiente y conflicto no fusiona');
+  pass('D03-identidad', 'D-03 BioCorral restringido, expiración no revoca compra independiente y conflicto no fusiona');
 
   // 6. Probar que matrícula legacy NUNCA elude un AccessGrant revocado (5.4) + N:1 múltiples concesiones sobre Recurso A
   const grant2A = await signedPost('/api/integrations/reservas/access-grant', {

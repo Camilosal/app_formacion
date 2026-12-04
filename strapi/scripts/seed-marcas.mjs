@@ -63,7 +63,7 @@ const MARCAS = [
     activa: true,
   },
   {
-    nombre: 'Escuela BioCorral',
+    nombre: 'BioCorral',
     slug: 'app_iwagranja',
     dominio_publico: 'https://biocorral.iwage.co',
     descripcion: '14 módulos curriculares de campo organizados en 5 tramos y 7 propósitos, conectados directamente a la operación en BioCorral.',

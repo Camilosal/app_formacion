@@ -261,6 +261,22 @@ test('KH-08.3 campo-10-pasos multi-marca, QR estación física ACL y normalizaci
   assert.equal(normalized.ok, true);
   assert.equal(normalized.value.origen, 'espacios_plus');
 
+  const practice = {
+    eventId: 'evt_biocorral_001',
+    occurredAt: '2026-12-04T12:00:00.000Z',
+    externalPracticeRef: 'practica:1',
+    proyectoCodigo: 'PRY-2026-1234',
+    evidenciaTexto: 'Práctica revisada en campo.',
+  };
+  const bioCorral = normalizeExternalPracticeEvent({
+    ...practice, origen: 'biocorral', cliente: { biocorralUserId: 'field-user' },
+  });
+  const legacy = normalizeExternalPracticeEvent({
+    ...practice, origen: 'iwagranja_app', cliente: { iwagranjaUserId: 'field-user' },
+  });
+  assert.equal(bioCorral.ok, true);
+  assert.deepEqual(bioCorral, legacy);
+
   const qrPublic = evaluateStationQrAccess({
     recurso: { estado_editorial: 'publicado', objetivos_aplicacion_json: ['Paso 1', 'Paso 2'] },
     estacion: 'est-1',
