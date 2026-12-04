@@ -4,6 +4,15 @@ Todos los cambios relevantes entre la especificación inicial (`0.1.0`), la reco
 
 ---
 
+## [0.4.1-adr008] - 2026-12-04 (ADR-008 Aceptado — Entrada KH-10 Autorizada en Staging)
+
+### Aprobaciones y Gobierno
+- **`ADR-008` aceptado (alcance exclusivo: `formacion_staging`):** aprobado por Arquitectura / Dirección el `2026-12-04`. `AJ-03` satisfecho: el ADR deja de estar en `Propuesto` y constituye autorización de implementación para **`KH-10.1`** (roles funcionales en `app_reservas`), **`KH-10.2`** (actor y anclas en `app_formacion`) y **`KH-10.3`** (vinculación página→recurso en `app_iwage`). **`KH-10.4`** (producción de contenido por marca) **queda fuera** de esta autorización: cada marca conserva su propio ciclo spec → plan.
+- **Registro en los documentos de gobierno:** actualizada la fila de `ADR-008` en `INDICE-DOCUMENTACION-VIGENTE.md` (`0.4.0`, `Aceptado`) y el marcador de estado de la épica **`KH-10` (`V4`)** en `ROADMAP.md`, tanto en la tabla de liberaciones como en el nodo `KH10` del diagrama de secuencia, para que ninguno de los dos contradiga al ADR.
+- **Lo que NO autoriza esta aprobación:** ningún despliegue productivo (`AJ-05` reserva producción para un acta de promoción independiente, con evidencias, riesgos residuales, plan de reversión y aprobación explícita); el redactado del contenido formativo de `KH-10.4`; las reseñas de `Hospeda` (bloqueadas hasta existir la entidad `reseña` y el flujo post-estadía, §5); y la apertura de ninguna épica posterior a `KH-10`. Esta entrada es documental: no modifica `src/`, `strapi/` ni `tests/`, y no ejecuta migraciones ni backfills.
+
+---
+
 ## [0.4.0-adr008] - 2026-12-04 (Propuesta ADR-008: Direccionamiento por Actor, Anclas de Sitio y Roles de Aliado — `KH-10`)
 
 ### Propuesta y Registro Documental (`Propuesto`, sin autorización de implementación por `AJ-03`)
