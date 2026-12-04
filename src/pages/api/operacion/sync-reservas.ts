@@ -5,6 +5,7 @@ import { GOVERNANCE_CAPABILITIES } from '../../../lib/kh-governance-core.mjs';
 import { loadKnowledgeResourceBundle } from '../../../lib/kh-resource-loader';
 import { assertOperatorCapability } from '../../../lib/operacion-recursos-auth';
 import { syncAllFormacionToReservas, syncSingleRecursoToReservas } from '../../../lib/reservas-sync';
+import { sincronizarRolesAliado } from '../../../lib/roles-reflejo';
 
 function syncTokenMatches(provided: string, expected: string): boolean {
   if (!provided || !expected || provided.length !== expected.length) return false;
@@ -72,7 +73,8 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     const result = await syncAllFormacionToReservas();
-    return json(result, result.ok ? 200 : 207);
+    const roles = await sincronizarRolesAliado();
+    return json({ ...result, roles }, result.ok ? 200 : 207);
   } catch (err: any) {
     return json({ ok: false, error: err?.message || 'Error sincronizando con Reservas' }, 500);
   }

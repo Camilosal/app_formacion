@@ -50,6 +50,13 @@
     "reservas_aliado_id": {
       "type": "string"
     },
+    "aliado_roles": {
+      "type": "json",
+      "default": []
+    },
+    "sincronizado_reservas_roles_at": {
+      "type": "datetime"
+    },
     "estado_curaduria": {
       "type": "enumeration",
       "enum": ["pendiente", "activo", "suspendido"],
