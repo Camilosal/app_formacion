@@ -10,7 +10,6 @@ Este roadmap reconcilia las 10 fases originales (`00–09`) y los 19 sprints nom
 flowchart LR
     KH00["KH-00 Auditoría AS-IS (Completada)"] --> KH00R["KH-00R Reconciliación v0.2.0 (Completada)"]
     KH00R --> KH00R1["KH-00R.1 Cierre Documental v0.2.1 (Completada)"]
-    KH00R1 --> GateInKH01["Gate Entrada KH-01: D-07 + A-01..A-04 + ADR-003 + ADR-005"]
     KH00R1 --> GateInKH01["Gate Entrada KH-01: D-07 + A-01..A-04, A-06 + ADR-003, ADR-005"]
     GateInKH01 --> KH01["KH-01 Seguridad, Staging y Evidencias (KH-01.4->01.1->01.2->01.3->01.5)"]
     GateInKH01 --> Activos["Frente Paralelo: Producción y Recuperación de Activos"]

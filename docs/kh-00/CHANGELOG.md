@@ -4,6 +4,24 @@ Todos los cambios relevantes entre la especificación inicial (`0.1.0`), la reco
 
 ---
 
+## [0.4.0-adr008] - 2026-12-04 (Propuesta ADR-008: Direccionamiento por Actor, Anclas de Sitio y Roles de Aliado — `KH-10`)
+
+### Propuesta y Registro Documental (`Propuesto`, sin autorización de implementación por `AJ-03`)
+- **`adr/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md`:** redactado el ADR que introduce el eje **actor** junto a los de marca y momento. Origen: `app_iwage/docs/superpowers/specs/2026-12-04-contenido-formativo-actores-iwage-design.md`, aprobado en brainstorming con dirección.
+- **Diagnóstico que lo motiva:** `VOCABULARIO-Y-ESTADOS.md` no definía ninguna dimensión de audiencia y `/api/public/recursos` filtraba solo por `marca` y `categoria`, por lo que un propietario de `iwage_hospeda` e `iwage_naturaleza` no podía recibir su contenido sin recibir el de otras marcas.
+- **Regla de no colisión de roles (§2):** declaradas explícitamente las tres vocabularios preexistentes — 9 roles editoriales de `kh-governance-core.mjs` (`KH-07`), `session.rol` y el claim `studioScope.role` del SSO (`ADR-007` §2.3) y el nuevo `ROLES_ALIADO` — con nombres de campo separados (`roles`, `aliado_roles`, `actores_objetivo`) para que ninguna lectura existente de `role` cambie de significado.
+- **Modelo aditivo (`3` campos, `4` catálogos, `0` colecciones nuevas):** `aliado.roles` en `app_reservas` (fuente de verdad, conviviendo con `tipo`), `recurso-conocimiento.actores_objetivo` y `.anclas_sitio`, `marca-origen.aliado_roles` como reflejo sincronizado. Núcleo de 6+11 colecciones de `ADR-001` intacto.
+- **Decisión de acoplamiento (§3.4):** los roles se consumen por reflejo sincronizado y **no** ampliando el token SSO HMAC, para no congelar permisos variables en el login sobre un claim ya auditado.
+- **Bloque dependiente (§5):** el contenido de reseñas de Hospeda queda registrado como `borrador` + `disponibilidad_comercial: pausada` con relación `requires` al flujo post-estadía, no omitido.
+
+### Ajustes Documentales Derivados
+- **`INDICE-DOCUMENTACION-VIGENTE.md`:** registrada la fila de `ADR-008` (`0.4.0`, `Propuesto`) en el registro maestro.
+- **`ROADMAP.md`:** añadida la épica **`KH-10` (`V4`)** a la tabla y al diagrama, declarando que excede las 10 fases originales (`00–09`) y los 19 sprints nominales (`0–18`) en lugar de renumerarlos.
+- **`ROADMAP.md` — corrección de diagrama:** eliminado el nodo duplicado `GateInKH01` definido dos veces con etiquetas distintas. Vigente la variante `D-07 + A-01..A-04, A-06 + ADR-003, ADR-005`, que coincide con `GATE-ENTRADA-KH01.md` (condición nº 6 = `A-06`, upgrade a `node:26-alpine`).
+- **Gramática del renombre `IwaGranja` → `BioCorral`:** corregido `e BioCorral` -> `y BioCorral` en el encabezado `[0.2.7-kh05]` (la conjunción `e` correspondía al topónimo empezado en *i*, no a `BioCorral`). Verificado que el renombre conserva los identificadores literales no renombrables: `escuela-operacion-iwagranja`, `iwg-ruta-*`, `app_iwagranja`, `iwage_granja` y `source=iwagranja`. Los demás archivos de `docs/kh-00/` con este renombre quedan pendientes de su propio commit.
+
+---
+
 ## [0.3.2-v3-prod] - 2026-12-02 (Promoción Controlada de Núcleo V3 Hub a Producción)
 
 ### Ejecución V3 en Producción (`PLAN-PROMOCION-PRODUCCION-V3.md`)
@@ -64,7 +82,7 @@ Todos los cambios relevantes entre la especificación inicial (`0.1.0`), la reco
 ### Validación Previa, Capacidad y Despliegue (`PLAN-PROMOCION-PRODUCCION-V2.md`)
 - **`app_reservas` (`tests/*.test.mjs`):** actualizadas las 3 aserciones regex UI en `tests/experiencias-hospedajes-fase2.test.mjs` y `tests/portal-ui.test.mjs` alineándolas al rediseño `/mi-cuenta` del `2026-11-29`. Suite verificada en Docker Node 22 con PostgreSQL temporal y `pg` de `strapi/node_modules`: `npm run build` limpio y **`120` PASS, `0` FAIL, `1` SKIP** (subprueba Strapi externo `ok 67`).
 - **Espacio y Respaldos:** detenidos `formacion_staging_*` (conservando volúmenes) y podada caché/imágenes colgantes (`16G` libres en `/dev/sda1`, `93%`). Respaldo completo en `/home/ubuntu/negocio/backups/pre-kh-v2-202612012122/` (`formacion.dump`, `reservas.dump`, `.env.bak`, `docker-compose.yml.bak`, `formacion_private_uploads.tar.gz`).
-- **Migración, Token y Reconciliación V2:** reconstruido `formacion_strapi` (`16` columnas V2 + `registros_editoriales`), rotado token productivo `formacion-prod-bff-granular` (`id=5`, `89` permisos `custom`), ejecutado `reconcile-kh05.mjs` (`D-06` híbrida + `8` relaciones `part_of` IwaGranja, segunda pasada `--dry-run` `0` cambios), y reconstruidos `formacion_web`, `reservas_web` y `reservas_payment_retry_worker`.
+- **Migración, Token y Reconciliación V2:** reconstruido `formacion_strapi` (`16` columnas V2 + `registros_editoriales`), rotado token productivo `formacion-prod-bff-granular` (`id=5`, `89` permisos `custom`), ejecutado `reconcile-kh05.mjs` (`D-06` híbrida + `8` relaciones `part_of` BioCorral, segunda pasada `--dry-run` `0` cambios), y reconstruidos `formacion_web`, `reservas_web` y `reservas_payment_retry_worker`.
 - **Verificación `PROD-V2-1..6`:** `formacion` y `reservas` saludables, `43/43` ofertas conservadas en `pausada` (`adquiribles=0`), `409 resource_not_ready` en checkout piloto, `403`/`401`/`302` perimetrales, `0` estudiantes/concesiones/certificados, y worker billing sano.
 
 ---
@@ -97,7 +115,7 @@ Todos los cambios relevantes entre la especificación inicial (`0.1.0`), la reco
 
 ---
 
-## [0.2.7-kh05] - 2026-12-01 (Implementación KH-05 en Staging: Studio Modular, D-06, LTEM/Rúbrica 4N e IwaGranja Canónico)
+## [0.2.7-kh05] - 2026-12-01 (Implementación KH-05 en Staging: Studio Modular, D-06, LTEM/Rúbrica 4N y BioCorral Canónico)
 
 ### Decisiones y Alcance (`staging`)
 - **Aprobación formal en chat (`D-06` Híbrida y `D-PED-04`, solo staging):** registradas en `DECISIONES-Y-AUTORIZACIONES-KH01.md` y `docs/kh-ped-01/README.md` sin alterar producción (`prod_recursos=43`, `ofertas_pausadas=43`, `estudiantes=0`, `certificados=0`).
@@ -106,7 +124,7 @@ Todos los cambios relevantes entre la especificación inicial (`0.1.0`), la reco
 - **Esquemas aditivos Strapi (`0` colecciones nuevas):** ampliados `entrega-practica` (`reflexion_metacognitiva`, `error_observado_emt`, `rubrica_evaluacion_json`, `metadata_json`), `certificado` (`horas_digitales_minutos`, `horas_practica_minutos`, `desglose_horas_json`, `competencias_validadas_json`, `nivel_rubrica_alcanzado`), `programa` (`minutos_practica_campo`) y `leccion.campo-10-pasos` multi-marca (`error_frecuente_emt`, `advertencia_seguridad`, `marca_contexto` + enumeraciones retrocompatibles).
 - **Studio Modular y Recursos/DAG (`KH-05.1`):** refactor de `src/pages/operacion/cursos/[slug].astro` (`103 KB` -> `< 22 KB`) en 5 componentes bajo `src/components/operacion/studio/`, más `/operacion/recursos/[slug].astro`, `api/operacion/recursos/relaciones.ts` (validación DAG `409` sin ciclos ni duplicados) y soporte EMT/seguridad en `lecciones/[leccionId].astro`.
 - **Evaluación LTEM y Certificados (`KH-05.3` / `KH-05.4`):** creados `src/lib/kh-competencias-rubrica.mjs` y `src/lib/certificado-emision.ts`, ampliado `certificados-core.mjs`, actualizados `aula/[programa]/[leccion].astro`, `/api/aula/entregas`, `/operacion/entregas`, `/api/operacion/entregas/revisar`, `/api/operacion/certificados/emitir`, `/api/operacion/cursos/certificados-lote`, `/verificar/[codigo]` y PDF.
-- **Reconciliación `D-06` y Consolidación IwaGranja (`KH-05.2`):** creado `src/lib/kh05-reconciliation-core.mjs` + `scripts/reconcile-kh05.mjs` (`batch_id: kh05_20261201001642`, idempotente `0/0` en segunda pasada): retirados 3 descargables de certificación, consolidadas 8 cápsulas `iwg-ruta-*` vía `relacion-recurso` (`part_of -> escuela-operacion-iwagranja`) preservando `/p/iwg-ruta-*` y SSO, y conciliados 9 programas certificables sin desfase horario.
+- **Reconciliación `D-06` y Consolidación BioCorral (`KH-05.2`):** creado `src/lib/kh05-reconciliation-core.mjs` + `scripts/reconcile-kh05.mjs` (`batch_id: kh05_20261201001642`, idempotente `0/0` en segunda pasada): retirados 3 descargables de certificación, consolidadas 8 cápsulas `iwg-ruta-*` vía `relacion-recurso` (`part_of -> escuela-operacion-iwagranja`) preservando `/p/iwg-ruta-*` y SSO, y conciliados 9 programas certificables sin desfase horario.
 
 ### Evidencia (`GATE-KH-05-EVIDENCIAS.md`)
 - `58/58` unitarias en Node 26 (`tests/*.test.mjs`), `4/4` `verify-kh05-staging.mjs` (con emisión real `HUB-CERT-5XYDR7`, PDF `%PDF-` y 5 capturas Chromium), `5/5` regresión `verify-kh01-staging.mjs`. Alerta residual en servidor: `/dev/sda1` al `98%` (`5.3 GB` libres).
@@ -143,7 +161,7 @@ Todos los cambios relevantes entre la especificación inicial (`0.1.0`), la reco
 ## [0.2.4-kh03] - 2026-11-29 (Aprobación GATE-KH-02 e Implementación KH-03 en Staging)
 
 ### Aprobaciones de Dirección (Solo Staging)
-- **Aprobado `GATE-KH-02`** sujeto a verificación de capacidad del servidor; **aprobadas `D-03`** (IwaGranja restringida a `escuela-operacion-iwagranja` y rutas configurables sin revocar compras independientes), **`D-04`** (revocación de descargas/actualizaciones futuras preservando otros derechos, progreso, certificados, evidencias e historial) y **ratificada `D-05`**.
+- **Aprobado `GATE-KH-02`** sujeto a verificación de capacidad del servidor; **aprobadas `D-03`** (BioCorral restringida a `escuela-operacion-iwagranja` y rutas configurables sin revocar compras independientes), **`D-04`** (revocación de descargas/actualizaciones futuras preservando otros derechos, progreso, certificados, evidencias e historial) y **ratificada `D-05`**.
 
 ### Implementación y Verificación (`GATE-KH-03` en Staging)
 - **Capacidad del servidor:** verificados `13 GB` libres iniciales (`12 GB` libres al cierre, `94%`); bloqueado despliegue de `reservas_staging` por espacio insuficiente hasta ampliar `>= +50 GB`.
@@ -186,7 +204,7 @@ Todos los cambios relevantes entre la especificación inicial (`0.1.0`), la reco
 
 ### Ajustes de Arquitectura y Modelo
 - **Unificación de 6 colecciones aditivas (`AJ-01`):** corregida toda referencia residual a "5 colecciones" dejando explícito el núcleo de 6 colecciones nuevas (`recurso-conocimiento`, `version-recurso`, `activo-conocimiento`, `oferta-comercial`, `concesion-acceso`, `relacion-recurso`) + 11 conservadas/extendidas, con sus 8 invariantes obligatorias.
-- **Cardinalidad estricta `N:1` opcional (`AJ-02`):** eliminada la ambigüedad `1:1 o N:1` entre `AccessGrant` y `matricula`; documentadas las 10 reglas de dominio, resolución de identidad (`subject_key`, cambio de correo, conflictos sin auto-fusión, vinculación Reservas/IwaGranja, gratuitas no autenticadas) y `origin_dedup_key` incluyendo `recurso_id` con restricción `UNIQUE` en PostgreSQL.
+- **Cardinalidad estricta `N:1` opcional (`AJ-02`):** eliminada la ambigüedad `1:1 o N:1` entre `AccessGrant` y `matricula`; documentadas las 10 reglas de dominio, resolución de identidad (`subject_key`, cambio de correo, conflictos sin auto-fusión, vinculación Reservas/BioCorral, gratuitas no autenticadas) y `origin_dedup_key` incluyendo `recurso_id` con restricción `UNIQUE` en PostgreSQL.
 - **Políticas de versión y snapshot inmutable (`AJ-07`):** precisado `minor_updates` (`>= versión adquirida` en misma versión mayor mediante comparación semver; versiones anteriores no incluidas por defecto) y separación de `time_boxed` (ventana temporal + alcance base congelado), además de reglas para versiones archivadas.
 - **Elegibilidad de liberación comercial (`release_readiness`, `AJ-06`):** definida como servicio calculado en backend (con reglas por tipo de recurso), manteniendo `preventa` deshabilitado en V1 y avisos visibles en fichas no adquiribles (*Próximamente*, *En preparación*, *Temporalmente no disponible*).
 
