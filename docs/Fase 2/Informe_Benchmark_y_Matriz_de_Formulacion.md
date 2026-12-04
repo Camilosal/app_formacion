@@ -1,4 +1,4 @@
-# Formación y extensión rural: benchmark para IwaGranja
+# Formación y extensión rural: benchmark para BioCorral
 
 *Resultados de investigación y matriz de formulación por propósito*
 
@@ -7,7 +7,7 @@ Documento de trabajo para formuladores y equipos de campo
 
 ## Resumen ejecutivo
 
-Formule primero el cambio que el proyecto necesita lograr en los hogares, predios u organizaciones. Después defina qué enseñar, qué se debe practicar y verificar en campo, y qué puede facilitar IwaGranja. Un proyecto de autoconsumo y uno de comercialización pueden compartir contenidos, pero no indicadores ni exigencias de acompañamiento.
+Formule primero el cambio que el proyecto necesita lograr en los hogares, predios u organizaciones. Después defina qué enseñar, qué se debe practicar y verificar en campo, y qué puede facilitar BioCorral. Un proyecto de autoconsumo y uno de comercialización pueden compartir contenidos, pero no indicadores ni exigencias de acompañamiento.
 
 **La formación se formula alrededor del cambio esperado.** El propósito define a quién se convoca, qué práctica se enseña y qué resultado se observa. ReSA organiza el trabajo alrededor del autoconsumo; Tierralta combina producción, asociación y mercado; Haku Wiñay distingue la capacidad productiva familiar del emprendimiento \[[1](https://www.adr.gov.co/wp-content/uploads/2025/02/TDR-3-ECAS-PIDAR-282-ASODELEON.pdf), [3](https://prosperidadsocial.gov.co/sgpp/inclusion-productiva/resa/), [6](https://evidencia.midis.gob.pe/wp-content/uploads/2022/06/Documento-de-Politica-HW_3anos.pdf)\].
 
@@ -97,7 +97,7 @@ Se puede reutilizar la secuencia de demostración, aplicación y verificación e
 
 **Práctica observada, no solo conocimiento.** Un estudio avícola de 2026 volvió a 88 granjas de Bangladesh al menos cuatro meses después de una capacitación y observó cambios en prácticas. El diseño antes/después, sin grupo de control, limita la atribución. FAARM, por su parte, evaluó con asignación por conglomerados un paquete de producción familiar que incluyó aves, huerta y consejería nutricional; no aísla el efecto del taller \[[13](https://onlinelibrary.wiley.com/doi/10.1002/vms3.70843), [14](https://pubmed.ncbi.nlm.nih.gov/36961298/)\].
 
-**Herramientas digitales y alcance de sus efectos.** En Etiopía, videos incorporados a la extensión aumentaron la adopción de prácticas agrícolas sin una mejora detectable en rendimiento en el ensayo. En Colombia, el manual de El Campo Innova documenta registro de visitas, evaluación y sincronización posterior. Son antecedentes de apoyo digital, no pruebas sobre IwaGranja \[[15](https://www.sciencedirect.com/science/article/pii/S0305750X22002790/), [16](https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/8_RESOLUCIONES/RESOLUCIONES%202024/Resoluci%C3%B3n%2096%20de%202024.pdf)\].
+**Herramientas digitales y alcance de sus efectos.** En Etiopía, videos incorporados a la extensión aumentaron la adopción de prácticas agrícolas sin una mejora detectable en rendimiento en el ensayo. En Colombia, el manual de El Campo Innova documenta registro de visitas, evaluación y sincronización posterior. Son antecedentes de apoyo digital, no pruebas sobre BioCorral \[[15](https://www.sciencedirect.com/science/article/pii/S0305750X22002790/), [16](https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/8_RESOLUCIONES/RESOLUCIONES%202024/Resoluci%C3%B3n%2096%20de%202024.pdf)\].
 
 ## 4. Cómo se formulan y se ejecutan
 
@@ -133,7 +133,7 @@ Matriz de referencia para formular proyectos. Las actividades e indicadores son 
 | **App, portal y campo** | App: Producción, Inventarios y Soberanía Alimentaria, según configuración. Portal: ficha de rutina y guía de autoconsumo. Campo: acuerdos, pertinencia cultural y verificación del destino. | App: Animales y Lugares, Producción, Inventarios, Sanidad o Planeación, según caso. Portal: ficha técnica y caso de práctica. Campo: observación, corrección y validación. |
 | **Referentes** | ReSA, Haku Wiñay y FAARM \[3, 6, 14\]. | Tierralta, SENA, GIZ y subproyecto boliviano de cuyes \[1, 7, 10, 12\]. |
 
-*Las capacidades digitales aquí señaladas se basan en la documentación de IwaGranja. Validar su disponibilidad por plan, perfil y despliegue antes de comprometerlas en un proyecto* \[[18](https://github.com/Camilosal/El-Gallinero/blob/main/docs/features.md)\].
+*Las capacidades digitales aquí señaladas se basan en la documentación de BioCorral. Validar su disponibilidad por plan, perfil y despliegue antes de comprometerlas en un proyecto* \[[18](https://github.com/Camilosal/El-Gallinero/blob/main/docs/features.md)\].
 
 ## 5. Matriz de formulación por propósito (continuación)
 
@@ -149,7 +149,7 @@ Elija un propósito principal. Use un segundo propósito solo cuando tenga su pr
 | **App, portal y campo** | App: Finanzas, Inventarios, Contactos y Análisis. Portal: ejercicios de costos, precio y plan comercial. Campo: validación de compradores, condiciones de venta y apoyo financiero. | App: reportes de predios y agregación autorizada donde exista la capacidad. Portal: guías de gobernanza y formatos. Campo: facilitación, acuerdos y validación del proceso colectivo. |
 | **Referentes** | El Campo Emprende, Hatching Hope y Escuela de Negocios FAO \[5, 8, 11\]. | Tierralta, El Campo Emprende y Alianzas Rurales \[1, 5, 7\]. |
 
-*Las capacidades digitales aquí señaladas se basan en la documentación de IwaGranja. Validar su disponibilidad por plan, perfil y despliegue antes de comprometerlas en un proyecto* \[[18](https://github.com/Camilosal/El-Gallinero/blob/main/docs/features.md)\].
+*Las capacidades digitales aquí señaladas se basan en la documentación de BioCorral. Validar su disponibilidad por plan, perfil y despliegue antes de comprometerlas en un proyecto* \[[18](https://github.com/Camilosal/El-Gallinero/blob/main/docs/features.md)\].
 
 ## 6. Cómo usar la matriz y verificar resultados
 
@@ -219,4 +219,4 @@ Las referencias numeradas enlazan a los documentos originales. Las letras distin
 
 **\[17b\]** [ADR. Modelo y acceso al Servicio Público de Extensión Agropecuaria.](https://www.adr.gov.co/atencion-y-servicios-a-la-ciudadania/extension-agropecuaria-2/)
 
-**\[18\]** [IwaGranja. Documentación de capacidades del núcleo de la aplicación.](https://github.com/Camilosal/El-Gallinero/blob/main/docs/features.md)
+**\[18\]** [BioCorral. Documentación de capacidades del núcleo de la aplicación.](https://github.com/Camilosal/El-Gallinero/blob/main/docs/features.md)

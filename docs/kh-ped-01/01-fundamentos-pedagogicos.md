@@ -64,7 +64,7 @@ flowchart TD
 
 ## 4. Puente con los Bloques Existentes en Strapi (`leccion.campo-10-pasos`)
 
-El inventario AS-IS (`docs/kh-00/01-inventario-tecnico-as-is.md`) y el esquema real en `strapi/src/components/leccion/campo-10-pasos.json` confirman que `app_formacion` ya posee un activo pedagógico reutilizable valioso: `leccion.campo-10-pasos` (actualmente presente en 16 lecciones de IwaGranja). Su estructura nativa ya conversa con varios de estos pilares:
+El inventario AS-IS (`docs/kh-00/01-inventario-tecnico-as-is.md`) y el esquema real en `strapi/src/components/leccion/campo-10-pasos.json` confirman que `app_formacion` ya posee un activo pedagógico reutilizable valioso: `leccion.campo-10-pasos` (actualmente presente en 16 lecciones de BioCorral). Su estructura nativa ya conversa con varios de estos pilares:
 
 | Campo existente en `leccion.campo-10-pasos` | Rol pedagógico en `KH-PED-01` | Brecha o evolución editorial |
 |---|---|---|

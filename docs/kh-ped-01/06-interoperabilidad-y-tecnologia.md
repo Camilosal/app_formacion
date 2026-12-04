@@ -90,7 +90,7 @@ Tal como advierte la investigación, xAPI por sí solo no resuelve el modo desco
 |---|---|---|---|
 | **`app_formacion` (Strapi + Astro)** | Catálogo `KnowledgeResource`, versiones, ofertas, `AccessGrant`, progreso, `entrega-practica`, `certificado` | Proyecta recursos/biblioteca; expone webhooks HMAC y descargas privadas | No cobra directamente ni duplica usuarios de pagos. |
 | **`app_reservas` (Mi Cuenta)** | Identidad unificada (`subject_key`), pagos, órdenes, cupos/agenda física, outbox `pago_eventos` | Envía `grant.activated` / `grant.revoked` vía HMAC; provee verificación/sesión | Única pasarela de comercio y reservas físicas. |
-| **`app_gallinero` (IwaGranja)** | Operación avícola/granja y prácticas operativas diarias | SSO HMAC `/api/escuela/sso`; envía `external_practice_ref` a `entrega-practica` | No administra catálogo ni concesiones comerciales. |
+| **`app_gallinero` (BioCorral)** | Operación avícola/granja y prácticas operativas diarias | SSO HMAC `/api/escuela/sso`; envía `external_practice_ref` a `entrega-practica` | No administra catálogo ni concesiones comerciales. |
 | **`app_espacios_plus`** | Configuradores 3D/métricos, cotizador, visitas técnicas | Enlaza desde configurador hacia guías/misiones y recibe tráfico contextual | Sus activos descargables viven privados en `app_formacion`. |
 | **`app_iwage`** | Portal editorial e institucional (58 bitácoras) | Lee catálogo público retrocompatible `/api/public/programas` y `/recursos` | No almacena `AccessGrant` ni evidencias estudiantiles. |
 | **`n8n` + Chatwoot/WhatsApp** | Orquestación asíncrona de avisos y micro-retos | Recibe webhooks HMAC y consulta elegibilidad antes de contactar | Canal no crítico; cero autoridad sobre pagos o accesos. |

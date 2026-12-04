@@ -14,7 +14,7 @@ sequenceDiagram
     participant P as Portal Astro SSR (/explorar, /r, /mi-aprendizaje)
     participant QR as Punto Físico (QR Taller / Granja / Meliponario)
     participant WA as Canal WhatsApp (n8n / Chatwoot)
-    participant APP as App Operativa (IwaGranja / Espacios Plus)
+    participant APP as App Operativa (BioCorral / Espacios Plus)
     participant S as Strapi + Private Files
 
     U->>P: Semana 0: Pre-Lab móvil (60-90 min) y diagnóstico inicial
@@ -47,7 +47,7 @@ Es indispensable separar los tres tipos de código QR en `app_formacion` para ev
 
 ### 1.4 Integración con aplicaciones operativas del ecosistema
 Siguiendo el principio de **no crear aplicaciones paralelas**, `app_formacion` se enlaza con las plataformas ya operativas:
-- **`app_gallinero` (IwaGranja):** reutiliza el SSO firmado por HMAC (`/api/escuela/sso`), los enlaces profundos `campo-10-pasos.block7_practice_module_href` y el reporte de evidencias (`entrega-practica.origen = iwagranja_app` con `external_practice_ref`).
+- **`app_gallinero` (BioCorral):** reutiliza el SSO firmado por HMAC (`/api/escuela/sso`), los enlaces profundos `campo-10-pasos.block7_practice_module_href` y el reporte de evidencias (`entrega-practica.origen = iwagranja_app` con `external_practice_ref`).
 - **`app_espacios_plus`:** conecta guías/planos con los configuradores interactivos de mobiliario y vivienda en `espaciosplus.com` y el flujo de visitas técnicas en Ibagué, manteniendo `app_formacion` como dueño del catálogo formativo.
 - **`app_iwage` y `app_reservas`:** las 58 bitácoras de `app_iwage` nutren editorialmente fichas y guías (sin duplicar la fuente original); `app_reservas` conserva la autoridad única sobre pagos, agenda, cupos y `Mi Cuenta`.
 - **Gemelo digital / sensores (Home Assistant en Granja Iwagé):** cualquier integración de lecturas ambientales (humedad/temperatura de meliponario o consumo hídrico) se difiere a **`KH-09`** en modo exclusivo de lectura/consulta pedagógica agregada.

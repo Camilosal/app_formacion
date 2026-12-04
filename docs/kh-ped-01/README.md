@@ -28,7 +28,7 @@ El objetivo es resolver el tránsito desde una vitrina de cursos y guías pasiva
 | **P3** | **Diseñar desde problemas, acciones y resultados** | Aplicar *Action Mapping* y *5 Momentos de Necesidad*: ayudas de desempeño de 2 minutos para *Aplicar/Cambiar/Resolver*; cohortes cortas para *Nuevo/Más*. |
 | **P4** | **Aprendizaje activo, colaborativo y basado en evidencia** | Práctica encarnada, gestión de errores (EMT), recuperación espaciada y artefactos verificables sobre videos pasivos. |
 | **P5** | **Cero neuromitos, gamificación manipulativa y vanidad** | Sin clasificación VAK ni rachas punitivas (*Black Hat*); tablero inspirado en LTEM y evaluación de transferencia real. |
-| **P6** | **Espacios físicos y apps operativas como eje phygital** | QR en estaciones reales, SSO HMAC con IwaGranja, configuradores de Espacios Plus y mensajería ligera por WhatsApp (`n8n`/Chatwoot). |
+| **P6** | **Espacios físicos y apps operativas como eje phygital** | QR en estaciones reales, SSO HMAC con BioCorral, configuradores de Espacios Plus y mensajería ligera por WhatsApp (`n8n`/Chatwoot). |
 | **P7** | **Validación experimental antes de infraestructura compleja** | Ejecutar un Piloto Pedagógico independiente sobre herramientas existentes antes de evaluar LRS independiente, Open Badges 3.0 o PWA offline-first ampliada. |
 | **P8** | **Soberanía, privacidad, interoperabilidad y control de derechos** | Cumplimiento estricto de `AccessGrant`, `version_scope`, `subject_key`, privacidad por defecto en `entrega-practica` (`privada_titular`) y Ley 1581 de 2012. |
 

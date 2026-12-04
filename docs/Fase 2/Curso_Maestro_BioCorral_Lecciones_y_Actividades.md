@@ -1,6 +1,6 @@
 # Ruta Maestra de Formación y Acompañamiento
 
-*IwaGranja / Iwagé Conocimiento*
+*BioCorral / Iwagé Conocimiento*
 
 *Versión 0.2 | Diseño instruccional para revisión y pilotaje*
 
@@ -16,13 +16,13 @@ Cada ficha enlaza una idea breve, una acción en la granja o en la operación de
 | --- | --- |
 | Formulador | Parte del propósito y la línea base. Selecciona IDs de lecciones, define variantes y deja fechas, responsables, costos y medición en el plan del proyecto. |
 | Iwagé Conocimiento | Es la fuente del recurso didáctico y su versión; aloja las rutas y evidencias de aprendizaje cuando las funciones estén habilitadas para la cohorte. |
-| IwaGranja y territorio | La app registra operaciones cuando el flujo existe; en campo se ejecuta y se observa la práctica. Se usa ficha o papel si no hay señal o integración comprobada. |
+| BioCorral y territorio | La app registra operaciones cuando el flujo existe; en campo se ejecuta y se observa la práctica. Se usa ficha o papel si no hay señal o integración comprobada. |
 
 ## Leer el estado correcto
 
 Las 56 fichas son un diseño, no 56 lecciones publicadas. Los IDs A–K son candidatos de reutilización del árbol SEO/GEO: requieren revisión de pertinencia, versión y permisos. Antes del piloto se valida el recorrido en el entorno real. El enlace contextual puede ser manual; no se presupone intercambio automático de evidencias.
 
-**Fuentes internas:** Base: benchmark y Matriz de Formulación por Propósito; inventario de IwaGranja y contraste con El-Gallinero; inventario de app_formacion; árbol editorial SEO/GEO; Ruta Maestra v0.1 y Ensayo 1.
+**Fuentes internas:** Base: benchmark y Matriz de Formulación por Propósito; inventario de BioCorral y contraste con El-Gallinero; inventario de app_formacion; árbol editorial SEO/GEO; Ruta Maestra v0.1 y Ensayo 1.
 
 ## Mapa de la Ruta Maestra
 
@@ -44,7 +44,7 @@ Las 56 fichas son un diseño, no 56 lecciones publicadas. Los IDs A–K son cand
 
 4. En cada caso, distinguir tres momentos: preparación breve (5–12 min sugeridos), práctica inicial (15–45 min según tarea) y una repetición en la operación normal. La visita puede agrupar prácticas compatibles.
 
-5. Guardar una evidencia mínima con consentimiento cuando se compartan datos. El portal conserva la evidencia formativa; el registro operativo queda en IwaGranja o en la ficha del productor. Evitar exigir doble captura.
+5. Guardar una evidencia mínima con consentimiento cuando se compartan datos. El portal conserva la evidencia formativa; el registro operativo queda en BioCorral o en la ficha del productor. Evitar exigir doble captura.
 
 ## Cómo se evalúa
 
@@ -643,7 +643,7 @@ Sostener el cambio / Productor, facilitador y coordinador
 
 **Producto del módulo:** Acta de continuidad con desempeño, repetición, resultado observado o pendiente, y siguiente responsable.
 
-**Recursos y aplicación:** Usar rúbricas, evidencias e hitos de Formación si la cohorte dispone de ellos. Alternativa: ficha de revisión; no asumir sincronización automática con IwaGranja.
+**Recursos y aplicación:** Usar rúbricas, evidencias e hitos de Formación si la cohorte dispone de ellos. Alternativa: ficha de revisión; no asumir sincronización automática con BioCorral.
 
 ## Matriz de formulación por propósito
 

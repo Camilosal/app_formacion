@@ -31,7 +31,7 @@
 
 | ID | Título | Clasificación | Prioridad | Destino | Dependencias | Esfuerzo | Criterios de aceptación verificables | Estado |
 |---|---|---|---|---|---|---|---|---|
-| `KH-PED-010` | Compositor de Misiones Vivas y reutilización de recursos canónicos en Studio modular | **Imprescindible** | P1 | `KH-05` | `Gate V1` + `KH-PED-003` | M | Unifica 8 rutas duplicadas IwaGranja mediante `relacion-recurso`; soporta Sprints, *Pre-Lab* y artefacto sin nuevas colecciones paralelas. | `Propuesto` |
+| `KH-PED-010` | Compositor de Misiones Vivas y reutilización de recursos canónicos en Studio modular | **Imprescindible** | P1 | `KH-05` | `Gate V1` + `KH-PED-003` | M | Unifica 8 rutas duplicadas BioCorral mediante `relacion-recurso`; soporta Sprints, *Pre-Lab* y artefacto sin nuevas colecciones paralelas. | `Propuesto` |
 | `KH-PED-011` | Generalización multi-marca de componente `leccion.campo-10-pasos` + bloque EMT | **Imprescindible** | P1 | `KH-05` | `Gate V1` | S | Mantiene retrocompatibilidad con 16 lecciones existentes y habilita práctica + error típico en Espacios Plus, Café, Meliponas y Tierras. | `Propuesto` |
 | `KH-PED-012` | Rúbricas de 4 niveles y reflexión metacognitiva en `entrega-practica` | **Imprescindible** | P1 | `KH-05` | `Gate V1` + `D-PED-04` | S | `entrega-practica` registra puntaje 1–4 en 4 dimensiones, feedback accionable y reflexión individual anti-*free-riding*. | `Propuesto` |
 | `KH-PED-013` | Conciliación competencias + horas reales + requisitos Tier 6 en `certificado` (`D-06`) | **Imprescindible** | P1 | `KH-05` | `D-06`, `KH-PED-012` | S | Ningún programa emite certificado sin cumplir mínimo Nivel 3 en ejecución y horas verificables conciliadas. | `Propuesto` |
