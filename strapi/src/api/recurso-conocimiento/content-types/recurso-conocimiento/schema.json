@@ -142,6 +142,14 @@
     "contextos_uso": {
       "type": "json"
     },
+    "actores_objetivo": {
+      "type": "json",
+      "default": []
+    },
+    "anclas_sitio": {
+      "type": "json",
+      "default": []
+    },
     "objetivos_aplicacion_json": {
       "type": "json"
     },
