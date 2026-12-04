@@ -108,3 +108,64 @@ Toda evaluación usa comparación **semver** (`major.minor.patch`), nunca orden 
 4. `turismo-hospitalidad-naturaleza` — Turismo Regenerativo, Naturaleza y Hospitalidad
 5. `tierras-finanzas-gestion-rural` — Tierras, Finanzas y Gestión de Proyectos
 6. `tecnologia-ia-sistemas` — Tecnología Consciente, IA y Sistemas Digitales
+
+---
+
+## 6. Actores, Roles y Momentos del Recorrido (`KH-10`)
+
+Tres catálogos que se excluyen entre sí por semántica. `contextos_uso` describe **situación física**, `momentos_necesidad` describe **necesidad**: ninguno de los dos se reutiliza para identidad de audiencia ni para ubicación digital.
+
+### ROLES_ALIADO
+
+Funciones **acumulables** de una persona natural o jurídica sobre un activo. No son tipos excluyentes. Fuente de verdad: `app_reservas` → `aliado.roles`.
+
+- `titular` — dueño del activo (predio, alojamiento, tierra). Decide objetivos y calendario de uso propio.
+- `operador` — gestiona calendario, tarifas, liquidaciones y facturación. Puede no ser el dueño.
+- `anfitrion_guia` — entrega la experiencia en persona.
+- `proveedor` — suministra insumos a una marca de operación propia (Café, Meliponario, Granja).
+
+No confundir con los 9 roles editoriales de `kh-governance-core.mjs` (permisos RBAC en Studio) ni con `session.rol === 'aliado'` del claim SSO (tipo de sesión). Los tres vocabularios conviven; ver `ADR-008` §2.
+
+### ACTORES_OBJETIVO
+
+Audiencia declarada de un recurso formativo (`recurso-conocimiento.actores_objetivo`). Lista validada; vacío = recurso sin audiencia declarada, visible solo desde la vitrina de marca.
+
+- `cliente` — actor de demanda. **No** es un rol de `aliado`: ya existe en Reservas como usuario del portal.
+- `titular`, `operador`, `anfitrion_guia`, `proveedor` — provienen de `ROLES_ALIADO`.
+
+Un recurso puede declarar varios. El núcleo transversal declara los cuatro de oferta.
+
+### STAGES_JOURNEY
+
+Momento del recorrido del actor. Promoción de `stage_key` — hoy atrapado en `microleccion-contextual` — a catálogo normativo reutilizable.
+
+- `tramo_inicio` — empezar algo nuevo.
+- `tramo_operacion` — sostener el día a día.
+- `tramo_decisiones` — decidir con datos (precio, temporada, escala).
+- `tramo_colectivo` — articularse con otros (red, marca, comunidad).
+- `tramo_continuidad` — heredar, renovar, cerrar.
+
+Ortogonal a `momentos_necesidad` (`nuevo`/`mas`/`aplicar`/`cambiar`/`resolver`), que es necesidad puntual y no posición en un recorrido.
+
+---
+
+## 7. Anclas de Sitio (`KH-10`)
+
+### ANCLAS_SITIO
+
+Página de `app_iwage` donde un recurso formativo resuelve una necesidad. Clave = `marca/seccion`.
+
+Reglas: una clave por página de lista o de rol; **nunca** rutas con parámetro dinámico (`hospeda/alojamientos/[slug]` no es ancla, `hospeda/alojamientos` sí). Lista validada en backend: una clave inexistente es error de validación, no un valor ignorado. Vacío = sin ancla, visible solo desde la vitrina de marca.
+
+| Marca | Claves |
+|---|---|
+| Hospeda | `hospeda/propietarios` · `hospeda/propietarios/modelo-alianzas` · `hospeda/propietarios/valoracion` · `hospeda/alojamientos` · `hospeda/ayuda` |
+| Naturaleza | `naturaleza/se-anfitrion` · `naturaleza/anfitriones` · `naturaleza/experiencias` · `naturaleza/programas` · `naturaleza/ayuda` |
+| Tierras | `tierras/comprar` · `tierras/vender` · `tierras/vender/recursos` · `tierras/protocolo-vap` · `tierras/territorio` · `tierras/lab` · `tierras/propiedades` |
+| Café | `cafe/proveedores` · `cafe/menu` · `cafe/visitantes` · `cafe/recetas` |
+| Meliponario | `meliponas/polinizacion` · `meliponas/tienda` · `meliponas/proyectos` |
+| Granja | `granja/visitas` · `granja/servicios` · `granja/subsistemas` · `granja/tienda` |
+
+28 claves verificadas contra el árbol de rutas de `app_iwage`. `meliponas/trazabilidad` **no** figura: no existe como página y el diseño declara "cero URLs nuevas".
+
+Línea de reparto: **obligación → `/ayuda` del sitio; competencia y kit → formación.** Las reglas citables y que cambian con política (las 12 de `REGLAS_PROPIETARIO_DOC`, umbrales del escalafón, políticas de cancelación) permanecen en `app_iwage/src/data/*-recursos.ts` y no se convierten en anclas.
