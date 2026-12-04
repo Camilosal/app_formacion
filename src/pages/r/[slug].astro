@@ -1,4 +1,5 @@
 ---
+import { BIOCORRAL_SCHOOL_SLUG, LEGACY_BIOCORRAL_SCHOOL_SLUG, resolveBioCorralSchoolSlug, toPublicBioCorralSlug } from '../../lib/biocorral-brand';
 import PortalLayout from '../../components/PortalLayout.astro';
 import { resolveBioCorralStationContext } from '../../lib/biocorral-taxonomy.mjs';
 import { evaluateStationQrAccess } from '../../lib/kh-ecosistema-core.mjs';
@@ -9,7 +10,13 @@ import { strapiFetch } from '../../lib/strapi';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
-const rawSlug = String(Astro.params.slug || '').trim();
+// La clave legacy solo puede compararse contra el slug solicitado: compararla contra el slug
+// resuelto reenviaria /r/biocorral a si mismo indefinidamente.
+const requestedSlug = String(Astro.params.slug || '').trim();
+if (requestedSlug === LEGACY_BIOCORRAL_SCHOOL_SLUG) {
+  return Astro.redirect(`/r/${BIOCORRAL_SCHOOL_SLUG}${Astro.url.search || ''}`, 301);
+}
+const rawSlug = resolveBioCorralSchoolSlug(requestedSlug);
 if (rawSlug === 'mp-5-principios-tecnologia-consciente') {
   return Astro.redirect(`/r/mp-principios-tecnologia-consciente${Astro.url.search || ''}`, 301);
 }
@@ -125,7 +132,7 @@ const accessSteps = Array.isArray(access.quickSteps)
 const quickCheckSteps = contextualChecklist.length > 0 ? contextualChecklist : accessSteps;
 const aulaLessonHref =
   isBioCorralStation && stationContext.fullLesson?.slug
-    ? `/aula/escuela-operacion-iwagranja/${stationContext.fullLesson.slug}`
+    ? `/aula/${BIOCORRAL_SCHOOL_SLUG}/${stationContext.fullLesson.slug}`
     : null;
 ---
 
@@ -184,7 +191,7 @@ const aulaLessonHref =
             <div class="space-y-2">
               {access.assets.map((act) => (
                 <a
-                  href={act.downloadUrl || act.urlExterna || `/p/${recurso!.slug}`}
+                  href={act.downloadUrl || act.urlExterna || `/p/${toPublicBioCorralSlug(recurso!.slug)}`}
                   class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 min-h-[44px] text-sm font-semibold text-emerald-950 hover:bg-emerald-100"
                 >
                   <span>{act.titulo}</span>
@@ -202,7 +209,7 @@ const aulaLessonHref =
               Inicia sesión en Mi Biblioteca o adquiere el acceso en la ficha del recurso para desbloquear los archivos completos.
             </p>
             <div class="flex flex-wrap gap-2 pt-1">
-              <a href={`/p/${recurso.slug}`} class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold min-h-[44px] inline-flex items-center">
+              <a href={`/p/${toPublicBioCorralSlug(recurso.slug)}`} class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold min-h-[44px] inline-flex items-center">
                 Ver ficha completa
               </a>
               <a href="/mi-aprendizaje" class="px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-amber-950 text-xs font-semibold min-h-[44px] inline-flex items-center">
@@ -219,7 +226,7 @@ const aulaLessonHref =
                 Abrir lección completa →
               </a>
             )}
-            <a href={`/p/${recurso.slug}?origen=qr`} class="font-semibold text-emerald-800 underline">
+            <a href={`/p/${toPublicBioCorralSlug(recurso.slug)}?origen=qr`} class="font-semibold text-emerald-800 underline">
               Abrir ficha completa del recurso →
             </a>
           </div>

@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildNavigation,
+  resolveShell,
+} from '../src/lib/ui-navigation.mjs';
+
+const operator = (editorialRoles, extra = {}) => ({
+  username: 'operador',
+  role: editorialRoles.includes('superadmin') ? 'superadmin' : 'operador',
+  editorialRoles,
+  marcas: ['*'],
+  programas: ['*'],
+  canReviewEvidencias: false,
+  ...extra,
+});
+const hrefs = (nav) => nav.groups.flatMap((group) => group.items.map((item) => item.href));
+
+test('anonymous visitors only see public destinations and account entry points', () => {
+  const nav = buildNavigation({ currentPath: '/' });
+  assert.deepEqual(hrefs(nav), [
+    '/explorar', '/portafolio', '/comunidad',
+    '/api/portal/login?volver=%2Fmi-aprendizaje',
+    '/api/portal/login?volver=%2Fmi-cuenta%2Fregistro',
+  ]);
+  assert.equal(nav.shell, 'public');
+});
+
+test('students get learning destinations instead of public conversion prompts', () => {
+  const nav = buildNavigation({
+    currentPath: '/mi-aprendizaje',
+    portalSession: { nombre: 'Ana', entitlements: [] },
+  });
+  assert.deepEqual(hrefs(nav), [
+    '/mi-aprendizaje', '/mi-aprendizaje/agenda', '/mi-aprendizaje/proyectos',
+    '/mi-aprendizaje/licencias',
+  ]);
+  assert.equal(nav.shell, 'learning');
+});
+
+test('operators get task groups filtered by their editorial capabilities', () => {
+  const cases = [
+    [['autor_productor'], ['/operacion/cursos', '/operacion/recursos', '/operacion/gobernanza'], ['/operacion/asistencia', '/operacion/matriculas', '/operacion/aliados', '/admin']],
+    [['revisor_tecnico'], ['/operacion/recursos', '/operacion/gobernanza'], ['/operacion/cursos?accion=nuevo', '/operacion/asistencia', '/admin']],
+    [['revisor_editorial'], ['/operacion/recursos', '/operacion/gobernanza', '/operacion/cursos?accion=nuevo'], ['/operacion/entregas', '/admin']],
+    [['facilitador_mediador'], ['/operacion/asistencia', '/operacion/matriculas', '/operacion/gobernanza'], ['/operacion/entregas', '/operacion/recursos', '/admin']],
+    [['curador_catalogo'], ['/operacion/recursos'], ['/operacion/asistencia', '/operacion/matriculas', '/admin']],
+    [['auditor_lectura'], ['/operacion', '/operacion/gobernanza'], ['/operacion/recursos', '/operacion/asistencia', '/admin']],
+  ];
+  for (const [roles, included, excluded] of cases) {
+    const links = hrefs(buildNavigation({ currentPath: '/operacion', operatorSession: operator(roles) }));
+    for (const link of included) assert.ok(links.includes(link), `${roles} missing ${link}`);
+    for (const link of excluded) assert.ok(!links.includes(link), `${roles} unexpectedly includes ${link}`);
+  }
+});
+
+test('evidence review is hidden unless the authoritative session allows it', () => {
+  const denied = hrefs(buildNavigation({ currentPath: '/operacion', operatorSession: operator(['superadmin']) }));
+  const allowed = hrefs(buildNavigation({
+    currentPath: '/operacion',
+    operatorSession: operator(['superadmin'], { canReviewEvidencias: true }),
+  }));
+  assert.ok(!denied.includes('/operacion/entregas'));
+  assert.ok(allowed.includes('/operacion/entregas'));
+});
+
+test('superadmin gets administration but scoped allies do not', () => {
+  assert.ok(hrefs(buildNavigation({ currentPath: '/operacion', operatorSession: operator(['superadmin']) })).includes('/admin'));
+  const ally = operator(['director_marca'], { marcas: ['bio-corral'], role: 'operador' });
+  assert.ok(!hrefs(buildNavigation({ currentPath: '/operacion', operatorSession: ally })).includes('/admin'));
+});
+
+test('course context destinations follow the active course', () => {
+  const nav = buildNavigation({
+    currentPath: '/operacion/cursos/mi-curso?tab=curriculo',
+    operatorSession: operator(['autor_productor']),
+  });
+  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=ficha'));
+  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=curriculo'));
+  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=ediciones'));
+  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=estudiantes'));
+  assert.ok(hrefs(nav).includes('/p/mi-curso'));
+});
+
+test('the login route always resolves to the minimal authentication shell', () => {
+  assert.equal(resolveShell({ currentPath: '/operacion/login', activeNav: 'operacion' }).shell, 'auth');
+  assert.equal(resolveShell({ currentPath: '/operacion/login', operatorSession: operator(['superadmin']) }).shell, 'auth');
+});
+
+test('dual identities get an explicit operations-to-learning context switch', () => {
+  const nav = buildNavigation({
+    currentPath: '/operacion',
+    operatorSession: operator(['superadmin']),
+    portalSession: { nombre: 'Ana' },
+  });
+  assert.deepEqual(nav.contextSwitcher, [
+    { label: 'Operación', href: '/operacion', current: true },
+    { label: 'Mi aprendizaje', href: '/mi-aprendizaje', current: false },
+  ]);
+});

@@ -1,4 +1,5 @@
 ---
+import { resolveBioCorralSchoolSlug, toPublicBioCorralSlug } from '../../../lib/biocorral-brand';
 import PortalLayout from '../../../components/PortalLayout.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
 import { resolveExternalPracticeAppUrl } from '../../../lib/kh-ecosistema-core.mjs';
@@ -41,7 +42,8 @@ const NETWORK_CATEGORY_LABELS: Record<string, string> = {
   normativa_seguridad: 'Normativa y seguridad',
 };
 
-const { programa: programaSlug = '', leccion: leccionSlug = '' } = Astro.params;
+const { programa: requestedProgramSlug = '', leccion: leccionSlug = '' } = Astro.params;
+const programaSlug = resolveBioCorralSchoolSlug(requestedProgramSlug);
 const cookieHeader = Astro.request.headers.get('cookie');
 const [session, isOperator] = await Promise.all([
   getPortalSession(getPortalSessionToken(cookieHeader)),
@@ -172,12 +174,12 @@ try {
 }
 
 if (!programa || !leccionActual) {
-  return Astro.redirect(programa ? `/p/${programa.slug}` : '/explorar');
+  return Astro.redirect(programa ? `/p/${toPublicBioCorralSlug(programa.slug)}` : '/explorar');
 }
 
 const tieneAcceso = Boolean(matricula || leccionActual.es_preview_gratis || isOperator);
 if (!tieneAcceso) {
-  return Astro.redirect(`/p/${programa.slug}?acceso=requerido`);
+  return Astro.redirect(`/p/${toPublicBioCorralSlug(programa.slug)}?acceso=requerido`);
 }
 
 const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
@@ -222,7 +224,7 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
     <div class="bg-emerald-950 text-white text-xs py-2.5 px-4 sm:px-6">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
         <span>Lección de vista previa gratuita · Inscríbete para desbloquear todas las lecciones y el certificado.</span>
-        <a href={`/p/${programa.slug}`} class="font-semibold text-emerald-300 hover:underline shrink-0">
+        <a href={`/p/${toPublicBioCorralSlug(programa.slug)}`} class="font-semibold text-emerald-300 hover:underline shrink-0">
           Ver programa e inscribirme →
         </a>
       </div>
@@ -231,7 +233,7 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
     <aside class="lg:col-span-1 space-y-4">
       <div class="space-y-1.5">
-        <a href={`/p/${programa.slug}`} class="text-xs font-medium text-slate-500 hover:text-slate-900 block">
+        <a href={`/p/${toPublicBioCorralSlug(programa.slug)}`} class="text-xs font-medium text-slate-500 hover:text-slate-900 block">
           ← Ficha de {programa.titulo}
         </a>
         {matricula && (
@@ -263,7 +265,7 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
                 return (
                   <li>
                     <a
-                      href={`/aula/${programa.slug}/${lec.slug}`}
+                      href={`/aula/${toPublicBioCorralSlug(programa.slug)}/${lec.slug}`}
                       class={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition ${
                         active ? 'bg-emerald-50 text-emerald-900 font-semibold' : 'text-slate-700 hover:bg-slate-50'
                       }`}
@@ -805,12 +807,12 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
         <div class="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-2">
             {prevLesson && (
-              <a href={`/aula/${programa.slug}/${prevLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800">
+              <a href={`/aula/${toPublicBioCorralSlug(programa.slug)}/${prevLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800">
                 ← Anterior
               </a>
             )}
             {nextLesson && (
-              <a href={`/aula/${programa.slug}/${nextLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800">
+              <a href={`/aula/${toPublicBioCorralSlug(programa.slug)}/${nextLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800">
                 Siguiente →
               </a>
             )}
@@ -824,7 +826,7 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
               data-leccion={leccionActual.documentId}
               data-completed={completadasSet.has(leccionActual.documentId) ? 'true' : 'false'}
               data-saved-quiz={savedQuizScore !== null ? String(savedQuizScore) : ''}
-              data-next={nextLesson ? `/aula/${programa.slug}/${nextLesson.slug}` : ''}
+              data-next={nextLesson ? `/aula/${toPublicBioCorralSlug(programa.slug)}/${nextLesson.slug}` : ''}
               class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer hover:opacity-95"
               style={`background-color: ${theme.primary};`}
             >

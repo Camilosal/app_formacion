@@ -1,4 +1,5 @@
 ---
+import { BIOCORRAL_SCHOOL_SLUG, LEGACY_BIOCORRAL_SCHOOL_SLUG, resolveBioCorralSchoolSlug, toPublicBioCorralSlug } from '../../lib/biocorral-brand';
 import PortalLayout from '../../components/PortalLayout.astro';
 import AdaptiveResourceDetail from '../../components/recurso/AdaptiveResourceDetail.astro';
 import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
@@ -11,13 +12,17 @@ import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { strapiFetch } from '../../lib/strapi';
 import { resolveBrandTheme } from '../../lib/tema-marca';
 
-const { slug = '' } = Astro.params;
+// Se evalua sobre el slug solicitado y antes de resolver el alias interno: si se resolviera
+// primero, /p/biocorral cairia en la clave legacy y reenviaria a si mismo.
+const requestedSlug = (Astro.params.slug || '').trim();
 const CANONICAL_SLUG_REDIRECTS: Record<string, string> = {
   'mp-5-principios-tecnologia-consciente': 'mp-principios-tecnologia-consciente',
+  [LEGACY_BIOCORRAL_SCHOOL_SLUG]: BIOCORRAL_SCHOOL_SLUG,
 };
-if (CANONICAL_SLUG_REDIRECTS[slug]) {
-  return Astro.redirect(`/p/${CANONICAL_SLUG_REDIRECTS[slug]}${Astro.url.search || ''}`, 301);
+if (CANONICAL_SLUG_REDIRECTS[requestedSlug]) {
+  return Astro.redirect(`/p/${CANONICAL_SLUG_REDIRECTS[requestedSlug]}${Astro.url.search || ''}`, 301);
 }
+const slug = resolveBioCorralSchoolSlug(requestedSlug);
 
 const cookieHeader = Astro.request.headers.get('cookie');
 const [session, opSession] = await Promise.all([
@@ -187,7 +192,7 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
           No pudimos consultar el detalle de este recurso en Strapi en este momento. Intenta recargar en unos segundos.
         </p>
         <div class="flex flex-wrap gap-3 pt-2">
-          <a href={`/p/${encodeURIComponent(slug)}`} class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">
+          <a href={`/p/${encodeURIComponent(toPublicBioCorralSlug(slug))}`} class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">
             Reintentar
           </a>
           <a href="/explorar" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">
