@@ -31,6 +31,8 @@ flowchart LR
     GateV2 --> KH08["KH-08 Laboratorio, Proyectos y Evidencias V3"]
     KH08 --> KH09["KH-09 Comunidad Curada e IA Segura V3"]
     KH09 --> GateV3["Gate V3: Apropiación y Ecosistema Colaborativo"]
+    GateV3 --> KH10["KH-10 Actor, Anclas de Sitio y Roles de Aliado (ADR-008 Propuesto)"]
+    KH10 --> GateKH10["Gate KH-10: Direccionamiento por actor verificado"]
 ```
 
 ---
@@ -47,11 +49,12 @@ flowchart LR
 | **V1** | **KH-02** | Fase 01 | 2–3 | P0 | **6 colecciones aditivas** (`recurso-conocimiento`, `version-recurso`, `activo-conocimiento`, `oferta-comercial`, `concesion-acceso`, `relacion-recurso`) + extensiones a 11 existentes, saneamiento (`MELI-2026-11`, `CAFE-2026-12`, `NAT-2026-12`, `D-01`) y backfill idempotente con lote auditado (`43/43` contabilizados/resueltos) | **Gate KH-02:** mínimo de regresión + pruebas de modelo/invariantes/migración verdes; cero ruptura `/p/[slug]` |
 | **V1** | **KH-03** | Fase 02 + ex-KH-06 + pub. mínima | 4–5 | P0 | `subject_key`, `AccessGrant` `N:1` opcional, `version_scope` + snapshot inmutable, idempotencia dual (`event_id` + `origin_dedup_key` con `recurso_id` `UNIQUE` en BD), `release_readiness`, **outbox durable `pago_eventos` + reconciliación**, descarga segura `/api/assets/[assetKey]/download` y **`KH-03.4` publicación mínima** | **Gate KH-03:** pruebas `AJ-02` + `AJ-07` + recuperación tras caída verdes |
 | **V1** | **KH-04** | Fases 03 y 04 | 6–8 | P0/P1 | Catálogo `/api/public/recursos`, `/explorar` y `/p/[slug]` adaptativos (`Próximamente`/`En preparación`/`Temporalmente no disponible` cuando no cumple `release_readiness`), **Biblioteca Unificada** (`/mi-aprendizaje` + `mi-cuenta/aprendizaje`), favoritos/colecciones y **Piloto Vertical ampliado (`CA-1`..`CA-10`)** | **Gate V1:** Piloto 100% aprobado + E2E Playwright en staging + autorización explícita de producción |
-| **V2** | **KH-05** | Fase 05 | 9–10 | P1 | Refactor de `operacion/cursos/[slug].astro` (`104.8 KB`) a Studio modular, reutilización de recursos canónicos (eliminando duplicación IwaGranja), competencias y certificados conciliados (`D-06`) | Requisito para **Gate V2** |
+| **V2** | **KH-05** | Fase 05 | 9–10 | P1 | Refactor de `operacion/cursos/[slug].astro` (`104.8 KB`) a Studio modular, reutilización de recursos canónicos (eliminando duplicación BioCorral), competencias y certificados conciliados (`D-06`) | Requisito para **Gate V2** |
 | **V2** | **KH-06** | Fase 06 | 11 | P1 | `EventEdition` directa para eventos/talleres/actividades sin curso, agenda personal, check-in QR y disponibilidad compartida en `app_reservas` | Requisito para **Gate V2** |
 | **V2** | **KH-07** | Fase 07 | 12 | P1 | Gobernanza editorial completa: roles por marca, flujo borrador -> revisión técnica -> revisión editorial -> publicado, madurez independiente y trazabilidad | **Gate V2:** exige **`KH-05 + KH-06 + KH-07`** aprobados integralmente |
-| **V3** | **KH-08** | Fase 08 | 13–15 | P2 | Proyectos personales (`proyecto-usuario`), hitos, evidencias privadas por defecto con consentimiento revocable e integración operativa con apps (IwaGranja, El Corral, Configuradores) | Piloto de proyecto aplicado verificado |
+| **V3** | **KH-08** | Fase 08 | 13–15 | P2 | Proyectos personales (`proyecto-usuario`), hitos, evidencias privadas por defecto con consentimiento revocable e integración operativa con apps (BioCorral, El Corral, Configuradores) | Piloto de proyecto aplicado verificado |
 | **V3** | **KH-09** | Fase 09 | 16–18 | P3 | Aliados curados, comunidad moderada, licencias institucionales e inteligencia contextual con autorización previa por `AccessGrant` y `subject_key` | **Gate V3:** cero fuga de datos y métricas validadas |
+| **V4** | **KH-10** | Fase 10 *(nueva; excede las 10 fases originales `00–09`)* | 19+ *(excede los sprints nominales `0–18`)* | P2 | **`ADR-008` (Propuesto):** `aliado.roles` en `app_reservas` + backfill determinista; `actores_objetivo` y `anclas_sitio` en `recurso-conocimiento` con 4 catálogos en `VOCABULARIO-Y-ESTADOS.md`; filtros `ancla`/`actor` en `/api/public/recursos`; reflejo `marca-origen.aliado_roles` por sincronización (no por claim SSO); vinculación página→recurso en `app_iwage` | **Gate KH-10:** intersección actor×marca×ancla probada, backfill con cero aliados sin `roles` ni `clasificacion_pendiente`, `app_reservas` y `app_iwage` en verde, reseñas de Hospeda no visibles hasta existir el flujo post-estadía, y regresiones `KH-01`/`05`/`06`/`07`/`08`/`09` |
 
 ---
 
