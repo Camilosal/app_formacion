@@ -5,10 +5,13 @@ import { readFileSync } from 'node:fs';
 import {
   ACTORES_OBJETIVO, ANCLAS_SITIO, ROLES_ALIADO, STAGES_JOURNEY, validatePedagogicalMetadata,
 } from '../src/lib/kh-domain-core.mjs';
-import { buildCatalogFacets, filterPublicResources } from '../src/lib/kh-catalog-core.mjs';
+import {
+  buildCatalogFacets, filterPublicResources, projectPublicResource,
+} from '../src/lib/kh-catalog-core.mjs';
 
 const recurso = JSON.parse(readFileSync(new URL('../strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json', import.meta.url), 'utf8'));
 const loader = readFileSync(new URL('../src/lib/kh-catalog-loader.ts', import.meta.url), 'utf8');
+const ruta = readFileSync(new URL('../src/pages/api/public/recursos/index.ts', import.meta.url), 'utf8');
 
 const recursoBase = (extra) => ({
   slug: 'x', titulo: 't', marca: { slug: 'iwage_cafe' },
@@ -80,4 +83,41 @@ test('el param limit corta la pagina sin alterar el total', () => {
 test('el catalogo publico expone solo publicado y en_actualizacion', () => {
   assert.match(loader, /\['publicado', 'en_actualizacion'\]\.includes\(r\.estado_editorial \|\| 'borrador'\)/);
   assert.match(loader, /\['publicado', 'en_actualizacion'\]\.includes\(rawRecurso\.estado_editorial \|\| 'borrador'\)/, 'el mismo gate esta escrito dos veces (L84 y L160): anclar las dos, o una edicion futura afloja solo una');
+});
+
+test('la proyeccion publica renombra actor/ancla y la ruta recorta con limit sin alterar el total', () => {
+  // (a) proyeccion snake_case -> camelCase: sin estas dos lineas el contrato publico pierde la dimension KH-10
+  const basura = ['  cafe/menu  ', '', null, undefined, false, 0, { nombre: 'cliente' }, ['lista'], 'cafe/menu'];
+  const limpio = ['cafe/menu', 'cafe/menu'];
+  const proyectado = projectPublicResource({
+    recurso: {
+      slug: 'proyectado',
+      titulo: 't',
+      momentos_necesidad: basura,
+      contextos_uso: basura,
+      actores_objetivo: ['  titular  ', '', null, { nombre: 'cliente' }, 'cliente'],
+      anclas_sitio: basura,
+    },
+  });
+  assert.deepEqual(proyectado.actoresObjetivo, ['titular', 'cliente'], 'actores_objetivo se renombra a actoresObjetivo (no undefined)');
+  assert.deepEqual(proyectado.anclasSitio, limpio, 'anclas_sitio se renombra a anclasSitio (no undefined)');
+  assert.equal(proyectado.actores_objetivo, undefined, 'el snake_case de Strapi no se filtra al publico: solo existe la clave camelCase');
+  assert.equal(proyectado.anclas_sitio, undefined, 'igual para anclas_sitio');
+  assert.deepEqual(proyectado.momentosNecesidad, limpio, 'baseline de como limpia un campo hermano');
+  assert.deepEqual(proyectado.contextosUso, limpio, 'baseline de como limpia un campo hermano');
+  assert.deepEqual(proyectado.anclasSitio, proyectado.contextosUso, 'KH-10 usa el mismo cleanStringArray: recorta, descarta vacios/objetos/arreglos/no-strings y no deduplica');
+  const sinCampos = projectPublicResource({ recurso: { slug: 'vacio', titulo: 't' } });
+  assert.deepEqual(sinCampos.actoresObjetivo, [], 'campo ausente proyecta [] (no undefined ni null): filtro y facetas iteran sobre la lista');
+  assert.deepEqual(sinCampos.anclasSitio, [], 'campo ausente proyecta [] (no undefined ni null)');
+  const noLista = projectPublicResource({ recurso: { slug: 'scalar', titulo: 't', actores_objetivo: 'titular', anclas_sitio: { 0: 'cafe/menu' } } });
+  assert.deepEqual(noLista.actoresObjetivo, [], 'un scalar no es lista y proyecta []');
+  assert.deepEqual(noLista.anclasSitio, [], 'un objeto no es lista y proyecta []');
+
+  // (b) ruta .ts: node --test no tiene loader de TypeScript, asi que se ancla el fuente como con kh-catalog-loader.ts
+  assert.match(ruta, /actor: url\.searchParams\.get\('actor'\)/, "el param ?actor= llega al objeto de filtro");
+  assert.match(ruta, /ancla: url\.searchParams\.get\('ancla'\)/, "el param ?ancla= llega al objeto de filtro");
+  assert.match(ruta, /const limite = Math\.max\(0, Math\.min\(50, Number\(url\.searchParams\.get\('limit'\)\) \|\| 0\)\);/, 'limit se acota a 0..50 y lo no numerico cuenta como 0');
+  assert.match(ruta, /const pagina = limite > 0 \? filtered\.slice\(0, limite\) : filtered;/, 'limit recorta la pagina; 0 o ausente = resultado completo');
+  assert.match(ruta, /items: pagina,/, 'la respuesta entrega la pagina recortada, no el conjunto filtrado completo');
+  assert.match(ruta, /total: filtered\.length,/, 'total describe el resultado completo, nunca la pagina recortada');
 });
