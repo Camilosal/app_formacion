@@ -49,7 +49,7 @@
 ### 2.1 Marcas (`marcas_origen`)
 | `document_id` | `slug` | Nombre | Dominio Público | Activa |
 |---|---|---|---|---|
-| `opmwammyt9mf3stnkqk5uhdl` | `app_iwagranja` | Escuela IwaGranja | `https://biocorral.iwage.co` | `true` |
+| `opmwammyt9mf3stnkqk5uhdl` | `app_iwagranja` | Escuela BioCorral | `https://biocorral.iwage.co` | `true` |
 | `yspkpoe1oc3vzrjorx89fuis` | `espacios_plus` | Espacios Plus | `https://espaciosplus.com` | `true` |
 | `ikzh712hfm5sx1bv77r2swip` | `iwage_cafe` | Iwagé Café | `https://cafe.iwage.co` | `true` |
 | `e0js0qydpgjtaa6o3g0lp3s7` | `iwage_granja` | Iwagé Granja | `https://granja.iwage.co` | `true` |
@@ -123,7 +123,7 @@ Todos los registros conservan su URL canónica `https://formacion.iwage.co/p/<sl
 ## 4. Anomalías y Tareas de Saneamiento Pre-Migración
 
 1. **Duplicado comercial en Marca Personal (#35 y #42):** `mp-5-principios-tecnologia-consciente` (gratis, sin contenido detalle en origen) y `mp-principios-tecnologia-consciente` ($10.000 COP) comparten el mismo título `"5 Principios de Tecnología Consciente"`. **Acción:** decidir con el dueño de producto si se archiva #35 con redirect `301` hacia #42, o si #35 queda como versión resumen gratuita y #42 como oferta comercial ampliada.
-2. **Duplicación de lecciones IwaGranja (#1 vs #2–#9):** `escuela-operacion-iwagranja` contiene 8 lecciones con `campo-10-pasos`, y los 8 programas `iwg-ruta-*` duplican exactamente las mismas 8 lecciones con sufijo `-ruta`. **Acción:** mantener compatibilidad de URLs `/p/iwg-ruta-*`, pero vincular la lección canónica (o desacoplar `KnowledgeResource` para evitar editar dos veces el mismo texto pedagógico).
+2. **Duplicación de lecciones BioCorral (#1 vs #2–#9):** `escuela-operacion-iwagranja` contiene 8 lecciones con `campo-10-pasos`, y los 8 programas `iwg-ruta-*` duplican exactamente las mismas 8 lecciones con sufijo `-ruta`. **Acción:** mantener compatibilidad de URLs `/p/iwg-ruta-*`, pero vincular la lección canónica (o desacoplar `KnowledgeResource` para evitar editar dos veces el mismo texto pedagógico).
 3. **Ausencia de activos binarios descargables en los 23 `guia_kit` de Espacios Plus y Marca Personal:** Ninguno tiene archivo binario (PDF, DXF, XLSX, ZIP) en `formacion`, `espacios_plus` ni `marca_personal`. Sus `referencia-externa` apuntan genéricamente a `https://espaciosplus.com/catalogo-descargable` o a `https://camilosaldarriaga.com/es/recursos/...`. **Acción:** recopilar e ingestar los archivos reales en almacenamiento privado antes de abrir el catálogo completo de descargas.
 4. **Edición vencida en estado `abierta`:** `MELI-2026-11` (`2026-11-21` a `2026-11-22`) sigue `abierta` en BD a fecha 2026-11-27. **Acción:** actualizar estado a `finalizada` y publicar próxima edición si corresponde.
 5. **Slugs de sincronización implícitos en ediciones:** `CAFE-2026-12` y `NAT-2026-12` tienen `reservas_recurso_slug = NULL` en `formacion.ediciones_cohortes` aunque sí existen en `reservas.recursos_reservables`. **Acción:** persistir el valor explícito para evitar inconsistencias si cambia el `codigo`.

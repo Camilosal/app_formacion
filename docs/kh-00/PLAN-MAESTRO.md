@@ -115,7 +115,7 @@ flowchart TD
 | **Alta** | Desfase horario en 20 certificables | `horas_certificadas` vs `sum(duracion_minutos)` | `D-06` (Gate Certificación / `KH-05.4`) |
 | **Alta** | Falta entorno staging y `npm test` falla en host en `5/13` archivos | `tests/*.test.mjs` (`18/23` en host) | **`KH-01.4`** (Orden 1 en `KH-01`) |
 | **Media** | Enlace público `/admin`, exposición `/users-permissions` y token `full-access` | `PortalLayout.astro:132`, `nginx.conf:64` | `KH-01.5` (`D-07`) |
-| **Media** | Duplicación 8 lecciones IwaGranja + monolito `cursos/[slug].astro` (`104.8 KB`) | `lecciones_cmps`, `operacion/cursos/[slug].astro` | `KH-03.4` (pub. mínima) + `KH-05` |
+| **Media** | Duplicación 8 lecciones BioCorral + monolito `cursos/[slug].astro` (`104.8 KB`) | `lecciones_cmps`, `operacion/cursos/[slug].astro` | `KH-03.4` (pub. mínima) + `KH-05` |
 
 ---
 

@@ -18,7 +18,7 @@ El portal `https://formacion.iwage.co` no opera aislado; forma parte del monorep
 | `redis` (`redis:7-alpine`) | `redis_app` | `127.0.0.1:6379 -> 6379` | Sesiones (`frm:session:*`, `frm:admin_session:*`), Magic Links (`frm:magic:*`), nonces SSO (`frm:sso:nonce:*`), rate limit y caché (`frm:public:*`) |
 | `data/app_reservas/` | `reservas_web` (`reservas_app`) + `reservas_strapi` | `4326`, `1339 -> 1337` | **Única pasarela de comercio y reservas** (Wompi), agenda de cupos/disponibilidad y **Portal único de usuario (`Mi Cuenta`)** |
 | `data/app_iwage/` | `iwage_web` + `iwage_strapi` | `4321 -> 80`, `1338 -> 1337` | Vitrina de marcas (`granja`, `meliponas`, `naturaleza`, `cafe`, `hospeda`, `tierras`); consume `GET /api/public/programas` vía `src/lib/formacion-hub.ts` |
-| `data/app_gallinero/` | `iwagranja-*` | `3100` (staging) / prod | App operativa IwaGranja; genera enlaces SSO firmados hacia `formacion.iwage.co/auth/sso` vía `src/lib/formacion-sso.ts` |
+| `data/app_gallinero/` | `iwagranja-*` | `3100` (staging) / prod | App operativa BioCorral; genera enlaces SSO firmados hacia `formacion.iwage.co/auth/sso` vía `src/lib/formacion-sso.ts` |
 | `data/app_espacios_plus/` | `espacios_plus_web` + `espacios_plus_strapi` | `4323 -> 80`, `1340 -> 1337` | Origen histórico de los 14 recursos descargables (`recursos`) importados por `seed-pilotos-fase1.mjs` |
 | `data/app_marca_personal/` | `marca_personal_web` + `marca_personal_strapi` | `3004 -> 80`, `1337 -> 1337` | Origen histórico de los 9 productos digitales (`producto_digitales`) importados por `seed-pilotos-fase1.mjs` |
 | `n8n` | `n8n_app` | `127.0.0.1:5678 -> 5678` | Receptor de webhooks salientes HMAC desde `app_formacion` (`docs/n8n-workflow-formacion-crm.json`) |
@@ -91,7 +91,7 @@ El portal `https://formacion.iwage.co` no opera aislado; forma parte del monorep
 | `/mi-aprendizaje` | `src/pages/mi-aprendizaje/index.astro` | Panel del estudiante en Formación: matrículas, barras de progreso, QR de asistencia y enlaces a certificados PDF (Requiere `formacion_session`) |
 | `/auth/login` | `src/pages/auth/login.astro` | Portal de entrada unificado: redirige/vincula a `reservas.iwage.co/mi-cuenta` (Mi Cuenta único del ecosistema) |
 | `/auth/magic` | `src/pages/auth/magic.astro` | Consumidor de Magic Link (`GETDEL` un solo uso en Redis) -> crea `formacion_session` |
-| `/auth/sso` | `src/pages/auth/sso.astro` | Consumidor de SSO HMAC (`source=reservas` o `iwagranja`) -> anti-replay nonce -> auto-matrícula IwaGranja -> `formacion_session` |
+| `/auth/sso` | `src/pages/auth/sso.astro` | Consumidor de SSO HMAC (`source=reservas` o `iwagranja`) -> anti-replay nonce -> auto-matrícula BioCorral -> `formacion_session` |
 | `/verificar/[codigo]` | `src/pages/verificar/[codigo].astro` | Verificación pública de autenticidad de certificado por código y estado de revocación |
 | `/operacion/login` | `src/pages/operacion/login.astro` | Login administrativo de operadores (`ADMIN_USER` + `ADMIN_PASS_HASH` bcrypt) |
 | `/operacion` | `src/pages/operacion/index.astro` | Dashboard operativo (Requiere `formacion_op_session`) |

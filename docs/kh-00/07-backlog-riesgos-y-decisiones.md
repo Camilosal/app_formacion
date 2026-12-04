@@ -59,7 +59,7 @@
 | **R-04** | Pérdida de notificación de pago Wompi -> `AccessGrant` (hoy `dispatchFormacionEnrollment` solo hace 2 intentos en memoria) | **Media** | **Alto** | Agregar persistencia/estado de sincronización en `pagos` de `app_reservas` y tarea de reconciliación idempotente |
 | **R-05** | Desincronización de precios entre `espacios_plus`/`marca_personal`, `formacion` y `reservas` | **Media** | **Alto** | Establecer `formacion` (`CommercialOffer`) como única fuente de definición comercial de productos digitales sincronizada a `reservas` |
 | **R-06** | Degradación de mantenimiento por monolito `operacion/cursos/[slug].astro` (104.8 KB) | **Media** | **Medio** | Extraer componentes y evitar ampliar este archivo; construir la gestión de recursos en rutas dedicadas `/operacion/recursos/*` |
-| **R-07** | Confusión de usuario y SEO por duplicado `mp-5-principios-*` y duplicación IwaGranja | **Media** | **Medio** | Ejecutar saneamiento editorial previo al backfill de KH-02 |
+| **R-07** | Confusión de usuario y SEO por duplicado `mp-5-principios-*` y duplicación BioCorral | **Media** | **Medio** | Ejecutar saneamiento editorial previo al backfill de KH-02 |
 
 ---
 
@@ -76,5 +76,5 @@
 |---|---|---|---|
 | **D-01** | Resolución del duplicado `"5 Principios de Tecnología Consciente"` (`mp-5-principios-tecnologia-consciente` gratis vs `mp-principios-tecnologia-consciente` $10.000 COP) | A) Archivar versión gratis con `301` hacia versión paga · B) Mantener versión gratis como resumen abierto y paga como edición completa | Matriz de migración y catálogo Marca Personal |
 | **D-02** | Fuente de verdad futura para recursos de *Espacios Plus* y *Marca Personal* | A) **Recomendada:** `formacion` (`KnowledgeResource`) pasa a ser SoR única y las vitrinas (`espaciosplus.com`, `camilosaldarriaga.com`) consumen su API · B) Mantener edición en Strapi origen y sincronizar unidireccionalmente | Evita doble edición y desincronización de precios |
-| **D-03** | Alcance de acceso para suscriptores de pago de IwaGranja (`iwagranja:paid`) | Definir qué recursos de otras marcas (`iwage_meliponas`, `iwage_tierras`, `espacios_plus`) quedan incluidos por `entitlement` sin cobro adicional | Diseño inicial de `CommercialOffer` por entitlement |
+| **D-03** | Alcance de acceso para suscriptores de pago de BioCorral (`iwagranja:paid`) | Definir qué recursos de otras marcas (`iwage_meliponas`, `iwage_tierras`, `espacios_plus`) quedan incluidos por `entitlement` sin cobro adicional | Diseño inicial de `CommercialOffer` por entitlement |
 | **D-04** | Política de retención tras reembolso cuando un usuario ya descargó un activo digital | En cursos con certificado pasa a `en_revision`; para descargables digitales definir si un reembolso revoca descargas futuras/actualizaciones (`revocado`) inmediatamente | Lógica de `grant.revoked` en `AccessGrant` |

@@ -10,7 +10,7 @@
 flowchart TD
     User["Usuario / Productor / Cliente"] -->|"HTTPS formacion.iwage.co"| CF["Cloudflare Tunnel / CDN"]
     User -->|"HTTPS reservas.iwage.co/mi-cuenta"| ReservasWeb["reservas_web (Astro SSR + Nginx)"]
-    User -->|"HTTPS biocorral.iwage.co"| IwaGranja["app_gallinero (IwaGranja Next.js)"]
+    User -->|"HTTPS biocorral.iwage.co"| BioCorral["app_gallinero (BioCorral Next.js)"]
     User -->|"HTTPS *.iwage.co"| IwageWeb["iwage_web (Astro SSR)"]
 
     CF -->|"HTTP 127.0.0.1:4328"| FormacionNginx["formacion_web: Nginx (:80)"]
@@ -26,7 +26,7 @@ flowchart TD
 
     FormacionAstro -->|"POST /api/clientes/asegurar-formacion, /api/reservas, /api/ordenes"| ReservasWeb
     ReservasWeb -->|"SSO HMAC 60s + /api/integrations/reservas/*"| FormacionAstro
-    IwaGranja -->|"SSO HMAC 60s (/auth/sso)"| FormacionAstro
+    BioCorral -->|"SSO HMAC 60s (/auth/sso)"| FormacionAstro
     IwageWeb -->|"GET /api/public/programas"| FormacionAstro
 
     ReservasWeb -->|"DB reservas"| Postgres

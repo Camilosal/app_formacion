@@ -15,7 +15,7 @@ La revisión `KH-00R.1` identificó ambigüedad en la cardinalidad entre `Access
    - `estudiante` en `formacion_strapi` adopta **`subject_key`** (identificador interno estable `SUB-<nanoid>`) más llaves externas: `reservas_user_id`, `reservas_cliente_id`, `iwagranja_user_id` y `email` normalizado. El correo **no** es la única llave de identidad ni prueba suficiente de titularidad.
    - **Reglas de resolución y conflicto de identidad:**
      - *Cambio de correo:* actualización sincronizada desde Reservas por `reservas_user_id` / `reservas_cliente_id` preservando intacto el `subject_key` y todas sus concesiones y matrículas.
-     - *Vinculación desde Reservas / IwaGranja:* prioridad de búsqueda por identificador externo (`reservas_user_id` -> `reservas_cliente_id` -> `iwagranja_user_id`) antes de usar `email`.
+     - *Vinculación desde Reservas / BioCorral:* prioridad de búsqueda por identificador externo (`reservas_user_id` -> `reservas_cliente_id` -> `iwagranja_user_id`) antes de usar `email`.
      - *Identidades duplicadas / conflictos entre IDs externos:* si un evento trae un `email` existente pero un `reservas_user_id` o `iwagranja_user_id` distinto al registrado, **no fusionar automáticamente**; marcar en `eventos_inbox` como `revision` y escalar a soporte/operación.
      - *Adquisiciones gratuitas de usuarios no autenticados:* crean/aseguran cliente en Reservas (`asegurar-formacion`) y emiten `AccessGrant` en `pendiente` o `activo` sujeto a verificación por Magic Link/Mi Cuenta antes de exponer activos privados si la política exige registro verificado.
 

@@ -1,7 +1,7 @@
 # GATE-KH-05 — Evidencias Técnicas y Validación en Staging (`2026-12-01`)
 
 > [!IMPORTANT]
-> **Alcance:** Implementación y validación integral de **KH-05** (*Studio Modular, Reutilización Canónica IwaGranja, Competencias/Rúbrica LTEM 4 Niveles y Certificados Conciliados `D-06`*) **exclusivamente en staging aislado** (`formacion_staging_app` + `formacion_staging_strapi`).  
+> **Alcance:** Implementación y validación integral de **KH-05** (*Studio Modular, Reutilización Canónica BioCorral, Competencias/Rúbrica LTEM 4 Niveles y Certificados Conciliados `D-06`*) **exclusivamente en staging aislado** (`formacion_staging_app` + `formacion_staging_strapi`).  
 > **Producción (`https://formacion.iwage.co`):** Intacta (`prod_recursos=43`, `ofertas_pausadas=43`, `estudiantes=0`, `certificados=0`, `docker-compose.yml` y `.env` raíz sin cambios).
 
 ---
@@ -14,7 +14,7 @@
    - Documentar `minutos_practica_campo` verificables en cursos asíncronos y talleres presenciales para cerrar cualquier desfase (`digital + práctica = horas_certificadas * 60`).
 2. **`D-PED-04` (Modelo LTEM + Rúbrica 4 Niveles):** Aprobada en alcance staging (`docs/kh-ped-01/README.md`):
    - Añadir `rubrica_evaluacion_json` (dimensiones `A` Diagnóstico, `B` Ejecución, `C` Gestión de errores EMT, `D` Documentación, niveles `1–4`), `error_observado_emt` y `reflexion_metacognitiva` individual anti-*free-riding* en `entrega-practica`, y exigir mínimo **Nivel 3 (`Sólido`) en Ejecución** y **Nivel 2 (`Básico`) en A/C/D** para emitir certificado.
-3. **Unificación Canónica IwaGranja (`KH-05.2` / `KH-PED-010`):** Enlazar las **8 cápsulas `iwg-ruta-*`** mediante `relacion-recurso` (`tipo_relacion = 'part_of'`, `orden = 1..8`) hacia `escuela-operacion-iwagranja`, conservando intactas las URLs `/p/iwg-ruta-*` y el SSO para `app_gallinero`.
+3. **Unificación Canónica BioCorral (`KH-05.2` / `KH-PED-010`):** Enlazar las **8 cápsulas `iwg-ruta-*`** mediante `relacion-recurso` (`tipo_relacion = 'part_of'`, `orden = 1..8`) hacia `escuela-operacion-iwagranja`, conservando intactas las URLs `/p/iwg-ruta-*` y el SSO para `app_gallinero`.
 
 ---
 
@@ -66,7 +66,7 @@
 Ubicadas en `/home/ubuntu/.gemini/antigravity/brain/704ef452-dfef-4727-8b71-e18a6910a6d1/screenshots-kh05-ui/`:
 - `01-studio-ficha-d06.png` — Pestaña 1 modular con conciliación `D-06 Conciliado ✓` (`36 + 204 = 240 min`) y reglas `D-PED-04`.
 - `02-studio-estudiantes-ltem.png` — Pestaña 4 con separación LTEM (`Participación` vs `Comprensión Quiz Tier 4A` vs `Desempeño Rúbrica 4N Tier 6`).
-- `03-studio-recursos-dag.png` — Studio `/operacion/recursos/escuela-operacion-iwagranja` con los 8 enlaces `part_of` de IwaGranja y competencias `COMP-IWG-01..02`.
+- `03-studio-recursos-dag.png` — Studio `/operacion/recursos/escuela-operacion-iwagranja` con los 8 enlaces `part_of` de BioCorral y competencias `COMP-IWG-01..02`.
 - `04-entregas-rubrica-4n.png` — `/operacion/entregas` con evaluación de 4 dimensiones (1–4), EMT y reflexión metacognitiva.
 - `05-verificar-certificado-d06.png` — `/verificar/HUB-CERT-5XYDR7` con desglose `36 min + 204 min`, LTEM Tier 6, competencias validadas y PDF.
 

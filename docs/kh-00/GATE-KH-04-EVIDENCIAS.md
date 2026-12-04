@@ -31,7 +31,7 @@
 ### 2.3 Mi Biblioteca Unificada y Coherencia Transversal (`KH-04.2`)
 - **`/mi-aprendizaje` (Formación) y redirección `/mis-cursos` -> `/mi-aprendizaje`:**
   - Consolida `AccessGrant` (`loadPersonalLibraryByIdentity`) junto a matrículas legacy no duplicadas.
-  - Diferencia derechos vigentes vs historial (revocados por reembolso `D-04` o expirados), origen de activación (`Compra en Reservas`, `Acceso gratuito`, `Suscripción IwaGranja`, `Beca / Cortesía`, `Bono`, `Paquete`), filtro por tipo de conocimiento, cobertura de versiones (`versionesAccesibles`), aviso de nueva versión publicada (`actualizacionDisponible`), descarga segura (`/api/assets/[assetKey]/download`), continuación al aula y certificados PDF.
+  - Diferencia derechos vigentes vs historial (revocados por reembolso `D-04` o expirados), origen de activación (`Compra en Reservas`, `Acceso gratuito`, `Suscripción BioCorral`, `Beca / Cortesía`, `Bono`, `Paquete`), filtro por tipo de conocimiento, cobertura de versiones (`versionesAccesibles`), aviso de nueva versión publicada (`actualizacionDisponible`), descarga segura (`/api/assets/[assetKey]/download`), continuación al aula y certificados PDF.
 - **Coherencia en `app_reservas` (`/mi-cuenta/aprendizaje`):**
   - Nueva función HMAC `fetchMiBibliotecaFormacion` consumiendo `GET /api/integrations/reservas/mi-biblioteca`, desplegando la sección **Mi Biblioteca de Conocimiento** (vigentes, historial, versiones autorizadas y acceso SSO 1-clic a Formación), con degradación controlada HTTP `200` si Formación está temporalmente inaccesible.
 

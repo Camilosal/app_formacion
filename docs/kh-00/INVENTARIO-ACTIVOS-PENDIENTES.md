@@ -10,7 +10,7 @@
 |---|---:|---|---|
 | **Descargables históricos `espacios_plus` (`guia_kit`)** | **14** | **1** en Ola 0 (`ep-guia-acabados-barnizado`) + **7** pagos en Ola 1 + **6** gratuitos en Ola 2 | Ninguno se contabiliza dos veces |
 | **Descargables históricos `marca_personal` (`guia_kit`)** | **9** | **8** pagos en Ola 1 + **1** duplicado en Ola 2 (`mp-5-principios-*`, sujeto a `D-01`) | Si `D-01` consolida a `42` canónicos, se preservan las `43` correspondencias originales |
-| **Programas/Protocolos/Talleres Iwagé & IwaGranja** | **20** | **1** en Ola 0 (`tierras-protocolo-vap-propietarios`) + **19** en Ola 3 | Incluye `9` IwaGranja, `2` Café, `2` Meliponas, `2` Hospeda, `2` Naturaleza, `1` Granja, `1` Tierras restante (+1 en Ola 0) |
+| **Programas/Protocolos/Talleres Iwagé & BioCorral** | **20** | **1** en Ola 0 (`tierras-protocolo-vap-propietarios`) + **19** en Ola 3 | Incluye `9` BioCorral, `2` Café, `2` Meliponas, `2` Hospeda, `2` Naturaleza, `1` Granja, `1` Tierras restante (+1 en Ola 0) |
 | **Total reconciliado** | **43** | **2** (Ola 0) + **15** (Ola 1) + **7** (Ola 2) + **19** (Ola 3) = **43** | **Cero duplicación de conteo** |
 
 ### 1.1 Separación de Entidades en la Cadena de Producción (`AJ-12`)
@@ -83,7 +83,7 @@ Toda entrega en las Olas 0–3 debe diligenciar esta ficha antes de pasar a esta
 Todos los programas certificables deben pasar por la resolución de **`D-06`** (Gate de Certificación) antes de emitir o comercializar certificados con carga horaria:
 - **Talleres presenciales (3):** `taller-meliponicultura-basica` (`14h` vs `345 min`), `cafe-cata-calibracion-taza` (`4h` vs `45 min`), `nat-diseno-experiencias-bosque-niebla` (`6h` vs `45 min`) -> documentar práctica presencial + fichas PDF.
 - **Cursos pagos asíncronos (3):** `hosp-modelo-renta-corta-finca` (`5h` vs `55 min`), `meli-trazabilidad-cosecha-miel` (`4h` vs `60 min`), `tierras-debida-diligencia-compra-rural` (`6h` vs `60 min`) -> incorporar formatos/ejercicios o ajustar horas (`D-06`).
-- **Escuela IwaGranja + 8 rutas (`9`):** `escuela-operacion-iwagranja` (`8h` vs `36 min`) y 8 `iwg-ruta-*` (`1h` vs `3–6 min`) -> unificar lecciones canónicas en `KH-05` y definir horas de práctica aplicada (`D-06`).
+- **Escuela BioCorral + 8 rutas (`9`):** `escuela-operacion-iwagranja` (`8h` vs `36 min`) y 8 `iwg-ruta-*` (`1h` vs `3–6 min`) -> unificar lecciones canónicas en `KH-05` y definir horas de práctica aplicada (`D-06`).
 - **Guías/Rutas gratuitas restantes (`4`):** `cafe-metodos-extraccion-origen` (`2h` vs `35 min`), `hosp-estandar-operacion-turistica-rural` (`3h` vs `45 min`), `meli-prae-educativo-escolar` (`2h` vs `45 min`), `nat-anfitrion-turismo-regenerativo` (`3h` vs `45 min`).
 
 *Regla de comercialización (`AJ-06`):* mientras cualquier recurso de Olas 1–3 no alcance estado `preparado` / `publicado` y supere `release_readiness`, su ficha pública permanece informativa (*Próximamente* / *En preparación* / *Temporalmente no disponible*), sin permitir compra ni descarga falsa.

@@ -13,7 +13,7 @@ Con **Gate V2** (`KH-05 + KH-06 + KH-07`) validado y desplegado en producción s
 
 1. **Cadencia modular:** Planificar `ADR-006` e implementar **`KH-08`** por bloques secuenciales en staging (`KH-08.1 -> KH-08.2 -> KH-08.3`) antes de abrir `KH-09`.
 2. **Decisión `D-PED-05` (*offline-first*):** **Diferida explícitamente.** No implementar sincronización *offline-first* (`IndexedDB` + sync `KH-PED-020`) en `KH-08` hasta medir la fricción real de conectividad en el Piloto 1. Todos los flujos de `KH-08` operan 100% en línea respetando diseño liviano móvil.
-3. **Integración multi-repositorio (`KH-08.3`):** Autorizada la integración paralela en **`app_formacion`**, **`app_gallinero`** (`IwaGranja` / `El Corral`) y **`app_espacios_plus`** (Configuradores y Guías), preservando sus suites de pruebas y convenciones individuales.
+3. **Integración multi-repositorio (`KH-08.3`):** Autorizada la integración paralela en **`app_formacion`**, **`app_gallinero`** (`BioCorral` / `El Corral`) y **`app_espacios_plus`** (Configuradores y Guías), preservando sus suites de pruebas y convenciones individuales.
 4. **Lineamientos preliminares `D-PED-06` para `KH-09`:**
    - Aprovechar el motor **`qdrant`** ya desplegado en el servidor para RAG contextual con **pre-filtro obligatorio por `AccessGrant` y `subject_key`** bajo tres modos pedagógicos no-resolutivos (*Tutor Socrático*, *Resistencia Calibrada*, *Copiloto de Aumentación*).
    - Emitir **Open Badges 3.0 (JSON-LD)** como complemento verificable sin reemplazar certificados PDF/QR.
