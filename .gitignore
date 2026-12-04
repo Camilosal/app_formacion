@@ -9,6 +9,8 @@ strapi/dist/
 strapi/build/
 strapi/.cache/
 strapi/.tmp/
+# Copia local de KaTeX: la regenera `prebuild` desde scripts/copy-katex.mjs
+public/vendor/
 
 # Entornos y secretos
 .env
