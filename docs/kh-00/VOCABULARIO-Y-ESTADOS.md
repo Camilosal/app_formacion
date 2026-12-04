@@ -113,7 +113,7 @@ Toda evaluación usa comparación **semver** (`major.minor.patch`), nunca orden 
 
 ## 6. Actores, Roles y Momentos del Recorrido (`KH-10`)
 
-Tres catálogos que se excluyen entre sí por semántica. `contextos_uso` describe **situación física**, `momentos_necesidad` describe **necesidad**: ninguno de los dos se reutiliza para identidad de audiencia ni para ubicación digital.
+Tres ejes distintos: identidad de aliado (`ROLES_ALIADO`), audiencia del recurso (`ACTORES_OBJETIVO`) y momento del recorrido (`STAGES_JOURNEY`). No se excluyen entre sí: `ACTORES_OBJETIVO` contiene los cuatro valores de `ROLES_ALIADO` y añade `cliente`. Ninguno de los tres es `contextos_uso` (situación física) ni `momentos_necesidad` (necesidad puntual).
 
 ### ROLES_ALIADO
 
@@ -130,10 +130,10 @@ No confundir con los 9 roles editoriales de `kh-governance-core.mjs` (permisos R
 
 Audiencia declarada de un recurso formativo (`recurso-conocimiento.actores_objetivo`). Lista validada; vacío = recurso sin audiencia declarada, visible solo desde la vitrina de marca.
 
-- `cliente` — actor de demanda. **No** es un rol de `aliado`: ya existe en Reservas como usuario del portal.
-- `titular`, `operador`, `anfitrion_guia`, `proveedor` — provienen de `ROLES_ALIADO`.
+- `cliente` — actor de demanda.
+- `titular`, `operador`, `anfitrion_guia`, `proveedor` — los cuatro de la lista anterior.
 
-Un recurso puede declarar varios. El núcleo transversal declara los cuatro de oferta.
+`cliente` **no** es un rol de `aliado`: ya existe en Reservas como usuario del portal. Los otros cuatro son exactamente `ROLES_ALIADO`: este catálogo lo amplía, no lo reemplaza. Un recurso puede declarar varios. El núcleo transversal declara los cuatro de oferta.
 
 ### STAGES_JOURNEY
 
