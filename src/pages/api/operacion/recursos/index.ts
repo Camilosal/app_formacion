@@ -260,6 +260,8 @@ export const POST: APIRoute = async ({ request }) => {
       procedencia_json: body.procedencia_json ?? undefined,
       momentos_necesidad: body.momentos_necesidad !== undefined ? body.momentos_necesidad : undefined,
       contextos_uso: body.contextos_uso !== undefined ? body.contextos_uso : undefined,
+      actores_objetivo: body.actores_objetivo !== undefined ? body.actores_objetivo : undefined,
+      anclas_sitio: body.anclas_sitio !== undefined ? body.anclas_sitio : undefined,
       objetivos_aplicacion_json: Array.isArray(body.objetivos_aplicacion_json) ? body.objetivos_aplicacion_json : undefined,
       competencias_tags_json: Array.isArray(body.competencias_tags_json) ? body.competencias_tags_json : undefined,
       modalidad_ayuda_inmediata: body.modalidad_ayuda_inmediata !== undefined ? body.modalidad_ayuda_inmediata : undefined,

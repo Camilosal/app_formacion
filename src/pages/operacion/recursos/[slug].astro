@@ -6,6 +6,8 @@ import {
   EVENT_MODALITIES,
 } from '../../../lib/kh-events-core.mjs';
 import {
+  ACTORES_OBJETIVO,
+  ANCLAS_SITIO,
   CONTEXTOS_USO,
   DELIVERY_MODALITIES,
   EDITORIAL_STATES,
@@ -106,6 +108,8 @@ try {
 
 const momentosActuales = new Set(Array.isArray(rec.momentos_necesidad) ? rec.momentos_necesidad : []);
 const contextosActuales = new Set(Array.isArray(rec.contextos_uso) ? rec.contextos_uso : []);
+const actoresActuales = new Set(Array.isArray(rec.actores_objetivo) ? rec.actores_objetivo : []);
+const anclasActuales = new Set(Array.isArray(rec.anclas_sitio) ? rec.anclas_sitio : []);
 const competenciasJsonStr = JSON.stringify(rec.competencias_tags_json || [], null, 2);
 const objetivosJsonStr = JSON.stringify(rec.objetivos_aplicacion_json || [], null, 2);
 const RELATION_TYPES = [
@@ -238,6 +242,28 @@ const RELATION_TYPES = [
                 <label class="flex items-center gap-1">
                   <input type="checkbox" name="contextos_uso" value={ctx} checked={contextosActuales.has(ctx)} />
                   <span>{ctx}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span class="font-semibold text-slate-700 block mb-1">Actores objetivo</span>
+            <div class="flex flex-wrap gap-2">
+              {ACTORES_OBJETIVO.map((actor) => (
+                <label class="flex items-center gap-1">
+                  <input type="checkbox" name="actores_objetivo" value={actor} checked={actoresActuales.has(actor)} />
+                  <span class="text-sm">{actor}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span class="font-semibold text-slate-700 block mb-1">Anclas de sitio</span>
+            <div class="flex flex-wrap gap-2">
+              {ANCLAS_SITIO.map((ancla) => (
+                <label class="flex items-center gap-1">
+                  <input type="checkbox" name="anclas_sitio" value={ancla} checked={anclasActuales.has(ancla)} />
+                  <span class="text-xs font-mono">{ancla}</span>
                 </label>
               ))}
             </div>
@@ -706,6 +732,8 @@ const RELATION_TYPES = [
         modalidad_ayuda_inmediata: fd.get('modalidad_ayuda_inmediata'),
         momentos_necesidad: fd.getAll('momentos_necesidad'),
         contextos_uso: fd.getAll('contextos_uso'),
+        actores_objetivo: fd.getAll('actores_objetivo'),
+        anclas_sitio: fd.getAll('anclas_sitio'),
         objetivos_aplicacion_json: objetivos,
         competencias_tags_json: competencias,
       };
