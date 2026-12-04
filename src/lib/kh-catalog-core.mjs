@@ -311,6 +311,8 @@ export function projectPublicResource({
     },
     momentosNecesidad: cleanStringArray(recurso.momentos_necesidad),
     contextosUso: cleanStringArray(recurso.contextos_uso),
+    actoresObjetivo: cleanStringArray(recurso.actores_objetivo),
+    anclasSitio: cleanStringArray(recurso.anclas_sitio),
     objetivosAplicacion: cleanStringArray(recurso.objetivos_aplicacion_json, ['accionObservable', 'objetivo', 'titulo']),
     competenciasTags: cleanStringArray(recurso.competencias_tags_json, ['nombre', 'titulo', 'slug']),
     modalidadAyudaInmediata: ayuda,
@@ -398,6 +400,8 @@ export function buildCatalogFacets(items = []) {
     disponibilidades: countMap((i) => [i.estadoDisponibilidadVisible], (v) => AVAILABILITY_LABELS[v] || v),
     momentos: countMap((i) => i.momentosNecesidad || [], (v) => MOMENTO_LABELS[v] || v),
     contextos: countMap((i) => i.contextosUso || [], (v) => CONTEXTO_LABELS[v] || v),
+    actores: countMap((i) => i.actoresObjetivo || [], (v) => v),
+    anclas: countMap((i) => i.anclasSitio || [], (v) => v),
     objetivos: countMap((i) => i.objetivosAplicacion || [], (v) => v),
     ayudas: countMap((i) => (i.modalidadAyudaInmediata ? [i.modalidadAyudaInmediata] : []), (v) => AYUDA_LABELS[v] || v),
   };
@@ -417,6 +421,8 @@ export function filterPublicResources(items = [], query = {}) {
   const disponibilidad = clean('disponibilidad');
   const momento = clean('momento');
   const contexto = clean('contexto');
+  const actor = clean('actor');
+  const ancla = clean('ancla');
   const objetivo = clean('objetivo');
   const ayuda = clean('ayuda');
 
@@ -429,6 +435,8 @@ export function filterPublicResources(items = [], query = {}) {
     if (disponibilidad && item.estadoDisponibilidadVisible !== disponibilidad) return false;
     if (momento && !(item.momentosNecesidad || []).includes(momento)) return false;
     if (contexto && !(item.contextosUso || []).includes(contexto)) return false;
+    if (actor && !(item.actoresObjetivo || []).includes(actor)) return false;
+    if (ancla && !(item.anclasSitio || []).includes(ancla)) return false;
     if (objetivo && !(item.objetivosAplicacion || []).includes(objetivo)) return false;
     if (ayuda && item.modalidadAyudaInmediata !== ayuda) return false;
     if (q) {

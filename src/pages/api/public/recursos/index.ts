@@ -38,14 +38,19 @@ export const GET: APIRoute = async ({ request, url }) => {
       contexto: url.searchParams.get('contexto') || '',
       objetivo: url.searchParams.get('objetivo') || '',
       ayuda: url.searchParams.get('ayuda') || '',
+      actor: url.searchParams.get('actor') || '',
+      ancla: url.searchParams.get('ancla') || '',
     });
+
+    const limite = Math.max(0, Math.min(50, Number(url.searchParams.get('limit')) || 0));
+    const pagina = limite > 0 ? filtered.slice(0, limite) : filtered;
 
     return new Response(
       JSON.stringify({
         ok: true,
         total: filtered.length,
         totalCatalogo: items.length,
-        items: filtered,
+        items: pagina,
         facets,
       }),
       { status: 200, headers: corsHeaders(originHeader) },
