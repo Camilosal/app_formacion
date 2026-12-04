@@ -51,6 +51,17 @@ export const DAG_RELATION_TYPES = ['part_of', 'requires', 'supersedes'];
 
 export const MOMENTOS_NECESIDAD = ['nuevo', 'mas', 'aplicar', 'cambiar', 'resolver'];
 export const CONTEXTOS_USO = ['campo', 'taller', 'hogar_espacio', 'oficina_gestion', 'aula_digital', 'visita_fisica'];
+export const ROLES_ALIADO = ['titular', 'operador', 'anfitrion_guia', 'proveedor'];
+export const ACTORES_OBJETIVO = ['cliente', 'titular', 'operador', 'anfitrion_guia', 'proveedor'];
+export const STAGES_JOURNEY = ['tramo_inicio', 'tramo_operacion', 'tramo_decisiones', 'tramo_colectivo', 'tramo_continuidad'];
+export const ANCLAS_SITIO = [
+  'hospeda/propietarios', 'hospeda/propietarios/modelo-alianzas', 'hospeda/propietarios/valoracion', 'hospeda/alojamientos', 'hospeda/ayuda',
+  'naturaleza/se-anfitrion', 'naturaleza/anfitriones', 'naturaleza/experiencias', 'naturaleza/programas', 'naturaleza/ayuda',
+  'tierras/comprar', 'tierras/vender', 'tierras/vender/recursos', 'tierras/protocolo-vap', 'tierras/territorio', 'tierras/lab', 'tierras/propiedades',
+  'cafe/proveedores', 'cafe/menu', 'cafe/visitantes', 'cafe/recetas',
+  'meliponas/polinizacion', 'meliponas/tienda', 'meliponas/proyectos',
+  'granja/visitas', 'granja/servicios', 'granja/subsistemas', 'granja/tienda',
+];
 export const MODALIDADES_AYUDA_INMEDIATA = [
   'ficha_visual',
   'checklist_interactivo',
@@ -303,6 +314,20 @@ export function validatePedagogicalMetadata(meta) {
   if (meta.contextos_uso !== undefined && meta.contextos_uso !== null) {
     if (!Array.isArray(meta.contextos_uso) || meta.contextos_uso.some((x) => !CONTEXTOS_USO.includes(x))) {
       return { ok: false, error: 'contextos_uso contiene valores fuera de catálogo' };
+    }
+  }
+  const fueraDeCatalogo = (valores, catalogo) =>
+    !Array.isArray(valores) || valores.some((x) => !catalogo.includes(x));
+
+  if (meta.actores_objetivo !== undefined && meta.actores_objetivo !== null) {
+    if (fueraDeCatalogo(meta.actores_objetivo, ACTORES_OBJETIVO)) {
+      return { ok: false, error: 'actores_objetivo contiene valores fuera de catálogo' };
+    }
+  }
+
+  if (meta.anclas_sitio !== undefined && meta.anclas_sitio !== null) {
+    if (fueraDeCatalogo(meta.anclas_sitio, ANCLAS_SITIO)) {
+      return { ok: false, error: 'anclas_sitio contiene valores fuera de catálogo' };
     }
   }
   if (

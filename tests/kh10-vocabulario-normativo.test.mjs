@@ -6,17 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const doc = readFileSync(fileURLToPath(new URL('../docs/kh-00/VOCABULARIO-Y-ESTADOS.md', import.meta.url)), 'utf8');
 
-const ROLES_ALIADO = ['titular', 'operador', 'anfitrion_guia', 'proveedor'];
-const ACTORES_OBJETIVO = ['cliente', 'titular', 'operador', 'anfitrion_guia', 'proveedor'];
-const STAGES_JOURNEY = ['tramo_inicio', 'tramo_operacion', 'tramo_decisiones', 'tramo_colectivo', 'tramo_continuidad'];
-const ANCLAS_SITIO = [
-  'hospeda/propietarios', 'hospeda/propietarios/modelo-alianzas', 'hospeda/propietarios/valoracion', 'hospeda/alojamientos', 'hospeda/ayuda',
-  'naturaleza/se-anfitrion', 'naturaleza/anfitriones', 'naturaleza/experiencias', 'naturaleza/programas', 'naturaleza/ayuda',
-  'tierras/comprar', 'tierras/vender', 'tierras/vender/recursos', 'tierras/protocolo-vap', 'tierras/territorio', 'tierras/lab', 'tierras/propiedades',
-  'cafe/proveedores', 'cafe/menu', 'cafe/visitantes', 'cafe/recetas',
-  'meliponas/polinizacion', 'meliponas/tienda', 'meliponas/proyectos',
-  'granja/visitas', 'granja/servicios', 'granja/subsistemas', 'granja/tienda',
-];
+// se borran los cuatro arrays literales y se reemplazan por la fuente en codigo:
+import {
+  ACTORES_OBJETIVO, ANCLAS_SITIO, ROLES_ALIADO, STAGES_JOURNEY,
+} from '../src/lib/kh-domain-core.mjs';
 
 // Lee SOLO el cuerpo de la seccion pedida. El resto del documento menciona claves en prosa
 // (`marca/seccion` como formato, `hospeda/alojamientos/[slug]` como contraejemplo,
