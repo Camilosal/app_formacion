@@ -63,10 +63,10 @@ const MARCAS = [
     activa: true,
   },
   {
-    nombre: 'Escuela IwaGranja',
+    nombre: 'Escuela BioCorral',
     slug: 'app_iwagranja',
     dominio_publico: 'https://biocorral.iwage.co',
-    descripcion: '8 rutas curriculares de campo conectadas directamente a la operación en App Gallinero.',
+    descripcion: '14 módulos curriculares de campo organizados en 5 tramos y 7 propósitos, conectados directamente a la operación en BioCorral.',
     tema_json: { primary: '#166534', accent: '#eab308', surface: '#f0fdf4', badgeText: '#14532d' },
     activa: true,
   },

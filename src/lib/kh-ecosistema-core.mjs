@@ -132,6 +132,24 @@ export function normalizeExternalPracticeEvent(input = {}) {
   };
 }
 
+function extractStepTextList(raw, limit = 7) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw) {
+    let text = '';
+    if (typeof item === 'string') {
+      text = item.trim();
+    } else if (item && typeof item === 'object') {
+      text = String(
+        item.accionObservable || item.objetivo || item.titulo || item.texto || item.label || '',
+      ).trim();
+    }
+    if (text) out.push(text);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 /**
  * Proyecta ayudas y guías contextuales reales para embeber en apps hermanas
  * (`app_gallinero`, `app_espacios_plus`) sin inventar recursos.
@@ -184,9 +202,7 @@ export function buildContextualGuidesResponse(resources = [], query = {}) {
       marcaNombre: rec.marca?.nombre || 'Iwagé Conocimiento',
       momentosNecesidad: Array.isArray(rec.momentos_necesidad) ? rec.momentos_necesidad : [],
       contextosUso: Array.isArray(rec.contextos_uso) ? rec.contextos_uso : [],
-      objetivosAplicacion: Array.isArray(rec.objetivos_aplicacion_json)
-        ? rec.objetivos_aplicacion_json.slice(0, 4)
-        : [],
+      objetivosAplicacion: extractStepTextList(rec.objetivos_aplicacion_json, 4),
       urlFicha: `${publicUrl}/p/${encodeURIComponent(rec.slug)}`,
       urlEstacionQr: `${publicUrl}/r/${encodeURIComponent(rec.slug)}?ctx=qr`,
     }));
@@ -276,8 +292,6 @@ export function evaluateStationQrAccess({
     requiresAuthForProtected,
     estacion: estacion ? String(estacion).trim().slice(0, 80) : null,
     assets: exposedAssets,
-    quickSteps: Array.isArray(recurso.objetivos_aplicacion_json)
-      ? recurso.objetivos_aplicacion_json.slice(0, 7)
-      : [],
+    quickSteps: extractStepTextList(recurso.objetivos_aplicacion_json, 7),
   };
 }

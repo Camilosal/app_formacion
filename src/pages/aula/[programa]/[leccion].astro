@@ -7,6 +7,40 @@ import { renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
 import { resolveBrandTheme } from '../../../lib/tema-marca';
 
+const AUDIENCE_FAMILY_LABELS: Record<string, string> = {
+  huevos: 'Recolección y postura',
+  alimentacion: 'Alimentación y bodega',
+  mortalidad: 'Bajas y alertas tempranas',
+  venta: 'Ventas y servicio al comprador',
+  gasto: 'Costos, egresos y margen',
+  sanidad: 'Sanidad y bioseguridad',
+  reproduccion: 'Bienestar, cría y lotes',
+  incubacion: 'Incubación y reemplazo',
+  soberania: 'Autoconsumo y disponibilidad familiar',
+  compostaje: 'Circularidad y aprovechamiento',
+  registro: 'Registro de campo y modo sin señal',
+  taller_obra: 'Taller y obra',
+  acabados: 'Acabados',
+  mantenimiento: 'Mantenimiento',
+  bioseguridad: 'Bioseguridad',
+  campo_general: 'Operación de campo',
+  trazabilidad: 'Trazabilidad',
+  energia_agua: 'Agua y energía',
+  cosecha: 'Cosecha y beneficio',
+};
+
+const NETWORK_CATEGORY_LABELS: Record<string, string> = {
+  proveedores: 'Proveedores de insumos',
+  compradores: 'Compradores y canales locales',
+  tecnicos: 'Acompañamiento técnico y veterinario',
+  financiacion: 'Gestión financiera y crédito',
+  formacion: 'Comunidad y tutores de Formación',
+  programas: 'Programas y alianzas rurales',
+  talleres_oficios: 'Talleres y oficios',
+  comunidad_aprendices: 'Intercambio entre productores',
+  normativa_seguridad: 'Normativa y seguridad',
+};
+
 const { programa: programaSlug = '', leccion: leccionSlug = '' } = Astro.params;
 const cookieHeader = Astro.request.headers.get('cookie');
 const [session, isOperator] = await Promise.all([
@@ -59,7 +93,10 @@ try {
     const lRes = await strapiFetch<Record<string, any>>('lecciones', {
       status: 'published',
       filters: {
-        slug: { $eq: leccionSlug },
+        $or: [
+          { slug: { $eq: leccionSlug } },
+          { external_lesson_key: { $eq: leccionSlug } },
+        ],
         modulo: { programa: { documentId: { $eq: programa.documentId } } },
       },
       populate: { bloques: { populate: '*' }, modulo: true },
@@ -70,7 +107,10 @@ try {
       const draftLecRes = await strapiFetch<Record<string, any>>('lecciones', {
         status: 'draft',
         filters: {
-          slug: { $eq: leccionSlug },
+          $or: [
+            { slug: { $eq: leccionSlug } },
+            { external_lesson_key: { $eq: leccionSlug } },
+          ],
           modulo: { programa: { documentId: { $eq: programa.documentId } } },
         },
         populate: { bloques: { populate: '*' }, modulo: true },
@@ -481,13 +521,13 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
                       <div class="bg-white rounded-xl p-3.5 border border-slate-200">
                         <p class="font-semibold text-slate-500">8. Seguimiento operativo</p>
                         <p class="mt-1 font-medium text-slate-800">
-                          Familia de pulso: {b.block8_follow_up_insight_family || 'general'}
+                          {AUDIENCE_FAMILY_LABELS[b.block8_follow_up_insight_family] || 'Pulso operativo de la unidad'}
                         </p>
                       </div>
                       <div class="bg-white rounded-xl p-3.5 border border-slate-200">
                         <p class="font-semibold text-slate-500">9. Red territorial</p>
                         <p class="mt-1 font-medium text-slate-800">
-                          Categoría: {b.block9_network_category || 'formacion'}
+                          {NETWORK_CATEGORY_LABELS[b.block9_network_category] || 'Acompañamiento de Formación'}
                         </p>
                       </div>
                       <div class="bg-white rounded-xl p-3.5 border border-slate-200">
@@ -508,7 +548,7 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
                             rel="noopener noreferrer"
                             class="mt-1.5 inline-block font-semibold text-emerald-800 hover:underline"
                           >
-                            Ver manual de pantallas en IwaGranja ↗
+                            Ver manual paso a paso en BioCorral ↗
                           </a>
                         )}
                       </div>

@@ -269,6 +269,22 @@ test('KH-08.3 campo-10-pasos multi-marca, QR estación física ACL y normalizaci
   assert.equal(qrPublic.authorized, true);
   assert.equal(qrPublic.assets.length, 1);
 
+  const qrStrapiObjects = evaluateStationQrAccess({
+    recurso: {
+      estado_editorial: 'publicado',
+      objetivos_aplicacion_json: [
+        { accionObservable: 'Estandarizar rutinas diarias de campo' },
+        { objetivo: 'Aplicar checklists operativos' },
+      ],
+    },
+    estacion: 'est-strapi',
+    activos: [],
+  });
+  assert.deepEqual(qrStrapiObjects.quickSteps, [
+    'Estandarizar rutinas diarias de campo',
+    'Aplicar checklists operativos',
+  ]);
+
   const qrProtectedAnon = evaluateStationQrAccess({
     recurso: { estado_editorial: 'publicado' },
     estacion: 'est-2',
@@ -280,13 +296,22 @@ test('KH-08.3 campo-10-pasos multi-marca, QR estación física ACL y normalizaci
 
   const guides = buildContextualGuidesResponse(
     [
-      { slug: 'ep-barniz', titulo: 'Acabados', estado_editorial: 'publicado', marca: { slug: 'espacios_plus', nombre: 'Espacios Plus' }, tipo_recurso: 'guia', modalidad_entrega: 'descargable' },
+      {
+        slug: 'ep-barniz',
+        titulo: 'Acabados',
+        estado_editorial: 'publicado',
+        marca: { slug: 'espacios_plus', nombre: 'Espacios Plus' },
+        tipo_recurso: 'guia',
+        modalidad_entrega: 'descargable',
+        objetivos_aplicacion_json: [{ accionObservable: 'Verificar curado del barniz' }],
+      },
       { slug: 'ep-borrador', titulo: 'Privado', estado_editorial: 'borrador', marca: { slug: 'espacios_plus' }, tipo_recurso: 'guia', modalidad_entrega: 'descargable' },
     ],
     { marca: 'espacios_plus' },
   );
   assert.equal(guides.length, 1);
   assert.equal(guides[0].urlEstacionQr, 'https://formacion.iwage.co/r/ep-barniz?ctx=qr');
+  assert.deepEqual(guides[0].objetivosAplicacion, ['Verificar curado del barniz']);
 
   assert.equal(typeof verifyCanonicalRequest, 'function');
 });

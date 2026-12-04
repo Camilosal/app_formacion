@@ -110,6 +110,14 @@ export const POST: APIRoute = async ({ request }) => {
         pagination: { pageSize: 1 },
       });
       linkedRecursoDocId = recRes.data?.[0]?.documentId || null;
+      if (!linkedRecursoDocId && ev.recursoSlug.startsWith('iwg-ruta-')) {
+        const flagshipRes = await strapiFetch<Record<string, any>>('recursos-conocimiento', {
+          status: 'published',
+          filters: { slug: { $eq: 'escuela-operacion-iwagranja' } },
+          pagination: { pageSize: 1 },
+        });
+        linkedRecursoDocId = flagshipRes.data?.[0]?.documentId || null;
+      }
     }
 
     // 3. Vincular / completar hito de proyecto personal si aplica
@@ -191,7 +199,7 @@ export const POST: APIRoute = async ({ request }) => {
       const mat = matRes.data?.[0];
       const leccion = mat?.programa?.modulos
         ?.flatMap((m: any) => m.lecciones || [])
-        ?.find((l: any) => l.slug === ev.leccionSlug);
+        ?.find((l: any) => l.slug === ev.leccionSlug || l.external_lesson_key === ev.leccionSlug);
 
       if (mat?.documentId && leccion?.documentId) {
         const existingEnt = await strapiFetch<Record<string, any>>('entregas-practicas', {

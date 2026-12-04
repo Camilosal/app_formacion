@@ -1,0 +1,172 @@
+{
+  "kind": "collectionType",
+  "collectionName": "microlecciones_contextuales",
+  "info": {
+    "singularName": "microleccion-contextual",
+    "pluralName": "microlecciones-contextuales",
+    "displayName": "Microlección Contextual",
+    "description": "Cápsula operativa breve sincronizada con BioCorral (3-5 min) vinculada 1:1 con la lección completa en Formación"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "canonical_key": {
+      "type": "string",
+      "required": true
+    },
+    "legacy_key": {
+      "type": "string"
+    },
+    "module_key": {
+      "type": "enumeration",
+      "enum": [
+        "RM01",
+        "RM02",
+        "RM03",
+        "RM04",
+        "RM05",
+        "RM06",
+        "RM07",
+        "RM08",
+        "RM09",
+        "RM10",
+        "RM11",
+        "RM12",
+        "RM13",
+        "RM14"
+      ],
+      "required": true
+    },
+    "stage_key": {
+      "type": "enumeration",
+      "enum": [
+        "tramo_inicio",
+        "tramo_operacion",
+        "tramo_decisiones",
+        "tramo_colectivo",
+        "tramo_continuidad"
+      ],
+      "required": true
+    },
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "pregunta_campo": {
+      "type": "text",
+      "required": true
+    },
+    "beneficio_operativo": {
+      "type": "text",
+      "required": true
+    },
+    "explicacion_breve": {
+      "type": "text",
+      "required": true
+    },
+    "ejemplo_especie_etapa": {
+      "type": "text"
+    },
+    "checklist_json": {
+      "type": "json",
+      "required": true
+    },
+    "tarea_practica": {
+      "type": "text",
+      "required": true
+    },
+    "pantalla_biocorral_href": {
+      "type": "string",
+      "required": true
+    },
+    "familia_insight": {
+      "type": "enumeration",
+      "enum": [
+        "huevos",
+        "alimentacion",
+        "mortalidad",
+        "venta",
+        "gasto",
+        "sanidad",
+        "reproduccion",
+        "incubacion",
+        "soberania",
+        "compostaje",
+        "registro"
+      ],
+      "default": "huevos",
+      "required": true
+    },
+    "categoria_red": {
+      "type": "enumeration",
+      "enum": [
+        "proveedores",
+        "compradores",
+        "tecnicos",
+        "financiacion",
+        "formacion",
+        "programas",
+        "comunidad_aprendices"
+      ],
+      "default": "tecnicos"
+    },
+    "propositos_json": {
+      "type": "json"
+    },
+    "especies_json": {
+      "type": "json"
+    },
+    "duracion_minutos": {
+      "type": "integer",
+      "default": 4,
+      "min": 1
+    },
+    "nivel_acceso": {
+      "type": "enumeration",
+      "enum": [
+        "L0_esencial",
+        "L1_capsula",
+        "L2_intro_gratis",
+        "L3_microleccion",
+        "L4_ruta",
+        "L5_cohorte"
+      ],
+      "default": "L2_intro_gratis"
+    },
+    "guia_app_slug": {
+      "type": "string"
+    },
+    "version_editorial": {
+      "type": "string",
+      "default": "1.0.0"
+    },
+    "estado_editorial": {
+      "type": "enumeration",
+      "enum": [
+        "borrador",
+        "publicada",
+        "archivada"
+      ],
+      "default": "borrador"
+    },
+    "editorial_meta_json": {
+      "type": "json"
+    },
+    "orden": {
+      "type": "integer",
+      "default": 1,
+      "min": 1
+    },
+    "leccion_completa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::leccion.leccion"
+    },
+    "recurso_relacionado": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    }
+  }
+}

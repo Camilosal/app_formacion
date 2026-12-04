@@ -57,6 +57,9 @@ export default {
       `CREATE INDEX IF NOT EXISTS idx_marcas_origen_reservas_aliado
        ON marcas_origen (reservas_aliado_id)
        WHERE reservas_aliado_id IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS ux_microlecciones_contextuales_canonical_key
+       ON microlecciones_contextuales (canonical_key)
+       WHERE canonical_key IS NOT NULL AND published_at IS NOT NULL`,
       `DO $$
        BEGIN
          ALTER TABLE relaciones_recurso
@@ -75,57 +78,68 @@ export default {
       }
     }
 
-    const customAction = 'api::version-recurso.version-recurso.promoverVigente';
-    const baseAction = 'api::version-recurso.version-recurso.update';
-    try {
-      const eligibleTokens = await knex('strapi_api_tokens as t')
-        .select('t.id', 't.name')
-        .where('t.type', 'custom')
-        .whereExists(function (this: any) {
-          this.select(knex.raw('1'))
-            .from('strapi_api_token_permissions_token_lnk as lnk')
-            .join('strapi_api_token_permissions as p', 'p.id', 'lnk.api_token_permission_id')
-            .whereRaw('lnk.api_token_id = t.id')
-            .where('p.action', baseAction);
-        })
-        .whereNotExists(function (this: any) {
-          this.select(knex.raw('1'))
-            .from('strapi_api_token_permissions_token_lnk as lnk')
-            .join('strapi_api_token_permissions as p', 'p.id', 'lnk.api_token_permission_id')
-            .whereRaw('lnk.api_token_id = t.id')
-            .where('p.action', customAction);
-        });
+    const tokenActionGrants = [
+      {
+        baseAction: 'api::version-recurso.version-recurso.update',
+        customAction: 'api::version-recurso.version-recurso.promoverVigente',
+      },
+      ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
+        baseAction: 'api::leccion.leccion.update',
+        customAction: `api::microleccion-contextual.microleccion-contextual.${op}`,
+      })),
+    ];
 
-      for (const token of eligibleTokens) {
-        const now = new Date();
-        await knex.transaction(async (trx: any) => {
-          const maxRow = await trx('strapi_api_token_permissions_token_lnk')
-            .where('api_token_id', token.id)
-            .max('api_token_permission_ord as max_ord')
-            .first();
-          const nextOrd = Number(maxRow?.max_ord || 0) + 1;
-          const inserted = await trx('strapi_api_token_permissions')
-            .insert({
-              document_id: randomBytes(12).toString('hex'),
-              action: customAction,
-              created_at: now,
-              updated_at: now,
-              published_at: now,
-            })
-            .returning(['id']);
-          const permId = inserted?.[0]?.id;
-          if (permId) {
-            await trx('strapi_api_token_permissions_token_lnk').insert({
-              api_token_permission_id: permId,
-              api_token_id: token.id,
-              api_token_permission_ord: nextOrd,
-            });
-          }
-        });
-        strapi.log.info(`[kh-02 bootstrap] Granted ${customAction} to custom API token id=${token.id}`);
+    for (const { baseAction, customAction } of tokenActionGrants) {
+      try {
+        const eligibleTokens = await knex('strapi_api_tokens as t')
+          .select('t.id', 't.name')
+          .where('t.type', 'custom')
+          .whereExists(function (this: any) {
+            this.select(knex.raw('1'))
+              .from('strapi_api_token_permissions_token_lnk as lnk')
+              .join('strapi_api_token_permissions as p', 'p.id', 'lnk.api_token_permission_id')
+              .whereRaw('lnk.api_token_id = t.id')
+              .where('p.action', baseAction);
+          })
+          .whereNotExists(function (this: any) {
+            this.select(knex.raw('1'))
+              .from('strapi_api_token_permissions_token_lnk as lnk')
+              .join('strapi_api_token_permissions as p', 'p.id', 'lnk.api_token_permission_id')
+              .whereRaw('lnk.api_token_id = t.id')
+              .where('p.action', customAction);
+          });
+
+        for (const token of eligibleTokens) {
+          const now = new Date();
+          await knex.transaction(async (trx: any) => {
+            const maxRow = await trx('strapi_api_token_permissions_token_lnk')
+              .where('api_token_id', token.id)
+              .max('api_token_permission_ord as max_ord')
+              .first();
+            const nextOrd = Number(maxRow?.max_ord || 0) + 1;
+            const inserted = await trx('strapi_api_token_permissions')
+              .insert({
+                document_id: randomBytes(12).toString('hex'),
+                action: customAction,
+                created_at: now,
+                updated_at: now,
+                published_at: now,
+              })
+              .returning(['id']);
+            const permId = inserted?.[0]?.id;
+            if (permId) {
+              await trx('strapi_api_token_permissions_token_lnk').insert({
+                api_token_permission_id: permId,
+                api_token_id: token.id,
+                api_token_permission_ord: nextOrd,
+              });
+            }
+          });
+          strapi.log.info(`[kh-02 bootstrap] Granted ${customAction} to custom API token id=${token.id}`);
+        }
+      } catch (err: any) {
+        strapi.log.warn(`[kh-02 bootstrap] No se pudo sincronizar permiso ${customAction}: ${err?.message || err}`);
       }
-    } catch (err: any) {
-      strapi.log.warn(`[kh-02 bootstrap] No se pudo sincronizar permiso ${customAction}: ${err?.message || err}`);
     }
   },
 };

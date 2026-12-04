@@ -9,6 +9,9 @@
 import { computeConciliatedProgramHours } from './certificados-core.mjs';
 import { normalizeReglasCertificado } from './cursos-studio-core.mjs';
 import { IWAGRANJA_ROUTE_PREFIX } from './kh-grant-core.mjs';
+import { BIOCORRAL_MODULE_KEYS, BIOCORRAL_MODULES, getModuleByKey } from './biocorral-taxonomy.mjs';
+
+export { BIOCORRAL_MODULE_KEYS, BIOCORRAL_MODULES, getModuleByKey };
 
 export const IWAGRANJA_CANONICAL_ORDER = [
   'iwg-ruta-manejo-bienestar',
