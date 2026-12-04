@@ -1,0 +1,1 @@
+Implements the editorial governance model (roles, capabilities, state transitions, pedagogical gate), audit logging for editorial actions, and a resilient outbox for Formación access-grant events.

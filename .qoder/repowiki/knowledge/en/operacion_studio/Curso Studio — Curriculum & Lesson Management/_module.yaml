@@ -1,9 +1,0 @@
-schema_version: 1
-module_path: operacion_studio/cursos_lecciones
-title: Curso Studio — Curriculum & Lesson Management
-scope:
-    - src/pages/operacion/cursos/
-    - src/pages/api/operacion/cursos/
-source_files: []
-depends_on: []
-related_to: []

@@ -1,5 +1,0 @@
-- Every Astro route returns a `new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })` helper rather than relying on Astro's default serialization.
-- Inbound webhook routes authenticate callers by calling `verifyCanonicalRequest` with `x-formacion-timestamp` / `x-formacion-signature` headers and the appropriate `FORMACION_*_HMAC_SECRET` env variable before processing the payload.
-- Idempotency against duplicate webhook invocations is enforced by checking/creating a row in the `eventos-inbox` Strapi collection keyed by `event_id` (or a SHA-256 digest of consent fields) before performing side effects.
-- Outbound calls to the Reservas service use `fetch` with `AbortSignal.timeout(...)` and pass `X-Sync-Token` in the request headers; failures return normalized `{ ok: false, ... }` payloads instead of throwing.
-- Strapi mutations go through the typed helpers `strapiFetch`, `strapiCreate`, `strapiUpdate`, and `strapiAction` rather than raw fetch calls, keeping content-type names (`recursos-conocimiento`, `matriculas`, `proyectos-usuario`, `eventos-inbox`, etc.) consistent across the module.

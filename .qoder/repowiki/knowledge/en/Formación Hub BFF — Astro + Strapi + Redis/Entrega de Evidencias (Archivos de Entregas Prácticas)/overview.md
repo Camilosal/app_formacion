@@ -1,0 +1,1 @@
+Astro API routes that serve the attached file of a `entregas-practicas` record, enforcing owner/operator ACL for authenticated access and public authorization for portfolio display.

@@ -1,5 +1,0 @@
-- Each content type ships a minimal `controllers/<name>.ts`, `services/<name>.ts`, and `routes/<name>.ts` that simply re-export `factories.createCoreController`, `createCoreService`, and `createCoreRouter` for the corresponding `api::<name>.<name>` identifier.
-- Content-type metadata uses kebab-case `singularName`/`pluralName` paired with PascalCase `displayName`, and collection names are snake_case plural forms derived from the singular name.
-- Public-facing identifiers are exposed through a `slug` field (often `uid` backed by another string like `nombre` or `codigo`) alongside a human-readable `nombre`/`nombre_publico` field.
-- Enumerations are used for state-like fields (`estado_curaduria`, `tipo_marca`, `tipo_productor`, `estado`, `accion`) rather than free-text strings, with explicit default values declared in the schema.
-- Relations are declared with both sides: the owning side uses `inversedBy` and the inverse side uses `mappedBy` pointing at the counterpart relation name.

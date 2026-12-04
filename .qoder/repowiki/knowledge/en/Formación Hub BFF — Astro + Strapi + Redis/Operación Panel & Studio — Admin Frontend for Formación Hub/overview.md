@@ -1,0 +1,1 @@
+Astro-powered admin front-end that wires the login/dashboard, course studio tabs, and global operational pages into a single /operacion/ panel backed by Strapi content-types and app_reservas.

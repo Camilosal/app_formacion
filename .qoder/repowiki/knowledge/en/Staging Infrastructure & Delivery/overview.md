@@ -1,1 +1,0 @@
-Docker-based staging deployment of the Astro app, Strapi CMS, Nginx reverse proxy, and a local SMTP/webhook/reservations sink used by E2E verification scripts.

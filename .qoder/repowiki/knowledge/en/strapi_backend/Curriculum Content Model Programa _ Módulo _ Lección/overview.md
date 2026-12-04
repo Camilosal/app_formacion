@@ -1,1 +1,0 @@
-Strapi content-types defining the curriculum hierarchy — Program (programa), Module (modulo), and Lesson (leccion) — with draft/publish, access levels, pricing, certification metadata, and dynamic lesson blocks.

@@ -1,1 +1,0 @@
-Strapi content types for xAPI-style learning events, inbound event inbox, and practical deliverables, each exposing default CRUD via auto-generated controllers, services, and routes.

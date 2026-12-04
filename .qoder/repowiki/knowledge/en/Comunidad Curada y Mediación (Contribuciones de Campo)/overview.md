@@ -1,1 +1,0 @@
-Astro page + API route that lets authenticated learners submit moderated community contributions (questions, field reports, answers) linked to knowledge resources, with consent revocation and White Hat recognition.

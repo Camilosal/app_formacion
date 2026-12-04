@@ -3,320 +3,367 @@
 <cite>
 **Referenced Files in This Document**
 - [peer-review.ts](file://src/pages/api/aula/peer-review.ts)
+- [revisar.ts](file://src/pages/api/operacion/entregas/revisar.ts)
 - [evidencias-acl.mjs](file://src/lib/evidencias-acl.mjs)
-- [kh-portfolio-core.mjs](file://src/lib/kh-portfolio-core.mjs)
-- [archivo.ts](file://src/pages/api/evidencias/[entregaId]/archivo.ts)
-- [consentimiento.ts](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts)
 - [private-storage.mjs](file://src/lib/private-storage.mjs)
+- [archivo.ts (evidencias)](file://src/pages/api/evidencias/[entregaId]/archivo.ts)
+- [archivo.ts (portafolio público)](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts)
+- [kh-portfolio-core.mjs](file://src/lib/kh-portfolio-core.mjs)
 - [kh-competencias-rubrica.mjs](file://src/lib/kh-competencias-rubrica.mjs)
-- [VOCABULARIO-Y-ESTADOS.md](file://docs/kh-00/VOCABULARIO-Y-ESTADOS.md)
-- [ADR-003-almacenamiento-privado-y-descarga-segura-activos.md](file://docs/kh-00/adr/v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md)
+- [schema.json (entrega-practica)](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json)
+- [StudioEstudiantesTab.astro](file://src/components/operacion/studio/StudioEstudiantesTab.astro)
+- [evidencias-acl.test.mjs](file://tests/evidencias-acl.test.mjs)
 </cite>
 
 ## Table of Contents
 - [Product Overview](#product-overview)
 - [Core Business Flows](#core-business-flows)
 - [Feature Module List](#feature-module-list)
-- [Data & State](#data--state)
-- [Key Constraints & Boundaries](#key-constraints--boundaries)
+- [Data & State](#data-state)
+- [Key Constraints & Boundaries](#key-constraints-boundaries)
 
 ## Product Overview
 
-This page explains how learners submit practical work, how peers and authorized reviewers evaluate it, how evidence files stay private, and what outcomes the learner receives. It is written for business, product, and end users rather than developers.
+This page explains how a learner’s practical submission is reviewed, how the attached evidence stays private, and what outcomes the learner sees. It covers three roles:
 
-The Hub Iwagé training portal supports four user experiences: learners (discover, learn, certify, build a portfolio), editorial and operations teams (create programs, operate cohorts, review evidence), partners and institutions (institutional licenses and cohorts), and governance (superadmin/reviewer/operator roles with scoped permissions). The pedagogical model behind submissions is “living missions”: hands-on practice with deliverables, evidence, and peer review.
+1. **Learner.** Submits an evidence artifact, chooses its privacy level, receives peer feedback, and later sees whether an operator approved it or requested adjustments.
+2. **Peer reviewer.** A fellow enrolled participant reviews another learner’s anonymized or authorized public submission using a four-level rubric and constructive comment.
+3. **Operator or authorized reviewer.** Reviews the same evidence with access to the owner’s identity when needed, applies the official four-level rubric, and records the final outcome.
 
-For this topic, the relevant value is trust and learning quality:
-
-- Submissions are reviewed by qualified peers or authorized operators, not self-assessed.
-- Evidence files are never publicly linked; access requires verified permission.
-- Learners receive clear feedback, scores, and a review outcome that can be approved, require adjustments, or remain pending.
-- Learners control whether their work appears in an open portfolio, and they can revoke consent at any time.
+The system keeps private files out of public URLs. Only the evidence owner, an authorized operator, or a verified public portfolio link can read the file. The learner’s consent controls whether their work appears publicly and whether the attachment is downloadable by others.
 
 ## Core Business Flows
 
-### Submission and peer review flow
+### Learner submission and privacy choice
+
+A learner submits a practical delivery through the classroom experience. The record stores the text explanation, optional reflection, optional error learning note, and either a private file path or a media reference. The learner also selects one of three privacy levels:
+
+| Privacy level | Who can see it | Private file visible? | Public portfolio |
+|---|---|---:|---:|
+| `privada_titular` | Owner and authorized operators only | Yes for owner and scoped reviewers | No |
+| `compartible_anonimizada` | Other peers and anonymous portfolio readers | No | Yes, without name or file |
+| `publicable_autorizada` | Authorized portfolio viewers | Yes if explicitly allowed | Yes, with attribution and optional file |
+
+The learner can grant or revoke publication consent at any time. Revocation takes effect immediately.
 
 ```mermaid
 flowchart TD
-Start(["Learner submits practical delivery"]) --> Store["Store text evidence<br/>and optional private file"]
-Store --> Status["Set revision status to 'pending'"]
-Status --> PeerList["Enrolled peers discover anonymized or attributed deliveries"]
-PeerList --> Review["Peer submits rubric scores + comment"]
-Review --> Validate["Validate reviewer enrollment,<br/>self-review rule, comment length"]
-Validate --> Rubric["Evaluate 4-level rubric"]
-Rubric --> Persist["Append review entry to delivery"]
-Persist --> Outcome{"Rubric passes thresholds?"}
-Outcome --> |Yes| Approved["Suggest 'approved'"]
-Outcome --> |No| Adjustments["Suggest 'adjustments requested'"]
-Approved --> Notify["Notify learner via learning events"]
-Adjustments --> Notify
-Notify --> End(["Learner sees feedback and outcome"])
+Start(["Learner submits delivery"]) --> Store["Store text, optional reflection,<br/>optional error learning note,<br/>and private file reference"]
+Store --> Consent{"Choose privacy level"}
+Consent --> |Privada| Private["Only owner and authorized operators"]
+Consent --> |Anonimizada| Anonymous["Anonymous portfolio card<br/>without private file"]
+Consent --> |Publicable| Public["Attributed portfolio card<br/>with optional file"]
+Private --> Waiting["Waiting for peer and operator review"]
+Anonymous --> Waiting
+Public --> Waiting
+Waiting --> Outcome(["Learner sees peer feedback<br/>and operator outcome"])
 ```
 
 [No sources needed since this diagram shows conceptual workflow, not actual code structure]
 
-### Private evidence download flow
+### Peer review flow
+
+A peer reviewer must be enrolled in the same program as the target delivery. Self-reviews are forbidden. The reviewer provides scores for each rubric dimension and a constructive comment of at least 15 characters. The system validates the rubric, appends or updates the reviewer’s entry, and emits a learning event.
 
 ```mermaid
 sequenceDiagram
-participant Learner as "Learner browser"
-participant API as "Evidence file endpoint"
-participant ACL as "Access control"
-participant Storage as "Private storage"
-participant Strapi as "Delivery record"
-Learner->>API : GET /api/evidencias/{entregaId}/archivo
-API->>Strapi : Fetch delivery with matricula and archivo
-API->>ACL : canAccessEvidencia(portalSession, operatorSession)
-ACL-->>API : allowed + actor
-alt Owner or authorized operator
-API->>Storage : readPrivateFileSafe(rutaPrivada)
-Storage-->>API : buffer + mime + filename
-API-->>Learner : File download with private headers
-else Unauthorized
-API-->>Learner : 401 or 403
-end
+participant Peer as "Enrolled peer"
+participant API as "Peer review endpoint"
+participant Validator as "Peer review validator"
+participant Rubric as "Four-level rubric"
+participant Store as "Delivery record"
+participant Events as "Learning events"
+Peer->>API : "Submit rubric scores and comment"
+API->>Validator : "Validate ownership, enrollment, and input"
+Validator-->>API : "Valid or rejection reason"
+API->>Rubric : "Evaluate dimensions"
+Rubric-->>API : "Scores, average, suggested approval"
+API->>Store : "Append or update peer review entry"
+API->>Events : "Record peer_reviewed event"
+API-->>Peer : "Review result and total peer reviews"
 ```
 
 **Diagram sources**
-- [archivo.ts:11-60](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L11-L60)
-- [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
-- [private-storage.mjs:76-110](file://src/lib/private-storage.mjs#L76-L110)
+- [peer-review.ts:85-169](file://src/pages/api/aula/peer-review.ts#L85-L169)
+- [kh-portfolio-core.mjs:131-213](file://src/lib/kh-portfolio-core.mjs#L131-L213)
+- [kh-competencias-rubrica.mjs:75-146](file://src/lib/kh-competencias-rubrica.mjs#L75-L146)
 
-### Consent and portfolio visibility flow
+### Operator review flow
+
+An authenticated operator with permission to review evidence can approve a delivery or request adjustments. If the program requires the four-level rubric, the operator must provide valid scores. If the rubric does not meet the program’s thresholds, the system rejects approval and suggests `ajustes_solicitados`.
+
+```mermaid
+sequenceDiagram
+participant Operator as "Authorized operator"
+participant ReviewAPI as "Operator review endpoint"
+participant ACL as "Evidence ACL"
+participant Rubric as "Four-level rubric"
+participant Store as "Delivery record"
+participant Notify as "Notifications"
+participant Events as "Learning events"
+Operator->>ReviewAPI : "Request aprobada or ajustes_solicitados"
+ReviewAPI->>ACL : "Check operator scope"
+ACL-->>ReviewAPI : "Allowed or denied"
+ReviewAPI->>Rubric : "Evaluate required rubric"
+Rubric-->>ReviewAPI : "Scores and pass/fail"
+ReviewAPI->>Store : "Update state, feedback, timestamps, rubric"
+ReviewAPI->>Notify : "Send entrega.revisada notification"
+ReviewAPI->>Events : "Emit completed or diagnosed event"
+ReviewAPI-->>Operator : "Final state and rubric summary"
+```
+
+**Diagram sources**
+- [revisar.ts:9-150](file://src/pages/api/operacion/entregas/revisar.ts#L9-L150)
+- [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
+- [kh-competencias-rubrica.mjs:75-146](file://src/lib/kh-competencias-rubrica.mjs#L75-L146)
+
+### Evidence download flows
+
+Two endpoints serve evidence files:
+
+- **Authenticated evidence download.** Requires a portal session or an authorized operator session. The owner always has access. Operators need explicit review permission and must match the brand or program scope.
+- **Public portfolio evidence download.** Requires that the delivery is approved, has public portfolio eligibility, and is set to `publicable_autorizada`. Anonymized evidence can appear in the portfolio but cannot expose the private file.
 
 ```mermaid
 flowchart TD
-Delivery["Delivery exists with privacy level"] --> Choice{"Learner chooses privacy"}
-Choice --> |Keep private| Private["privacy = 'privada_titular'<br/>not visible in open portfolio"]
-Choice --> |Anonymous open| Anonymous["privacy = 'compartible_anonimizada'<br/>visible without name or private file"]
-Choice --> |Attributed open| Attributed["privacy = 'publicable_autorizada'<br/>visible with alias and optional file"]
-Anonymous --> Portfolio["Open portfolio card if approved"]
-Attributed --> Portfolio
-Private --> NoPortfolio["Not eligible for open portfolio"]
-Portfolio --> Revoke{"Learner revokes consent"}
-Revoke --> |Yes| Private
-Revoke --> |No| Portfolio
+Request["GET evidence file"] --> Auth{"Portal session or operator session?"}
+Auth --> |No| Deny401["Return 401"]
+Auth --> |Yes| Load["Load delivery and owner context"]
+Load --> ACL{"Owner or scoped operator?"}
+ACL --> |No| Deny403["Return 403"]
+ACL --> |Yes| ReadPrivate["Read private file safely"]
+ReadPrivate --> Serve["Serve with safe filename and no-store headers"]
+Request2["GET public portfolio evidence"] --> PublicEligible{"Approved and public portfolio eligible?"}
+PublicEligible --> |No| Deny403Pub["Return 403"]
+PublicEligible --> |Yes| FileAuth{"File explicitly authorized?"}
+FileAuth --> |No| Deny403File["Return 403"]
+FileAuth --> |Yes| ReadPrivate2["Read private file safely"]
+ReadPrivate2 --> Serve2["Serve inline with safe filename and no-store headers"]
 ```
 
 **Diagram sources**
-- [kh-portfolio-core.mjs:16-89](file://src/lib/kh-portfolio-core.mjs#L16-L89)
-- [consentimiento.ts:51-82](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L51-L82)
+- [archivo.ts (evidencias):11-118](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L11-L118)
+- [archivo.ts (portafolio público):9-93](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L9-L93)
+- [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
+- [kh-portfolio-core.mjs:74-90](file://src/lib/kh-portfolio-core.mjs#L74-L90)
 
 ## Feature Module List
 
 ### Peer review submission module
 
-**Responsibility:** Allow enrolled peers to review another learner’s delivery using the official 4-level rubric and a constructive comment.
+**Responsibility.** Accept peer review submissions, validate the reviewer, evaluate the rubric, persist the review entry, and emit a learning event.
 
-**User value:** Learners receive meaningful feedback from peers who are part of the same program cohort, while preventing self-evaluation and unqualified reviews.
+**User value.** Peers receive structured feedback opportunities while preventing self-evaluation and restricting participation to learners enrolled in the relevant program.
 
-**Acceptance criteria:**
-
-- Only learners with an active or completed enrollment in the same program may submit a peer review.
-- Self-review is forbidden.
-- Comments must contain at least 15 constructive characters.
-- Rubric scores must be integers from 1 to 4 across all dimensions.
-- Each reviewer can update their own review entry without duplicating it.
-- The system records the reviewer label, scores, average, approval suggestion, comment, and timestamp.
-- A learning event is emitted so progress tracking can reflect the peer review.
+**Acceptance criteria.**
+- Rejects authentication failures with `auth_required`.
+- Rejects self-reviews with `self_review_forbidden`.
+- Rejects non-enrolled peers with `peer_not_enrolled`.
+- Requires at least 15 characters of constructive comment.
+- Validates all four rubric dimensions.
+- Appends or updates the reviewer’s entry.
+- Returns the individual review, updated list, and total peer review count.
 
 **Section sources**
-- [peer-review.ts:85-169](file://src/pages/api/aula/peer-review.ts#L85-L169)
+- [peer-review.ts:16-169](file://src/pages/api/aula/peer-review.ts#L16-L169)
 - [kh-portfolio-core.mjs:131-213](file://src/lib/kh-portfolio-core.mjs#L131-L213)
+
+### Operator review module
+
+**Responsibility.** Apply the official four-level rubric, enforce program-specific thresholds, record the final state, notify the learner, and emit a learning event.
+
+**User value.** Operators make consistent, auditable decisions between approval and adjustment requests based on observable performance rather than participation alone.
+
+**Acceptance criteria.**
+- Requires admin session and evidence-scoped permissions.
+- Enforces program rules requiring the four-level rubric.
+- Rejects approval when rubric thresholds are not met.
+- Records `aprobada` or `ajustes_solicitados`.
+- Stores instructor feedback, rubric result, and review timestamp.
+- Emits `completed` for approval and `diagnosed` otherwise.
+
+**Section sources**
+- [revisar.ts:9-150](file://src/pages/api/operacion/entregas/revisar.ts#L9-L150)
 - [kh-competencias-rubrica.mjs:75-146](file://src/lib/kh-competencias-rubrica.mjs#L75-L146)
 
-### Privacy and consent module
+### Evidence access control module
 
-**Responsibility:** Let the delivery owner decide whether evidence stays private, appears anonymously in the open portfolio, or appears with attribution.
+**Responsibility.** Decide whether a portal user or operator may access a specific evidence file.
 
-**User value:** Learners retain ownership and control over their portfolio visibility. Consent can be granted or revoked at any time.
+**User value.** The owner always accesses their own evidence. Operators access only within granted brand or program scope. Unauthorized users never receive files.
 
-**Acceptance criteria:**
-
-- Only the delivery owner can change consent.
-- Valid privacy levels are `privada_titular`, `compartible_anonimizada`, and `publicable_autorizada`.
-- Revoking consent sets the delivery back to private and clears public attribution.
-- Granting publication records the grant timestamp and clears the revocation timestamp.
-- An attributed alias is limited to 80 characters.
-- The decision is persisted and recorded as a learning event.
-
-**Section sources**
-- [kh-portfolio-core.mjs:16-89](file://src/lib/kh-portfolio-core.mjs#L16-L89)
-- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
-
-### Private evidence access module
-
-**Responsibility:** Serve evidence files only to authenticated owners or authorized operators, never through public URLs.
-
-**User value:** Evidence files remain confidential unless the owner explicitly allows them into the open portfolio. Even then, downloads still pass through access control.
-
-**Acceptance criteria:**
-
-- Unauthenticated requests return 401.
-- Owners can always access their own evidence.
-- Operators need explicit review permission and must be in scope by brand or program.
-- Superadmins have broad review access.
-- Out-of-scope operators receive 403.
-- Private files are read from the secure private directory, not from public uploads.
-- Path traversal, symlinks, and out-of-directory paths are rejected.
-- Responses include `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
+**Acceptance criteria.**
+- Returns `401` without any session.
+- Grants owner access by document ID or subject key.
+- Requires operator `canReviewEvidencias`.
+- Allows `superadmin` access.
+- Allows scoped reviewers by brand or program slug.
+- Returns `403` for other students and out-of-scope operators.
 
 **Section sources**
-- [archivo.ts:11-118](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L11-L118)
-- [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
-- [private-storage.mjs:49-110](file://src/lib/private-storage.mjs#L49-L110)
-- [ADR-003-almacenamiento-privado-y-descarga-segura-activos.md:8-17](file://docs/kh-00/adr/v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md#L8-L17)
+- [evidencias-acl.mjs:1-77](file://src/lib/evidencias-acl.mjs#L1-L77)
+- [evidencias-acl.test.mjs:1-85](file://tests/evidencias-acl.test.mjs#L1-L85)
 
-### Open portfolio eligibility module
+### Private storage module
 
-**Responsibility:** Decide whether a delivery can appear in the open portfolio and whether its private file can be downloaded from the portfolio endpoint.
+**Responsibility.** Sanitize filenames and segments, resolve safe relative paths, prevent directory traversal, reject symlinks, and read only files inside the configured private directory.
 
-**User value:** Learners see which of their approved works are visible to others, and they understand why some files are not downloadable from the public portfolio view.
+**User value.** Private evidence files are stored under controlled directories and served with safe filenames and strict cache headers.
 
-**Acceptance criteria:**
-
-- Only deliveries with revision status `aprobada` are eligible.
-- Only `compartible_anonimizada` or `publicable_autorizada` privacy levels are eligible.
-- A later revocation cancels earlier publication consent.
-- Public portfolio cards hide email addresses.
-- Private files are downloadable from the portfolio only when privacy is `publicable_autorizada` and a file reference exists.
+**Acceptance criteria.**
+- Rejects absolute paths, null bytes, backslashes, and parent-directory traversal.
+- Rejects symbolic links and non-files.
+- Verifies resolved target remains inside the base directory.
+- Detects MIME type from extension and falls back to binary.
+- Writes unique private filenames with SHA-256 metadata.
 
 **Section sources**
-- [kh-portfolio-core.mjs:74-129](file://src/lib/kh-portfolio-core.mjs#L74-L129)
+- [private-storage.mjs:1-170](file://src/lib/private-storage.mjs#L1-L170)
+
+### Portfolio privacy and public visibility module
+
+**Responsibility.** Define privacy levels, validate consent changes, determine portfolio eligibility, and decide whether a public portfolio card may include the private file.
+
+**User value.** Learners control whether their work is private, anonymous, or attributed. They can revoke publication consent at any time.
+
+**Acceptance criteria.**
+- Supports `privada_titular`, `compartible_anonimizada`, and `publicable_autorizada`.
+- Requires the owner to change consent.
+- Sets publication and revocation timestamps correctly.
+- Excludes revoked or unapproved deliveries from public portfolio cards.
+- Allows anonymous portfolio cards without private files.
+- Allows attributed portfolio cards with private files only when explicitly authorized.
+
+**Section sources**
+- [kh-portfolio-core.mjs:4-129](file://src/lib/kh-portfolio-core.mjs#L4-L129)
+
+### Four-level rubric module
+
+**Responsibility.** Validate and evaluate the four performance dimensions, compute averages, detect critical safety failures, and suggest revision states.
+
+**User value.** Evaluation focuses on observable performance across diagnosis, execution, error management, and documentation.
+
+**Acceptance criteria.**
+- Accepts integer scores from 1 to 4 for each dimension.
+- Applies default minimums unless overridden by program rules.
+- Marks failure when critical safety gaps exist.
+- Suggests `aprobada` only when all thresholds pass.
+- Otherwise suggests `ajustes_solicitados`.
+
+**Section sources**
+- [kh-competencias-rubrica.mjs:9-146](file://src/lib/kh-competencias-rubrica.mjs#L9-L146)
 
 ## Data & State
 
-### Delivery privacy levels
+### Delivery data model
 
-| Level | Meaning | Portfolio visibility | Private file exposure |
-|---|---|---|---|
-| `privada_titular` | Private by default | Not visible | Only owner or authorized operator |
-| `compartible_anonimizada` | Open portfolio, anonymous | Visible without name | Not exposed in open portfolio |
-| `publicable_autorizada` | Open portfolio with attribution | Visible with alias | Downloadable from portfolio when present |
+The practical delivery record holds the learner relationship, lesson context, origin, evidence text, optional private file metadata, privacy level, revision state, instructor feedback, reflection, error learning notes, rubric evaluation, peer reviews, and consent timestamps.
 
-**Section sources**
-- [kh-portfolio-core.mjs:4-14](file://src/lib/kh-portfolio-core.mjs#L4-L14)
-- [VOCABULARIO-Y-ESTADOS.md:96](file://docs/kh-00/VOCABULARIO-Y-ESTADOS.md#L96)
-
-### Revision states
-
-| State | Meaning |
+| Field group | Purpose |
 |---|---|
-| `pendiente` | Waiting for evaluation |
-| `aprobada` | Meets rubric thresholds |
-| `ajustes_solicitados` | Needs improvements |
+| `matricula` | Links delivery to learner and program |
+| `leccion` | Identifies the lesson or mission step |
+| `origen` | Tracks whether submission came from web, app, partner space, or in-person |
+| `evidencia_texto` | Learner’s written evidence |
+| `archivo` | Optional Strapi media reference |
+| `archivo_privado_ruta`, `archivo_privado_nombre`, `archivo_privado_mime`, `archivo_privado_sha256` | Secure private file location and integrity metadata |
+| `privacidad` | `privada_titular`, `compartible_anonimizada`, or `publicable_autorizada` |
+| `estado_revision` | `pendiente`, `aprobada`, or `ajustes_solicitados` |
+| `feedback_instructor` | Operator feedback |
+| `reflexion_metacognitiva` | Individual learner reflection |
+| `error_observado_emt` | Error-based learning note |
+| `rubrica_evaluacion_json` | Official four-level rubric evaluation |
+| `revisiones_pares_json` | Ordered peer review entries |
+| `consentimiento_publicacion_at` | Publication consent timestamp |
+| `consentimiento_revocado_at` | Consent revocation timestamp |
+| `autor_alias_publico` | Public attribution alias when applicable |
 
 **Section sources**
-- [VOCABULARIO-Y-ESTADOS.md:97](file://docs/kh-00/VOCABULARIO-Y-ESTADOS.md#L97)
+- [schema.json (entrega-practica):1-108](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json#L1-L108)
 
 ### Key state transitions
 
 ```mermaid
 stateDiagram-v2
 [*] --> Pendiente : "Entrega creada"
-Pendiente --> Aprobada : "Rúbrica cumple umbrales"
-Pendiente --> AjustesSolicitados : "Rúbrica no cumple umbrales"
-Aprobada --> Pendiente : "Revisión posterior puede sugerir ajustes"
-AjustesSolicitados --> Aprobada : "Mejoras y nueva evaluación"
-Aprobada --> Aprobada : "Múltiples revisiones pares se acumulan"
+Pendiente --> Aprobada : "Rúbrica cumple y operador aprueba"
+Pendiente --> AjustesSolicitados : "Rúbrica insuficiente o operador solicita ajustes"
+AjustesSolicitados --> Pendiente : "Learner resubmits"
+AjustesSolicitados --> Aprobada : "Rúbrica cumple y operador aprueba"
+Aprobada --> Pendiente : "Resubmission replaces previous pending state"
 ```
 
 [No sources needed since this diagram shows conceptual workflow, not actual code structure]
 
-### Ownership and access boundaries
+### Ownership and data boundaries
 
-- **Owner access:** The delivery owner can always access their own evidence.
-- **Operator access:** Operators need `canReviewEvidencias` enabled and must match by brand or program scope.
-- **Superadmin access:** Superadmins can review regardless of brand or program scope.
-- **Peer access:** Peers can only review if they have an active or completed enrollment in the same program.
-- **Self-review:** Forbidden.
-- **Portfolio consent:** Only the delivery owner can change consent.
+- The evidence owner can always access their own file.
+- Operators can access evidence only when they have `canReviewEvidencias` and match the brand or program scope.
+- Superadmins bypass brand and program scoping.
+- Public portfolio visibility depends on approval, privacy level, and active consent.
+- Private files are never exposed through public URLs; every download passes through an access check.
 
 **Section sources**
 - [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
-- [kh-portfolio-core.mjs:16-89](file://src/lib/kh-portfolio-core.mjs#L16-L89)
-- [kh-portfolio-core.mjs:131-213](file://src/lib/kh-portfolio-core.mjs#L131-L213)
-
-### Rubric dimensions and thresholds
-
-| Dimension | Code | Default minimum | Meaning |
-|---|---|---|---|
-| Diagnosis and technical criterion | `A_diagnostico` | 2 | Recognizes context, constraints, safety, and trade-offs |
-| Execution of artifact or procedure | `B_ejecucion` | 3 | Functional, safe, complete, and reproducible |
-| Error management and iteration | `C_gestion_errores` | 2 | Documents real failures, root cause, and correction |
-| Documentation and transfer potential | `D_documentacion` | 2 | Step-by-step documentation and next application |
-
-The rubric returns:
-
-- Per-dimension scores from 1 to 4.
-- Average score.
-- Approval decision.
-- Suggested revision state: `aprobada` or `ajustes_solicitados`.
-- Reasons for non-approval when thresholds are not met.
-- Critical safety failure flag.
-
-**Section sources**
-- [kh-competencias-rubrica.mjs:9-63](file://src/lib/kh-competencias-rubrica.mjs#L9-L63)
-- [kh-competencias-rubrica.mjs:75-146](file://src/lib/kh-competencias-rubrica.mjs#L75-L146)
+- [archivo.ts (evidencias):54-60](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L54-L60)
+- [archivo.ts (portafolio público):30-35](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L30-L35)
 
 ## Key Constraints & Boundaries
 
-### Security and privacy constraints
+### Privacy and security constraints
 
-- Private evidence files are stored under a secure private directory, never in public uploads.
-- Downloads go through a controlled endpoint that validates session identity or operator scope.
-- Path traversal, absolute paths, null bytes, backslashes, and symbolic links are blocked.
-- Responses use private cache headers and content-type sniffing protection.
-- Public portfolio pages never expose learner email addresses.
-- Consent revocation immediately removes portfolio eligibility.
+- Private evidence files live outside public upload directories.
+- Filenames and segments are sanitized before use.
+- Path resolution prevents directory traversal, absolute paths, null bytes, and symlinks.
+- Downloads use `Cache-Control: private, no-store` or `no-store`.
+- Content-Type detection uses extension mapping and falls back to binary.
+- Public portfolio files require both portfolio eligibility and explicit authorization.
 
 **Section sources**
-- [private-storage.mjs:49-110](file://src/lib/private-storage.mjs#L49-L110)
-- [archivo.ts:54-118](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L54-L118)
-- [kh-portfolio-core.mjs:74-129](file://src/lib/kh-portfolio-core.mjs#L74-L129)
-- [ADR-003-almacenamiento-privado-y-descarga-segura-activos.md:8-17](file://docs/kh-00/adr/v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md#L8-L17)
+- [private-storage.mjs:28-110](file://src/lib/private-storage.mjs#L28-L110)
+- [archivo.ts (evidencias):62-111](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L62-L111)
+- [archivo.ts (portafolio público):37-81](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L37-L81)
 
 ### Peer review constraints
 
-- Reviewers must be enrolled in the same program with an active or completed status.
-- Self-review is rejected with a specific error code.
-- Comments shorter than 15 characters are rejected.
-- Rubric scores outside 1–4 are rejected.
-- A reviewer can replace their previous review instead of creating duplicates.
-- Learning events capture the average, approval suggestion, and per-dimension scores.
+- Self-review is forbidden.
+- Only learners with active or completed enrollment in the target program may review.
+- Comments must contain at least 15 characters.
+- All four rubric dimensions must be valid integers from 1 to 4.
+- Each reviewer’s entry is appended or updated by subject key.
 
 **Section sources**
-- [kh-portfolio-core.mjs:131-213](file://src/lib/kh-portfolio-core.mjs#L131-L213)
-- [peer-review.ts:127-169](file://src/pages/api/aula/peer-review.ts#L127-L169)
+- [kh-portfolio-core.mjs:148-213](file://src/lib/kh-portfolio-core.mjs#L148-L213)
+
+### Operator review constraints
+
+- Admin session is required.
+- Operator must have `canReviewEvidencias`.
+- Brand or program scoping applies unless the operator is a superadmin.
+- Program rules may require the four-level rubric before approval.
+- Approval fails when rubric thresholds are not met.
+- Final state becomes `ajustes_solicitados` when the rubric fails even if the operator requested approval.
+
+**Section sources**
+- [revisar.ts:52-95](file://src/pages/api/operacion/entregas/revisar.ts#L52-L95)
 - [kh-competencias-rubrica.mjs:75-146](file://src/lib/kh-competencias-rubrica.mjs#L75-L146)
 
-### Operational constraints
+### Learner outcomes
 
-- Operations staff can review evidence only when explicitly permitted and within their brand or program scope.
-- Superadmins bypass brand and program scoping but still require review permission.
-- Deliveries remain eligible for peer review even while in `pendiente` status, as long as the reviewer belongs to the same program.
-- Portfolio visibility depends on both approval and consent; neither alone is sufficient.
+After review, the learner sees:
 
-**Section sources**
-- [evidencias-acl.mjs:51-76](file://src/lib/evidencias-acl.mjs#L51-L76)
-- [kh-portfolio-core.mjs:158-177](file://src/lib/kh-portfolio-core.mjs#L158-L177)
-- [kh-portfolio-core.mjs:74-89](file://src/lib/kh-portfolio-core.mjs#L74-L89)
+- Peer review count and per-reviewer scores.
+- Average score and whether the peer review suggested approval.
+- Constructive comment from each peer.
+- Operator feedback.
+- Official rubric evaluation when applied.
+- Final revision state: `pendiente`, `aprobada`, or `ajustes_solicitados`.
+- Whether the delivery qualifies for public portfolio display and whether the file is available through the authorized public link.
 
-### What the learner receives
-
-After a peer review, the learner can expect:
-
-- A new review entry attached to their delivery.
-- Scores for each rubric dimension.
-- An average score.
-- Whether the review suggests approval or adjustments.
-- A constructive comment from the peer.
-- A learning event recorded for progress tracking.
-
-If the rubric meets thresholds, the suggested outcome is `aprobada`. If not, the suggested outcome is `ajustes_solicitados`. The final operational state may still require an authorized operator decision, depending on program policy.
+The operations interface displays the current revision state, rubric scores, and a direct link to view the private evidence for authorized operators.
 
 **Section sources**
-- [kh-portfolio-core.mjs:184-213](file://src/lib/kh-portfolio-core.mjs#L184-L213)
-- [kh-competencias-rubrica.mjs:123-146](file://src/lib/kh-competencias-rubrica.mjs#L123-L146)
-- [peer-review.ts:140-165](file://src/pages/api/aula/peer-review.ts#L140-L165)
+- [peer-review.ts:55-79](file://src/pages/api/aula/peer-review.ts#L55-L79)
+- [peer-review.ts:160-165](file://src/pages/api/aula/peer-review.ts#L160-L165)
+- [revisar.ts:94-146](file://src/pages/api/operacion/entregas/revisar.ts#L94-L146)
+- [StudioEstudiantesTab.astro:193-217](file://src/components/operacion/studio/StudioEstudiantesTab.astro#L193-L217)

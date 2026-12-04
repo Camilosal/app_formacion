@@ -1,0 +1,1 @@
+Astro API Routes (`APIRoute` type), `bcryptjs` for password hashing, `nanoid` for opaque session tokens, Redis-backed sessions with key prefix `REDIS_KEY_PREFIX`, HMAC-signed SSO payloads verified against per-source secrets (`FORMACION_RESERVAS_SSO_SECRET`, `FORMACION_IWAGRANJA_SSO_SECRET`), and Strapi REST via `strapiFetch`/`strapiCreate`/`strapiUpdate`/`strapiAction`.

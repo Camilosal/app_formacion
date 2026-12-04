@@ -1,1 +1,0 @@
-Astro `APIRoute` handlers returning native `Response` objects; HMAC request verification via `src/lib/hmac.mjs`; Node `fetch` with `AbortSignal.timeout` for outbound Reservas calls; Strapi client helpers (`strapiFetch`, `strapiCreate`, `strapiUpdate`, `strapiAction`) for all persistence.

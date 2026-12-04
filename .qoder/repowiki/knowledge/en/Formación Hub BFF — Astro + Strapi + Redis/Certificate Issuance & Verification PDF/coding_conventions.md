@@ -1,0 +1,6 @@
+- Certificate codes are generated as `HUB-CERT-` followed by six characters drawn from `CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'` (no ambiguous letters).
+- Integrity hashes are computed over `codigo|email|programaTitulo|emitidoAt` prefixed with a secret from `FORMACION_CACHE_SECRET` / `FORMACION_RESERVAS_HMAC_SECRET` / fallback `hub-cert` using SHA-256.
+- All user-facing strings passed into `pdf-lib` go through `toWinAnsiSafe` to strip non-WinAnsi glyphs before drawing.
+- The app base URL is resolved once from `process.env.APP_URL` with trailing slashes stripped, defaulting to `https://formacion.iwage.co`, and used to build both `/verificar/{code}` and `/api/certificados/{code}/pdf` URLs.
+- Issuance returns a discriminated union `{ ok: true, ... } | { ok: false, status, error, missingReasons? }` so callers can distinguish existing certificates, ineligible programs (422), and conflicting states (409).
+- ESM utilities live in `src/lib/*.mjs` and are imported by TypeScript files, relying on co-located `.d.mts` type declarations rather than transpilation.

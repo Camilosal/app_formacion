@@ -3,457 +3,361 @@
 <cite>
 **Referenced Files in This Document**
 - [schema.json](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json)
+- [oferta-comercial.ts](file://strapi/src/api/oferta-comercial/services/oferta-comercial.ts)
+- [oferta-comercial.ts](file://strapi/src/api/oferta-comercial/controllers/oferta-comercial.ts)
 - [kh-resource-loader.ts](file://src/lib/kh-resource-loader.ts)
 - [free-acquisition-handler.ts](file://src/lib/free-acquisition-handler.ts)
+- [adquirir-gratis.ts](file://src/pages/api/recursos/adquirir-gratis.ts)
 - [iniciar.ts](file://src/pages/api/checkout/iniciar.ts)
 - [disponibilidad.ts](file://src/pages/api/checkout/disponibilidad.ts)
 - [ofertas.ts](file://src/pages/api/operacion/recursos/ofertas.ts)
-- [programa schema.json](file://strapi/src/api/programa/content-types/programa/schema.json)
-- [marca-origen schema.json](file://strapi/src/api/marca-origen/content-types/marca-origen/schema.json)
-- [marca page](file://src/pages/marca/[marca].astro)
-- [AvailabilityBadge.astro](file://src/components/recurso/AvailabilityBadge.astro)
-- [public programas API](file://src/pages/api/public/programas.ts)
-- [domain core](file://src/lib/kh-domain-core.mjs)
-- [catalog core](file://src/lib/kh-catalog-core.mjs)
-- [concesion-acceso schema.json](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json)
+- [programas.ts](file://src/pages/api/public/programas.ts)
+- [kh-domain-core.mjs](file://src/lib/kh-domain-core.mjs)
+- [kh-events-core.mjs](file://src/lib/kh-events-core.mjs)
 </cite>
 
 ## Product Overview
 
-The commercial layer of the Iwage training portal lets brands publish programs and knowledge resources with clear, auditable offers. Each offer defines whether a learner can acquire content for free, pay once, or access it through an institutional entitlement, while version scope, availability state, and cohort edition control what learners actually receive.
+This document describes the commercial model behind the Iwagé Conocimiento training portal: how offers are attached to programs and brands, which acquisition path a learner follows, and what business rules determine whether an offer is free, paid, time-boxed, or limited by edition capacity.
 
-This document describes business rules rather than implementation details. It explains:
+The product exposes four main experiences:
 
-- How offers are scoped to a resource, program, cohort edition, and brand.
-- When acquisition is free versus paid.
-- How price, currency, and payment routing are decided.
-- How availability, editions, and capacity affect enrollment.
-- How grants and reservations connect to learning access.
+- Learners discover programs and resources, choose an offer, acquire it for free when eligible, or complete checkout through the Hub Reservas system.
+- Editorial and operations teams create and publish programs, editions, and commercial offers under brand governance.
+- Allies and institutions access cohort-based licenses and branded catalogs.
+- Governance enforces editorial state, brand scope, and operator permissions before any commercial change takes effect.
 
-Target readers are product owners, operations staff, brand managers, and support teams who configure catalogs, prices, promotions, and cohort capacity.
+Offers are not global prices. Each offer belongs to a knowledge resource or program, may be scoped to a specific cohort edition, and carries its own price, currency, version policy, availability state, and optional commission override. Free acquisition is a separate flow from paid checkout, but both flows resolve the same offer data server-side so that pricing and eligibility cannot be manipulated from the browser.
+
+**Section sources**
+- [schema.json:1-102](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L1-L102)
+- [kh-resource-loader.ts:14-121](file://src/lib/kh-resource-loader.ts#L14-L121)
+- [programas.ts:43-82](file://src/pages/api/public/programas.ts#L43-L82)
 
 ## Core Business Flows
 
-### Offer selection flow
+### Offer selection per program or brand
 
-When a learner opens a program or resource, the system loads the resource bundle, its versions, active editions, and all associated offers. The selected offer determines the visible price, acquisition path, and access scope.
+A learner request can identify a resource slug, a program slug, or both. The backend loads a resource bundle containing the resource, versions, assets, offers, and editions. Offer selection then follows a strict priority:
+
+1. If an explicit `offerCode` is provided, the matching offer is selected.
+2. If an edition code is provided, the offer linked to that edition is selected.
+3. For free acquisition without an explicit offer, a free offer is preferred.
+4. Otherwise, the first commercially available offer is used.
+5. If no offer matches, the first stored offer is returned as a fallback.
 
 ```mermaid
 flowchart TD
-Start(["Learner opens resource or program"]) --> LoadBundle["Load resource bundle<br/>versions, editions, offers"]
-LoadBundle --> SelectOffer{"Explicit offer code?"}
-SelectOffer --> |Yes| MatchCode["Match by offer code"]
-SelectOffer --> |No| EditionFilter{"Edition code provided?"}
-EditionFilter --> |Yes| MatchEdition["Match offer linked to edition"]
-EditionFilter --> |No| PreferFree{"Prefer free acquisition?"}
-PreferFree --> |Yes| FreeAvailable{"Free available and eligible?"}
-FreeAvailable --> |Yes| UseFree["Use free offer"]
-FreeAvailable --> |No| AnyFree["Use any free offer"]
-PreferFree --> |No| AvailablePaid["Use first available paid offer"]
-MatchCode --> Readiness["Evaluate release readiness"]
-MatchEdition --> Readiness
-UseFree --> Readiness
-AnyFree --> Readiness
-AvailablePaid --> Readiness
+Start["Learner selects program or resource"] --> LoadBundle["Load resource bundle<br/>resource, versions, offers, editions"]
+LoadBundle --> HasOfferCode{"Explicit offer code?"}
+HasOfferCode --> |Yes| SelectByCode["Select offer by code"]
+HasOfferCode --> |No| HasEdition{"Edition code provided?"}
+HasEdition --> |Yes| SelectByEdition["Select offer linked to edition"]
+HasEdition --> |No| PreferFree{"Free acquisition requested?"}
+PreferFree --> |Yes| SelectFree["Select free offer if present"]
+PreferFree --> |No| SelectAvailable["Select first available offer"]
+SelectByCode --> Readiness["Evaluate release readiness"]
+SelectByEdition --> Readiness
+SelectFree --> Readiness
+SelectAvailable --> Readiness
 Readiness --> Eligible{"Eligible?"}
-Eligible --> |No| ShowBlockers["Show availability blockers"]
-Eligible --> |Yes| RouteAcquisition["Route to free or paid acquisition"]
+Eligible --> |No| Block["Return blockers and visible availability state"]
+Eligible --> |Yes| Path{"Free or paid?"}
+Path --> |Free| FreeFlow["Free acquisition flow"]
+Path --> |Paid| PaidFlow["Paid checkout flow"]
 ```
 
 **Diagram sources**
-- [kh-resource-loader.ts:123-163](file://src/lib/kh-resource-loader.ts#L123-L163)
-- [catalog core:207-255](file://src/lib/kh-catalog-core.mjs#L207-L255)
+- [kh-resource-loader.ts:66-121](file://src/lib/kh-resource-loader.ts#L66-L121)
+- [kh-resource-loader.ts:123-150](file://src/lib/kh-resource-loader.ts#L123-L150)
+- [kh-domain-core.mjs:215-289](file://src/lib/kh-domain-core.mjs#L215-L289)
+
+**Section sources**
+- [kh-resource-loader.ts:66-121](file://src/lib/kh-resource-loader.ts#L66-L121)
+- [kh-resource-loader.ts:123-150](file://src/lib/kh-resource-loader.ts#L123-L150)
 
 ### Free acquisition flow
 
-Free acquisition is allowed only when the selected offer is free, has no positive price, passes release readiness, and is not in presale. For cohort-based resources, an open or in-progress edition must be available unless the event booking mode requires one. Capacity limits are enforced before activation.
+Free acquisition is intended for offers where `es_gratuita` is true and the effective price is zero. The flow validates identity, resource readiness, edition availability, and seat capacity before creating an access grant.
+
+Key steps:
+
+- Validate name, email, and optional phone.
+- Load the resource bundle and select the offer.
+- Reject presale-only offers.
+- Evaluate release readiness.
+- Confirm the offer is free.
+- Resolve the open edition, if required.
+- Check edition maximum capacity against active grants.
+- Ensure the client exists in Reservas.
+- Optionally reserve a slot for event-style resources.
+- Create the access grant with origin `gratis`.
+- Return a learning portal URL or verification link.
 
 ```mermaid
 sequenceDiagram
 participant Learner as "Learner"
-participant Portal as "Free acquisition handler"
-participant Catalog as "Resource bundle loader"
-participant Grants as "Access grant service"
-participant Reservas as "Reservations system"
-Learner->>Portal : Submit name, email, resource or program slug
-Portal->>Catalog : Load bundle and select offer
-Catalog-->>Portal : Bundle with offers and editions
-Portal->>Portal : Validate input, availability, and readiness
-alt Cohort with capacity limit
-Portal->>Grants : Count active grants for edition
-Grants-->>Portal : Active count
-Portal->>Portal : Check remaining capacity
-end
-alt Slot required
-Portal->>Reservas : Reserve slot
-Reservas-->>Portal : Reservation code and slot info
-end
-Portal->>Grants : Activate grant for free acquisition
-Grants-->>Portal : Grant or enrollment result
-Portal-->>Learner : Success, verification link, or portal URL
+participant Formacion as "Formacion API"
+participant Catalog as "Resource Bundle"
+participant Reservas as "Reservas Hub"
+participant Grants as "Access Grants"
+Learner->>Formacion : POST /api/recursos/adquirir-gratis
+Formacion->>Catalog : Load resource, versions, offers, editions
+Catalog-->>Formacion : Loaded bundle
+Formacion->>Formacion : Select offer and validate readiness
+Formacion->>Reservas : Ensure client exists
+Reservas-->>Formacion : Client reference
+Formacion->>Reservas : Reserve slot when required
+Reservas-->>Formacion : Slot or reservation code
+Formacion->>Grants : Activate grant with origen gratis
+Grants-->>Formacion : Grant or matricula code
+Formacion-->>Learner : Learning URL or verification link
 ```
 
 **Diagram sources**
+- [adquirir-gratis.ts:1-7](file://src/pages/api/recursos/adquirir-gratis.ts#L1-L7)
 - [free-acquisition-handler.ts:22-329](file://src/lib/free-acquisition-handler.ts#L22-L329)
-- [kh-resource-loader.ts:14-121](file://src/lib/kh-resource-loader.ts#L14-L121)
+
+**Section sources**
+- [adquirir-gratis.ts:1-7](file://src/pages/api/recursos/adquirir-gratis.ts#L1-L7)
+- [free-acquisition-handler.ts:22-329](file://src/lib/free-acquisition-handler.ts#L22-L329)
 
 ### Paid checkout flow
 
-Paid checkout is used when the selected offer is not free or has a positive price. The backend resolves the offer, validates readiness, maps the resource to the reservations system, ensures the client record exists, and starts the upstream reservation or order.
+Paid checkout is used when the selected offer is not free or has a positive price. It resolves the same offer data server-side, validates edition and slot requirements, creates or updates the student record, and forwards the purchase request to Reservas.
+
+Key differences from free acquisition:
+
+- The endpoint rejects free offers and redirects learners to the free acquisition endpoint.
+- Event-style resources require a valid slot inside the edition window.
+- Quantity is clamped between one and ten persons.
+- A payment snapshot is sent upstream, including offer code, initial version, version scope, license type, and price.
+- The response includes checkout URL, total price, currency, and portal URLs.
 
 ```mermaid
 sequenceDiagram
 participant Learner as "Learner"
-participant Checkout as "Checkout start endpoint"
-participant Catalog as "Resource bundle loader"
-participant Reservas as "Reservations system"
-participant Payment as "Payment provider"
-Learner->>Checkout : Submit resource, program, offer, edition, and contact data
-Checkout->>Catalog : Load bundle and select offer
-Catalog-->>Checkout : Bundle with offer and editions
-Checkout->>Checkout : Validate input, availability, and readiness
-Checkout->>Reservas : Resolve mapping and ensure client
-Reservas-->>Checkout : Client reference
-Checkout->>Reservas : Create reservation or order
-Reservas-->>Checkout : Checkout URL and snapshot
-Checkout-->>Learner : Redirect to payment or show error
+participant Checkout as "Checkout API"
+participant Catalog as "Resource Bundle"
+participant Reservas as "Reservas Hub"
+participant Payment as "Payment Provider"
+Learner->>Checkout : POST /api/checkout/iniciar
+Checkout->>Catalog : Load resource, versions, offers, editions
+Catalog-->>Checkout : Loaded bundle
+Checkout->>Checkout : Validate offer, edition, slot, quantity
+Checkout->>Reservas : Ensure client and validate slots
+Reservas-->>Checkout : Client and slot status
+Checkout->>Reservas : Create order or reservation
+Reservas->>Payment : Initiate payment
+Payment-->>Reservas : Checkout URL or error
+Reservas-->>Checkout : Order or reservation result
+Checkout-->>Learner : Checkout URL, price, currency, portal links
 ```
 
 **Diagram sources**
-- [iniciar.ts:19-252](file://src/pages/api/checkout/iniciar.ts#L19-L252)
-- [kh-resource-loader.ts:123-163](file://src/lib/kh-resource-loader.ts#L123-L163)
+- [iniciar.ts:23-293](file://src/pages/api/checkout/iniciar.ts#L23-L293)
+- [kh-events-core.mjs:84-136](file://src/lib/kh-events-core.mjs#L84-L136)
+
+**Section sources**
+- [iniciar.ts:23-293](file://src/pages/api/checkout/iniciar.ts#L23-L293)
+
+### Availability discovery for events
+
+Before checkout, learners can discover available slots for event-style resources. The availability endpoint computes a date range from the edition or a default window, queries Reservas, filters out unavailable slots, and returns only slots with remaining capacity.
+
+Business rules applied:
+
+- The `recurso` parameter must be a valid lowercase slug.
+- The day window is clamped between seven and 120 days.
+- Slots outside the edition window are filtered when the edition defines explicit dates.
+- Slots with zero or negative available capacity are excluded.
+
+**Section sources**
+- [disponibilidad.ts:8-69](file://src/pages/api/checkout/disponibilidad.ts#L8-L69)
+- [kh-events-core.mjs:84-96](file://src/lib/kh-events-core.mjs#L84-L96)
 
 ## Feature Module List
 
-### Commercial offer model
+### Commercial offer definition
 
-A commercial offer is attached to a knowledge resource and may optionally target a specific cohort edition. It declares whether the offer is free, its price and currency, commercial availability, version scope, validity period, required entitlement, reservations mapping, and optional commission override.
-
-Business responsibilities:
-
-- Define per-resource pricing and acquisition type.
-- Optionally narrow an offer to a cohort edition.
-- Control visibility through commercial availability.
-- Bind access scope to a version strategy.
-- Support institutional entitlements and partner reservations.
+An offer defines the commercial conditions for a resource or program. It stores the unique code, title, free flag, price, currency, commercial availability, version scope, validity period, entitlement requirement, Reservas mapping, commission override, sync status, and relations to editions and access grants.
 
 Acceptance criteria:
 
-- An offer cannot be created without a resource.
-- A unique offer code identifies each offer.
-- Free offers must set price to zero.
-- Commission overrides must be between 0 and 100.
-- Time-boxed offers require a minimum validity period.
-- Availability states include available, sold out, paused, withdrawn, and presale.
+- Every offer must have a unique code.
+- Offers are linked to a knowledge resource and optionally to a cohort edition.
+- Commercial availability controls whether the offer can be purchased or acquired.
+- Version scope determines which future versions are included after activation.
+- Time-boxed offers require a validity period and base version scope.
+- Presale is disabled in V1.
 
 **Section sources**
-- [schema.json:1-88](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L1-L88)
-- [ofertas.ts:50-83](file://src/pages/api/operacion/recursos/ofertas.ts#L50-L83)
+- [schema.json:13-100](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L13-L100)
+- [ofertas.ts:21-83](file://src/pages/api/operacion/recursos/ofertas.ts#L21-L83)
 
-### Program-level pricing and brand context
+### Offer management operation
 
-Programs carry their own display price, payment requirement flag, currency, entitlement field, and brand relation. Brand context controls origin mapping, partner reservations identity, theme, and governance scope.
+Operations can create or update offers for a resource. The operation requires operator authentication, governance capability over the resource, and validation of availability and version scope. When an offer becomes available, release readiness must pass before the operation succeeds.
 
-Business responsibilities:
+Business constraints:
 
-- Provide a default program-level price when no explicit offer is selected.
-- Keep brand-origin information consistent across catalog, checkout, and reservations.
-- Allow programs to declare certification hours and delivery modality.
-- Expose public filtering by brand, modality, level, and free status.
-
-Acceptance criteria:
-
-- Public program listings show either a formatted COP price or “Free / Included”.
-- Brand pages render program cards with correct modality labels and pricing text.
-- Public API filters respect `gratis` as a boolean filter on payment requirement.
+- `preventa` is rejected at the operation layer.
+- Commercial availability must be one of the allowed values.
+- Version scope must be one of the supported scopes.
+- Price is forced to zero when the offer is marked free.
+- Commission override must be between zero and 100.
+- Sync to Reservas is skipped for free offers unless a Reservas resource slug is configured.
 
 **Section sources**
-- [programa schema.json:38-88](file://strapi/src/api/programa/content-types/programa/schema.json#L38-L88)
-- [marca-origen schema.json:45-52](file://strapi/src/api/marca-origen/content-types/marca-origen/schema.json#L45-L52)
-- [marca page:50-70](file://src/pages/marca/[marca].astro#L50-L70)
-- [public programas API:26-65](file://src/pages/api/public/programas.ts#L26-L65)
+- [ofertas.ts:10-152](file://src/pages/api/operacion/recursos/ofertas.ts#L10-L152)
 
-### Free acquisition rules
+### Public program catalog filtering
 
-Free acquisition is a distinct business path from paid checkout. It enforces stricter eligibility because it creates direct access without payment.
+The public program endpoint supports filtering by category, brand, modality, level, and payment requirement. Programs expose `requiere_pago`, `precio_cop`, and `moneda` for display, while the actual purchase decision remains server-side.
 
-Rules:
+Business behavior:
 
-- Input requires a valid full name and email.
-- Resource or program slug must be present.
-- Selected offer must pass release readiness.
-- Presale offers are rejected for free acquisition.
-- Free acquisition is rejected if the offer is paid or has a positive price.
-- Cohort editions must be open or in progress when required.
-- Edition capacity is checked against active grants.
-- Identity verification may be required before portal access.
-
-User value:
-
-- Learners can enroll in free resources without entering payment details.
-- Operations can track free activations separately from paid enrollments.
-- Support can distinguish review-required cases from successful activations.
+- `gratis=true` filters programs requiring no payment.
+- `gratis=false` filters programs requiring payment.
+- Brand filtering limits results to the selected brand.
+- Editions returned are restricted to open or in-progress states.
 
 **Section sources**
-- [free-acquisition-handler.ts:22-111](file://src/lib/free-acquisition-handler.ts#L22-L111)
-- [free-acquisition-handler.ts:113-168](file://src/lib/free-acquisition-handler.ts#L113-L168)
-- [free-acquisition-handler.ts:250-329](file://src/lib/free-acquisition-handler.ts#L250-L329)
+- [programas.ts:26-144](file://src/pages/api/public/programas.ts#L26-L144)
 
-### Paid checkout rules
+### Release readiness and availability visibility
 
-Paid checkout routes learners to the reservations and payment system after backend validation. It captures a snapshot of the offer, version, currency, and license type so the purchase remains auditable even if catalog data changes later.
+Release readiness combines editorial state, license definition, published version, commercial offer, private assets, and edition availability into a single eligibility result. It also computes a visible availability state for the user interface.
 
-Rules:
+Rules enforced:
 
-- Name, email, and phone must be valid.
-- Quantity is clamped between 1 and 10.
-- Presale offers are rejected.
-- Readiness must pass.
-- Free offers must use the free acquisition endpoint.
-- In-person events require a selected availability slot.
-- Reservations mapping must exist for the resource.
-- Snapshot includes offer code, initial version, price, currency, and license type.
-
-User value:
-
-- Learners see a single checkout experience regardless of whether the underlying resource is digital, cohort-based, or event-based.
-- Operations can trace purchases back to the exact offer and version captured at checkout time.
+- The resource must be published.
+- License type must be defined.
+- A published and active version must exist.
+- An offer must exist and must not be blocked by presale or non-available state.
+- Downloadable types must include real private assets.
+- Workshop, event, and activity types must have open editions.
 
 **Section sources**
-- [iniciar.ts:19-113](file://src/pages/api/checkout/iniciar.ts#L19-L113)
-- [iniciar.ts:114-210](file://src/pages/api/checkout/iniciar.ts#L114-L210)
-- [iniciar.ts:212-252](file://src/pages/api/checkout/iniciar.ts#L212-L252)
+- [kh-domain-core.mjs:215-289](file://src/lib/kh-domain-core.mjs#L215-L289)
 
-### Availability and pricing display
+### Edition capacity and event booking mode
 
-The availability badge translates backend eligibility into learner-facing messages such as “Available for free”, “Subscription or price”, “Coming soon”, “Temporarily unavailable”, or “In preparation”.
+Event-style resources include workshops, events, and activities. Their booking mode depends on resource type, delivery modality, and edition modality. When a slot is required, the system validates the selected slot against the edition window and available capacity.
 
-Business responsibilities:
+Business rules:
 
-- Show accurate acquisition status.
-- Display price only when applicable.
-- Distinguish free inclusion from paid access.
-- Communicate preparation and unavailability clearly.
-
-Acceptance criteria:
-
-- Free condition renders “Available for free”.
-- Subscription condition shows price when present.
-- Paid-only condition shows price.
-- Non-acquirable resources show preparation or unavailability states.
+- Virtual-only or downloadable resources do not require a Reservas slot.
+- Presencial, hibrido, workshop, event, and activity resources may require a slot.
+- Edition capacity considers both local grants and Reservas slot capacity.
+- Blocked edition states such as full, finished, or canceled prevent new enrollments.
 
 **Section sources**
-- [AvailabilityBadge.astro:1-51](file://src/components/recurso/AvailabilityBadge.astro#L1-L51)
-- [catalog core:207-255](file://src/lib/kh-catalog-core.mjs#L207-L255)
-
-### Version scope and access rights
-
-Version scope determines which resource versions a granted learner can access. It is part of the commercial offer but affects access evaluation independently of price.
-
-Scope rules:
-
-- Fixed version allows only the exact granted version.
-- Minor updates allow same major version and greater or equal patch.
-- All versions allow every published version.
-- Time-boxed access requires expiry and effective base scope.
-- Expired or inactive grants deny access.
-- Draft versions are never accessible through normal access checks.
-
-Business value:
-
-- Promotions can guarantee upgrades within a defined scope.
-- Institutional licenses can be bounded by time and version range.
-- Support can explain why a newer version is not included.
-
-**Section sources**
-- [domain core:111-159](file://src/lib/kh-domain-core.mjs#L111-L159)
-- [schema.json:52-64](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L52-L64)
-
-### Access grants and matriculas
-
-An access grant is an independent right to use a resource under a specific offer and version scope. It may optionally relate to a matricula (enrollment). Grants carry activation origin, external reference, expiration, revocation, and metadata.
-
-Ownership boundaries:
-
-- Grants belong to a student, resource, and offer.
-- Grants can reference an initial version.
-- Grants can optionally link to a matricula.
-- Activation origin distinguishes free, paid, subscription, voucher, and administrative grants.
-
-Business implications:
-
-- Free acquisitions create grants marked as activated through free origin.
-- Paid checkouts create grants tied to reservations and orders.
-- Access evaluation uses grant state, expiry, and version scope.
-
-**Section sources**
-- [concesion-acceso schema.json:1-49](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json#L1-L49)
-- [free-acquisition-handler.ts:220-248](file://src/lib/free-acquisition-handler.ts#L220-L248)
+- [kh-events-core.mjs:84-136](file://src/lib/kh-events-core.mjs#L84-L136)
+- [kh-events-core.mjs:433-469](file://src/lib/kh-events-core.mjs#L433-L469)
 
 ## Data & State
 
-### Core commercial data model
+### Offer data model
 
-```mermaid
-erDiagram
-RECURSO_CONOCIMIENTO {
-string slug PK
-string titulo
-string tipo_recurso
-string marca_slug
-string programa_aprendizaje_id
-}
-PROGRAMA {
-string slug PK
-string titulo
-boolean requiere_pago
-decimal precio_cop
-string moneda
-string entitlement_requerido
-string reservas_recurso_slug
-}
-MARCA_ORIGEN {
-string slug PK
-string nombre
-string tipo_marca
-string reservas_aliado_id
-}
-OFERTA_COMERCIAL {
-string codigo PK
-string titulo
-boolean es_gratuita
-decimal precio_cop
-string moneda
-enum disponibilidad_comercial
-enum version_scope
-string version_scope_base
-integer vigencia_dias
-string entitlement_requerido
-string reservas_recurso_slug
-string reservas_aliado_id
-}
-EDICION_COHORTE {
-string codigo PK
-string estado
-integer cupo_maximo
-}
-CONCESSION_ACCESO {
-string codigo PK
-string subject_key
-string oferta_codigo
-string recurso_slug
-string version_inicial_ref
-string matricula_id
-string origen_activacion
-datetime expira_at
-}
-RECURSO_CONOCIMIENTO ||--o{ OFERTA_COMERCIAL : "has offers"
-RECURSO_CONOCIMIENTO ||--o{ EDICION_COHORTE : "has editions"
-RECURSO_CONOCIMIENTO ||--o{ CONCESSION_ACCESO : "granted through"
-OFERTA_COMERCIAL ||--o{ CONCESSION_ACCESO : "activates"
-EDICION_COHORTE ||--o{ OFERTA_COMERCIAL : "optional edition scope"
-PROGRAMA ||--|| RECURSO_CONOCIMIENTO : "links to resource"
-MARCA_ORIGEN ||--o{ PROGRAMA : "owns"
-MARCA_ORIGEN ||--o{ RECURSO_CONOCIMIENTO : "publishes"
-```
+The commercial offer model connects a resource to pricing, availability, version policy, and edition-specific terms. It also tracks synchronization with the Reservas system and maintains a relation to access grants created from the offer.
 
-**Diagram sources**
-- [schema.json:1-88](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L1-L88)
-- [programa schema.json:38-137](file://strapi/src/api/programa/content-types/programa/schema.json#L38-L137)
-- [marca-origen schema.json:45-80](file://strapi/src/api/marca-origen/content-types/marca-origen/schema.json#L45-L80)
-- [concesion-acceso schema.json:1-49](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json#L1-L49)
+| Field | Purpose | Business meaning |
+|---|---|---|
+| `codigo` | Unique offer identifier | Used for explicit selection and audit references |
+| `recurso` | Parent knowledge resource or program | Defines the commercial scope |
+| `edicion` | Optional cohort edition | Limits the offer to a specific run |
+| `titulo` | Human-readable label | Displayed in catalogs and receipts |
+| `es_gratuita` | Free flag | Determines free acquisition eligibility |
+| `precio_cop` | Price in Colombian pesos | Zero means free; positive means paid |
+| `moneda` | Currency code | Default is COP |
+| `disponibilidad_comercial` | Sales state | Controls purchase eligibility |
+| `version_scope` | Version inclusion policy | Fixed, minor updates, all versions, or time-boxed |
+| `version_scope_base` | Base scope for time-boxed offers | Applies when time-boxed is selected |
+| `vigencia_dias` | Validity period | Required for time-boxed offers |
+| `entitlement_requerido` | External entitlement tag | Used for subscription-based inclusion checks |
+| `reservas_recurso_slug` | Reservas mapping | Links the offer to a commercial resource |
+| `reservas_aliado_id` | Ally identifier | Inherited from brand when not overridden |
+| `comision_override_pct` | Commission override | Allowed percentage between zero and 100 |
+| `sincronizado_reservas_*` | Sync tracking | Records sync outcome and errors |
+| `concesiones` | Access grants | One-to-many relation to activated grants |
 
-### Key state transitions
+**Section sources**
+- [schema.json:13-100](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L13-L100)
 
-Commercial availability moves through controlled states that gate acquisition:
+### Offer selection state machine
+
+Offer selection is deterministic and runs entirely on the backend. The state transitions from request input to resolved offer, then to readiness evaluation, and finally to either free acquisition or paid checkout.
 
 ```mermaid
 stateDiagram-v2
-[*] --> Pausada
-Pausada --> Disponible : "Activate offer"
-Disponible --> Agotada : "Capacity or campaign ends"
-Disponible --> Pausada : "Pause temporarily"
-Disponible --> Retirada : "Withdraw permanently"
-Pausada --> Retirada : "Withdraw permanently"
-Disponible --> Preventa : "Enable presale"
-Preventa --> Disponible : "Open sales"
-Preventa --> Retirada : "Cancel presale"
-```
-
-Access grant state transitions reflect activation and lifecycle:
-
-```mermaid
-stateDiagram-v2
-[*] --> PendingPayment
-PendingPayment --> Active : "Payment or free activation"
-PendingPayment --> UnderReview : "Identity or manual review"
-Active --> Expired : "Expiry reached"
-Active --> Revoked : "Administrative action"
-UnderReview --> Active : "Verification approved"
-UnderReview --> Revoked : "Verification failed"
-Expired --> [*]
-Revoked --> [*]
+[*] --> RequestReceived
+RequestReceived --> BundleLoaded : "Load resource, versions, offers, editions"
+BundleLoaded --> OfferSelected : "Match by code, edition, free preference, or availability"
+OfferSelected --> ReadinessEvaluated : "Evaluate release readiness"
+ReadinessEvaluated --> Blocked : "Missing publication, license, version, offer, assets, or edition"
+ReadinessEvaluated --> FreePath : "Free offer selected"
+ReadinessEvaluated --> PaidPath : "Paid offer selected"
+FreePath --> GrantActivated : "Validate identity, edition, capacity, and Reservas client"
+PaidPath --> ReservationCreated : "Validate edition, slot, quantity, and Reservas mapping"
+GrantActivated --> [*]
+ReservationCreated --> PaymentInitiated : "Forward to Reservas and payment provider"
+PaymentInitiated --> [*]
+Blocked --> [*]
 ```
 
 **Diagram sources**
-- [schema.json:47-50](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L47-L50)
-- [domain core:111-159](file://src/lib/kh-domain-core.mjs#L111-L159)
+- [kh-resource-loader.ts:123-150](file://src/lib/kh-resource-loader.ts#L123-L150)
+- [kh-domain-core.mjs:215-289](file://src/lib/kh-domain-core.mjs#L215-L289)
+- [free-acquisition-handler.ts:61-329](file://src/lib/free-acquisition-handler.ts#L61-L329)
+- [iniciar.ts:63-293](file://src/pages/api/checkout/iniciar.ts#L63-L293)
 
-### Data ownership boundaries
+### Version access and entitlement state
 
-- Brands own program and resource publishing context.
-- Offers belong to a knowledge resource and may be narrowed by cohort edition.
-- Access grants belong to students and are tied to offers and resources.
-- Matriculas represent enrollment records and may relate to grants.
-- Reservations and payments live in the external reservations system; the portal sends snapshots and receives checkout URLs.
+After activation, access is governed by grant state, expiration, and version scope. The system distinguishes fixed-version access, minor-update access, and all-versions access. Time-boxed grants require an expiration timestamp and apply their base scope when evaluated.
+
+| Scope | Behavior |
+|---|---|
+| `fixed_version` | Access is granted only to the exact initial version |
+| `minor_updates` | Access allows the same major version with equal or higher minor and patch levels |
+| `all_versions` | Access allows any future version |
+| `time_boxed` | Requires expiration and applies the configured base scope |
+
+**Section sources**
+- [kh-domain-core.mjs:111-159](file://src/lib/kh-domain-core.mjs#L111-L159)
 
 ## Key Constraints & Boundaries
 
-### Pricing constraints
+### Pricing authority
 
-- Free offers must have zero price.
-- Paid offers must have a positive price to enter paid checkout.
-- Currency defaults to COP but can be stored per offer.
-- Commission overrides are validated between 0 and 100.
-- Time-boxed offers require a minimum validity period of at least one day.
+Price, currency, free status, and version policy are authoritative only in the backend. Frontend displays are derived from loaded offer data and must never be trusted as the source of truth. Any attempt to bypass offer resolution is rejected by the free acquisition and checkout handlers.
 
-### Acquisition constraints
+### Presale restriction
 
-- Free acquisition rejects presale offers.
-- Free acquisition rejects paid offers or offers with a positive price.
-- Resource readiness must pass before activation.
-- Cohort editions must be open or in progress when required.
-- Edition capacity blocks enrollment when maximum active grants are reached.
-- In-person events require a selected availability slot.
-- Reservations mapping must exist for paid acquisition.
+Presale is explicitly disabled in V1. Both the free acquisition handler, the paid checkout handler, and the operations endpoint reject presale offers.
 
-### Availability and display constraints
+### Edition boundaries
 
-- Only eligible offers appear acquirable.
-- Catalog computes access condition as free, subscription, or payment based on the principal offer.
-- Public program endpoints filter by brand, modality, level, and free status.
-- Brand pages render program and resource cards with consistent pricing text.
+Editions define temporal and capacity boundaries for event-style resources. Open or in-progress editions allow enrollment; closed, full, finished, or canceled editions block new acquisitions. Capacity is computed across local grants and Reservas slots.
 
-### Integration constraints
+### Reservas integration boundary
 
-- Reservations integration uses environment-configured API URL.
-- Timeout guards protect free acquisition and checkout calls.
-- Client records are ensured before creating reservations or orders.
-- Portal URLs are built from configured application URL.
-- Errors return structured codes such as presale disabled, resource not ready, edition not open, edition full, slot unavailable, and identity conflict.
+Reservas owns slot inventory, client records, reservations, orders, and payment initiation. The Formacion service maps brands, resources, and offers to Reservas slugs, ensures the client exists, validates slot windows, and forwards purchase requests. Sync failures are recorded but do not always block offer persistence.
 
-### Governance and operational constraints
+### Governance and brand scope
 
-- Offer creation and update require operator capability over the resource scope.
-- Release readiness validation runs before activating offers.
-- Access evaluation separates version scope, grant state, and expiry from price.
-- Free activations are recorded with explicit free origin for auditability.
+Offer changes require operator authentication and governance capability scoped to the resource. Audit records capture the previous and current editorial state, operator session, action, and metadata. Brand-level settings can supply default Reservas ally identifiers.
+
+### Non-functional constraints
+
+- Availability queries use short timeouts to avoid blocking the user experience.
+- Public program responses are cached with a short TTL.
+- Email failures during free acquisition do not roll back grant creation; they are logged as warnings.
+- Identity conflicts return a clear conflict code instead of generic errors.
 
 **Section sources**
-- [ofertas.ts:50-83](file://src/pages/api/operacion/recursos/ofertas.ts#L50-L83)
 - [free-acquisition-handler.ts:77-111](file://src/lib/free-acquisition-handler.ts#L77-L111)
-- [free-acquisition-handler.ts:113-168](file://src/lib/free-acquisition-handler.ts#L113-L168)
-- [iniciar.ts:73-144](file://src/pages/api/checkout/iniciar.ts#L73-L144)
-- [iniciar.ts:146-210](file://src/pages/api/checkout/iniciar.ts#L146-L210)
-- [domain core:111-159](file://src/lib/kh-domain-core.mjs#L111-L159)
-- [catalog core:207-255](file://src/lib/kh-catalog-core.mjs#L207-L255)
+- [iniciar.ts:83-117](file://src/pages/api/checkout/iniciar.ts#L83-L117)
+- [ofertas.ts:29-39](file://src/pages/api/operacion/recursos/ofertas.ts#L29-L39)
+- [programas.ts:34-41](file://src/pages/api/public/programas.ts#L34-L41)
+- [kh-domain-core.mjs:235-246](file://src/lib/kh-domain-core.mjs#L235-L246)

@@ -1,1 +1,0 @@
-Strapi v4 plugin using `@strapi/strapi` factory helpers for controller/service/router generation; validation helpers from internal `utils/kh-lifecycles`.

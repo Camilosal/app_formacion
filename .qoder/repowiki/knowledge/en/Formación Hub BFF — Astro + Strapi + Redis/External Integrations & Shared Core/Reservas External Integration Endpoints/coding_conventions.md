@@ -1,0 +1,5 @@
+- Each file exports a single named `APIRoute` handler (`POST` or `GET`) that receives `{ request }` and returns a `Response` directly.
+- Endpoints wrap responses with an inline `json(body, status)` helper that sets `Content-Type: application/json` and `Cache-Control: no-store`.
+- Incoming requests are authenticated by calling `verifyCanonicalRequest` with `x-formacion-timestamp`/`x-formacion-signature` headers falling back to `x-timestamp`/`x-signature`, using `FORMACION_RESERVAS_HMAC_SECRET` from env.
+- Query parameters are trimmed and validated before use (e.g. email regex, required `subjectKey`), returning `{ ok: false, error: ... }` with appropriate HTTP status codes.
+- Errors are caught and returned as `{ ok: false, error: err?.message || '...' }` with status 500.

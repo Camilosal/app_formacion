@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: certification
+title: Certificate Issuance & Verification PDF
+scope:
+    - src/pages/api/certificados/
+    - src/lib/certificado-emision.ts
+    - src/lib/certificados-core.mjs
+source_files: []
+depends_on: []
+related_to:
+    - path: enrollment_checkout

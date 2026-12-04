@@ -1,0 +1,1 @@
+BFF endpoints and session libraries for operator/admin login, student portal sessions via magic links, SSO from Reservas/IwaGranja, and logout — persisting tokens in Redis and cookies.

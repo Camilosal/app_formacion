@@ -1,4 +1,0 @@
-- ESM modules in `src/lib` ship as `.mjs` files paired with a hand-written `.d.mts` declaration file exposing the same top-level function signatures.
-- All user-supplied text rendered into the PDF is passed through `toWinAnsiSafe` before drawing, stripping non-WinAnsi characters and collapsing whitespace.
-- Numeric inputs are normalized defensively with `Number.isFinite` / `Number(...)` guards and clamped (e.g., minutes rounded, declared hours clamped to ≥ 0) before being used in calculations.
-- The API route returns plain `Response` objects with explicit status codes (400, 404, 410, 500) carrying short Spanish messages rather than throwing.

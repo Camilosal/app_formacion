@@ -14,283 +14,390 @@
 - [GATE-KH-09-EVIDENCIAS.md](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md)
 </cite>
 
+## Table of Contents
+- [Product Overview](#product-overview)
+- [Core Business Flows](#core-business-flows)
+- [Feature Module List](#feature-module-list)
+- [Data & State](#data-and-state)
+- [Key Constraints & Boundaries](#key-constraints-and-boundaries)
+
 ## Product Overview
 
-The Iwagé Conocimiento training portal is the Hub’s learning marketplace: a public catalog of courses and missions, paid enrollment, an interactive classroom with progress and practical submissions, verifiable certificates, community contributions, institutional licenses and partner access. The product serves four user groups:
+The Iwagé Conocimiento training portal is the Hub’s public and operational learning product. It offers a public catalog of courses and missions, paid enrollment, an interactive classroom with progress and practical submissions, verifiable certificates, a curated community, institutional licenses, and partner integrations. The four main user experiences are:
 
-| User group | Primary value | Representative journeys |
-|---|---|---|
-| Learner | Discover, enroll, learn, submit evidence, earn certificates and build a portfolio | Explore catalog → acquire resource → complete lessons → submit evidence → download certificate |
-| Editorial and operations team | Create, version, publish and operate programs, cohorts and events | Draft resource → pedagogical gate → technical review → publish → manage cohort or event edition |
-| Partners and institutions | License cohorts, share curated resources and receive unified settlements | Partner profile → multi-brand SSO → institutional license redemption → settlement view |
-| Governance | Approve editorial transitions, audit changes and protect data across brands | Role-capability check → editorial transition → append-only audit log |
+- **Student:** discover resources, enroll or access them for free, complete lessons and practical submissions, receive verifiable certificates, and manage a consent-controlled portfolio.
+- **Editorial and operations team:** create programs, publish editions, operate cohorts, review evidence, issue certificates, and monitor governance and audit trails.
+- **Partners and institutions:** obtain curated brand presence, SSO access, shared cohort capacity, institutional licenses, and unified settlement reporting through Reservas.
+- **Governance:** enforce multi-brand editorial roles, pedagogical gates, technical maturity, production readiness, and append-only auditability without exposing private data.
 
-The KH-01 to KH-09 increments are not a development task list. They are **product quality commitments**: each increment defines what learners, editors, partners and auditors can reliably expect before the next phase begins. The gates record those commitments as evidence, while the reconciled roadmap records product direction rather than binding sprint estimates.
-
-Staging validation does not authorize production. Production requires separate change evidence, rollback planning, risk assessment and explicit release approval.
+The KH-01 to KH-09 increments are not merely development tasks; they are product quality commitments. Each gate documents what was delivered, what was tested, what remains blocked by business decisions, and whether staging or production was affected. The roadmap defines product direction across V1, V2 and V3, while the gates record actual delivery status.
 
 **Section sources**
 - [ROADMAP.md:1-69](file://docs/kh-00/ROADMAP.md#L1-L69)
 
 ## Core Business Flows
 
-### Increment-to-gate commitment flow
-
-Each increment delivers a product capability, then passes through an evidence gate that confirms the commitment before the next increment may begin.
+The product is organized around a sequence of release gates rather than a flat feature list. The logical flow begins with the completed KH-00 audit and reconciliation, proceeds through security, catalog, commerce, studio, events, governance, projects and portfolio, and ends with partners, community, Open Badges and secure AI.
 
 ```mermaid
 flowchart LR
-Commitment["Increment commitment<br/>and scope"] --> Build["Build staging implementation"]
-Build --> Test["Unit, contract and E2E tests"]
-Test --> Gate["Evidence gate decision"]
-Gate --> Approved{"Gate approved?"}
-Approved --> |No| Fix["Fix defects or reduce scope"]
-Fix --> Test
-Approved --> |Yes| Next["Authorize next increment<br/>in staging"]
-Next --> ProductionApproval["Separate production authorization"]
-```
-
-This diagram shows the conceptual gate process; it is not tied to one specific source file.
-
-### Public discovery and acquisition flow
-
-A learner discovers a resource, checks eligibility and acquires it through free registration, institutional license or checkout. Access is granted only after the backend resolves price, currency, license, version and availability.
-
-```mermaid
-sequenceDiagram
-participant Learner as "Learner"
-participant Catalog as "Public catalog API"
-participant Checkout as "Checkout API"
-participant Reservas as "Reservations system"
-participant Access as "Access grant"
-participant Library as "Personal library"
-Learner->>Catalog : "Explore and filter resources"
-Catalog-->>Learner : "Eligible resources without private paths"
-Learner->>Checkout : "Initiate acquisition"
-Checkout->>Reservas : "Resolve offer, price and currency"
-Reservas-->>Checkout : "Payment result"
-Checkout->>Access : "Create AccessGrant"
-Access-->>Library : "Consolidate by subject key"
-Library-->>Learner : "Download, continue learning and certificates"
+KH00["KH-00 Audit and Reconciliation"] --> KH01["KH-01 Security, Staging and Private Evidence"]
+KH01 --> KH02["KH-02 Knowledge Collections and Backfill"]
+KH02 --> KH03["KH-03 Commerce, AccessGrant, Downloads and Minimum Publication"]
+KH03 --> KH04["KH-04 Catalog, Unified Library and Expanded Pilot"]
+KH04 --> KH05["KH-05 Modular Studio, Competencies and Certificates"]
+KH05 --> KH06["KH-06 Standalone Events, Agenda and Check-in"]
+KH06 --> KH07["KH-07 Multi-Brand Editorial Governance"]
+KH07 --> KH08["KH-08 Projects, Portfolio and Ecosystem Bridges"]
+KH08 --> KH09["KH-09 Partners, Community, Open Badges and Secure AI"]
 ```
 
 **Diagram sources**
-- [GATE-KH-03-EVIDENCIAS.md:48-69](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L48-L69)
-- [GATE-KH-04-EVIDENCIAS.md:19-42](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L19-L42)
+- [ROADMAP.md:9-34](file://docs/kh-00/ROADMAP.md#L9-L34)
 
-### Classroom, evidence and certification flow
+### Release Gate Flow
 
-Practical learning follows live missions: learners complete lessons, submit evidence, receive peer or operator review and earn certificates when rubric and hour reconciliation rules are satisfied.
+Each increment has an entry gate and an exit gate. Entry gates protect earlier work; exit gates confirm that tests, staging validation and residual risks have been reviewed before the next increment begins.
 
 ```mermaid
 flowchart TD
-Start(["Lesson completion"]) --> Submit["Submit practical evidence"]
-Submit --> Review["Rubric evaluation and reflection"]
-Review --> Pass{"Minimum levels met?"}
-Pass --> |No| Feedback["Return feedback for revision"]
-Feedback --> Submit
-Pass --> |Yes| Certificate["Compute hours and competencies"]
-Certificate --> Verify["Issue verifiable certificate"]
-Verify --> Portfolio["Optional public portfolio under consent"]
+Start["Start Increment"] --> EntryGate["Entry Gate<br/>Approvals, contracts and prerequisites"]
+EntryGate --> Build["Implementation and Additive Changes"]
+Build --> UnitTests["Unit and Contract Tests"]
+UnitTests --> E2EStaging["Live Staging Verification"]
+E2EStaging --> ExitGate{"Exit Gate Approved?"}
+ExitGate --> |No| Fix["Fix Risks and Re-test"]
+Fix --> UnitTests
+ExitGate --> |Yes| NextIncrement["Next Increment or Release Gate"]
 ```
 
 **Diagram sources**
-- [GATE-KH-05-EVIDENCIAS.md:10-18](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L10-L18)
-- [GATE-KH-05-EVIDENCIAS.md:29-42](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L29-L42)
+- [ROADMAP.md:58-69](file://docs/kh-00/ROADMAP.md#L58-L69)
+- [GATE-KH-01-EVIDENCIAS.md:1-75](file://docs/kh-00/GATE-KH-01-EVIDENCIAS.md#L1-L75)
+- [GATE-KH-03-EVIDENCIAS.md:1-155](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L1-L155)
+- [GATE-KH-04-EVIDENCIAS.md:1-197](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L1-L197)
 
-### Event and attendance flow
+### Student Enrollment and Access Flow
 
-Events, workshops and activities can be published directly on a knowledge resource without requiring a course. Enrollment respects capacity, generates QR access, supports personal agenda export and records attendance idempotently.
+A student can acquire a resource through purchase, free acquisition, subscription, scholarship, voucher or package. Access is represented by `AccessGrant`, which can be independent of legacy enrollment records. Payments go through Reservas and Wompi sandbox or production, and downloads are protected by asset keys, SHA-256 verification and session-based authorization.
 
 ```mermaid
 sequenceDiagram
-participant Editor as "Editor"
-participant Resource as "Knowledge resource"
-participant Edition as "Event edition"
-participant Learner as "Learner"
-participant Checkin as "Check-in API"
-Editor->>Resource : "Create standalone event edition"
-Resource->>Edition : "Synchronize availability window"
-Learner->>Edition : "Enroll within maximum quota"
-Edition-->>Learner : "QR token and personal agenda"
-Learner->>Checkin : "Present QR at session"
-Checkin-->>Learner : "Idempotent confirmed attendance"
+participant Student as "Student"
+participant Portal as "Training Portal"
+participant Reservas as "Reservas System"
+participant Payment as "Wompi Sandbox or Production"
+participant Storage as "Private Asset Storage"
+Student->>Portal : "Browse catalog and select resource"
+Portal->>Reservas : "Initiate checkout or free acquisition"
+Reservas->>Payment : "Process payment intent"
+Payment-->>Reservas : "Approved, declined or voided"
+Reservas->>Portal : "Outbox event with HMAC signature"
+Portal->>Portal : "Create or update AccessGrant"
+Student->>Portal : "Download asset by key"
+Portal->>Storage : "Verify permission and return asset"
 ```
 
 **Diagram sources**
-- [GATE-KH-06-EVIDENCIAS.md:11-19](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L11-L19)
-- [GATE-KH-06-EVIDENCIAS.md:25-43](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L25-L43)
+- [GATE-KH-03-EVIDENCIAS.md:48-88](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L48-L88)
+- [GATE-KH-04-EVIDENCIAS.md:31-42](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L31-L42)
 
-### Editorial governance flow
+### Event Enrollment and Check-in Flow
 
-Resources move through mandatory editorial states. Technical maturity and commercial availability remain independent, and every significant transition is recorded in an append-only audit log.
+Events, workshops and activities can now exist directly on a knowledge resource without requiring a course. A student reserves a time window, receives a QR token, exports a personal agenda, and checks in idempotently. Capacity is enforced per edition, and availability is synchronized with Reservas.
+
+```mermaid
+sequenceDiagram
+participant Student as "Student"
+participant Portal as "Training Portal"
+participant Reservas as "Reservas System"
+participant Operator as "Operations Team"
+Student->>Portal : "Open event edition without mandatory course"
+Portal->>Reservas : "Synchronize available time windows"
+Reservas-->>Portal : "Return slots and quota"
+Student->>Portal : "Reserve slot"
+Portal->>Portal : "Issue QR token and personal agenda"
+Student->>Portal : "Export .ics calendar"
+Operator->>Portal : "Scan QR or enter code"
+Portal->>Portal : "Confirm check-in idempotently"
+```
+
+**Diagram sources**
+- [GATE-KH-06-EVIDENCIAS.md:23-44](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L23-L44)
+- [GATE-KH-06-EVIDENCIAS.md:68-80](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L68-L80)
+
+### Editorial Governance Flow
+
+Resources move through an editorial workflow: draft, technical review, editorial review, published, updating, archived or withdrawn. Technical maturity is independent from editorial state. A pedagogical gate enforces eight criteria, including no neuromyths, cognitive load limits, accessibility, safety and minimum verification. Every transition is recorded in an append-only audit log.
 
 ```mermaid
 stateDiagram-v2
 [*] --> Draft
 Draft --> TechnicalReview : "Submit for technical review"
-TechnicalReview --> EditorialReview : "Pass technical criteria"
-TechnicalReview --> Draft : "Return with observations"
+TechnicalReview --> Draft : "Returned with observations"
+TechnicalReview --> EditorialReview : "Passes technical gate"
+EditorialReview --> Draft : "Rejected by editorial gate"
 EditorialReview --> Published : "Pedagogical gate 8/8"
-EditorialReview --> Draft : "Reject with observations"
-Published --> Updating : "Update version"
+Published --> Updating : "Update version or offer"
 Published --> Archived : "Archive without revoking existing grants"
-Updating --> Published : "Publish new version"
-Archived --> [*]
+Published --> Withdrawn : "Withdraw from catalog"
 ```
 
 **Diagram sources**
-- [GATE-KH-07-EVIDENCIAS.md:12-23](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L12-L23)
 - [GATE-KH-07-EVIDENCIAS.md:34-47](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L34-L47)
+- [GATE-KH-07-EVIDENCIAS.md:62-76](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L62-L76)
 
 ## Feature Module List
 
-| Increment | Product responsibility | User value | Acceptance summary |
-|---|---|---|---|
-| **KH-01** | Isolated staging environment, private storage, student evidence ACL, Nginx perimeter and granular token | Operators can test safely without exposing admin routes or private files | Staging approved; unit, E2E and backup/restore verified; production not authorized |
-| **KH-02** | Six additive Strapi collections, canonical resource metadata, backfill of 43 records and schema invariants | Catalog data becomes traceable, versioned and migration-safe | Backfill covered 43/43 records; backward compatibility preserved; no production deployment |
-| **KH-03** | Commerce contracts, durable outbox, AccessGrant identity resolution, secure asset download and minimal operational publication | Payments, refunds, versions and downloads are reliable even after restarts | Outbox, HMAC, Wompi sandbox integration and regression suite validated in staging |
-| **KH-04** | Public catalog, adaptive resource detail, unified personal library, favorites and collections, expanded pilot | Learners discover, acquire and manage resources consistently across Formación and Reservas | Vertical purchase, refund preservation and UI captured in staging; pilot PDFs still pending |
-| **KH-05** | Modular Studio, canonical IwaGranja links, LTEM rubric, conciliated certified hours and verifiable certificates | Editors maintain curriculum integrity and learners receive accurate, auditable credentials | D-06 reconciliation, 4-level rubric and certificate pipeline validated in staging |
-| **KH-06** | Standalone event editions, personal agenda, QR check-in and shared availability with Reservas | Events and workshops can be operated without forcing a full course | Capacity, QR, agenda and integration tested in staging |
-| **KH-07** | Multi-brand editorial governance, 8-criteria pedagogical gate, maturity independence and append-only audit | Changes are role-scoped, pedagogically reviewed and fully traceable | RBAC, workflow, audit log and V2 convergence validated in staging |
-| **KH-08** | Personal projects, milestones, consented portfolio, peer review, xAPI telemetry and multi-app ecosystem bridges | Learners demonstrate applied work and other apps can consume contextual practice events | Projects, portfolio, QR stations and Gallinero/Espacios Plus bridges validated in staging |
-| **KH-09** | Curated partner network, institutional licenses, moderated community, Open Badges 3.0, prefiltered RAG and read-only Home Assistant telemetry | Institutions, communities and AI assistants operate under strict access control | Aliados, licenses, community, badges, Qdrant and HA telemetry validated in staging |
+### KH-01: Security, Staging and Private Evidence
+
+**Responsibility:** Establish an isolated staging environment, protect private assets and student evidence, close ACL bypasses, restrict administrative routes, and verify rollback integrity.
+
+**User value:** Students and reviewers can submit and access private files only when authorized. Operators cannot reach Strapi admin endpoints through the public perimeter.
+
+**Acceptance criteria:**
+- Staging runs on Node 26 Active LTS with isolated networking and volumes.
+- Private uploads and evidence storage use verified paths, MIME types and SHA-256.
+- Anonymous and unauthorized requests receive `401` or `403`.
+- Unit, contract and live staging tests pass.
+- Production remains untouched.
+
+**Current status:** Staging approved. Does not authorize production deployment.
 
 **Section sources**
-- [GATE-KH-01-EVIDENCIAS.md:11-21](file://docs/kh-00/GATE-KH-01-EVIDENCIAS.md#L11-L21)
-- [GATE-KH-02-EVIDENCIAS.md:32-73](file://docs/kh-00/GATE-KH-02-EVIDENCIAS.md#L32-L73)
-- [GATE-KH-03-EVIDENCIAS.md:48-69](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L48-L69)
-- [GATE-KH-04-EVIDENCIAS.md:17-42](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L17-L42)
-- [GATE-KH-05-EVIDENCIAS.md:21-42](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L21-L42)
-- [GATE-KH-06-EVIDENCIAS.md:23-43](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L23-L43)
-- [GATE-KH-07-EVIDENCIAS.md:27-47](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L27-L47)
-- [GATE-KH-08-EVIDENCIAS.md:9-39](file://docs/kh-00/GATE-KH-08-EVIDENCIAS.md#L9-L39)
-- [GATE-KH-09-EVIDENCIAS.md:9-38](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L9-L38)
+- [GATE-KH-01-EVIDENCIAS.md:1-75](file://docs/kh-00/GATE-KH-01-EVIDENCIAS.md#L1-L75)
+
+### KH-02: Knowledge Collections and Backfill
+
+**Responsibility:** Add six additive collections, extend eleven existing ones, sanitize editions, backfill 43 resources idempotently, and preserve backward compatibility.
+
+**User value:** Resources carry real pedagogical metadata, versions, commercial offers and relationships without inventing missing data.
+
+**Acceptance criteria:**
+- Six new collections and required indexes exist.
+- All 43 resources are traced.
+- Commercial offers remain paused until validated.
+- Schema, domain and migration tests pass.
+- Public slug routes do not regress.
+
+**Current status:** Staging approved. Does not authorize production deployment or enable real sales.
+
+**Section sources**
+- [GATE-KH-02-EVIDENCIAS.md:1-85](file://docs/kh-00/GATE-KH-02-EVIDENCIAS.md#L1-L85)
+
+### KH-03: Commerce, AccessGrant, Downloads and Minimum Publication
+
+**Responsibility:** Implement dual idempotency, immutable snapshots, AccessGrant transactions, safe downloads by asset key, `release_readiness`, outbox durability and minimum operational publication.
+
+**User value:** Paid and free acquisitions resolve price, currency, license and version exclusively in the backend. Refunds revoke future access without deleting progress, certificates or history.
+
+**Acceptance criteria:**
+- Identity resolution rejects unsafe merges.
+- Duplicate or late events are handled deterministically.
+- Checkout rejects presale and unreadiness states.
+- Outbox survives service restarts.
+- Live staging integration passes.
+
+**Current status:** Staging validated with real Wompi sandbox and Reservas staging. Production remains intact and unapproved.
+
+**Section sources**
+- [GATE-KH-03-EVIDENCIAS.md:1-155](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L1-L155)
+
+### KH-04: Catalog, Unified Library and Expanded Pilot
+
+**Responsibility:** Publish an adaptive catalog, adapt resource detail pages by presentation type, consolidate the unified library, add favorites and private collections, and integrate bidirectional library visibility into Reservas.
+
+**User value:** Students see accurate availability, download authorized versions, save private collections, and view their learning alongside reservations.
+
+**Acceptance criteria:**
+- Catalog filters respect backend evaluation.
+- Non-elegible resources show clear reasons instead of purchase buttons.
+- Library consolidates multiple access origins.
+- Collections are scoped by subject key.
+- Playwright UI captures validate responsive behavior.
+
+**Current status:** Implemented and validated in staging. Pilot PDFs from the Front B are still pending. Production is not authorized.
+
+**Section sources**
+- [GATE-KH-04-EVIDENCIAS.md:1-197](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L1-L197)
+
+### KH-05: Modular Studio, Competencies and Certificates
+
+**Responsibility:** Refactor the monolithic course editor into modular tabs, unify canonical IwaGranja capsules, implement the LTEM four-level rubric, reconcile certified hours and emit enriched certificates.
+
+**User value:** Editors maintain curriculum, editions, students and relations in separate modules. Evaluators assess execution, error management and documentation. Certificates include digital and field practice breakdowns and validated competencies.
+
+**Acceptance criteria:**
+- Studio refactor reduces duplication and preserves URLs.
+- DAG relations block self-reference, duplicates and cycles.
+- Pedagogical gate requires minimum levels.
+- Conciliation is auditable and idempotent.
+- Certificate issuance and verification pass.
+
+**Current status:** Staging approved. Gate V2 requires KH-05, KH-06 and KH-07 together.
+
+**Section sources**
+- [GATE-KH-05-EVIDENCIAS.md:1-80](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L1-L80)
+
+### KH-06: Standalone Events, Agenda and Check-in
+
+**Responsibility:** Enable standalone event editions, personal agendas, `.ics` export, QR check-in and shared availability with Reservas without requiring a course.
+
+**User value:** Workshops and activities can be offered independently. Students reserve slots, export calendars and check in reliably. Operations teams manage rosters and attendance.
+
+**Acceptance criteria:**
+- Edition creation does not require a program.
+- Quota and time windows are respected.
+- QR check-in is idempotent.
+- Personal agenda is protected by ownership.
+- Availability sync degrades safely.
+
+**Current status:** Staging approved. Gate V2 awaits KH-07.
+
+**Section sources**
+- [GATE-KH-06-EVIDENCIAS.md:1-90](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L1-L90)
+
+### KH-07: Multi-Brand Editorial Governance
+
+**Responsibility:** Formalize multi-brand editorial roles, the eight-criteria pedagogical gate, independence between technical maturity and editorial state, and append-only auditability.
+
+**User value:** Brand directors, authors, technical and editorial reviewers, catalog curators, facilitators and auditors act within explicit capabilities. Archived or withdrawn resources disappear from the public catalog while preserving existing rights.
+
+**Acceptance criteria:**
+- Nine canonical roles map to granular capabilities.
+- Editorial transitions follow the defined machine.
+- Pedagogical gate blocks forbidden content and incomplete criteria.
+- Maturity changes do not alter editorial state.
+- Audit log records all relevant transitions.
+
+**Current status:** Staging approved. Gate V2 is technically validated once KH-05, KH-06 and KH-07 converge.
+
+**Section sources**
+- [GATE-KH-07-EVIDENCIAS.md:1-87](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L1-L87)
+
+### KH-08: Projects, Portfolio and Ecosystem Bridges
+
+**Responsibility:** Provide personal projects with milestones, LTEM aggregation, anti-bubble recommendations, consent-controlled open portfolio, peer review, xAPI telemetry and ecosystem bridges to IwaGranja and Espacios Plus.
+
+**User value:** Students build portfolios with explicit, revocable consent. Other apps receive practice events securely. Mobile stations link learners to contextual guides.
+
+**Acceptance criteria:**
+- Project presets and recommendation rules are deterministic.
+- Portfolio visibility respects consent.
+- Peer review and xAPI capture avoid PII.
+- Ecosystem bridges authenticate via HMAC.
+- Cross-app builds and unit tests pass.
+
+**Current status:** Validated in staging with Gallinero and Espacios Plus. No production deployment.
+
+**Section sources**
+- [GATE-KH-08-EVIDENCIAS.md:1-64](file://docs/kh-00/GATE-KH-08-EVIDENCIAS.md#L1-L64)
+
+### KH-09: Partners, Community, Open Badges and Secure AI
+
+**Responsibility:** Deliver curated partner network, SSO, institutional licenses, unified settlements, curated community, Open Badges 3.0 JSON-LD, Qdrant RAG prefiltered by AccessGrant and read-only Home Assistant telemetry.
+
+**User value:** Partners gain progressive trust, direct publication under pedagogical rules and transparent settlement. Learners earn verifiable badges and receive context-aware assistance without leaking private data.
+
+**Acceptance criteria:**
+- Partner transitions require appropriate approvals.
+- Institutional licenses share maximum capacity.
+- Community contributions prevent self-recognition and PII leakage.
+- Open Badges eligibility enforces LTEM thresholds.
+- RAG queries are filtered by AccessGrant.
+- Home Assistant calls are read-only and degrade silently.
+
+**Current status:** Staging approved. Gate V3 is technically completed in staging. Production promotion requires an explicit plan and authorization.
+
+**Section sources**
+- [GATE-KH-09-EVIDENCIAS.md:1-62](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L1-L62)
 
 ## Data & State
 
-### Core product data boundaries
+### Increment-to-State Summary
 
-| Area | Ownership boundary | Quality rule |
-|---|---|---|
-| Knowledge resources and versions | Canonical resource model with immutable snapshots | No invented metadata; `release_readiness` blocks unavailable resources |
-| Commercial offers | Offer per resource and brand | `pausada` until real assets and approvals are delivered |
-| Access rights | `AccessGrant` resolved by identity and scope | Refund revokes future access without deleting history, certificates or evidence |
-| Student evidence | Private storage scoped by subject key and delivery ID | Only the holder, authorized reviewer or superadmin can access |
-| Certificates | Conciliated digital and field minutes plus rubric level | Hours must reconcile before commercial revalidation |
-| Editorial governance | Brand-scoped roles and append-only audit log | Transitions follow mandatory states; archive preserves existing grants |
-| Events | Standalone edition linked to a resource | Availability, QR token and attendance are idempotent |
-| Projects and portfolio | Project, milestone and consent state | Public visibility requires explicit, revocable consent |
-| Partners and licenses | Curated partner profile, trust level and institutional license | Community contribution and commission fields do not alter production reservations |
-| Community and AI | Subject-key identity, moderation role and AccessGrant-filtered retrieval | No PII in public projection; AI modes are non-resolutive and guarded |
-
-### Key state transitions
-
-```mermaid
-flowchart TD
-Draft["Draft"] --> TechnicalReview["Technical review"]
-TechnicalReview --> EditorialReview["Editorial review"]
-EditorialReview --> Published["Published"]
-Published --> Updating["Updating"]
-Updating --> Published
-Published --> Archived["Archived"]
-Archived --> Retired["Retired"]
-```
-
-**Diagram sources**
-- [GATE-KH-07-EVIDENCIAS.md:34-47](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L34-L47)
-
-### Evidence gate ownership
-
-Each gate document owns its own acceptance evidence, including runtime, test results, staging isolation, production status and residual risks. The roadmap aggregates these gates into release phases but does not replace individual gate decisions.
+| Increment | Primary product commitment | Key state or boundary | Current gate status |
+|---|---|---|---|
+| KH-01 | Isolated staging, private storage, evidence ACL, hardened perimeter | Staging approved; production untouched | Passed in staging |
+| KH-02 | Additive schema, backfill, pedadogical metadata, zero invented values | 43 resources traced; offers paused | Passed in staging |
+| KH-03 | Commerce, AccessGrant, durable outbox, safe downloads | Dual idempotency and refund guardrails verified | Passed in staging with real sandbox |
+| KH-04 | Adaptive catalog, unified library, collections, pilot UX | Pilot PDFs pending from Front B | Passed in staging |
+| KH-05 | Modular studio, LTEM rubric, conciliated hours, certificates | Idempotent reconciliation and issuance verified | Passed in staging |
+| KH-06 | Standalone events, agenda, QR check-in, shared availability | Quota, identity and idempotency verified | Passed in staging |
+| KH-07 | Multi-brand governance, pedagogical gate, audit trail | Transitions and roles verified | Passed in staging |
+| KH-08 | Projects, portfolio, xAPI, ecosystem bridges | Cross-app builds and E2E verified | Passed in staging |
+| KH-09 | Partners, community, Open Badges, RAG, Home Assistant | Qdrant, badges and read-only telemetry verified | Passed in staging |
 
 **Section sources**
-- [GATE-KH-01-EVIDENCIAS.md:58-74](file://docs/kh-00/GATE-KH-01-EVIDENCIAS.md#L58-L74)
-- [GATE-KH-02-EVIDENCIAS.md:57-84](file://docs/kh-00/GATE-KH-02-EVIDENCIAS.md#L57-L84)
-- [GATE-KH-03-EVIDENCIAS.md:96-154](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L96-L154)
-- [GATE-KH-04-EVIDENCIAS.md:108-197](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L108-L197)
-- [GATE-KH-05-EVIDENCIAS.md:45-79](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L45-L79)
-- [GATE-KH-06-EVIDENCIAS.md:47-89](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L47-L89)
-- [GATE-KH-07-EVIDENCIAS.md:51-86](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L51-L86)
-- [GATE-KH-08-EVIDENCIAS.md:42-63](file://docs/kh-00/GATE-KH-08-EVIDENCIAS.md#L42-L63)
-- [GATE-KH-09-EVIDENCIAS.md:41-61](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L41-L61)
+- [ROADMAP.md:40-54](file://docs/kh-00/ROADMAP.md#L40-L54)
+- [GATE-KH-01-EVIDENCIAS.md:1-75](file://docs/kh-00/GATE-KH-01-EVIDENCIAS.md#L1-L75)
+- [GATE-KH-02-EVIDENCIAS.md:1-85](file://docs/kh-00/GATE-KH-02-EVIDENCIAS.md#L1-L85)
+- [GATE-KH-03-EVIDENCIAS.md:1-155](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L1-L155)
+- [GATE-KH-04-EVIDENCIAS.md:1-197](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L1-L197)
+- [GATE-KH-05-EVIDENCIAS.md:1-80](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L1-L80)
+- [GATE-KH-06-EVIDENCIAS.md:1-90](file://docs/kh-00/GATE-KH-06-EVIDENCIAS.md#L1-L90)
+- [GATE-KH-07-EVIDENCIAS.md:1-87](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L1-L87)
+- [GATE-KH-08-EVIDENCIAS.md:1-64](file://docs/kh-00/GATE-KH-08-EVIDENCIAS.md#L1-L64)
+- [GATE-KH-09-EVIDENCIAS.md:1-62](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L1-L62)
+
+### Ownership Boundaries
+
+- **Students own their portfolio visibility.** Consent controls public exposure and can be revoked.
+- **AccessGrant owns current access.** It can coexist with legacy enrollment records and survive refunds or expirations where other rights remain valid.
+- **Editors own resource metadata and editorial state.** Technical maturity and editorial state are independent.
+- **Governance owns role boundaries and auditability.** Append-only logs record transitions without allowing silent overwrites.
+- **Reservas owns payments, orders and settlement.** Formation owns AccessGrant, library, events and learning artifacts.
+- **Qdrant stores vectorized knowledge fragments.** Retrieval is filtered by AccessGrant before any response reaches the learner.
+
+**Section sources**
+- [GATE-KH-03-EVIDENCIAS.md:51-64](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L51-L64)
+- [GATE-KH-04-EVIDENCIAS.md:31-42](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L31-L42)
+- [GATE-KH-07-EVIDENCIAS.md:34-47](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L34-L47)
+- [GATE-KH-08-EVIDENCIAS.md:27-35](file://docs/kh-00/GATE-KH-08-EVIDENCIAS.md#L27-L35)
+- [GATE-KH-09-EVIDENCIAS.md:21-38](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L21-L38)
 
 ## Key Constraints & Boundaries
 
-### Release gates and direction
+### Release Gates Are Product Commitments
 
-The reconciled roadmap defines logical sequencing and exit gates:
-
-| Phase | Direction | Gate condition |
-|---|---|---|
-| Base | KH-00, KH-00R, KH-00R.1 | Audit, reconciliation and documentation closed |
-| V1 | KH-01 to KH-04 | Security, staging, catalog, library and pilot readiness validated |
-| V2 | KH-05, KH-06, KH-07 | Studio, certification, events/agenda and editorial governance approved together |
-| V3 | KH-08, KH-09 | Projects, portfolio, partners, licenses, community, badges and safe AI validated |
-
-V1 infrastructure and management pass through a dedicated gate. V2 requires all three V2 increments. V3 aims at appropriation and collaborative ecosystem adoption.
-
-**Section sources**
-- [ROADMAP.md:7-34](file://docs/kh-00/ROADMAP.md#L7-L34)
-- [ROADMAP.md:38-55](file://docs/kh-00/ROADMAP.md#L38-L55)
-
-### Entry requirements
-
-| Increment | Required entry conditions |
-|---|---|
-| KH-01 | Approved security, staging and ADR prerequisites |
-| KH-02 | Approved KH-01 gate, consolidated domain rules and migration matrix |
-| KH-03 | Validated KH-02, approved decisions, active contracts and `release_readiness` |
-| KH-04 | Validated KH-03, minimum publication, two reviewed pilot assets and durable outbox |
-| V2 | Approved KH-05, KH-06 and KH-07 |
-| V3 | Projects, portfolio and ecosystem bridges validated before community and AI features |
+- **Entry gates protect earlier work.** They require approvals, contracts, staging isolation, Node runtime alignment and documented prerequisites.
+- **Exit gates confirm delivery quality.** They require unit, contract, integration and live staging tests, plus residual risk review.
+- **Staging approval is not production approval.** Production requires its own change report, test evidence, rollback plan and explicit authorization.
+- **Roadmap direction is separate from implementation status.** The roadmap names epics and release gates; the gate reports record what was actually built and verified.
 
 **Section sources**
 - [ROADMAP.md:58-69](file://docs/kh-00/ROADMAP.md#L58-L69)
-
-### Non-functional constraints
-
-- **Private materials:** student evidence and private downloads never use public URLs; access requires verified permission.
-- **Certificates:** third parties can verify them independently.
-- **Portfolio visibility:** learner consent governs public exposure and can be revoked.
-- **Payments:** amount and currency are resolved in the backend; manipulated client values are rejected.
-- **Refunds:** future downloads and updates are revoked immediately while preserving progress, certificates, evidence and commercial history.
-- **Capacity:** disk usage was repeatedly monitored during staging builds; expansion or cleanup is required before heavy binary loads or production promotion.
-- **Production isolation:** staging approval never authorizes production deployment.
-
-**Section sources**
-- [GATE-KH-01-EVIDENCIAS.md:68-74](file://docs/kh-00/GATE-KH-01-EVIDENCIAS.md#L68-L74)
-- [GATE-KH-03-EVIDENCIAS.md:10-35](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L10-L35)
-- [GATE-KH-04-EVIDENCIAS.md:148-162](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L148-L162)
-- [GATE-KH-05-EVIDENCIAS.md:75-79](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L75-L79)
-- [GATE-KH-09-EVIDENCIAS.md:56-61](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L56-L61)
-
-### Integration boundaries
-
-| Boundary | Rule |
-|---|---|
-| Reservations and payments | HMAC-SHA256 contracts, durable outbox and retry recovery; Wompi sandbox used for staging verification |
-| IwaGranja and other apps | `AccessGrant` and `subject_key` authorize contextual access |
-| Gallinero and Espacios Plus | Bridge endpoints persist practice events and expose related resources without exposing private paths |
-| Qdrant RAG | Vector search is prefiltered by `AccessGrant`; modes are non-resolutive and include guardrails |
-| Home Assistant | Read-only aggregated telemetry with silent degradation when unconfigured |
-| Open Badges 3.0 | JSON-LD badge persisted on certificate and exposed publicly for verification |
-
-**Section sources**
-- [GATE-KH-03-EVIDENCIAS.md:38-69](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L38-L69)
-- [GATE-KH-08-EVIDENCIAS.md:31-39](file://docs/kh-00/GATE-KH-08-EVIDENCIAS.md#L31-L39)
-- [GATE-KH-09-EVIDENCIAS.md:21-38](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L21-L38)
-
-### What this document does not claim
-
-- It does not claim that staging testing equals production readiness.
-- It does not claim that all 43 migrated offers were commercially activated.
-- It does not claim that pilot PDFs were already delivered when they remained blocked by `release_readiness`.
-- It does not treat nominal sprint numbers as binding estimates; the roadmap explicitly marks them as non-binding references.
-
-**Section sources**
-- [ROADMAP.md:40-55](file://docs/kh-00/ROADMAP.md#L40-L55)
-- [ROADMAP.md:58-69](file://docs/kh-00/ROADMAP.md#L58-L69)
-- [GATE-KH-03-EVIDENCIAS.md:40-45](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L40-L45)
+- [GATE-KH-01-EVIDENCIAS.md:1-75](file://docs/kh-00/GATE-KH-01-EVIDENCIAS.md#L1-L75)
+- [GATE-KH-03-EVIDENCIAS.md:1-155](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L1-L155)
 - [GATE-KH-04-EVIDENCIAS.md:9-14](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L9-L14)
+
+### Commercial and Operational Boundaries
+
+- **All migrated commercial offers remain paused** until real assets and validations are received.
+- **Sales are disabled in production** because Wompi keys are in sandbox mode and offers are paused.
+- **Release readiness blocks purchases** for resources without real binaries or editorial approval.
+- **Refunds revoke future downloads** but preserve progress, certificates, evidence and commercial history.
+- **Disk capacity is a recurring operational constraint.** Multiple gates document low free space and recommend expansion before storing binary assets or rebuilding services.
+
+**Section sources**
+- [GATE-KH-02-EVIDENCIAS.md:57-85](file://docs/kh-00/GATE-KH-02-EVIDENCIAS.md#L57-L85)
+- [GATE-KH-03-EVIDENCIAS.md:10-35](file://docs/kh-00/GATE-KH-03-EVIDENCIAS.md#L10-L35)
+- [GATE-KH-04-EVIDENCIAS.md:108-163](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L108-L163)
+- [GATE-KH-05-EVIDENCIAS.md:75-80](file://docs/kh-00/GATE-KH-05-EVIDENCIAS.md#L75-L80)
+- [GATE-KH-09-EVIDENCIAS.md:56-62](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L56-L62)
+
+### Roadmap Direction
+
+The roadmap defines three product directions:
+
+- **V1:** Security, collections, commerce, catalog, unified library and minimum publication.
+- **V2:** Modular studio, certification reconciliation, standalone events, agenda and multi-brand editorial governance.
+- **V3:** Personal projects, portfolio, ecosystem bridges, curated partners, community, Open Badges and secure AI.
+
+The gates confirm that KH-01 through KH-09 are implemented and their staging gates passed. The remaining blockers are business and operational: real pilot assets, certification reconciliation, explicit production authorization, disk expansion and controlled promotion plans.
+
+**Section sources**
+- [ROADMAP.md:38-54](file://docs/kh-00/ROADMAP.md#L38-L54)
+- [GATE-KH-04-EVIDENCIAS.md:119-197](file://docs/kh-00/GATE-KH-04-EVIDENCIAS.md#L119-L197)
+- [GATE-KH-07-EVIDENCIAS.md:80-87](file://docs/kh-00/GATE-KH-07-EVIDENCIAS.md#L80-L87)
+- [GATE-KH-09-EVIDENCIAS.md:56-62](file://docs/kh-00/GATE-KH-09-EVIDENCIAS.md#L56-L62)

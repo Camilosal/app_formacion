@@ -8,431 +8,356 @@
 - [src/pages/mi-aprendizaje/proyectos.astro](file://src/pages/mi-aprendizaje/proyectos.astro)
 - [src/pages/portafolio/index.astro](file://src/pages/portafolio/index.astro)
 - [src/pages/comunidad/index.astro](file://src/pages/comunidad/index.astro)
+- [src/lib/mi-biblioteca-loader.ts](file://src/lib/mi-biblioteca-loader.ts)
+- [src/lib/kh-events-core.mjs](file://src/lib/kh-events-core.mjs)
 - [src/lib/kh-portfolio-core.mjs](file://src/lib/kh-portfolio-core.mjs)
-- [src/lib/kh-projects-core.mjs](file://src/lib/kh-projects-core.mjs)
-- [src/lib/kh-licencias-core.mjs](file://src/lib/kh-licencias-core.mjs)
 - [src/lib/kh-comunidad-core.mjs](file://src/lib/kh-comunidad-core.mjs)
+- [src/lib/kh-projects-core.mjs](file://src/lib/kh-projects-core.mjs)
+- [src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts)
+- [src/pages/api/comunidad/index.ts](file://src/pages/api/comunidad/index.ts)
+- [src/pages/api/mi-aprendizaje/proyectos.ts](file://src/pages/api/mi-aprendizaje/proyectos.ts)
 </cite>
 
 ## Product Overview
 
-The learner’s personal area is the authenticated “Mi Aprendizaje” experience of the Iwagé Conocimiento training portal. It is not a generic profile page; it is a consent-driven workspace where a learner manages what they have learned, what they can still access, what they are working on, when they must act, and how their real-world evidence may be shared.
+The learner’s personal area is the authenticated “Mi Aprendizaje” experience of the Iwagé Conocimiento training portal. It is not a generic dashboard; it is a consent-driven workspace where each learner owns their library, licenses, agenda, applied projects, portfolio visibility settings, and community participation.
 
-The personal area serves four main situations:
+Target users are learners enrolled through paid acquisition, free acquisition, institutional license, or partner cohort. The core value is that everything shown belongs to the authenticated learner, every public artifact requires explicit revocable consent, and private evidence never becomes public without approval plus authorization.
 
-| Situation | What the learner does | Why it matters |
-|---|---|---|
-| Library | See active rights, historical records, downloads, QR passes, collections and certificates. | The library is the entry point to learning, not just a list of purchased items. |
-| Agenda | Confirm upcoming events, export calendar entries and present a QR pass for check-in. | Presence at workshops, field days or cohort sessions is recorded separately from course progress. |
-| Licenses | Redeem an institutional code, see assigned seats and, if authorized, manage an organization’s cohort. | Institutional access is quota-based, time-bound and auditable by coordinator. |
-| Projects and portfolio | Create applied projects, track milestones, record 30/60/90-day transfer checks and control visibility of practical evidence. | Real competence is demonstrated outside the classroom and only becomes public with revocable consent. |
-| Community | Ask questions, share field reports, recognize useful contributions and revoke publication consent. | Community participation is curated, resource-linked and White Hat: no vanity points, no self-recognition. |
+Applicable scenarios include:
 
-The design intent is that every visible outcome in this area comes from a verifiable action: enrollment, grant activation, attendance confirmation, rubric approval or explicit consent. Nothing is presented as proof of competence without its pedagogical layer.
+- A learner opens “Mi Biblioteca y Aprendizaje” and sees only resources they can access, grouped by active rights, history, favorites, collections, agenda, projects, licenses and portfolio.
+- A learner attends a workshop or event and presents a QR pass or exports an `.ics` calendar invitation.
+- A learner creates a real-world project, records milestones and 30/60/90-day follow-up checks.
+- A learner chooses whether practical evidence stays private, becomes anonymized, or is published with attribution.
+- A learner contributes questions, field reports or solutions to the curated community and can revoke publication consent at any time.
+
+This page describes capabilities, user flows and business rules rather than implementation details. Technical references are limited to file paths when needed for traceability.
+
+**Section sources**
+- [src/pages/mi-aprendizaje/index.astro:125-221](file://src/pages/mi-aprendizaje/index.astro#L125-L221)
+- [src/pages/mi-aprendizaje/agenda.astro:78-99](file://src/pages/mi-aprendizaje/agenda.astro#L78-L99)
+- [src/pages/mi-aprendizaje/proyectos.astro:37-55](file://src/pages/mi-aprendizaje/proyectos.astro#L37-L55)
+- [src/pages/portafolio/index.astro:25-46](file://src/pages/portafolio/index.astro#L25-L46)
+- [src/pages/comunidad/index.astro:65-91](file://src/pages/comunidad/index.astro#L65-L91)
 
 ## Core Business Flows
 
-### Learner journey through the personal area
+### Library entry flow
+
+The library is the central navigation point. After authentication, the learner sees active rights, historical rights, favorites and collections, links to agenda, projects, open portfolio and institutional licenses. Active items show origin, resource type, version scope, edition, progress and authorized downloads. Historical items show revoked or expired rights while preserving commercial history, academic progress and certificates.
 
 ```mermaid
 flowchart TD
-Start["Authenticated learner opens Mi Aprendizaje"] --> Library["Mi Biblioteca: derechos vigentes, historial y colecciones"]
-Library --> Decision{"Need agenda, license, project or portfolio?"}
-Decision --> |"Events"| Agenda["Agenda: próximos eventos, .ics y pase QR"]
-Decision --> |"Institutional access"| Licenses["Licencias: canjear código o panel de coordinador"]
-Decision --> |"Applied work"| Projects["Proyectos: hitos, transferencia y consentimiento"]
-Decision --> |"Public showcase"| Portfolio["Portafolio Abierto: evidencias aprobadas con consentimiento"]
-Decision --> |"Peer exchange"| Community["Comunidad: aportes moderados y reconocimiento White Hat"]
-Agenda --> Library
-Licenses --> Library
-Projects --> Portfolio
-Portfolio --> Community
-Community --> Library
+Start["Learner opens Mi Aprendizaje"] --> Auth["Portal session validated"]
+Auth --> LoadLibrary["Load personal library by identity"]
+LoadLibrary --> Split["Split into active and historical items"]
+Split --> Active["Active rights view"]
+Split --> History["Historical rights view"]
+Active --> Collections["Favorites and collections view"]
+Active --> Agenda["Agenda and QR passes"]
+Active --> Projects["Projects and LTEM"]
+Active --> Licenses["Institutional licenses"]
+Active --> Portfolio["Open portfolio"]
 ```
 
-This diagram shows user-facing navigation and business flow rather than server implementation details.
+**Diagram sources**
+- [src/pages/mi-aprendizaje/index.astro:19-105](file://src/pages/mi-aprendizaje/index.astro#L19-L105)
+- [src/pages/mi-aprendizaje/index.astro:107-221](file://src/pages/mi-aprendizaje/index.astro#L107-L221)
 
-### Library flow
+### Agenda and QR pass flow
 
-1. The learner authenticates through the portal session.
-2. The system loads the personal library, legacy enrollments and private collections.
-3. Active grants are separated from revoked or expired history.
-4. Each item shows origin, version scope, edition, academic progress, downloadable versions and available actions.
-5. Collections organize reading but do not replace access control.
+The agenda unifies events from grants, legacy enrollments and reservations into one chronological schedule. Learners see current, upcoming, pending payment, completed and canceled entries. For eligible items, they can export an `.ics` calendar invitation and present a QR pass for check-in. Attendance confirmation is displayed when available.
 
 ```mermaid
 sequenceDiagram
 participant Learner as "Learner"
-participant Portal as "Mi Biblioteca page"
-participant Loader as "Personal library loader"
-participant Strapi as "Strapi data"
-participant Auth as "Portal session"
-Learner->>Portal : Open /mi-aprendizaje
-Portal->>Auth : Validate session
-Auth-->>Portal : Subject key, document id, email
-Portal->>Loader : Load library by identity
-Loader->>Strapi : Fetch grants, enrollments, collections
-Strapi-->>Loader : Items, matriculas, colecciones
-Loader-->>Portal : Normalized library view
-Portal-->>Learner : Active rights, history, favorites and collections
+participant AgendaPage as "Agenda Page"
+participant EventsCore as "Events Core"
+participant Strapi as "Strapi Data"
+Learner->>AgendaPage : Open Mi Agenda
+AgendaPage->>Strapi : Load library and enrollments
+AgendaPage->>EventsCore : Build personal agenda entries
+EventsCore-->>AgendaPage : Unified chronological entries
+AgendaPage->>AgendaPage : Generate QR codes and .ics URLs
+Learner->>AgendaPage : Export calendar or present QR
 ```
 
-### Agenda flow
+**Diagram sources**
+- [src/pages/mi-aprendizaje/agenda.astro:21-55](file://src/pages/mi-aprendizaje/agenda.astro#L21-L55)
+- [src/lib/kh-events-core.mjs:532-694](file://src/lib/kh-events-core.mjs#L532-L694)
 
-1. The agenda aggregates events derived from the library and extra enrollments.
-2. Entries are classified as current, upcoming, pending scheduling, payment pending, completed or canceled.
-3. A QR pass is generated when available.
-4. The learner exports `.ics` calendar files and sees confirmation status.
+### Project and transfer flow
+
+Projects represent real applications outside the classroom. Each project has a domain, configurable follow-up windows and milestones. Follow-up checks record whether transfer was autonomous, assisted or not achieved. The LTEM dashboard separates participation, comprehension, observable performance, transfer and documented impact so vanity metrics cannot be confused with competence.
 
 ```mermaid
 flowchart TD
-Entry["Library + enrollments"] --> Build["Build personal agenda entries"]
-Build --> Classify["Classify temporal state"]
-Classify --> Active["Active or upcoming"]
-Classify --> History["Completed or canceled"]
-Active --> Pass["Generate QR pass when available"]
-Active --> Calendar["Export .ics calendar entry"]
-History --> Archive["Show past or revoked history"]
+Create["Create personal project"] --> Milestones["Add executable milestones"]
+Milestones --> Windows["Compute 30/60/90 day follow-up windows"]
+Windows --> Checkins["Record field check-ins"]
+Checkins --> Classification["Classify transfer as autonomous, assisted or not transferred"]
+Classification --> Ltem["Update LTEM dashboard layers"]
+Ltem --> PortfolioConsent["Evidence privacy remains revocable"]
 ```
 
-### License redemption and coordination flow
+**Diagram sources**
+- [src/pages/mi-aprendizaje/proyectos.astro:138-316](file://src/pages/mi-aprendizaje/proyectos.astro#L138-L316)
+- [src/lib/kh-projects-core.mjs:251-356](file://src/lib/kh-projects-core.mjs#L251-L356)
 
-1. The learner submits an institutional code.
-2. The system validates license state, validity window and seat availability.
-3. If already assigned, the request is idempotent.
-4. If capacity allows, a seat is created.
-5. Authorized coordinators can assign seats, revoke them and view aggregated cohort metrics.
+### Portfolio consent flow
 
-```mermaid
-sequenceDiagram
-participant Learner as "Learner or Coordinator"
-participant Page as "Licencias page"
-participant Core as "Institutional license core"
-participant Data as "Enrollments and certificates"
-Learner->>Page : Submit institutional code
-Page->>Core : Evaluate seat availability
-Core->>Data : Read licenses, matriculas, certificates
-Data-->>Core : Aggregated data
-Core-->>Page : Available, idempotent or error
-Page-->>Learner : Success, quota exceeded or inactive license
-Note over Core : Coordinators can assign, revoke and summarize cohorts
-```
-
-### Project and portfolio consent flow
-
-1. The learner creates a private applied project.
-2. Milestones are tracked per application source.
-3. Transfer follow-ups are recorded at configured days.
-4. Practical evidence starts private.
-5. After rubric approval and explicit consent, evidence appears in the open portfolio.
-6. Consent can be revoked at any time.
+Every practical delivery starts private. Only after rubric approval and explicit learner authorization does it become eligible for the open portfolio. The learner can revoke consent at any time, which hides the contribution even if it was previously approved.
 
 ```mermaid
 stateDiagram-v2
-[*] --> Private
-Private --> Approved : "Rubric evaluation"
-Approved --> Private : "Consent revoked"
-Approved --> PublicAnonymized : "Anonymous sharing"
-Approved --> PublicAttributed : "Attributed sharing"
-PublicAnonymized --> Private : "Consent revoked"
-PublicAttributed --> Private : "Consent revoked"
+[*] --> PrivateOwner
+PrivateOwner --> AnonymizedPortfolio : "Approval + consent"
+PrivateOwner --> AuthorizedAttributedPortfolio : "Approval + consent with alias"
+AnonymizedPortfolio --> PrivateOwner : "Revoke consent"
+AuthorizedAttributedPortfolio --> PrivateOwner : "Revoke consent"
 ```
+
+**Diagram sources**
+- [src/lib/kh-portfolio-core.mjs:16-89](file://src/lib/kh-portfolio-core.mjs#L16-L89)
+- [src/pages/mi-aprendizaje/proyectos.astro:322-369](file://src/pages/mi-aprendizaje/proyectos.astro#L322-L369)
 
 ### Community participation flow
 
-1. A learner selects a resource, contribution type and optional public alias.
-2. Explicit consent is required before submission.
-3. Moderation filters out non-public content.
-4. Other learners can mark contributions useful without inflating scores.
-5. The author can revoke consent and hide the contribution.
+Community contributions are linked to real published resources. They require explicit consent before moderation. Contributions enter moderation, then become public only when published or resolved. Learners can recognize useful contributions without self-recognition, and authors can revoke consent to hide their own contribution.
 
 ```mermaid
-flowchart TD
-Draft["Draft contribution"] --> Consent["Explicit consent checkbox"]
-Consent --> Submission["Submit to moderation"]
-Submission --> Public["Published or resolved"]
-Public --> Recognition["White Hat recognition"]
-Public --> Revocation["Author revokes consent"]
-Revocation --> Hidden["Contribution hidden"]
+sequenceDiagram
+participant Learner as "Learner"
+participant CommunityPage as "Community Page"
+participant Api as "Community API"
+participant Strapi as "Strapi Data"
+Learner->>CommunityPage : Submit question, report or solution
+CommunityPage->>Api : POST create with consent
+Api->>Strapi : Create contribution in moderation
+Api-->>CommunityPage : Moderation queued
+Learner->>CommunityPage : Recognize useful contribution
+CommunityPage->>Api : POST recognize
+Api->>Strapi : Update recognition count
+Learner->>CommunityPage : Revoke consent
+CommunityPage->>Api : POST revoke_consent
+Api->>Strapi : Hide contribution
 ```
+
+**Diagram sources**
+- [src/pages/comunidad/index.astro:95-150](file://src/pages/comunidad/index.astro#L95-L150)
+- [src/pages/api/comunidad/index.ts:77-163](file://src/pages/api/comunidad/index.ts#L77-L163)
+- [src/pages/api/comunidad/index.ts:165-215](file://src/pages/api/comunidad/index.ts#L165-L215)
+
+**Section sources**
+- [src/pages/mi-aprendizaje/index.astro:107-221](file://src/pages/mi-aprendizaje/index.astro#L107-L221)
+- [src/pages/mi-aprendizaje/agenda.astro:54-76](file://src/pages/mi-aprendizaje/agenda.astro#L54-L76)
+- [src/pages/mi-aprendizaje/proyectos.astro:57-136](file://src/pages/mi-aprendizaje/proyectos.astro#L57-L136)
+- [src/pages/comunidad/index.astro:158-225](file://src/pages/comunidad/index.astro#L158-L225)
 
 ## Feature Module List
 
-### Library and collections
+### Library module
 
-**Responsibility:** Show what the learner currently has access to, what changed, what can be downloaded and what they saved privately.
+Responsibility: consolidate all access grants, enrollments, editions, versions and downloadable assets into a single learner-owned list.
 
-**User value:**
-- Clear distinction between active rights and historical records.
-- Visible origin, version scope, edition and expiration.
-- Academic progress per enrollment.
-- Download links for authorized assets.
-- Private collections for organization, not access control.
+User value: the learner sees what they can actually use right now, what is expiring or revoked, and how to reach the first lesson, resource card, calendar or certificate.
 
-**Acceptance criteria:**
-- Active grants are separated from revoked or expired items.
-- Collections cannot grant protected downloads.
-- Legacy enrollments are shown alongside modern library items.
-- QR passes are displayed when available.
-- Certificates are linked when issued.
+Acceptance criteria:
+
+- Active rights are separated from revoked or expired rights.
+- Resource type, brand, category, edition, version scope and license snapshot are visible.
+- Academic progress is shown per enrollment when available.
+- Authorized versions and files are listed with size and download link.
+- Favorites and collections organize reading but do not grant protected access.
 
 **Section sources**
-- [src/pages/mi-aprendizaje/index.astro:19-105](file://src/pages/mi-aprendizaje/index.astro#L19-L105)
-- [src/pages/mi-aprendizaje/index.astro:125-221](file://src/pages/mi-aprendizaje/index.astro#L125-L221)
+- [src/pages/mi-aprendizaje/index.astro:29-113](file://src/pages/mi-aprendizaje/index.astro#L29-L113)
 - [src/pages/mi-aprendizaje/index.astro:223-474](file://src/pages/mi-aprendizaje/index.astro#L223-L474)
-- [src/pages/mi-aprendizaje/index.astro:476-566](file://src/pages/mi-aprendizaje/index.astro#L476-L566)
+- [src/lib/mi-biblioteca-loader.ts:8-261](file://src/lib/mi-biblioteca-loader.ts#L8-L261)
 
-### Agenda and QR passes
+### Agenda module
 
-**Responsibility:** Present upcoming events, editions, schedules, calendar exports and QR passes.
+Responsibility: build a unified personal agenda across grants, enrollments and reservations, compute temporal state, generate QR passes and `.ics` invitations.
 
-**User value:**
-- One place for all scheduled activities.
-- Clear status badges for current, upcoming, pending and completed events.
-- Attendance confirmation indicator.
-- `.ics` export for external calendars.
-- QR pass for check-in.
+User value: the learner knows what is happening now, what is coming, what needs payment or check-in, and how to add events to their calendar.
 
-**Acceptance criteria:**
-- Events are built from library items and extra enrollments.
-- Completed or canceled events move to history.
-- QR passes are only shown when a token exists.
-- Dates are formatted in local timezone context.
+Acceptance criteria:
+
+- Entries are classified as in progress, upcoming, pending payment, scheduled, completed or canceled.
+- QR passes appear only when available.
+- `.ics` export is available for eligible items.
+- Attendance confirmation is displayed when recorded.
+- Session agendas are shown when present.
 
 **Section sources**
-- [src/pages/mi-aprendizaje/agenda.astro:13-55](file://src/pages/mi-aprendizaje/agenda.astro#L13-L55)
-- [src/pages/mi-aprendizaje/agenda.astro:78-116](file://src/pages/mi-aprendizaje/agenda.astro#L78-L116)
-- [src/pages/mi-aprendizaje/agenda.astro:117-231](file://src/pages/mi-aprendizaje/agenda.astro#L117-L231)
-- [src/pages/mi-aprendizaje/agenda.astro:234-257](file://src/pages/mi-aprendizaje/agenda.astro#L234-L257)
+- [src/pages/mi-aprendizaje/agenda.astro:18-76](file://src/pages/mi-aprendizaje/agenda.astro#L18-L76)
+- [src/pages/mi-aprendizaje/agenda.astro:101-256](file://src/pages/mi-aprendizaje/agenda.astro#L101-L256)
+- [src/lib/kh-events-core.mjs:532-694](file://src/lib/kh-events-core.mjs#L532-L694)
 
-### Institutional licenses
+### Institutional licenses module
 
-**Responsibility:** Activate institutional access, show assigned seats and provide coordinator controls.
+Responsibility: allow redeeming institutional codes, showing assigned licenses and providing coordinator actions for seats, assignments and revocations.
 
-**User value:**
-- Simple code redemption form.
-- Visible active licenses and associated resources.
-- Quota-aware assignment.
-- Coordinator summary of usage, progress and certificates.
-- Seat assignment and revocation for authorized users.
+User value: institutional beneficiaries activate access through codes, while coordinators manage seats and view aggregated cohort metrics.
 
-**Acceptance criteria:**
-- Inactive, not started or expired licenses return clear errors.
-- Existing assignments are idempotent.
-- Quota limits are enforced.
-- Only coordinators or operators see management controls.
-- Progress averages and certificate counts are computed from matched enrollments.
+Acceptance criteria:
+
+- Redeem action validates code and assigns seat when valid.
+- Assigned licenses show organization, status, code and linked resources.
+- Coordinators can assign seats by email and name.
+- Coordinators can revoke active seats.
+- Cohort evidence query returns linked cohorts when available.
 
 **Section sources**
-- [src/pages/mi-aprendizaje/licencias.astro:11-59](file://src/pages/mi-aprendizaje/licencias.astro#L11-L59)
-- [src/pages/mi-aprendizaje/licencias.astro:62-123](file://src/pages/mi-aprendizaje/licencias.astro#L62-L123)
-- [src/pages/mi-aprendizaje/licencias.astro:125-186](file://src/pages/mi-aprendizaje/licencias.astro#L125-L186)
-- [src/lib/kh-licencias-core.mjs:66-142](file://src/lib/kh-licencias-core.mjs#L66-L142)
-- [src/lib/kh-licencias-core.mjs:144-242](file://src/lib/kh-licencias-core.mjs#L144-L242)
+- [src/pages/mi-aprendizaje/licencias.astro:21-60](file://src/pages/mi-aprendizaje/licencias.astro#L21-L60)
+- [src/pages/mi-aprendizaje/licencias.astro:74-186](file://src/pages/mi-aprendizaje/licencias.astro#L74-L186)
+- [src/pages/mi-aprendizaje/licencias.astro:189-279](file://src/pages/mi-aprendizaje/licencias.astro#L189-L279)
 
-### Projects, milestones and transfer tracking
+### Projects and LTEM module
 
-**Responsibility:** Support applied projects, milestone updates and 30/60/90-day transfer follow-ups.
+Responsibility: manage personal applied projects, milestones, follow-up windows, transfer checks and privacy controls for practical evidence.
 
-**User value:**
-- Private project workspace.
-- Configurable follow-up windows.
-- Milestone states tied to application source.
-- Transfer classification into autonomous, assisted or not transferred.
-- LTEM dashboard layers that separate participation, comprehension, performance and impact.
+User value: the learner moves from learning to real application, tracks measurable follow-ups and keeps full control over portfolio visibility.
 
-**Acceptance criteria:**
-- Project titles are validated and normalized.
-- Domains are restricted to allowed values.
-- Follow-up days are normalized and bounded.
-- Transfer checks validate day range, classification and minimum evidence text.
-- Next-step recommendations are capped at three.
-- Participation and performance metrics are never mixed as equivalent competence.
+Acceptance criteria:
+
+- Project title, domain, description and optional base resource are validated.
+- Milestones support editable states and app origins.
+- Follow-up days come from presets or normalized custom schedules.
+- Transfer classification is restricted to allowed values.
+- Evidence privacy defaults to owner-only and supports revocation.
 
 **Section sources**
-- [src/pages/mi-aprendizaje/proyectos.astro:19-35](file://src/pages/mi-aprendizaje/proyectos.astro#L19-L35)
-- [src/pages/mi-aprendizaje/proyectos.astro:37-136](file://src/pages/mi-aprendizaje/proyectos.astro#L37-L136)
-- [src/pages/mi-aprendizaje/proyectos.astro:138-319](file://src/pages/mi-aprendizaje/proyectos.astro#L138-L319)
-- [src/lib/kh-projects-core.mjs:77-141](file://src/lib/kh-projects-core.mjs#L77-L141)
-- [src/lib/kh-projects-core.mjs:194-284](file://src/lib/kh-projects-core.mjs#L194-L284)
-- [src/lib/kh-projects-core.mjs:358-452](file://src/lib/kh-projects-core.mjs#L358-L452)
-- [src/lib/kh-projects-core.mjs:454-577](file://src/lib/kh-projects-core.mjs#L454-L577)
+- [src/pages/mi-aprendizaje/proyectos.astro:138-316](file://src/pages/mi-aprendizaje/proyectos.astro#L138-L316)
+- [src/pages/mi-aprendizaje/proyectos.astro:322-369](file://src/pages/mi-aprendizaje/proyectos.astro#L322-L369)
+- [src/lib/kh-projects-core.mjs:77-249](file://src/lib/kh-projects-core.mjs#L77-L249)
+- [src/lib/kh-projects-core.mjs:296-452](file://src/lib/kh-projects-core.mjs#L296-L452)
 
-### Portfolio with consent-driven visibility
+### Open portfolio module
 
-**Responsibility:** Display only approved, consented practical evidence.
+Responsibility: render only approved, consented, publicly eligible practical deliveries.
 
-**User value:**
-- Public cards show program, lesson, evidence, rubric level and peer review count.
-- Anonymized and attributed options are clearly distinguished.
-- Private attachments are only served when explicitly authorized.
-- Learners can manage privacy directly from the project workspace.
+User value: external viewers see real applications with rubric level, peer review count and optional public attachment, without exposing private data.
 
-**Acceptance criteria:**
-- Only deliveries with `aprobada` revision state are considered.
-- Only `compartible_anonimizada` or `publicable_autorizada` privacy levels are shown.
-- Revoked consent removes the card even after prior approval.
-- Public file URLs are generated per delivery and require authorization.
+Acceptance criteria:
+
+- Only deliveries with revision state approved and eligible privacy are shown.
+- Revoked consent removes the contribution even if previously approved.
+- Anonymous mode hides the author name.
+- Authorized attribution shows the public alias when provided.
+- Public attachments are served through a controlled endpoint.
 
 **Section sources**
 - [src/pages/portafolio/index.astro:8-23](file://src/pages/portafolio/index.astro#L8-L23)
-- [src/pages/portafolio/index.astro:25-101](file://src/pages/portafolio/index.astro#L25-L101)
-- [src/lib/kh-portfolio-core.mjs:4-14](file://src/lib/kh-portfolio-core.mjs#L4-L14)
-- [src/lib/kh-portfolio-core.mjs:16-89](file://src/lib/kh-portfolio-core.mjs#L16-L89)
-- [src/lib/kh-portfolio-core.mjs:92-129](file://src/lib/kh-portfolio-core.mjs#L92-L129)
+- [src/pages/portafolio/index.astro:40-100](file://src/pages/portafolio/index.astro#L40-L100)
+- [src/lib/kh-portfolio-core.mjs:74-129](file://src/lib/kh-portfolio-core.mjs#L74-L129)
 
-### Community participation
+### Community module
 
-**Responsibility:** Curate resource-linked questions, field reports, answers and project calls.
+Responsibility: collect moderated contributions linked to resources, track white-hat recognition and enforce revocable publication consent.
 
-**User value:**
-- Contributions are grouped by type and resource.
-- Public aliases protect personal contact information.
-- White Hat recognition avoids score inflation.
-- Authors can revoke consent and hide their own contributions.
-- Moderation keeps the space safe and useful.
+User value: learners share field knowledge constructively without gamified points, and authors retain final control over publication.
 
-**Acceptance criteria:**
-- Contribution type and content length are validated.
-- Explicit consent is mandatory.
-- Self-recognition is forbidden.
-- Only published or resolved contributions appear publicly.
-- Participation ladder summarizes regular contributors and mentors without vanity metrics.
+Acceptance criteria:
+
+- Contribution content length is between 10 and 3000 characters.
+- Explicit consent is required before submission.
+- Contributions enter moderation before becoming public.
+- Authors cannot recognize their own contribution.
+- Consent revocation hides the contribution.
 
 **Section sources**
-- [src/pages/comunidad/index.astro:17-62](file://src/pages/comunidad/index.astro#L17-L62)
-- [src/pages/comunidad/index.astro:65-156](file://src/pages/comunidad/index.astro#L65-L156)
-- [src/pages/comunidad/index.astro:158-253](file://src/pages/comunidad/index.astro#L158-L253)
-- [src/lib/kh-comunidad-core.mjs:23-41](file://src/lib/kh-comunidad-core.mjs#L23-L41)
+- [src/pages/comunidad/index.astro:95-150](file://src/pages/comunidad/index.astro#L95-L150)
+- [src/pages/comunidad/index.astro:158-225](file://src/pages/comunidad/index.astro#L158-L225)
 - [src/lib/kh-comunidad-core.mjs:71-106](file://src/lib/kh-comunidad-core.mjs#L71-L106)
-- [src/lib/kh-comunidad-core.mjs:111-182](file://src/lib/kh-comunidad-core.mjs#L111-L182)
+- [src/lib/kh-comunidad-core.mjs:111-142](file://src/lib/kh-comunidad-core.mjs#L111-L142)
 
 ## Data & State
 
-### Core learner data models
+### Ownership boundaries
 
-```mermaid
-erDiagram
-ESTUDIANTE {
-string subject_key PK
-string document_id
-string email
-string nombre
-}
-MATRICULA {
-string document_id PK
-string codigo
-string estudiante_document_id FK
-string programa_document_id FK
-number progreso_pct
-string certificado_codigo_verificacion
-datetime asistencia_confirmada_at
-}
-LICENCIA_INSTITUCIONAL {
-string codigo PK
-string organizacion_nombre
-string estado
-json asientos_json
-number cupo_maximo
-datetime vigencia_desde
-datetime vigencia_hasta
-}
-PROYECTO_USUARIO {
-string document_id PK
-string codigo
-string subject_key FK
-string titulo
-string dominio
-string estado
-json seguimiento_dias_json
-json seguimiento_checks_json
-json impacto_json
-boolean consentimiento_portafolio
-}
-ENTREGA_PRACTICA {
-string document_id PK
-string estado_revision
-string privacidad
-string evidencia_texto
-json rubrica_evaluacion_json
-json revisiones_pares_json
-datetime consentimiento_publicacion_at
-datetime consentimiento_revocado_at
-}
-CONTRIBUCION_COMUNIDAD {
-string codigo PK
-string actor_subject_key FK
-string tipo
-string contenido_md
-string estado_moderacion
-json metadata_json
-datetime consentimiento_publicacion_at
-datetime consentimiento_revocado_at
-}
-ESTUDIANTE ||--o{ MATRICULA : "enrolls_in"
-ESTUDIANTE ||--o{ PROYECTO_USUARIO : "owns"
-ESTUDIANTE ||--o{ ENTREGA_PRACTICA : "submits"
-ESTUDIANTE ||--o{ CONTRIBUCION_COMUNIDAD : "creates"
-LICENCIA_INSTITUCIONAL ||--o{ MATRICULA : "grants_access"
-```
+| Area | Owner | Visibility rule |
+|---|---|---|
+| Library items | Authenticated learner | Loaded by subject key, student document ID or email |
+| Agenda entries | Authenticated learner | Unified from grants, enrollments and reservations |
+| Projects and milestones | Authenticated learner | Ownership validated before mutation |
+| Practical evidence | Student titular | Starts private; public only after approval and consent |
+| Portfolio cards | Public audience | Only approved and consented deliveries |
+| Community contributions | Author | Moderated, then public only with consent |
+| Institutional licenses | Organization and assigned beneficiary | Seat-based activation and coordination |
 
 ### Key state transitions
 
-| Model | Important states | Transition rule |
-|---|---|---|
-| Library grant | Active, revoked, expired | Access depends on grant origin, version scope and expiration. |
-| Agenda entry | Current, upcoming, pending, payment pending, completed, canceled | Status reflects edition dates, payment and check-in. |
-| Institutional license | Active, paused, expired, revoked | Activation requires valid window and available seats. |
-| Project | Draft, active, paused, completed, archived | Milestones and follow-ups drive progress. |
-| Milestone | Pending, in progress, completed | Completion date is recorded when marked completed. |
-| Delivery privacy | Private, anonymized, authorized public | Owner can change consent at any time. |
-| Community contribution | Pending, published, hidden, resolved | Publication requires consent and moderation. |
+- Grant: granted → active → revoked or expired.
+- Enrollment: active → completed or revoked.
+- Event entry: upcoming → in progress → completed or canceled.
+- Project: draft → active → paused → completed or archived.
+- Milestone: pending → in progress → completed.
+- Follow-up check: future → next → completed or overdue.
+- Evidence: private → anonymized portfolio → authorized attributed portfolio → private on revocation.
+- Community contribution: pending → published or resolved → hidden on revocation.
 
-### Ownership boundaries
+### Data ownership model
 
-- **Learner owns:** library items under their identity, projects, deliverables, privacy choices and community contributions.
-- **System owns:** access decisions, event aggregation, license validation, quota enforcement and moderation filters.
-- **Coordinator owns:** seat assignment and revocation within their licensed organization.
-- **Public audience owns:** read-only access to anonymized or authorized portfolio cards and moderated community posts.
+```mermaid
+erDiagram
+ESTUDIANTE ||--o{ CONCESION_ACCESO : receives
+ESTUDIANTE ||--o{ MATRICULA : enrolls
+ESTUDIANTE ||--o{ PROYECTO_USUARIO : owns
+PROYECTO_USUARIO ||--o{ HITO_PROYECTO : contains
+PROYECTO_USUARIO ||--o{ ENTREGA_PRACTICA : produces
+LICENCIA_INSTITUCIONAL ||--o{ ASIENTO : assigns
+ENTREGA_PRACTICA ||--|| ESTUDIANTE : belongs_to
+PROYECTO_USUARIO ||--|| ESTUDIANTE : owned_by
+```
+
+**Diagram sources**
+- [src/lib/mi-biblioteca-loader.ts:48-185](file://src/lib/mi-biblioteca-loader.ts#L48-L185)
+- [src/lib/kh-projects-core.mjs:296-356](file://src/lib/kh-projects-core.mjs#L296-L356)
+- [src/lib/kh-portfolio-core.mjs:74-89](file://src/lib/kh-portfolio-core.mjs#L74-L89)
+
+**Section sources**
+- [src/lib/mi-biblioteca-loader.ts:8-261](file://src/lib/mi-biblioteca-loader.ts#L8-L261)
+- [src/lib/kh-projects-core.mjs:251-356](file://src/lib/kh-projects-core.mjs#L251-L356)
+- [src/lib/kh-portfolio-core.mjs:16-89](file://src/lib/kh-portfolio-core.mjs#L16-L89)
+- [src/lib/kh-comunidad-core.mjs:28-41](file://src/lib/kh-comunidad-core.mjs#L28-L41)
 
 ## Key Constraints & Boundaries
 
-### Privacy and consent constraints
+### Consent-driven visibility
 
-- Practical evidence starts private.
-- Portfolio visibility requires rubric approval plus explicit, revocable consent.
-- Anonymous sharing hides the name; attributed sharing uses a sanitized public alias.
-- Revoked consent removes public portfolio and community visibility.
-- Personal emails are not exposed in public aliases or community cards.
+Private materials never have public URLs. Downloads use asset keys routed through controlled endpoints. Portfolio artifacts require both rubric approval and explicit revocable consent. Community contributions require explicit consent before moderation and remain hidden after revocation.
 
-### Access and security constraints
+### Authentication boundary
 
-- Library, agenda, licenses and project pages require a valid portal session.
-- Protected downloads and portfolio attachments are served through authorization endpoints.
-- Institutional codes are hashed and validated against license state and quotas.
-- Peer reviews forbid self-evaluation and require eligible enrollment.
-- Community recognition forbids self-recognition.
+Personal pages redirect unauthenticated requests to the reservation portal login. APIs return authentication errors when no portal session is present. Identity resolution uses subject key, student document ID or email.
 
-### Pedagogical constraints
+### Privacy and legal constraint
 
-- Participation and quiz scores do not equal observable performance.
-- Performance is tied to approved practical evidence and rubric levels.
-- Transfer is measured at configured intervals, not only at completion.
-- Impact is documented separately from execution.
-- Next steps are limited to three concrete recommendations.
+Practical evidence remains private until the titular authorizes publication. The system records publication and revocation timestamps. Public portfolio queries filter by approved revision state and eligible privacy levels.
+
+### Non-functional constraints
+
+- Library loading uses parallel requests for library data and legacy enrollments.
+- Agenda building deduplicates entries by stable keys.
+- Recommendations are capped at three to avoid cognitive overload.
+- Calendar generation follows RFC 5545 conventions.
+- Error handling uses graceful fallbacks for failed data loads.
 
 ### Integration boundaries
 
-- The personal area reads library, enrollments, collections, licenses, projects, deliveries and community data from Strapi-backed services.
-- Agenda generation depends on library items and extra enrollments.
-- Institutional license logic depends on seats, validity windows and operator roles.
-- Portfolio rendering depends on delivery revision state, privacy and consent timestamps.
-- Community rendering depends on moderation state and consent timestamps.
+- Library and agenda depend on Strapi content for grants, enrollments, editions, resources and assets.
+- Projects and portfolio depend on Strapi user projects, milestones and practical deliveries.
+- Community depends on Strapi contributions and knowledge resources.
+- Agenda integrates with reservation references when present.
+- Learning events are emitted for project creation, milestone completion, transfer follow-up, portfolio consent changes and community submissions.
 
-### Non-functional expectations
-
-- Pages fail gracefully when backend calls are unavailable.
-- Empty states guide the learner toward catalog exploration, enrollment or project creation.
-- Feedback messages distinguish success from error.
-- Public portfolio responses disable caching to respect consent changes.
-- Labels use business terms such as active rights, edition, progress, transfer and consent instead of technical identifiers.
+**Section sources**
+- [src/pages/mi-aprendizaje/index.astro:19-22](file://src/pages/mi-aprendizaje/index.astro#L19-L22)
+- [src/pages/mi-aprendizaje/agenda.astro:13-16](file://src/pages/mi-aprendizaje/agenda.astro#L13-L16)
+- [src/pages/mi-aprendizaje/licencias.astro:11-15](file://src/pages/mi-aprendizaje/licencias.astro#L11-L15)
+- [src/pages/mi-aprendizaje/proyectos.astro:19-22](file://src/pages/mi-aprendizaje/proyectos.astro#L19-L22)
+- [src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts:15-44](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L44)
+- [src/pages/api/comunidad/index.ts:57-68](file://src/pages/api/comunidad/index.ts#L57-L68)
+- [src/pages/api/mi-aprendizaje/proyectos.ts:46-70](file://src/pages/api/mi-aprendizaje/proyectos.ts#L46-L70)

@@ -1,1 +1,0 @@
-Strapi v4 plugin scaffolding using `@strapi/strapi` factory functions; TypeScript `.ts` files for controllers/services/routes; JSON schemas for content types; lifecycle hooks integrated via Strapi's `lifecycles.ts` convention.

@@ -1,1 +1,0 @@
-Backoffice page and API routes for curating multi-brand partner brands, producer profiles, and institutional license agreements with seat management and redemption codes.

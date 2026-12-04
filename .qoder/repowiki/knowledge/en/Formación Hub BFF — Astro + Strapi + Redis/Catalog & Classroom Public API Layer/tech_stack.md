@@ -1,0 +1,1 @@
+Astro serverless functions under `pages/api/public/`, ESM modules (`*.mjs`) with hand-written `.d.mts` declarations in `src/lib`, and Strapi as the content source accessed through a shared `strapiFetch` client.

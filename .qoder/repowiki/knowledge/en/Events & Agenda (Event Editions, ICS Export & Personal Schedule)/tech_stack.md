@@ -1,1 +1,0 @@
-Astro `APIRoute` handlers returning native `Response` objects; ESM modules (`*.mjs`) with hand-written TypeScript declarations (`*.d.mts`); RFC 5545 `.ics` calendar output generated inline without a third-party library.

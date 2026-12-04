@@ -1,1 +1,0 @@
-Astro serverless endpoints exposing the public-facing catalog, programs, contextual guides, and Open Badges 3.0 certificate verification to external domains.

@@ -2,361 +2,471 @@
 
 <cite>
 **Referenced Files in This Document**
-- [src/pages/api/checkout/iniciar.ts](file://src/pages/api/checkout/iniciar.ts)
-- [src/pages/api/checkout/disponibilidad.ts](file://src/pages/api/checkout/disponibilidad.ts)
-- [src/lib/free-acquisition-handler.ts](file://src/lib/free-acquisition-handler.ts)
-- [src/pages/api/aula/inscribir-gratis.ts](file://src/pages/api/aula/inscribir-gratis.ts)
-- [src/lib/reservas-grant-handler.ts](file://src/lib/reservas-grant-handler.ts)
-- [src/pages/api/integrations/reservas/access-grant.ts](file://src/pages/api/integrations/reservas/access-grant.ts)
-- [src/pages/api/integrations/reservas/enrollment.ts](file://src/pages/api/integrations/reservas/enrollment.ts)
-- [src/lib/kh-resource-loader.ts](file://src/lib/kh-resource-loader.ts)
-- [src/lib/reservas-sync.ts](file://src/lib/reservas-sync.ts)
-- [strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json)
-- [strapi/src/api/matricula/content-types/matricula/schema.json](file://strapi/src/api/matricula/content-types/matricula/schema.json)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md](file://docs/kh-00/CONTRATOS-API-VIGENTES.md)
+- [iniciar.ts](file://src/pages/api/checkout/iniciar.ts)
+- [disponibilidad.ts](file://src/pages/api/checkout/disponibilidad.ts)
+- [adquirir-gratis.ts](file://src/pages/api/recursos/adquirir-gratis.ts)
+- [free-acquisition-handler.ts](file://src/lib/free-acquisition-handler.ts)
+- [reservas-grant-handler.ts](file://src/lib/reservas-grant-handler.ts)
+- [enrollment.ts](file://src/pages/api/integrations/reservas/enrollment.ts)
+- [access-grant.ts](file://src/pages/api/integrations/reservas/access-grant.ts)
+- [mi-biblioteca.ts](file://src/pages/api/integrations/reservas/mi-biblioteca.ts)
+- [mis-cursos.ts](file://src/pages/api/integrations/reservas/mis-cursos.ts)
+- [kh-resource-loader.ts](file://src/lib/kh-resource-loader.ts)
+- [reservas-sync.ts](file://src/lib/reservas-sync.ts)
+- [oferta-comercial schema.json](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json)
+- [matricula schema.json](file://strapi/src/api/matricula/content-types/matricula/schema.json)
+- [concesion-acceso schema.json](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json)
 </cite>
 
 ## Product Overview
 
-This document explains how a learner enrolls in the Iwagé Hub learning portal. It covers what makes a resource eligible, which commercial offers are available, how pricing is resolved, how paid checkout works with the Hub reservations system, how free enrollment differs, and what access the learner receives afterward.
+The enrollment experience is the entry point of the Iwagé Hub learning portal. A learner discovers a resource or program, checks whether it is available for them, selects an offer, pays through the Hub reservations system when required, and receives access to their personal library, courses, progress, submissions, and certificates.
 
-The portal exposes public catalogs of resources and programs, paid enrollment, an online classroom with progress and practical submissions, verifiable certificates, community features, and institutional licenses. Learners discover offerings, verify eligibility, choose an offer or cohort, complete payment or free acquisition, and then receive access to their personal library, classroom content, evidence submission, and certification paths.
+The product serves four audiences:
 
-The enrollment experience is intentionally split into two flows:
+- **Learners**, who discover, enroll, learn, submit evidence, and verify certifications.
+- **Editorial and operations teams**, who publish resources, manage cohorts, review submissions, and operate cohorts.
+- **Allies and institutions**, who obtain institutional licenses and cohort-based access.
+- **Governance roles**, who control editorial permissions by brand and program.
 
-| Flow | When it applies | Main outcome |
-|---|---|---|
-| Free acquisition | The selected offer is marked as free and meets publication and availability rules | An access grant is created; learners without a verified portal account receive a magic-link email to activate their account |
-| Paid checkout | The selected offer has a price greater than zero | A reservation or order is created in the Hub reservations system; after payment, the reservations system notifies the portal to activate grants and enrollments |
+Enrollment combines three business rules:
 
-Eligibility is not decided by the browser. The backend evaluates the resource version, required assets, edition capacity, commercial availability, and offer rules before creating any reservation, order, grant, or enrollment.
+1. **Eligibility**: a resource must be published, have a valid active version, assets, and an offer that is commercially available.
+2. **Commercial offer**: pricing, currency, free acquisition, edition scope, and reservation mapping are resolved server-side from the commercial offer.
+3. **Access grant**: payment or free acquisition produces an access grant and, when applicable, a matriculation record with a verifiable QR token.
+
+The current implementation is delivered as V3. Paid checkout uses the Hub reservations system; free acquisition creates an access grant directly; event-style cohorts can require a reserved time slot.
 
 **Section sources**
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:17-38](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L17-L38)
-- [src/lib/kh-resource-loader.ts:14-121](file://src/lib/kh-resource-loader.ts#L14-L121)
-- [src/lib/kh-resource-loader.ts:123-163](file://src/lib/kh-resource-loader.ts#L123-L163)
+- [iniciar.ts:77-117](file://src/pages/api/checkout/iniciar.ts#L77-L117)
+- [free-acquisition-handler.ts:88-110](file://src/lib/free-acquisition-handler.ts#L88-L110)
+- [kh-resource-loader.ts:152-163](file://src/lib/kh-resource-loader.ts#L152-L163)
 
 ## Core Business Flows
 
-### Eligibility evaluation
+### Paid enrollment flow
 
-Before any purchase or free enrollment, the backend loads a resource bundle that includes the knowledge resource, versions, active assets, commercial offers, and cohorts. It then selects the requested offer and evaluates release readiness.
-
-Eligibility can fail for several business reasons:
-
-- The resource or its active version is not ready.
-- Required assets are missing.
-- The commercial offer is paused, sold out, withdrawn, or set to presale when presale is disabled.
-- The selected cohort is not open.
-- A cohort has reached its maximum capacity.
-- For events requiring a physical or scheduled slot, no valid slot was selected.
-- The resource does not yet have a mapping to the reservations system.
+A paid learner starts checkout by providing name, email, phone, and either a resource slug, program slug, optional offer code, and optional edition code. The backend resolves the bundle, selects the offer, validates readiness, maps the resource to the reservations system, ensures the client exists, and forwards the request to the reservations API.
 
 ```mermaid
 flowchart TD
-Start["Learner chooses resource or program"] --> LoadBundle["Load resource bundle<br/>versions, assets, offers, editions"]
-LoadBundle --> SelectOffer["Select offer by code, edition, or default rule"]
-SelectOffer --> PresaleCheck{"Offer is presale?"}
-PresaleCheck --> |Yes| RejectPresale["Reject presale in V1"]
-PresaleCheck --> |No| Readiness["Evaluate release readiness"]
-Readiness --> Ready{"Resource ready?"}
-Ready --> |No| RejectReadiness["Return blockers and visible availability state"]
-Ready --> OfferType{"Free or paid?"}
-OfferType --> |Free| FreeFlow["Validate identity, edition, capacity,<br/>ensure client, create grant"]
-OfferType --> |Paid| PaidFlow["Validate identity, phone, edition,<br/>slot if required, ensure client,<br/>create reservation or order"]
-FreeFlow --> AccessResult["Return grant, enrollment, portal URLs"]
-PaidFlow --> CheckoutUrl["Return checkout URL from reservations system"]
-CheckoutUrl --> PaymentNotification["Reservations system sends access-grant webhook"]
-PaymentNotification --> GrantActivation["Activate grants and enrollments"]
+Start["Learner submits checkout"] --> Validate["Validate name, email, phone, resource or program"]
+Validate --> LoadBundle["Load resource bundle, versions, offers, editions"]
+LoadBundle --> SelectOffer["Select offer by code, edition, or default"]
+SelectOffer --> Readiness{"Resource ready?"}
+Readiness --> |No| Block["Return eligibility blockers"]
+Readiness --> |Yes| FreeCheck{"Free or zero price?"}
+FreeCheck --> |Yes| RedirectFree["Redirect to free acquisition endpoint"]
+FreeCheck --> |No| MapReservas["Map resource to Reservas slug"]
+MapReservas --> SlotCheck{"Presencial requires slot?"}
+SlotCheck --> |Yes| ValidateSlot["Validate selected slot and capacity"]
+SlotCheck --> |No| EnsureClient["Ensure client in Reservas"]
+ValidateSlot --> EnsureClient
+EnsureClient --> Upstream["Create order or reservation in Reservas"]
+Upstream --> Response["Return checkout URL, total price, currency, and snapshot"]
 ```
 
 **Diagram sources**
-- [src/lib/kh-resource-loader.ts:14-163](file://src/lib/kh-resource-loader.ts#L14-L163)
-- [src/pages/api/checkout/iniciar.ts:59-144](file://src/pages/api/checkout/iniciar.ts#L59-L144)
-- [src/lib/free-acquisition-handler.ts:61-168](file://src/lib/free-acquisition-handler.ts#L61-L168)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:29-38](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L29-L38)
+- [iniciar.ts:37-117](file://src/pages/api/checkout/iniciar.ts#L37-L117)
+- [iniciar.ts:119-148](file://src/pages/api/checkout/iniciar.ts#L119-L148)
+- [iniciar.ts:150-184](file://src/pages/api/checkout/iniciar.ts#L150-L184)
+- [iniciar.ts:186-291](file://src/pages/api/checkout/iniciar.ts#L186-L291)
 
-**Section sources**
-- [src/lib/kh-resource-loader.ts:14-163](file://src/lib/kh-resource-loader.ts#L14-L163)
-- [src/pages/api/checkout/iniciar.ts:59-144](file://src/pages/api/checkout/iniciar.ts#L59-L144)
-- [src/lib/free-acquisition-handler.ts:61-168](file://src/lib/free-acquisition-handler.ts#L61-L168)
+### Availability check flow
 
-### Paid checkout through the Hub reservations system
-
-Paid checkout starts at the checkout endpoint. The backend validates the request, resolves the offer and price exclusively on the server, checks edition availability, maps the resource to the reservations system, ensures the client exists there, and creates either a reservation or an order.
-
-For presencial or event-style resources that require a time slot, the learner must select an available slot before checkout. Slot availability is fetched from the reservations system through the availability endpoint, which filters slots with remaining capacity.
-
-After the frontend calls `POST /api/checkout/iniciar`, the backend returns a checkout URL from the reservations system. The learner completes payment outside this application. Once payment succeeds, the reservations system sends an HMAC-signed webhook to `/api/integrations/reservas/access-grant` or `/api/integrations/reservas/enrollment`. That webhook activates grants and enrollments, sends a welcome email when appropriate, and emits formation events.
+Before checkout, the frontend can ask which slots are available for a resource and edition. The availability endpoint reads the cohort edition, computes the allowed date window, calls the reservations system, filters out unavailable slots, and returns only slots with remaining capacity.
 
 ```mermaid
 sequenceDiagram
-participant Learner as "Learner"
-participant Portal as "Formacion portal"
-participant Reservas as "Hub reservations system"
-participant Strapi as "Strapi database"
-Learner->>Portal : "GET availability for resource"
-Portal->>Reservas : "Request available slots"
-Reservas-->>Portal : "Slots with remaining capacity"
-Learner->>Portal : "POST initiate checkout"
-Portal->>Portal : "Resolve offer, price, edition, readiness"
-Portal->>Reservas : "Create reservation or order"
-Reservas-->>Portal : "Checkout URL and order data"
-Portal-->>Learner : "Redirect to reservations checkout"
-Learner->>Reservas : "Complete payment"
-Reservas->>Portal : "HMAC access-grant webhook"
-Portal->>Strapi : "Process grant activation"
-Strapi-->>Portal : "Grant and enrollment result"
-Portal-->>Learner : "Welcome email and portal access"
+participant Frontend as "Frontend"
+participant Availability as "Availability API"
+participant Strapi as "Strapi Editions"
+participant Reservas as "Reservas System"
+Frontend->>Availability : GET disponibilidad?recurso&edicion&dias
+Availability->>Strapi : Fetch published edition
+Strapi-->>Availability : Edition metadata
+Availability->>Reservas : GET availability window
+Reservas-->>Availability : Slots with capacity
+Availability-->>Frontend : Valid slots within edition window
 ```
 
 **Diagram sources**
-- [src/pages/api/checkout/disponibilidad.ts:10-48](file://src/pages/api/checkout/disponibilidad.ts#L10-L48)
-- [src/pages/api/checkout/iniciar.ts:19-252](file://src/pages/api/checkout/iniciar.ts#L19-L252)
-- [src/lib/reservas-grant-handler.ts:7-126](file://src/lib/reservas-grant-handler.ts#L7-L126)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:35-69](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L35-L69)
-
-**Section sources**
-- [src/pages/api/checkout/iniciar.ts:19-252](file://src/pages/api/checkout/iniciar.ts#L19-L252)
-- [src/pages/api/checkout/disponibilidad.ts:10-48](file://src/pages/api/checkout/disponibilidad.ts#L10-L48)
-- [src/lib/reservas-grant-handler.ts:7-126](file://src/lib/reservas-grant-handler.ts#L7-L126)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:35-69](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L35-L69)
+- [disponibilidad.ts:8-40](file://src/pages/api/checkout/disponibilidad.ts#L8-L40)
+- [disponibilidad.ts:44-68](file://src/pages/api/checkout/disponibilidad.ts#L44-L68)
 
 ### Free acquisition flow
 
-Free acquisition uses a separate endpoint. It validates name and email, loads the resource bundle, selects an offer, rejects presale, evaluates readiness, confirms the offer is free, validates the cohort, checks capacity, ensures the client exists in the reservations system, and finally processes the grant.
-
-If the learner already has a portal session, the response includes the grant code, enrollment code, QR token, and direct learning portal URL. If the learner is not authenticated, the system still records the grant but requires identity verification through a magic link sent by email.
+Free acquisition is used when the selected offer is marked free and has no positive price. It validates the same bundle and offer logic, enforces edition capacity when present, optionally reserves a time slot, activates an access grant, and sends a verification email if the learner does not already have an active session.
 
 ```mermaid
 flowchart TD
-Request["POST acquire free"] --> Validate["Validate name, email, resource or program"]
-Validate --> Bundle["Load resource bundle"]
-Bundle --> Offer["Select free offer"]
-Offer --> Readiness["Evaluate release readiness"]
-Readiness --> Edition["Validate open edition and capacity"]
-Edition --> Client["Ensure client in reservations system"]
-Client --> Grant["Process access grant"]
-Grant --> Session{"Portal session exists?"}
-Session --> |Yes| DirectAccess["Return grant, enrollment, portal URL"]
-Session --> |No| MagicLink["Send verification email and login URL"]
+Start["Submit free acquisition"] --> Validate["Validate resource, offer, name, email"]
+Validate --> Bundle["Load bundle and select free offer"]
+Bundle --> Readiness{"Ready and eligible?"}
+Readiness --> |No| Block["Return blockers"]
+Readiness --> |Yes| Edition{"Edition open?"}
+Edition --> |No| Block
+Edition --> |Yes| Capacity{"Cupo reached?"}
+Capacity --> |Yes| Full["Reject as full"]
+Capacity --> |No| Client["Ensure client in Reservas"]
+Client --> Slot{"Has availability ID?"}
+Slot --> |Yes| Reserve["Reserve slot in Reservas"]
+Slot --> |No| Grant["Activate access grant"]
+Reserve --> Grant
+Grant --> Session{"Active portal session?"}
+Session --> |Yes| ReturnLibrary["Return library and QR token"]
+Session --> |No| Email["Send magic link and welcome email"]
+Email --> ReturnVerification["Return verification required response"]
 ```
 
 **Diagram sources**
-- [src/lib/free-acquisition-handler.ts:22-329](file://src/lib/free-acquisition-handler.ts#L22-L329)
-- [src/pages/api/aula/inscribir-gratis.ts:1-7](file://src/pages/api/aula/inscribir-gratis.ts#L1-L7)
+- [free-acquisition-handler.ts:22-110](file://src/lib/free-acquisition-handler.ts#L22-L110)
+- [free-acquisition-handler.ts:113-168](file://src/lib/free-acquisition-handler.ts#L113-L168)
+- [free-acquisition-handler.ts:170-248](file://src/lib/free-acquisition-handler.ts#L170-L248)
+- [free-acquisition-handler.ts:278-325](file://src/lib/free-acquisition-handler.ts#L278-L325)
 
-**Section sources**
-- [src/lib/free-acquisition-handler.ts:22-329](file://src/lib/free-acquisition-handler.ts#L22-L329)
-- [src/pages/api/aula/inscribir-gratis.ts:1-7](file://src/pages/api/aula/inscribir-gratis.ts#L1-L7)
+### Access confirmation flow after payment
 
-### What access the learner receives
+After the reservations system completes payment, it notifies the formation portal through a webhook. The webhook verifies its signature, processes the event into an access grant or matriculation, sends a welcome email when appropriate, and emits a formation event for downstream systems.
 
-Access is modeled as an access grant. Grants can be linked to a formal enrollment when the resource belongs to a learning program or cohort. The enrollment tracks status, origin, external reference, progress, completion, QR token, and relations to progress, submissions, certificates, and grants.
+```mermaid
+sequenceDiagram
+participant Reservas as "Reservas System"
+participant Webhook as "Access Grant Webhook"
+participant Strapi as "Strapi Grants"
+participant Mail as "Email Service"
+participant Events as "Formation Events"
+Reservas->>Webhook : POST access-grant with HMAC headers
+Webhook->>Webhook : Verify timestamp and signature
+Webhook->>Strapi : Process grant event
+Strapi-->>Webhook : Grant result and enrollment status
+Webhook->>Mail : Send welcome email when active
+Webhook->>Events : Emit activation or revocation event
+Webhook-->>Reservas : Acknowledge result
+```
 
-After a successful activation, the learner receives:
-
-- An access grant identifying the resource, offer, initial version, license snapshot, and validity window.
-- A formal enrollment when the resource belongs to a program or cohort.
-- A QR token when relevant for attendance or verification.
-- A welcome email with a magic link when identity verification is required.
-- Portal URLs for learning, login, and registration.
-- Personal library entries grouped by resource, showing multiple origins, accessible versions, license snapshots, progress, and certificates.
-
-Private downloads and evidence files are never served through public URLs. Access is verified against the learner’s session and active grants.
-
-**Section sources**
-- [strapi/src/api/matricula/content-types/matricula/schema.json:13-107](file://strapi/src/api/matricula/content-types/matricula/schema.json#L13-L107)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:63-83](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L63-L83)
-- [src/lib/reservas-grant-handler.ts:45-121](file://src/lib/reservas-grant-handler.ts#L45-L121)
-- [src/lib/free-acquisition-handler.ts:278-325](file://src/lib/free-acquisition-handler.ts#L278-L325)
+**Diagram sources**
+- [reservas-grant-handler.ts:7-43](file://src/lib/reservas-grant-handler.ts#L7-L43)
+- [reservas-grant-handler.ts:45-108](file://src/lib/reservas-grant-handler.ts#L45-L108)
+- [access-grant.ts:1-7](file://src/pages/api/integrations/reservas/access-grant.ts#L1-L7)
+- [enrollment.ts:1-7](file://src/pages/api/integrations/reservas/enrollment.ts#L1-L7)
 
 ## Feature Module List
 
-| Module | Responsibility | User value | Acceptance criteria |
-|---|---|---|---|
-| Resource bundle loader | Loads resource, versions, assets, offers, editions, and program context | Learners and operators see consistent catalog data | Returns null when resource cannot be found; loads published data by default |
-| Offer selector | Chooses offer by explicit code, edition, free preference, or default | Learners see the correct commercial option | Returns null when no matching offer exists |
-| Readiness evaluator | Checks version, assets, edition, and commercial availability | Prevents enrollment for incomplete or unavailable resources | Returns eligibility, blockers, and visible availability state |
-| Availability endpoint | Proxies slot queries to the reservations system and filters available slots | Learners only see bookable times | Returns empty list when no slots remain |
-| Paid checkout initiator | Validates input, resolves offer and price, maps to reservations, creates order or reservation | Learners start a secure, server-resolved purchase | Returns checkout URL; never trusts frontend prices |
-| Free acquisition handler | Validates identity, evaluates eligibility, ensures client, creates grant | Learners can enroll without payment when allowed | Requires name and email; rejects non-free offers |
-| Reservations grant webhook | Verifies HMAC signature, processes grant activation, sends emails, emits events | Paid purchases become active grants and enrollments | Rejects unauthorized requests; handles duplicates and out-of-order events |
-| Reservations sync utilities | Maps brands, slugs, modalities, and metadata; ensures clients; builds portal URLs | Keeps formacion and reservas consistent | Skips sync when tokens or mappings are missing |
-| Commercial offer schema | Stores offer code, price, currency, availability, version scope, and reservations mapping | Operators define commercial terms | Enforces unique code, required version scope, and enum availability values |
-| Enrollment schema | Tracks enrollment code, student, program, edition, status, origin, progress, and relations | Records formal cohort or program enrollment | Supports pending, active, completed, expired, revoked, and review states |
+### Checkout initiation
+
+Creates a paid purchase request, validates identity fields, resolves the correct commercial offer, checks resource readiness, validates presencial slots, ensures the client exists in the reservations system, and forwards the request to the reservations API.
+
+Key responsibilities:
+
+- Accept `recursoSlug`, `programaSlug`, `offerCode`, `edicionCodigo`, `disponibilidadId`, `nombre`, `email`, `telefono`, and `cantidadPersonas`.
+- Reject presale mode in this version.
+- Route free or zero-price requests to the free acquisition endpoint.
+- Resolve the reservations resource slug from edition, offer, or resource.
+- For presencial bookings, validate the selected slot against the edition window and available capacity.
+- Persist the learner’s student record and link it to the reservations client.
+- Return a checkout URL, total price, currency, offer code, initial version, license type, and portal URLs.
+
+Acceptance criteria:
+
+- A valid paid offer returns a checkout URL or payment error without creating a grant before payment.
+- A free offer returns a redirect to the free acquisition endpoint.
+- A presencial booking requires a valid slot with sufficient capacity.
+- Missing reservations mapping returns a clear configuration error.
 
 **Section sources**
-- [src/lib/kh-resource-loader.ts:14-163](file://src/lib/kh-resource-loader.ts#L14-L163)
-- [src/pages/api/checkout/disponibilidad.ts:10-48](file://src/pages/api/checkout/disponibilidad.ts#L10-L48)
-- [src/pages/api/checkout/iniciar.ts:19-252](file://src/pages/api/checkout/iniciar.ts#L19-L252)
-- [src/lib/free-acquisition-handler.ts:22-329](file://src/lib/free-acquisition-handler.ts#L22-L329)
-- [src/lib/reservas-grant-handler.ts:7-126](file://src/lib/reservas-grant-handler.ts#L7-L126)
-- [src/lib/reservas-sync.ts:14-116](file://src/lib/reservas-sync.ts#L14-L116)
-- [strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json:1-88](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L1-L88)
-- [strapi/src/api/matricula/content-types/matricula/schema.json:1-108](file://strapi/src/api/matricula/content-types/matricula/schema.json#L1-L108)
+- [iniciar.ts:23-61](file://src/pages/api/checkout/iniciar.ts#L23-L61)
+- [iniciar.ts:63-117](file://src/pages/api/checkout/iniciar.ts#L63-L117)
+- [iniciar.ts:119-184](file://src/pages/api/checkout/iniciar.ts#L119-L184)
+- [iniciar.ts:186-291](file://src/pages/api/checkout/iniciar.ts#L186-L291)
+
+### Availability query
+
+Returns available time slots for a resource and edition within a bounded window. It limits the day range between 7 and 120 days, defaults to 60 days, and filters slots with zero capacity.
+
+Acceptance criteria:
+
+- Invalid or missing resource slug returns a validation error.
+- Only published editions are considered.
+- Returned slots respect the computed edition window.
+- Unreachable reservations service returns a 502 error.
+
+**Section sources**
+- [disponibilidad.ts:8-40](file://src/pages/api/checkout/disponibilidad.ts#L8-L40)
+- [disponibilidad.ts:44-68](file://src/pages/api/checkout/disponibilidad.ts#L44-L68)
+
+### Free acquisition
+
+Handles non-paid enrollment. It reuses the same bundle loading, offer selection, and readiness evaluation as paid checkout, but routes successful results to the access grant processor instead of the reservations payment flow.
+
+Acceptance criteria:
+
+- Free offers activate an access grant.
+- Paid offers return an error directing the user to paid checkout.
+- Edition capacity is enforced when configured.
+- Presencial free acquisitions can reserve a slot.
+- Non-authenticated learners receive a verification email and login URL.
+
+**Section sources**
+- [adquirir-gratis.ts:1-7](file://src/pages/api/recursos/adquirir-gratis.ts#L1-L7)
+- [free-acquisition-handler.ts:22-110](file://src/lib/free-acquisition-handler.ts#L22-L110)
+- [free-acquisition-handler.ts:113-168](file://src/lib/free-acquisition-handler.ts#L113-L168)
+- [free-acquisition-handler.ts:170-248](file://src/lib/free-acquisition-handler.ts#L170-L248)
+- [free-acquisition-handler.ts:278-325](file://src/lib/free-acquisition-handler.ts#L278-L325)
+
+### Reservations integration webhooks
+
+Two public endpoints expose the same webhook handler for enrollment and access-grant events. They verify HMAC signatures, normalize the origin, process the event through the access grant engine, send welcome emails, and emit formation events.
+
+Acceptance criteria:
+
+- Requests without valid HMAC headers are rejected.
+- Duplicate or out-of-order events are acknowledged without creating duplicate grants.
+- Successful activations send a welcome email when the learner email is present.
+- Revocations emit a revocation event.
+
+**Section sources**
+- [reservas-grant-handler.ts:7-43](file://src/lib/reservas-grant-handler.ts#L7-L43)
+- [reservas-grant-handler.ts:45-108](file://src/lib/reservas-grant-handler.ts#L45-L108)
+- [access-grant.ts:1-7](file://src/pages/api/integrations/reservas/access-grant.ts#L1-L7)
+- [enrollment.ts:1-7](file://src/pages/api/integrations/reservas/enrollment.ts#L1-L7)
+
+### Personal library and course listing for external clients
+
+These endpoints allow the reservations system or allied clients to read a learner’s personal library and enrolled programs. Both use HMAC authentication and return curated data rather than raw database records.
+
+Acceptance criteria:
+
+- Unauthorized requests return 401.
+- Library lookup accepts `subjectKey` or a validated email.
+- Course listing returns matriculas with program metadata, edition details, certificate information, and recommendations.
+
+**Section sources**
+- [mi-biblioteca.ts:5-44](file://src/pages/api/integrations/reservas/mi-biblioteca.ts#L5-L44)
+- [mis-cursos.ts:6-152](file://src/pages/api/integrations/reservas/mis-cursos.ts#L6-L152)
 
 ## Data & State
 
-### Core data models
+### Commercial offer model
 
-The enrollment domain connects four main concepts:
+A commercial offer defines what a learner buys. It includes a unique code, linked resource, optional edition, title, free flag, price in Colombian pesos, currency, commercial availability, version scope, validity days, entitlement requirement, reservations mapping, commission override, commercial conditions, synchronization state, and relation to access grants.
 
-| Model | Purpose | Key fields |
+Key fields relevant to enrollment:
+
+| Field | Purpose | Enrollment impact |
 |---|---|---|
-| Knowledge resource | Represents the course, mission, or learning product | Document ID, slug, title, brand, program, license type |
-| Version | Represents a published or active revision | Semver, active flag, assets |
-| Commercial offer | Defines price, currency, availability, version scope, and reservations mapping | Code, free flag, price, currency, availability, version scope, version base, validity days, entitlement, reservations slug, commission override |
-| Cohort edition | Represents a time-bound offering with capacity | Code, status, capacity, dates, location, URL, reservations mapping |
-| Enrollment | Formal record of a learner’s participation | Code, student, program, edition, status, origin, external reference, progress, completion, QR token |
-| Access grant | Permission to use a specific resource, offer, and version range | Subject key, offer code, initial version, version scope, license snapshot, granted date, expiry, conditions, origin |
+| `codigo` | Stable offer identifier | Used for snapshots, deduplication, and reporting |
+| `es_gratuita` | Free acquisition flag | Routes to free acquisition instead of paid checkout |
+| `precio_cop` | Price in COP | Determines whether payment is required |
+| `moneda` | Currency | Returned in checkout response and snapshots |
+| `disponibilidad_comercial` | Sale state | Blocks presale and unavailable offers |
+| `version_scope` | Version entitlement | Captured in the access grant snapshot |
+| `reservas_recurso_slug` | Reservation mapping | Required for paid checkout |
+| `sincronizado_reservas_estado` | Sync audit | Shows sync success, error, or omission |
 
-```mermaid
-erDiagram
-RECURSO_CONOCIMIENTO {
-string documentId PK
-string slug UK
-string titulo
-string licenciaTipo
-}
-VERSION_RECURSO {
-string documentId PK
-string semver
-boolean esVigente
-string estado
-}
-OFERTA_COMERCIAL {
-string codigo PK
-decimal precioCop
-string moneda
-string disponibilidadComercial
-string versionScope
-string versionScopeBase
-integer vigenciaDias
-string reservasRecursoSlug
-}
-EDICION_COHORTE {
-string documentId PK
-string codigo
-string estado
-integer cupoMaximo
-datetime fechaInicio
-datetime fechaFin
-}
-MATRICULA {
-string codigo PK
-string estado
-string origenActivacion
-string referenciaExterna
-integer progresoPct
-string qrToken
-}
-CONCESION_ACCESO {
-string subjectKey
-string ofertaCodigo
-string versionInicial
-string versionScope
-string licenciaSnapshot
-datetime otorgadoAt
-datetime expiraAt
-}
-RECURSO_CONOCIMIENTO ||--o{ VERSION_RECURSO : "has"
-RECURSO_CONOCIMIENTO ||--o{ OFERTA_COMERCIAL : "offers"
-RECURSO_CONOCIMIENTO ||--o{ EDICION_COHORTE : "can belong to"
-OFERTA_COMERCIAL ||--o{ CONCESION_ACCESO : "grants"
-EDICION_COHORTE ||--o{ MATRICULA : "enrolls"
-RECURSO_CONOCIMIENTO ||--o{ MATRICULA : "program enrollment"
-MATRICULA ||--o{ CONCESION_ACCESO : "supports"
-```
+**Section sources**
+- [oferta-comercial schema.json:14-100](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L14-L100)
 
-**Diagram sources**
-- [strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json:1-88](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L1-L88)
-- [strapi/src/api/matricula/content-types/matricula/schema.json:1-108](file://strapi/src/api/matricula/content-types/matricula/schema.json#L1-L108)
-- [src/lib/kh-resource-loader.ts:4-121](file://src/lib/kh-resource-loader.ts#L4-L121)
+### Matriculation model
+
+A matriculation represents enrollment in a program or edition. It links a student, program, edition, and optional certificate, tracks state, origin, progress, attendance, completion, QR token, and relations to progress, submissions, certificates, and access grants.
+
+Relevant states:
+
+- `pendiente_pago`: created before payment completes.
+- `activa`: learner can access content.
+- `completada`: learning path completed.
+- `expirada`: access expired.
+- `revocada`: access revoked.
+- `en_revision`: under manual review.
+
+Relevant origins:
+
+- `gratis`: free acquisition.
+- `pago_reservas`: paid through the reservations system.
+- `suscripcion_iwagranja`: subscription source.
+- `codigo_bono`: bonus code.
+- `beca_admin`: administrative scholarship.
+
+**Section sources**
+- [matricula schema.json:14-105](file://strapi/src/api/matricula/content-types/matricula/schema.json#L14-L105)
+
+### Access grant model
+
+An access grant is the authoritative right to access a resource. It is independent of matriculation and stores an immutable snapshot of the offer, version, license, and edition at the moment of activation.
+
+Important fields:
+
+| Field | Meaning |
+|---|---|
+| `codigo` | Unique grant identifier |
+| `subject_key` | Identity key used by integrations |
+| `estudiante` | Linked learner |
+| `recurso` | Resource granted |
+| `oferta` | Commercial offer snapshot |
+| `version_inicial_ref` | Initial version reference |
+| `matricula` | Optional one-to-one enrollment |
+| `edicion` | Cohort edition |
+| `qr_token` | Verifiable QR token |
+| `estado` | Current grant state |
+| `origen_activacion` | Activation source |
+| `origin_dedup_key` | Idempotency key |
+| `version_scope` | Entitlement scope |
+| `licencia_snapshot` | License snapshot |
+| `otorgado_at` | Activation timestamp |
+| `expira_at` | Expiration timestamp |
+| `revocado_at` | Revocation timestamp |
+| `condiciones_comerciales_json` | Commercial conditions snapshot |
+
+Grant states:
+
+- `pendiente`: created but not yet active.
+- `activo`: learner has access.
+- `expirado`: expired.
+- `suspendido`: temporarily suspended.
+- `revocado`: permanently revoked.
+
+**Section sources**
+- [concesion-acceso schema.json:14-135](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json#L14-L135)
 
 ### Key state transitions
 
-Enrollment state changes follow these business rules:
-
-| Transition | Trigger | Result |
-|---|---|---|
-| Pending payment | Paid checkout initiated | Order or reservation created in reservations system |
-| Active | Payment confirmed via access-grant webhook | Grant activated; enrollment becomes active when applicable |
-| Revoked | Refund or cancellation webhook | Only affected grants are revoked; enrollment keeps progress and certificates |
-| Expired | Validity window passes | Access expires according to grant and offer rules |
-| Review required | Identity conflict or policy check | No automatic merge; inbox event created for manual review |
-| Duplicate | Idempotent event received | Existing grant or enrollment is preserved |
-| Out of order | Later event arrives before earlier event | Event is ignored without reactivation |
-
 ```mermaid
 stateDiagram-v2
-[*] --> PendingPayment : "Paid checkout initiated"
-PendingPayment --> Active : "Payment webhook activates grant"
-PendingPayment --> ReviewRequired : "Identity conflict or policy check"
-Active --> Revoked : "Refund or cancellation"
-Active --> Expired : "Validity window ends"
-Revoked --> Active : "Another valid grant supports enrollment"
-ReviewRequired --> Active : "Manual review approves"
-Active --> [*] : "Program or grant lifecycle ends"
+[*] --> Pending : "Checkout initiated"
+Pending --> Active : "Payment confirmed or free acquisition"
+Pending --> Pending : "Payment pending"
+Active --> Completed : "Learning path finished"
+Active --> Expired : "Access expires"
+Active --> Revoked : "License or policy revocation"
+Active --> Suspended : "Temporary suspension"
+Completed --> Expired : "Time box ends"
+Expired --> [*]
+Revoked --> [*]
+Suspended --> Active : "Suspension lifted"
 ```
 
-**Diagram sources**
-- [strapi/src/api/matricula/content-types/matricula/schema.json:37-58](file://strapi/src/api/matricula/content-types/matricula/schema.json#L37-L58)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:63-69](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L63-L69)
+[No diagram sources needed since this diagram shows conceptual enrollment states, not specific file mappings]
 
 ### Data ownership boundaries
 
-| Boundary | Owner | Rule |
-|---|---|---|
-| Resource catalog and versions | Formacion portal and Strapi | Published versions and assets drive eligibility |
-| Commercial offers | Formacion portal and Strapi | Prices, currencies, availability, and version scopes are resolved server-side |
-| Clients and payments | Hub reservations system | Client creation, orders, reservations, and payment status live in reservations |
-| Grants and enrollments | Formacion portal and Strapi | Grants express permission; enrollments express formal participation |
-| Private assets and evidence | Formacion portal storage | Downloaded only after backend authorization; no public URLs |
-| Events and audit | Formacion portal and reservations system | HMAC signatures, idempotency keys, inbox events, and formation events preserve traceability |
+- **Formation portal**: owns resource bundles, offers, editions, students, matriculas, access grants, progress, submissions, and certificates.
+- **Reservations system**: owns clients, orders, reservations, slots, payments, and checkout URLs.
+- **Integration boundary**: the formation portal never exposes raw student PII to external clients. External clients receive filtered library and course data behind HMAC authentication.
+- **Snapshot ownership**: access grants capture offer code, initial version, version scope, license type, and edition at activation time so later catalog changes do not alter past entitlements.
 
 **Section sources**
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:7-13](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L7-L13)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:63-98](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L63-L98)
-- [src/lib/reservas-sync.ts:37-79](file://src/lib/reservas-sync.ts#L37-L79)
+- [kh-resource-loader.ts:4-12](file://src/lib/kh-resource-loader.ts#L4-L12)
+- [kh-resource-loader.ts:123-150](file://src/lib/kh-resource-loader.ts#L123-L150)
+- [reservas-sync.ts:14-35](file://src/lib/reservas-sync.ts#L14-L35)
+- [reservas-sync.ts:37-79](file://src/lib/reservas-sync.ts#L37-L79)
+- [mi-biblioteca.ts:29-44](file://src/pages/api/integrations/reservas/mi-biblioteca.ts#L29-L44)
 
 ## Key Constraints & Boundaries
 
-### Non-functional requirements
+### Eligibility constraints
 
-- Backend eligibility checks are authoritative. Frontend visibility of buttons does not replace server validation.
-- Prices and offers are resolved exclusively on the server.
-- Service-to-service communication between the portal and reservations system uses canonical HMAC-SHA256 signatures with timestamp and signature headers.
-- Idempotency protects against duplicate activations using both event IDs and deduplication keys.
-- Private assets and evidence files are served only after backend authorization and never expose raw file paths.
-- Timeouts protect integrations: availability queries, client synchronization, checkout initiation, and admin sync operations all have bounded timeouts.
+A learner cannot complete enrollment until:
 
-### Dependencies and integration boundaries
-
-| Dependency | Direction | Contract |
-|---|---|---|
-| Strapi | Internal | Resource, version, asset, offer, edition, enrollment, and grant data |
-| Reservations system | Outbound | Client assurance, availability, reservations, orders, and payment webhooks |
-| Email service | Outbound | Welcome and verification emails |
-| Formation events | Outbound | Activation, revocation, and operational notifications |
-
-### Business constraints
-
-- Presale offers are rejected in V1.
-- Free acquisition requires a valid name and email.
-- Paid checkout requires a valid name, email, and phone number.
-- Presencial or event resources require a selected slot before checkout.
-- Cohorts enforce maximum capacity based on active grants.
-- Identity conflicts are not silently merged; they require review.
-- Partial revocation does not erase enrollment progress, certificates, or evidence.
-- License snapshots freeze offer code, version scope, license terms, grant date, and expiry at activation.
+- The resource exists and is published.
+- An active version exists.
+- Required assets are attached to the active version.
+- The selected offer is commercially available.
+- Presale mode is disabled in this version.
+- For free acquisition, the offer is free and has no positive price.
+- For event-style cohorts, an open edition exists.
+- For presencial bookings, a valid slot with sufficient capacity exists.
+- The resource has a reservations mapping.
 
 **Section sources**
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:7-13](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L7-L13)
-- [docs/kh-00/CONTRATOS-API-VIGENTES.md:29-69](file://docs/kh-00/CONTRATOS-API-VIGENTES.md#L29-L69)
-- [src/pages/api/checkout/iniciar.ts:46-57](file://src/pages/api/checkout/iniciar.ts#L46-L57)
-- [src/pages/api/checkout/iniciar.ts:124-144](file://src/pages/api/checkout/iniciar.ts#L124-L144)
-- [src/lib/free-acquisition-handler.ts:54-59](file://src/lib/free-acquisition-handler.ts#L54-L59)
-- [src/lib/free-acquisition-handler.ts:143-168](file://src/lib/free-acquisition-handler.ts#L143-L168)
-- [src/lib/reservas-grant-handler.ts:17-30](file://src/lib/reservas-grant-handler.ts#L17-L30)
-- [src/lib/reservas-sync.ts:48-79](file://src/lib/reservas-sync.ts#L48-L79)
+- [kh-resource-loader.ts:152-163](file://src/lib/kh-resource-loader.ts#L152-L163)
+- [iniciar.ts:83-117](file://src/pages/api/checkout/iniciar.ts#L83-L117)
+- [iniciar.ts:128-148](file://src/pages/api/checkout/iniciar.ts#L128-L148)
+- [free-acquisition-handler.ts:77-110](file://src/lib/free-acquisition-handler.ts#L77-L110)
+
+### Pricing and currency constraints
+
+Pricing is resolved exclusively on the backend. The frontend must not compute prices. The checkout response includes the resolved price, currency, offer code, initial version, and license type. If the offer is free or zero-priced, the endpoint rejects paid checkout and redirects to free acquisition.
+
+**Section sources**
+- [iniciar.ts:77-117](file://src/pages/api/checkout/iniciar.ts#L77-L117)
+- [iniciar.ts:220-231](file://src/pages/api/checkout/iniciar.ts#L220-L231)
+- [iniciar.ts:273-288](file://src/pages/api/checkout/iniciar.ts#L273-L288)
+
+### Reservations system constraints
+
+- The reservations API URL comes from environment configuration.
+- Client creation uses a sync token and returns whether the client was created and whether a portal account already exists.
+- Presencial bookings require a slot inside the edition window with enough capacity.
+- Orders and reservations are sent to different upstream paths depending on booking mode.
+- Webhooks require HMAC timestamp and signature verification.
+- Synchronization failures are persisted on offers and editions for operational visibility.
+
+**Section sources**
+- [reservas-sync.ts:9-12](file://src/lib/reservas-sync.ts#L9-L12)
+- [reservas-sync.ts:37-79](file://src/lib/reservas-sync.ts#L37-L79)
+- [reservas-sync.ts:93-110](file://src/lib/reservas-sync.ts#L93-L110)
+- [reservas-sync.ts:134-170](file://src/lib/reservas-sync.ts#L134-L170)
+- [reservas-sync.ts:172-321](file://src/lib/reservas-sync.ts#L172-L321)
+- [reservas-grant-handler.ts:14-30](file://src/lib/reservas-grant-handler.ts#L14-L30)
+
+### Security and privacy constraints
+
+- Student emails and names are validated before enrollment.
+- Magic-link verification is used for non-authenticated free acquisitions.
+- External library and course endpoints require HMAC authentication.
+- Private materials and evidence downloads are not exposed through public URLs.
+- Certificates are verifiable by third parties.
+- Learner portfolio visibility is governed by consent.
+
+**Section sources**
+- [iniciar.ts:44-61](file://src/pages/api/checkout/iniciar.ts#L44-L61)
+- [free-acquisition-handler.ts:49-59](file://src/lib/free-acquisition-handler.ts#L49-L59)
+- [free-acquisition-handler.ts:298-315](file://src/lib/free-acquisition-handler.ts#L298-L315)
+- [mi-biblioteca.ts:12-33](file://src/pages/api/integrations/reservas/mi-biblioteca.ts#L12-L33)
+- [mis-cursos.ts:13-33](file://src/pages/api/integrations/reservas/mis-cursos.ts#L13-L33)
+
+### Error handling behavior
+
+| Scenario | Expected behavior |
+|---|---|
+| Invalid JSON | Return 400 with invalid JSON error |
+| Missing resource or program | Return 404 |
+| Resource not ready | Return 409 with blockers and visible availability state |
+| Presale enabled | Return 409 with presale disabled code |
+| Free offer used in paid checkout | Return 400 with redirect to free acquisition |
+| Edition not open | Return 409 |
+| Slot outside edition window or insufficient capacity | Return 409 |
+| Missing reservations mapping | Return 409 |
+| Reservas availability unreachable | Return 502 |
+| Reservas order creation fails | Return upstream status with error and existing-code hint |
+| Webhook signature invalid | Return 401 |
+| Webhook processing fails | Return 503 |
+
+**Section sources**
+- [iniciar.ts:31-61](file://src/pages/api/checkout/iniciar.ts#L31-L61)
+- [iniciar.ts:69-117](file://src/pages/api/checkout/iniciar.ts#L69-L117)
+- [iniciar.ts:124-184](file://src/pages/api/checkout/iniciar.ts#L124-L184)
+- [iniciar.ts:252-291](file://src/pages/api/checkout/iniciar.ts#L252-L291)
+- [disponibilidad.ts:15-18](file://src/pages/api/checkout/disponibilidad.ts#L15-L18)
+- [disponibilidad.ts:44-68](file://src/pages/api/checkout/disponibilidad.ts#L44-L68)
+- [reservas-grant-handler.ts:17-30](file://src/lib/reservas-grant-handler.ts#L17-L30)
+- [reservas-grant-handler.ts:122-125](file://src/lib/reservas-grant-handler.ts#L122-L125)
+
+### What access the learner receives
+
+After successful enrollment, the learner receives:
+
+- An access grant with a stable code and QR token.
+- A matriculation record when applicable, including program, edition, origin, progress, and certificate relation.
+- A personal library view showing granted resources.
+- A course list showing enrolled programs, first lesson, edition details, and certificate status.
+- A welcome email with a magic link for non-authenticated learners.
+- A checkout URL for paid purchases and a final learning portal URL after activation.
+
+**Section sources**
+- [free-acquisition-handler.ts:283-295](file://src/lib/free-acquisition-handler.ts#L283-L295)
+- [free-acquisition-handler.ts:298-325](file://src/lib/free-acquisition-handler.ts#L298-L325)
+- [reservas-grant-handler.ts:67-84](file://src/lib/reservas-grant-handler.ts#L67-L84)
+- [mis-cursos.ts:77-126](file://src/pages/api/integrations/reservas/mis-cursos.ts#L77-L126)
+- [mi-biblioteca.ts:35-40](file://src/pages/api/integrations/reservas/mi-biblioteca.ts#L35-L40)

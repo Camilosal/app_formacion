@@ -2,401 +2,341 @@
 
 <cite>
 **Referenced Files in This Document**
-- [ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md](file://docs/kh-00/adr/v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md)
 - [ADR-003-almacenamiento-privado-y-descarga-segura-activos.md](file://docs/kh-00/adr/v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md)
-- [auth.ts](file://src/lib/auth.ts)
+- [ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md](file://docs/kh-00/adr/v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md)
 - [private-storage.mjs](file://src/lib/private-storage.mjs)
 - [downloads-acl.mjs](file://src/lib/downloads-acl.mjs)
 - [evidencias-acl.mjs](file://src/lib/evidencias-acl.mjs)
+- [download.ts](file://src/pages/api/assets/[assetKey]/download.ts)
+- [archivo.ts](file://src/pages/api/evidencias/[entregaId]/archivo.ts)
+- [kh-grant-core.mjs](file://src/lib/kh-grant-core.mjs)
+- [portal-auth.ts](file://src/lib/portal-auth.ts)
 - [consentimiento.ts](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts)
-- [certificados-core.mjs](file://src/lib/certificados-core.mjs)
-- [kh-governance-audit.ts](file://src/lib/kh-governance-audit.ts)
 - [security-headers.conf](file://nginx/security-headers.conf)
+- [private-storage.test.mjs](file://tests/private-storage.test.mjs)
+- [downloads-acl.test.mjs](file://tests/downloads-acl.test.mjs)
+- [evidencias-acl.test.mjs](file://tests/evidencias-acl.test.mjs)
 </cite>
 
 ## Product Overview
 
-The Iwage training portal is a learning platform where learners discover programs, enroll through the Hub’s reservation system, complete practical missions, submit evidence, receive verifiable certificates, and manage their portfolio. Partners such as brands, institutions, and editorial teams operate cohorts, publish resources, review evidence, and license access at scale.
+The Iwage training portal is a learning platform where learners discover programs, enroll through the Hub’s reservation system, complete practical missions, submit evidence, earn verifiable certificates, and manage their portfolio. Partners such as brands, institutions, and allies operate cohorts and licenses; governance roles review content and evidence under brand and program scope.
 
-This document states the privacy and security commitments made to learners and partners in business terms. It explains what data is protected, who can see it, how access is granted and revoked, and how trust is verified by third parties. The goal is to make these commitments understandable for business, product, and end-user audiences while still pointing to the concrete controls that enforce them.
+This document states the privacy and security commitments made to learners and partners in business terms. It explains what data is protected, who can see it, how access is granted and revoked, and how the product guarantees that private materials remain private even when shared or refunded.
 
-The core trust promises are:
-
-- Learner identity and enrollment rights live in the Hub’s reservation system; the training portal does not create parallel user accounts or payment flows.
-- Private learner materials, including course downloads and practice evidence, are never publicly linkable and are served only after verified permission.
-- Portfolio visibility is governed by explicit learner consent.
-- Certificates carry machine-verifiable integrity so employers, institutions, and auditors can confirm authenticity without contacting support.
-- Operational access is role-scoped by brand and program, with audit records for governance-sensitive actions.
-- Network traffic uses strong transport protections and restrictive browser security headers.
-
-These commitments protect learners’ personal information, academic progress, and work products, while giving partners predictable, auditable control over their own brands, programs, and cohorts.
+The commitments are implemented today: private assets and evidence files are stored outside public directories, downloads require verified permission, Access Grants control revocation, partner access is scoped by brand and program, and learner portfolio visibility follows explicit consent.
 
 ## Core Business Flows
 
-### Enrollment and access grant flow
+### Learner enrollment and download flow
 
-Learners do not create passwords or carts inside the training portal. Identity, checkout, reservations, refunds, and account pages remain in the Hub reservation application. When enrollment succeeds, the Hub activates an `AccessGrant` record that becomes the single source of truth for learning access. The portal consumes this entitlement through secure integration channels and creates the corresponding academic enrollment when required.
-
-```mermaid
-sequenceDiagram
-participant Learner as "Learner"
-participant Reservas as "Hub Reservation System"
-participant Formacion as "Training Portal"
-participant Storage as "Private File Store"
-Learner->>Reservas : "Enroll in program or resource"
-Reservas-->>Formacion : "Idempotent enrollment event"
-Formacion->>Formacion : "Create AccessGrant and enrollment"
-Note over Formacion : "AccessGrant is the single source of learning rights"
-Learner->>Formacion : "Open lesson or download material"
-Formacion->>Formacion : "Check enrollment status"
-Formacion->>Storage : "Serve private asset only if authorized"
-Storage-->>Formacion : "File bytes with safe filename and MIME type"
-Formacion-->>Learner : "Downloaded content"
-```
-
-**Diagram sources**
-- [ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md:7-17](file://docs/kh-00/adr/v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md#L7-L17)
-- [private-storage.mjs:49-109](file://src/lib/private-storage.mjs#L49-L109)
-- [downloads-acl.mjs:1-5](file://src/lib/downloads-acl.mjs#L1-L5)
-
-### Private download flow
-
-Course assets marked as private are stored outside public upload directories. Downloads go through a controlled endpoint that validates the current session, checks enrollment or grant status, prevents path traversal, and returns files with safe names and correct MIME types. If access is denied, no file contents are returned.
-
-```mermaid
-flowchart TD
-Start["Download request"] --> Auth["Validate portal session"]
-Auth --> SessionOk{"Session valid?"}
-SessionOk --> |No| DenyAuth["Return 401"]
-SessionOk --> |Yes| CheckEntitlement["Check enrollment or AccessGrant"]
-CheckEntitlement --> Entitled{"Active or completed enrollment?"}
-Entitled --> |No| DenyAccess["Return 403"]
-Entitled --> |Yes| ResolvePath["Resolve private path safely"]
-ResolvePath --> PathValid{"Path inside private directory?"}
-PathValid --> |No| DenyPath["Return 403"]
-PathValid --> |Yes| ReadFile["Read file from private store"]
-ReadFile --> Sanitize["Sanitize filename and detect MIME type"]
-Sanitize --> Return["Return file with private cache policy"]
-DenyAuth --> End(["End"])
-DenyAccess --> End
-DenyPath --> End
-Return --> End
-```
-
-**Diagram sources**
-- [private-storage.mjs:49-109](file://src/lib/private-storage.mjs#L49-L109)
-- [downloads-acl.mjs:1-5](file://src/lib/downloads-acl.mjs#L1-L5)
-- [ADR-003-almacenamiento-privado-y-descarga-segura-activos.md:8-17](file://docs/kh-00/adr/v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md#L8-L17)
-
-### Evidence ownership and operator review flow
-
-Practice evidence belongs to the learner who submitted it. Only that learner, or an authorized operator with the correct scope, may view the underlying file. Operators must have explicit review permission and must match the brand or program associated with the submission. Super administrators have broader review capability, but scoped reviewers are limited to their assigned brands and programs.
-
-```mermaid
-flowchart TD
-Request["Evidence access request"] --> HasSession{"Portal or operator session?"}
-HasSession --> |No| Unauthenticated["Return 401"]
-HasSession --> |Portal| OwnerCheck["Compare owner student identity"]
-OwnerCheck --> IsOwner{"Requester is owner?"}
-IsOwner --> |Yes| AllowOwner["Allow owner access"]
-IsOwner --> |No| OperatorCheck["Check operator permissions"]
-HasSession --> |Operator| ReviewPermission{"Has review permission?"}
-ReviewPermission --> |No| NoReview["Return 403"]
-ReviewPermission --> |Yes| ScopeCheck{"Brand or program matches?"}
-ScopeCheck --> |No| OutOfScope["Return 403"]
-ScopeCheck --> |Yes| AllowReviewer["Allow scoped review"]
-AllowOwner --> End(["End"])
-AllowReviewer --> End
-Unauthenticated --> End
-NoReview --> End
-OutOfScope --> End
-```
-
-**Diagram sources**
-- [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
-- [auth.ts:12-19](file://src/lib/auth.ts#L12-L19)
-
-### Portfolio consent flow
-
-Learners decide whether their evidence appears in their public portfolio. The consent update requires a valid portal session, validated student identity, and a permitted privacy decision. The change is persisted on the delivery record and emitted as a learning event so the action is traceable without exposing sensitive file contents.
+A learner enrolls through the Hub reservation system. The formacion service does not store passwords, payment details, or checkout state. Instead, it receives an idempotent activation event and creates an Access Grant for the requested resource. When the learner requests a downloadable asset, the backend validates the session, checks the grant, verifies the file integrity, and returns the file with private cache headers.
 
 ```mermaid
 sequenceDiagram
-participant Learner as "Learner"
-participant Portal as "Learning Portal API"
-participant Delivery as "Delivery Record"
-participant XAPI as "Learning Event Stream"
-Learner->>Portal : "Update evidence privacy and author alias"
-Portal->>Portal : "Validate session and student identity"
-Portal->>Delivery : "Apply allowed privacy patch"
-Delivery-->>Portal : "Updated record"
-Portal->>XAPI : "Emit consent action event"
-XAPI-->>Portal : "Event recorded"
-Portal-->>Learner : "Consent result"
+participant Learner as "Learner browser"
+participant Portal as "Portal API"
+participant Auth as "Session and identity"
+participant Grants as "Access Grant records"
+participant Storage as "Private file storage"
+Learner->>Portal : "GET /api/assets/[assetKey]/download"
+Portal->>Auth : "Validate portal session"
+Auth-->>Portal : "Authenticated learner identity"
+Portal->>Grants : "Check active grant for resource version"
+Grants-->>Portal : "Grant allowed or denied"
+alt "Grant allowed"
+Portal->>Storage : "Read private file safely"
+Storage-->>Portal : "File buffer and SHA-256"
+Portal-->>Learner : "Downloaded file with private headers"
+else "Grant denied"
+Portal-->>Learner : "401 or 403 access denied"
+end
 ```
 
 **Diagram sources**
-- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
+- [download.ts:10-133](file://src/pages/api/assets/[assetKey]/download.ts#L10-L133)
+- [kh-grant-core.mjs:315-404](file://src/lib/kh-grant-core.mjs#L315-L404)
+- [private-storage.mjs:76-110](file://src/lib/private-storage.mjs#L76-L110)
 
-## Feature Module List
+### Evidence submission and review flow
 
-### Identity and enrollment boundary
+A learner submits a practical assignment. The file is written into a subject-scoped private directory. Only the owner, or an operator explicitly authorized for that brand or program, can read the file. Portfolio visibility is controlled by a separate consent decision.
 
-The training portal delegates identity, password authentication, checkout, orders, availability, and reservations to the Hub reservation system. It receives enrollment events idempotently and creates a unified `AccessGrant` as the master right for accessing knowledge resources. Academic enrollment is created alongside the grant when a resource belongs to a learning program.
+```mermaid
+flowchart TD
+Start["Learner submits evidence"] --> Store["Write file under evidencias/subjectKey/entregaId"]
+Store --> OwnerCheck{"Owner session?"}
+OwnerCheck --> |Yes| AllowOwner["Allow owner download"]
+OwnerCheck --> |No| OperatorCheck{"Authorized operator?"}
+OperatorCheck --> |Brand or program match| AllowOperator["Allow scoped review"]
+OperatorCheck --> |No| Deny["Deny access"]
+AllowOwner --> End["Return private file"]
+AllowOperator --> End
+Deny --> End
+```
 
-Business value:
-
-- Learners keep one account and one purchase history across Hub services.
-- Refunds and cancellations revoke access consistently because the grant is the single source of truth.
-- Partners do not need to implement separate commerce logic for training access.
-
-Acceptance criteria:
-
-- The training portal does not maintain its own password-based user database or shopping cart.
-- Enrollment changes arrive through the documented integration channel.
-- A grant exists before private downloads or program access are allowed.
-
-**Section sources**
-- [ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md:7-17](file://docs/kh-00/adr/v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md#L7-L17)
-
-### Private storage and download control
-
-Private binary assets are written under a dedicated private directory with sanitized filenames, unique identifiers, safe directory segments, and restricted file modes. Downloads are served only through a backend-controlled endpoint that rejects absolute paths, backslashes, null bytes, parent-directory traversal, symlinks, and non-file targets.
-
-Business value:
-
-- Learners’ downloaded materials and submissions cannot be guessed or shared by copying a URL.
-- Revocation is immediate when access rights change.
-- Content type and filename handling reduce browser security risks.
-
-Acceptance criteria:
-
-- Private resources are not stored in public upload folders.
-- Every download validates session, entitlement, and path safety.
-- Responses use private cache policies and safe content metadata.
-
-**Section sources**
-- [private-storage.mjs:23-109](file://src/lib/private-storage.mjs#L23-L109)
-- [private-storage.mjs:137-169](file://src/lib/private-storage.mjs#L137-L169)
-- [downloads-acl.mjs:1-5](file://src/lib/downloads-acl.mjs#L1-L5)
-- [ADR-003-almacenamiento-privado-y-descarga-segura-activos.md:8-17](file://docs/kh-00/adr/v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md#L8-L17)
-
-### Evidence access control
-
-Evidence access distinguishes three cases:
-
-1. The owning learner accesses their own submission.
-2. An operator with review permission accesses evidence within their brand or program scope.
-3. All other requests are rejected.
-
-Subject keys are derived from explicit subject identifiers, document identifiers, or numeric IDs, then sanitized into stable directory segments. This keeps file paths deterministic but not human-readable or guessable.
-
-Business value:
-
-- Learners retain exclusive ownership of their practice files.
-- Reviewers see only what they are contractually allowed to review.
-- Audits can distinguish owner access from operator review.
-
-Acceptance criteria:
-
-- Missing or invalid delivery records return not found.
-- Unauthenticated requests return unauthorized.
-- Operators without review permission or out-of-scope access return forbidden.
-
-**Section sources**
-- [evidencias-acl.mjs:3-19](file://src/lib/evidencias-acl.mjs#L3-L19)
+**Diagram sources**
+- [archivo.ts:11-118](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L11-L118)
 - [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
+- [private-storage.mjs:154-169](file://src/lib/private-storage.mjs#L154-L169)
 
-### Portfolio consent
+### Refund and revocation flow
 
-Portfolio consent is a first-class learner decision. The consent endpoint validates the requester, verifies student identity, applies only permitted privacy updates, persists the change, and emits a learning event. Public aliases are optional and must be explicitly provided by the learner.
-
-Business value:
-
-- Learners control whether their work is visible to others.
-- The system refuses invalid privacy values or mismatched identities.
-- Consent changes are observable through learning events without exposing file contents.
-
-Acceptance criteria:
-
-- Requests without a portal session are rejected.
-- Invalid JSON or missing fields return a client error.
-- Identity resolution failures return forbidden rather than leaking information.
-- Successful updates return the applied action and updated fields.
-
-**Section sources**
-- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
-
-### Verifiable certificates
-
-Certificates include a generated verification code, issuer information, certified hours, and a QR code pointing to a verification URL. Integrity is computed from certificate code, normalized email, program title, issuance date, and a secret. Eligibility checks enforce progress, attendance, approved practical delivery, rubric thresholds, reflection requirements, and hour reconciliation rules when configured.
-
-Business value:
-
-- Employers and institutions can verify certificates independently.
-- Certificates reflect actual learning outcomes, not just registration.
-- Invalid combinations, such as downloadable-only content being treated as certificable, are rejected during eligibility evaluation.
-
-Acceptance criteria:
-
-- Certificate codes are generated deterministically from the supported alphabet.
-- Integrity hashes combine all critical certificate fields.
-- Eligibility returns clear missing reasons instead of ambiguous pass/fail results.
-- PDF generation sanitizes text for standard fonts and includes verification instructions.
-
-**Section sources**
-- [certificados-core.mjs:22-35](file://src/lib/certificados-core.mjs#L22-L35)
-- [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
-- [certificados-core.mjs:198-369](file://src/lib/certificados-core.mjs#L198-L369)
-
-### Operator authentication and session management
-
-Operator sessions are issued after credential verification and stored as short-lived tokens. Sessions carry role, editorial roles, brand scope, program scope, and evidence-review permission. Cookies are HttpOnly, scoped to the application path, and marked Secure when the application URL uses HTTPS. Sessions expire after a fixed time and can be destroyed on logout.
-
-Business value:
-
-- Operational staff access is limited to their assigned brands and programs.
-- Sensitive operations require explicit credentials and an active session.
-- Default fallback behavior is conservative and auditable.
-
-Acceptance criteria:
-
-- Unknown operators return no session.
-- Passwords are compared against stored hashes when available.
-- Session creation stores a token with expiration.
-- Session retrieval normalizes roles and scopes.
-- Logout removes the stored session.
-
-**Section sources**
-- [auth.ts:6-24](file://src/lib/auth.ts#L6-L24)
-- [auth.ts:45-102](file://src/lib/auth.ts#L45-L102)
-- [auth.ts:104-128](file://src/lib/auth.ts#L104-L128)
-- [auth.ts:130-209](file://src/lib/auth.ts#L130-L209)
-
-### Governance audit
-
-Governance audit functions build structured payloads and persist editorial records. Querying audit logs filters by resource, brand, action, and operator scope, and enforces brand matching before returning entries. Audit logging is designed to fail open in non-strict mode unless explicitly configured otherwise.
-
-Business value:
-
-- Editors and operators can be held accountable for changes to published resources.
-- Brand isolation remains enforced even when listing audit records.
-- Compliance reviews can retrieve recent, paginated, sorted records.
-
-Acceptance criteria:
-
-- Audit payloads are built through a single builder function.
-- Creation errors are reported without crashing the calling operation in non-strict mode.
-- Listing respects operator brand and resource scope.
-- Results are sorted by occurrence time and creation time.
-
-**Section sources**
-- [kh-governance-audit.ts:33-47](file://src/lib/kh-governance-audit.ts#L33-L47)
-- [kh-governance-audit.ts:49-87](file://src/lib/kh-governance-audit.ts#L49-L87)
-
-### Transport and browser security headers
-
-The reverse proxy adds security headers that limit framing, prevent MIME sniffing, block cross-site scripting where possible, restrict referrer leakage, disable unnecessary device permissions, enforce HTTPS with HSTS preload, and define a strict content security policy.
-
-Business value:
-
-- Learners’ browsers are protected against common web attacks.
-- Media and scripts load only from trusted origins.
-- Frames and forms are restricted to same-origin or explicitly allowed partners.
-
-Acceptance criteria:
-
-- Clickjacking is prevented by same-origin framing.
-- Content-Type sniffing is disabled.
-- HTTPS is enforced with a long HSTS max age and preload.
-- Content Security Policy limits default sources and explicitly allows only necessary external domains.
-
-**Section sources**
-- [security-headers.conf:1-8](file://nginx/security-headers.conf#L1-L8)
-
-## Data & State
-
-### Principal data subjects
-
-| Subject | Role | Privacy expectation |
-|---|---|---|
-| Learner | Consumer of training content | Owns identity, enrollment rights, progress, evidence, portfolio consent, and certificates. |
-| Operator | Editorial, reviewer, or administrator | Sees only configured brands, programs, and permitted actions. |
-| Partner brand or institution | License holder or program owner | Controls cohort access and sees only scoped operational data. |
-| Third-party verifier | Employer, auditor, or partner system | Can verify certificate authenticity without receiving private learner data. |
-
-### Ownership boundaries
-
-- **Identity and commerce:** owned by the Hub reservation system.
-- **Access rights:** represented by `AccessGrant`, synchronized from the reservation system and used as the authoritative right for learning access.
-- **Academic enrollment:** linked to grants when a resource belongs to a learning program.
-- **Private assets:** stored under a private directory with sanitized names and resolved paths.
-- **Evidence files:** stored under a per-subject and per-delivery path derived from sanitized identifiers.
-- **Portfolio consent:** stored on the delivery record and accompanied by a learning event.
-- **Certificates:** generated with integrity hash and verification URL.
-- **Audit records:** stored as editorial records filtered by brand and resource scope.
-
-### Key state transitions
+When a refund, cancellation, or expiration event arrives, the system updates the Access Grant state. A revoked grant immediately blocks future downloads. Existing progress, evidence, and certificates are preserved according to business rules.
 
 ```mermaid
 stateDiagram-v2
-[*] --> Enrolled : "Reservation webhook"
-Enrolled --> Active : "AccessGrant activated"
-Active --> Completed : "Program completion"
-Active --> Revoked : "Refund or cancellation"
-Completed --> Revoked : "Refund or cancellation"
-Revoked --> [*] : "Access denied"
+[*] --> Active
+Active --> Revoked : "refund, cancellation, or explicit revocation"
+Active --> Expired : "grant.expired"
+Revoked --> [*]
+Expired --> [*]
 ```
 
 **Diagram sources**
-- [ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md:7-17](file://docs/kh-00/adr/v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md#L7-L17)
-- [ADR-003-almacenamiento-privado-y-descarga-segura-activos.md:15-17](file://docs/kh-00/adr/v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md#L15-L17)
+- [kh-grant-core.mjs:218-282](file://src/lib/kh-grant-core.mjs#L218-L282)
 
-### Data minimization and separation
+## Feature Module List
 
-The design separates public course metadata from private learner data. Public catalogs, slug routes, and badge metadata are intended for discovery and verification. Private downloads, evidence files, operator sessions, and consent decisions are protected by authentication, authorization, path validation, and scoped queries.
+### Private asset storage
+
+Private learning assets are never served from a public upload directory. They are stored under a private base directory using sanitized segments, unique filenames, and strict path validation. Every write computes a SHA-256 hash, and every read rejects absolute paths, backslashes, null bytes, `..` traversal, and symbolic links.
+
+Business meaning:
+- Learners cannot share a direct URL and expect permanent access.
+- Partners cannot bypass enrollment by guessing asset URLs.
+- Refunds and revocations take effect immediately because access is checked at download time.
+
+Acceptance criteria:
+- Private files are written under `recursos/<recursoSlug>/<semver>` or `evidencias/<subjectKey>/<entregaId>`.
+- Path resolution rejects traversal and symlinks.
+- MIME type detection uses extension mapping with a safe fallback.
+- Tests verify write, read, missing file, traversal, and symlink rejection.
+
+**Section sources**
+- [private-storage.mjs:1-170](file://src/lib/private-storage.mjs#L1-L170)
+- [private-storage.test.mjs:13-68](file://tests/private-storage.test.mjs#L13-L68)
+
+### Asset download authorization
+
+The asset download endpoint is the single entry point for private resources. It validates the asset key, loads the asset record, resolves the portal or operator session, queries Access Grants, evaluates version and grant state, reads the private file, and verifies the SHA-256 checksum before returning the response.
+
+Business meaning:
+- Download permission depends on an active, non-expired, non-revoked grant or a valid operator role.
+- Draft or withdrawn versions are not available to learners.
+- Integrity verification prevents serving corrupted or replaced files.
+
+Acceptance criteria:
+- Missing asset returns 404.
+- Unauthenticated request returns 401.
+- Invalid grant returns 403 with a clear code.
+- Response includes `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, and an ETag based on the actual file hash.
+
+**Section sources**
+- [download.ts:10-133](file://src/pages/api/assets/[assetKey]/download.ts#L10-L133)
+- [kh-grant-core.mjs:315-404](file://src/lib/kh-grant-core.mjs#L315-L404)
+
+### Legacy download ACL
+
+For resources still governed by legacy enrollment state, the download ACL allows access only when the enrollment status is `activa` or `completada`. Public resources do not require enrollment.
+
+Business meaning:
+- Pending, revoked, or expired enrollments cannot download restricted material.
+- Free or public resources remain accessible without enrollment.
+
+Acceptance criteria:
+- `requiereMatricula = true` denies all states except `activa` and `completada`.
+- `requiereMatricula = false` allows access regardless of enrollment state.
+
+**Section sources**
+- [downloads-acl.mjs:1-5](file://src/lib/downloads-acl.mjs#L1-L5)
+- [downloads-acl.test.mjs:5-13](file://tests/downloads-acl.test.mjs#L5-L13)
+
+### Evidence access control
+
+Evidence files are protected by owner identity and operator scope. The owner is matched by student document ID or subject key. Operators must have `canReviewEvidencias` enabled and must match either the brand slug or the program slug. Superadmins with review permission are allowed.
+
+Business meaning:
+- One learner cannot view another learner’s evidence.
+- An operator can only review evidence within their assigned brand or program.
+- Review access is a deliberate privilege, not automatic for every operator.
+
+Acceptance criteria:
+- No session returns 401.
+- Wrong learner returns 403.
+- Operator without review permission returns 403.
+- Operator outside brand or program scope returns 403.
+- Scoped reviewer or superadmin returns 200.
+
+**Section sources**
+- [evidencias-acl.mjs:1-77](file://src/lib/evidencias-acl.mjs#L1-L77)
+- [archivo.ts:11-118](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L11-L118)
+- [evidencias-acl.test.mjs:24-84](file://tests/evidencias-acl.test.mjs#L24-L84)
+
+### Identity and session boundaries
+
+Identity, authentication, checkout, orders, reservations, and refunds live in the Hub reservation system. The training portal consumes identity through SSO payloads or magic links and stores only a portal session token in Redis. The session contains learner identifiers, name, email, entitlements, and source.
+
+Business meaning:
+- Learners keep one account experience across Hub and training.
+- The training portal does not duplicate passwords, wallets, or payment state.
+- Sessions expire after seven days and are destroyed on logout.
+
+Acceptance criteria:
+- Magic links are short-lived and consumed once.
+- SSO login validates signature, nonce, and replay window.
+- Identity conflicts between external IDs are rejected instead of silently merged.
+
+**Section sources**
+- [portal-auth.ts:10-48](file://src/lib/portal-auth.ts#L10-L48)
+- [portal-auth.ts:50-115](file://src/lib/portal-auth.ts#L50-L115)
+- [portal-auth.ts:117-145](file://src/lib/portal-auth.ts#L117-L145)
+- [portal-auth.ts:147-221](file://src/lib/portal-auth.ts#L147-L221)
+- [portal-auth.ts:223-347](file://src/lib/portal-auth.ts#L223-L347)
+- [ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md:1-18](file://docs/kh-00/adr/v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md#L1-L18)
+
+### Consent-driven portfolio visibility
+
+Portfolio visibility is learner-controlled. The consent endpoint requires a portal session, validates the learner identity, applies portfolio consent rules, persists the decision, and emits a learning event recording the action.
+
+Business meaning:
+- Learners decide whether their evidence appears publicly.
+- The system records the decision and its outcome.
+- Unauthorized changes are rejected.
+
+Acceptance criteria:
+- Unauthenticated request returns 401.
+- Missing fields return 400.
+- Identity verification failure returns 403.
+- Valid update returns the applied action and persisted patch.
+
+**Section sources**
+- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
+
+### Partner and operator access
+
+Partner operators can access resources and evidence only when their session includes matching brand or program scopes. For resources, operator access also respects draft and withdrawal state. For evidence, operator access requires explicit review permission plus brand or program scope.
+
+Business meaning:
+- Partners see only what their license or agreement covers.
+- Content authors cannot accidentally expose drafts or withdrawn versions to learners.
+- Governance reviewers cannot browse unrelated brands or programs.
+
+Acceptance criteria:
+- Operator without brand or program match is denied.
+- Superadmin with review permission is allowed for evidence.
+- Resource download honors version state and grant evaluation.
+
+**Section sources**
+- [kh-grant-core.mjs:406-423](file://src/lib/kh-grant-core.mjs#L406-L423)
+- [evidencias-acl.mjs:51-72](file://src/lib/evidencias-acl.mjs#L51-L72)
+
+## Data & State
+
+### Core data models relevant to privacy
+
+| Model | Business purpose | Privacy boundary |
+|---|---|---|
+| Student | Learner identity and linked external IDs | Linked by `reservas_user_id`, `reservas_cliente_id`, `iwagranja_user_id`, and email; conflicts are rejected |
+| Access Grant | Right to access a specific resource version | Active grants allow downloads; revoked or expired grants block access |
+| Enrollment | Cohort or program enrollment state | Preserves progress, evidence, and certificate when grants change |
+| Practical delivery | Submission record linking learner, program, and private file | Owner-only download unless scoped operator has review permission |
+| Private file | Stored binary under `recursos` or `evidencias` | Never public; accessed only through authenticated endpoints |
+| Portal session | Short-lived Redis token carrying learner identity | Expires after seven days; destroyed on logout |
+
+### Key state transitions
+
+- **Grant activation**: new grant becomes active; pending grant activates; already active events are idempotent; out-of-order activations after revocation or expiration are ignored.
+- **Grant revocation**: refund, cancellation, or explicit revocation marks the grant revoked; tombstone creation is supported if revocation arrives before activation.
+- **Grant expiration**: explicit expiration moves an active grant to expired without creating a tombstone.
+- **Enrollment recomputation**: after grant change, enrollment stays active or completed if another valid grant remains; otherwise it becomes `en_revision` if a certificate exists, or `revocada`.
+
+### Data ownership boundaries
+
+- **Learner owns** their identity link, portfolio consent, and evidence visibility preference.
+- **Hub reservation system owns** password authentication, checkout, orders, reservations, and refunds.
+- **Training portal owns** Access Grants, enrollment state, learning records, and private file references.
+- **Partners own** brand and program scope; they receive only the minimum operator privileges required for their cohort.
+
+```mermaid
+erDiagram
+STUDENT {
+string documentId
+string email
+string reservas_user_id
+string reservas_cliente_id
+string iwagranja_user_id
+json entitlements_json
+}
+ACCESS_GRANT {
+string codigo
+string estado
+datetime otorgado_at
+datetime expira_at
+datetime revocado_at
+string recurso_documentId
+string subject_key
+}
+ENROLLMENT {
+string documentId
+string estado
+string estudiante_documentId
+string programa_documentId
+}
+PRACTICAL_DELIVERY {
+string documentId
+string estudiante_documentId
+string programa_slug
+string marca_slug
+string archivo_privado_ruta
+boolean privacidad_publica
+}
+PRIVATE_FILE {
+string ruta_privada
+string sha256
+string mime_type
+string filename
+}
+STUDENT ||--o{ ACCESS_GRANT : "receives"
+STUDENT ||--o{ ENROLLMENT : "enrolled_in"
+STUDENT ||--o{ PRACTICAL_DELIVERY : "submits"
+PRACTICAL_DELIVERY ||--|| PRIVATE_FILE : "references"
+ACCESS_GRANT ||--o{ PRACTICAL_DELIVERY : "controls_access_to_resource_versions"
+```
+
+**Diagram sources**
+- [portal-auth.ts:15-25](file://src/lib/portal-auth.ts#L15-L25)
+- [kh-grant-core.mjs:218-308](file://src/lib/kh-grant-core.mjs#L218-L308)
+- [archivo.ts:34-44](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L34-L44)
+- [private-storage.mjs:137-169](file://src/lib/private-storage.mjs#L137-L169)
 
 ## Key Constraints & Boundaries
 
-### Non-functional privacy constraints
+### Non-functional security requirements
 
-- Private files are never served directly from public upload directories.
-- Download URLs cannot be reused without a valid session and entitlement.
-- Path traversal, symlinks, absolute paths, and non-file targets are rejected.
-- Filenames are sanitized and truncated to safe lengths.
-- Operator sessions expire and can be destroyed.
-- Cookies are HttpOnly and scoped to the application path.
-- HTTPS is enforced with HSTS and preload.
-- Content Security Policy restricts scripts, styles, images, frames, forms, and base URIs.
-- Device permissions such as camera, microphone, and geolocation are disabled unless explicitly allowed.
+- All private responses use `Cache-Control: private, no-store`.
+- Responses include `X-Content-Type-Options: nosniff`.
+- Nginx sets `X-Frame-Options: SAMEORIGIN`, XSS protection, referrer policy, permissions policy, HSTS, and a restrictive Content Security Policy.
+- Private file reads reject traversal, absolute paths, backslashes, null bytes, symlinks, and files outside the configured base directory.
+- Downloads compute and compare SHA-256 hashes.
+- Session tokens are random, short-lived, and stored in Redis.
+- SSO payloads are signed and protected against replay with a nonce.
 
-### Integration boundaries
+### External integration boundaries
 
-- Identity, checkout, reservations, and refunds stay in the Hub reservation system.
-- The training portal consumes enrollment events idempotently.
-- Access grants are the single source of learning rights.
-- Verification endpoints expose only certificate verification data, not private learner records.
-- Audit queries respect brand and resource scope.
+- Authentication, checkout, payments, orders, reservations, and refunds remain in the Hub reservation system.
+- Training portal identity comes from SSO or magic link flows.
+- Access Grants are activated through idempotent events from reservations, free enrollment, administrative scholarships, or controlled IWAGranja subscription flows.
+- Partner governance access is derived from brand and program mappings, not from local user accounts.
 
 ### Business constraints
 
-- Free acquisition, paid enrollment, scholarships, and institutional licenses all converge on the same access-grant model.
-- Refunds immediately remove access to private content.
+- Private materials never have public URLs.
+- Direct URL sharing does not guarantee access; access is rechecked per request.
+- Refunds and cancellations revoke access immediately.
+- Progress, evidence, and certificates are preserved according to grant-computation rules.
 - Portfolio visibility requires explicit learner consent.
-- Operators without review permission cannot access evidence.
-- Scoped reviewers cannot access brands or programs outside their assignment.
-- Certificates require eligible progress, attendance, approvals, rubric thresholds, and hour reconciliation when those rules apply.
+- Operator access is scoped by brand or program and requires explicit review permission for evidence.
+- Draft and withdrawn resource versions are not available to learners.
 
-### Risk summary
-
-| Risk | Commitment | Control |
-|---|---|---|
-| Leaked private files | Never public | Private directory, ACL check, path validation |
-| Shared or guessed download links | Single-use permission | Session + grant check per request |
-| Unauthorized operator access | Role and brand scoping | Operator session, brand/program filters |
-| Portfolio exposure without consent | Learner-owned visibility | Consent endpoint and validation |
-| Fake certificates | Verifiable integrity | Hash, code, QR, verification URL |
-| Cross-site attacks | Browser hardening | Security headers and CSP |
-| Credential theft | Secure sessions | Hashed comparison, HttpOnly cookies, expiry |
-
-These commitments are intended to be auditable, enforceable, and understandable to learners, partners, and compliance reviewers. They protect personal data, academic work, and commercial access while preserving verifiable proof of learning outcomes.
+These commitments protect learners’ personal data, evidence, and portfolio choices, and they protect partners’ branded content and cohort boundaries. They are enforced by code, tests, and configuration rather than by process alone.

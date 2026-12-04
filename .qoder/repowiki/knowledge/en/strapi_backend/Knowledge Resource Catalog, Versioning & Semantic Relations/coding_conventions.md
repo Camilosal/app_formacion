@@ -1,5 +1,0 @@
-- Each content-type ships a minimal `controllers/<uid>.ts`, `routes/<uid>.ts`, and `services/<uid>.ts` that delegate entirely to `factories.createCoreController` / `createCoreRouter` / `createCoreService` rather than custom implementations.
-- Business invariants are implemented in `content-types/<uid>/lifecycles.ts` exporting `{ beforeCreate, beforeUpdate }` handlers that call shared helpers from `../../../../utils/kh-lifecycles` instead of duplicating validation logic.
-- Denormalized `_document_id` string columns (`recurso_document_id`, `origen_document_id`, `destino_document_id`) are kept in sync with their relational counterparts inside lifecycle handlers via `extractRelationDocumentId`.
-- Schema-level constraints use `enumeration` attributes with explicit enum arrays (e.g. `tipo_recurso`, `modalidad_entrega`, `estado_editorial`, `tipo_relacion`) rather than free-text fields.
-- Optional rich metadata is stored as `json` attributes (`etiquetas_json`, `procedencia_json`, `metadatos_json`, etc.) instead of separate sub-collections.

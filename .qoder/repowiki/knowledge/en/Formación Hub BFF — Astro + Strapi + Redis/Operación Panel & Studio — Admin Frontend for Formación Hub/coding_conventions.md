@@ -1,0 +1,3 @@
+- Help text for pages and fields lives exclusively in `src/lib/operacion-help.mjs` under `SECTION_HELP` and `FIELD_HELP`, and is attached to DOM nodes via `helpAttrs(key)` producing `data-help-title` / `data-help-text` / `data-help-example` attributes.
+- Each operacion page is an Astro `.astro` file under `src/pages/operacion/` (or a nested `[slug].astro` route) and composes its UI from sibling `src/components/operacion/studio/*.astro` tab components rather than inline markup.
+- ESM modules in `src/lib` use `.mjs` extension with corresponding hand-written `.d.mts` type declarations instead of TypeScript source files.

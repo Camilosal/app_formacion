@@ -1,9 +1,0 @@
-schema_version: 1
-module_path: operacion_studio/recursos
-title: Operación de Recursos de Conocimiento (BFF + Studio UI)
-scope:
-    - src/pages/operacion/recursos/
-    - src/pages/api/operacion/recursos/
-source_files: []
-depends_on: []
-related_to: []

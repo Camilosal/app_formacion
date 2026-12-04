@@ -1,5 +1,0 @@
-- Server-side pages gate access by calling `getAdminSessionToken` + `validateAdminSession` and redirecting to `/operacion/login` before rendering any UI.
-- All API responses are wrapped in a local `json(body, status)` helper that serializes JSON and sets `Content-Type: application/json` plus `Cache-Control: no-store`.
-- Check-in payloads accept either `qrToken` (raw QR string) or `codigo` (`MAT-...`/`CON-...`); the client normalizes codes to uppercase and routes them to the correct filter field.
-- First-time check-in writes `asistencia_confirmada_at` on the source record, fires `notificarEventoFormacion({ eventType: 'asistencia.confirmada' })`, and emits an xAPI `verified_field_check` event via `emitLearningEvent` with `channel: 'operacion_studio'`.
-- Roster merging uses a `Map` keyed by `subject_key` / `estudiante.documentId` / `codigo` so that a grant and its linked matricula resolve to a single attendee entry.

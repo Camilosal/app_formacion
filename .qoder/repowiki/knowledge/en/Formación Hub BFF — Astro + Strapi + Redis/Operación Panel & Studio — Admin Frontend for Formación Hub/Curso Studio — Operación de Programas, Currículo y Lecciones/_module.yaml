@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: operation_studio_panel/cursos_studio
+title: Curso Studio — Operación de Programas, Currículo y Lecciones
+scope:
+    - src/pages/operacion/cursos/
+source_files: []
+depends_on: []
+related_to: []

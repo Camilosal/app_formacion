@@ -8,255 +8,325 @@
 - [emitir.ts](file://src/pages/api/operacion/certificados/emitir.ts)
 - [pdf.ts](file://src/pages/api/certificados/[codigo]/pdf.ts)
 - [badge.json.ts](file://src/pages/api/public/certificados/[codigo]/badge.json.ts)
-- [verificar-[codigo].astro](file://src/pages/verificar/[codigo].astro)
-- [schema.json](file://strapi/src/api/certificado/content-types/certificado/schema.json)
-- [06-interoperabilidad-y-tecnologia.md](file://docs/kh-ped-01/06-interoperabilidad-y-tecnologia.md)
-- [VOCABULARIO-Y-ESTADOS.md](file://docs/kh-00/VOCABULARIO-Y-ESTADOS.md)
-- [PLAN-PROMOCION-PRODUCCION-V2.md](file://docs/kh-00/PLAN-PROMOCION-PRODUCCION-V2.md)
-- [PLAN-PROMOCION-PRODUCCION-V3.md](file://docs/kh-00/PLAN-PROMOCION-PRODUCCION-V3.md)
+- [verificar page](file://src/pages/verificar/[codigo].astro)
+- [certificado schema](file://strapi/src/api/certificado/content-types/certificado/schema.json)
+- [certificates.test.mjs](file://tests/certificates.test.mjs)
 </cite>
-
-## Table of Contents
-- [Product Overview](#product-overview)
-- [Core Business Flows](#core-business-flows)
-- [Feature Module List](#feature-module-list)
-- [Data & State](#data-and-state)
-- [Key Constraints & Boundaries](#key-constraints-and-boundaries)
 
 ## Product Overview
 
-The certification subsystem of the Hub Iwagé training portal turns completed learning into **trustworthy, third-party-verifiable proof**. It supports three complementary outputs for each eligible learner:
+The certification capability of the Hub Iwagé training portal turns completed learning into a **publicly verifiable credential**. It serves four main audiences:
 
-1. A **human-readable PDF certificate** with a verification code and QR code that points to the public verification page.
-2. A **machine-readable Open Badges 3.0 JSON-LD assertion** (a Verifiable Credential) that can be consumed by wallets, employers, or partner systems.
-3. A **public verification page** (`/verificar/[codigo]`) where anyone — including recruiters, auditors, or automated hiring tools — can confirm whether a certificate is authentic and still valid.
+| Audience | What they get | Why it matters |
+|---|---|---|
+| Students | A unique verification code, a downloadable PDF certificate, and an Open Badges 3.0 JSON-LD badge when eligible | Proof of completion that can be shared on LinkedIn, included in a portfolio, or shown to employers |
+| Employers and institutions | A public verification page and machine-readable Open Badges data | Independent confirmation that the credential is authentic, unrevoked, and tied to a real program |
+| Editorial and operations teams | One-click issuance for individual enrollments and batch issuance for cohorts | Consistent rules, auditable hours, and rubric-based performance evidence |
+| Third-party systems | A stable `badge.json` endpoint and verification URL | Interoperability with Open Badges infrastructure without exposing private student files |
 
-This capability belongs to the student experience (“learn, submit evidence, get certified, showcase your portfolio”) and to institutional partners who need portable, interoperable proof of competence. The system deliberately keeps the traditional PDF alive for rural workflows and users without digital wallets, while adding Open Badges 3.0 as a portable complement rather than a replacement.
+The system does not treat certificates as decorative documents. Each certificate records who earned it, which program it belongs to, how many hours were verified, what competencies were validated, and whether the underlying enrollment has been revoked. The same record powers three outputs:
+
+1. A human-friendly verification page.
+2. A printable PDF with a QR code pointing to that page.
+3. An Open Badges 3.0 assertion for interoperable credential exchange.
 
 **Section sources**
-- [06-interoperabilidad-y-tecnologia.md:66-74](file://docs/kh-ped-01/06-interoperabilidad-y-tecnologia.md#L66-L74)
+- [certificado-emision.ts:30-208](file://src/lib/certificado-emision.ts#L30-L208)
+- [verificar page:26-117](file://src/pages/verificar/[codigo].astro#L26-L117)
+- [certificado schema:14-78](file://strapi/src/api/certificado/content-types/certificado/schema.json#L14-L78)
 
 ## Core Business Flows
 
 ### Certificate issuance flow
 
-A certificate is issued only when the learner’s enrollment satisfies the program’s rules. The operational entry point is an admin-only endpoint that accepts a `matriculaDocumentId` and optionally a `forzar` flag. Internally it:
-
-- Loads the enrollment with its program, modules, lessons, submissions, and existing certificate.
-- Computes the reconciled hours between declared course intensity and verified digital + practice minutes (rule D-06).
-- Evaluates eligibility against configurable rules: minimum progress, confirmed attendance, approved practical submission, required rubric level, metacognitive reflection, and D-06 reconciliation.
-- Generates a unique verification code, computes an integrity hash over the code, holder email, program title, and issue timestamp, and builds the Open Badges 3.0 assertion if the rubric threshold is met.
-- Persists the certificate record, updates the enrollment to `completada`, emits a learning event, and returns both the verification URL and the PDF URL.
+Issuance starts from the operations interface. An operator requests issuance for a specific enrollment. The system loads the enrollment graph, including the program, brand, modules, lessons, submissions, and any existing certificate.
 
 ```mermaid
 flowchart TD
-Start(["Admin calls emit certificate"]) --> Auth["Validate admin session"]
-Auth --> LoadMat["Load enrollment with program, modules, submissions"]
-LoadMat --> Hours["Compute reconciled hours (D-06)"]
-Hours --> Eligible{"Eligible?"}
-Eligible --> |No| Reject["Return missing reasons / status 422"]
-Eligible --> |Yes| Code["Generate HUB-CERT code + integrity hash"]
-Code --> Badge{"Open Badges 3.0 eligible?"}
-Badge --> |Yes| BuildOB["Build OB3 assertion"]
-Badge --> |No| SkipOB["Skip badge generation"]
-BuildOB --> Persist["Persist certificate record"]
-SkipOB --> Persist
-Persist --> UpdateEnrollment["Set enrollment to completada"]
-UpdateEnrollment --> Notify["Emit learning event + notification"]
-Notify --> Return(["Return verifyUrl + pdfUrl + optional openBadgeUrl"])
+Start["Operator requests issuance"] --> Auth["Validate admin session"]
+Auth --> LoadEnrollment["Load enrollment with program, submissions, and student"]
+LoadEnrollment --> Eligibility["Evaluate eligibility rules"]
+Eligibility --> Eligible{"Eligible?"}
+Eligible --> |No| Reject["Return missing reasons"]
+Eligible --> |Yes| ComputeHours["Compute digital and practice minutes"]
+ComputeHours --> D06Check{"D-06 hour reconciliation passes?"}
+D06Check --> |No| Reject
+D06Check --> |Yes| GenerateCode["Generate unique verification code"]
+GenerateCode --> IntegrityHash["Compute integrity hash"]
+IntegrityHash --> BuildOpenBadge["Build Open Badges 3.0 assertion"]
+BuildOpenBadge --> Persist["Persist certificate record"]
+Persist --> Notify["Send training event notification"]
+Notify --> XAPI["Emit xAPI awarded_credential event"]
+XAPI --> ReturnResult["Return verification URL, PDF URL, and Open Badge URL"]
 ```
 
 **Diagram sources**
-- [emitir.ts:1-50](file://src/pages/api/operacion/certificados/emitir.ts#L1-L50)
+- [emitir.ts:6-49](file://src/pages/api/operacion/certificados/emitir.ts#L6-L49)
 - [certificado-emision.ts:30-208](file://src/lib/certificado-emision.ts#L30-L208)
-- [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
+
+Key business rules enforced during issuance:
+
+- A certificate cannot be issued for an enrollment marked as revoked, expired, or pending payment.
+- Programs marked as non-certifiable or delivered only as downloadable guides do not emit verifiable certificates.
+- Eligibility checks progress percentage, confirmed attendance, approved practical submission, rubric thresholds, metacognitive reflection requirements, and D-06 hour reconciliation.
+- If all rules pass, the enrollment state is updated to completed unless it already is.
+- Issuance emits both a training notification and an xAPI `awarded_credential` event.
 
 ### Public verification flow
 
-Third parties do not need credentials to verify a certificate. They use the public verification page or the public badge endpoint:
-
-- `/verificar/[codigo]` loads the certificate record, checks that it is not revoked, and renders a human-friendly summary with the holder name, program, brand, hours breakdown, rubric scores, validated competencies, issue date, and integrity hash prefix. If eligible, it exposes buttons to download the PDF and to fetch the Open Badges 3.0 JSON-LD.
-- `/api/public/certificados/[codigo]/badge.json` returns the live-built Open Badges 3.0 assertion in `application/ld+json`. It re-evaluates eligibility on every request so that recent consent revocations are respected, and returns HTTP 410 for revoked certificates and HTTP 409 when the rubric threshold is not met.
-- `/api/certificados/[codigo]/pdf` returns the generated PDF bytes with `Content-Disposition: inline` and a short private cache header. Revoked certificates return HTTP 410.
+A third party verifies a certificate by opening its verification URL or calling the public badge endpoint. Both paths read the same Strapi certificate record and reject revoked credentials.
 
 ```mermaid
 sequenceDiagram
-participant ThirdParty as "Third party verifier"
-participant VerifyPage as "/verificar/[codigo]"
-participant BadgeApi as "/api/public/certificados/[codigo]/badge.json"
-participant PdfApi as "/api/certificados/[codigo]/pdf"
-participant Strapi as "Strapi certificados"
-ThirdParty->>VerifyPage : GET /verificar/HUB-CERT-XXXXXX
-VerifyPage->>Strapi : Find certificate by codigo_verificacion
+participant ThirdParty as "Third Party"
+participant VerifyPage as "Verification Page"
+participant BadgeApi as "Public Badge API"
+participant Strapi as "Strapi Certificates"
+participant OpenBadgesCore as "Open Badges Core"
+ThirdParty->>VerifyPage : GET /verificar/{codigo}
+VerifyPage->>Strapi : Fetch certificate by codigo_verificacion
 Strapi-->>VerifyPage : Certificate record
-VerifyPage-->>ThirdParty : HTML verification page (valid or revoked)
-ThirdParty->>BadgeApi : GET /api/public/certificados/HUB-CERT-XXXXXX/badge.json
-BadgeApi->>Strapi : Find certificate + matricula + entregas + programa
-Strapi-->>BadgeApi : Enriched data
-BadgeApi->>BadgeApi : Rebuild OB3 assertion live
-BadgeApi-->>ThirdParty : application/ld+json (or 409/410)
-ThirdParty->>PdfApi : GET /api/certificados/HUB-CERT-XXXXXX/pdf
-PdfApi->>Strapi : Find certificate
-Strapi-->>PdfApi : Certificate record
-PdfApi-->>ThirdParty : application/pdf (or 410)
+VerifyPage->>VerifyPage : Check revocation and compute eligibility
+VerifyPage-->>ThirdParty : Human-readable verification result
+ThirdParty->>BadgeApi : GET /api/public/certificados/{codigo}/badge.json
+BadgeApi->>Strapi : Fetch certificate with matricula, programa, entregas
+Strapi-->>BadgeApi : Certificate and enrollment graph
+BadgeApi->>OpenBadgesCore : buildOpenBadge3Assertion(certificado, matricula, recurso, entregas)
+OpenBadgesCore-->>BadgeApi : Open Badges 3.0 assertion or eligibility reason
+BadgeApi-->>ThirdParty : JSON-LD credential or error response
 ```
 
 **Diagram sources**
-- [verificar-[codigo].astro:1-118](file://src/pages/verificar/[codigo].astro#L1-L118)
-- [badge.json.ts:1-83](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L1-L83)
-- [pdf.ts:1-51](file://src/pages/api/certificados/[codigo]/pdf.ts#L1-L51)
+- [verificar page:9-24](file://src/pages/verificar/[codigo].astro#L9-L24)
+- [badge.json.ts:5-82](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L5-L82)
+- [kh-openbadges-core.mjs:14-120](file://src/lib/kh-openbadges-core.mjs#L14-L120)
 
-### Open Badges 3.0 eligibility gate
+### PDF download flow
 
-Not every certificate qualifies for the portable badge. The system requires:
-
-- A non-null `nivel_rubrica_alcanzado` object.
-- An execution score (`B_ejecucion`) of at least 3 out of 4.
-- The certificate must not be revoked.
-
-If these conditions are not met, the badge endpoint returns a structured error instead of a credential, which prevents invalid credentials from circulating in wallets or employer systems.
+The PDF endpoint is separate from the public badge endpoint. It returns a binary PDF document suitable for printing or embedding in a student’s portfolio.
 
 ```mermaid
 flowchart TD
-Cert["Certificate record"] --> CheckRevoked{"revocado_at set?"}
-CheckRevoked --> |Yes| NotEligible["Not eligible: certificate_revoked"]
-CheckRevoked --> |No| CheckRubric{"nivel_rubrica_alcanzado present?"}
-CheckRubric --> |No| NotEligible
-CheckRubric --> |Yes| CheckExec{"B_ejecucion >= 3?"}
-CheckExec --> |No| NotEligible
-CheckExec --> |Yes| Eligible["Eligible for Open Badges 3.0"]
+Request["GET /api/certificados/{codigo}/pdf"] --> Normalize["Normalize and validate codigo"]
+Normalize --> Lookup["Lookup certificate by codigo_verificacion"]
+Lookup --> Found{"Certificate found?"}
+Found --> |No| NotFound["Return 404"]
+Found --> |Yes| Revoked{"Revocado_at set?"}
+Revoked --> |Yes| RevokedResponse["Return 410 revoked"]
+Revoked --> |No| BuildPdf["Build PDF bytes with title, hours, rubric, and QR"]
+BuildPdf --> Response["Return application/pdf with inline filename"]
 ```
 
 **Diagram sources**
-- [kh-openbadges-core.mjs:14-36](file://src/lib/kh-openbadges-core.mjs#L14-L36)
-
-**Section sources**
-- [verificar-[codigo].astro:1-118](file://src/pages/verificar/[codigo].astro#L1-L118)
-- [badge.json.ts:1-83](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L1-L83)
-- [pdf.ts:1-51](file://src/pages/api/certificados/[codigo]/pdf.ts#L1-L51)
-- [kh-openbadges-core.mjs:14-36](file://src/lib/kh-openbadges-core.mjs#L14-L36)
+- [pdf.ts:5-50](file://src/pages/api/certificados/[codigo]/pdf.ts#L5-L50)
+- [certificados-core.mjs:198-369](file://src/lib/certificados-core.mjs#L198-L369)
 
 ## Feature Module List
 
-| Module | Responsibility | User value | Acceptance criteria |
-|---|---|---|---|
-| Certificate issuance API (`/api/operacion/certificados/emitir`) | Admin-only endpoint that evaluates eligibility, generates codes and hashes, persists certificates, and returns URLs. | Operational staff can issue certificates reliably and idempotently. | Returns `ok: true` with `codigo_verificacion`, `verifyUrl`, and `pdfUrl`; returns `missingReasons` and appropriate HTTP status when ineligible; rejects revoked/expired/pending-payment enrollments. |
-| Eligibility engine (`evaluateCertificateEligibility`) | Applies program rules: progress, attendance, approved submission, rubric thresholds, metacognitive reflection, and D-06 reconciliation. | Guarantees that only learners meeting documented criteria receive a certificate. | Produces a boolean `eligible`, a list of `missingReasons`, and the best rubric snapshot. |
-| Hours reconciliation (`computeConciliatedProgramHours`) | Sums lesson durations, adds verified practice minutes, compares with declared intensity, and flags D-06 gaps larger than 30 minutes. | Ensures reported hours match verified activity. | Returns `digitalMinutes`, `practiceMinutes`, `totalMinutes`, `horasRecomendadas`, `gapMinutes`, and `conciliadoD06`. |
-| Integrity hash (`computeIntegrityHash`) | SHA-256 over code, normalized email, program title, and issue timestamp using a secret. | Enables offline or server-side verification of certificate authenticity. | Deterministic for identical inputs; normalizes email casing and whitespace. |
-| PDF generator (`buildCertificatePdfBytes`) | Renders an A4 landscape certificate with borders, titles, holder name, program, brand, hours breakdown, rubric performance, validated competencies, verification code, verification URL, and a QR code. | Provides a printable, official-looking document for administrative and rural use cases. | Output starts with `%PDF-`; handles accented characters, quotes, and emojis safely. |
-| Open Badges 3.0 builder (`buildOpenBadge3Assertion`) | Builds a W3C Verifiable Credentials / Open Badges 3.0 JSON-LD assertion with issuer profile, subject pseudonym, achievement, alignment, criteria, optional public evidence, and hosted verification metadata. | Makes credentials portable across wallets and employer systems. | Returns `{ ok: true, badge }` when eligible; otherwise `{ ok: false, reason }`. |
-| Public badge endpoint (`/api/public/certificados/[codigo]/badge.json`) | Serves live-built OB3 assertions as `application/ld+json`, enforcing revocation and rubric gates. | Third parties can programmatically consume verifiable credentials. | Returns 200 with LD+JSON, 409 when below Tier 6 threshold, 410 when revoked, 404 when not found. |
-| Verification page (`/verificar/[codigo]`) | Human-readable public page showing validity, holder, program, brand, hours, rubric scores, competencies, issue date, hash prefix, and action buttons. | Anyone can visually confirm a certificate’s authenticity. | Shows “Certificado auténtico y vigente” or “Certificado revocado”; links to PDF and OB3 JSON-LD when eligible. |
-| PDF endpoint (`/api/certificados/[codigo]/pdf`) | Serves the generated PDF with inline disposition and short private cache. | Recruiters and learners can download the official document. | Returns 200 PDF, 404 when missing, 410 when revoked. |
-| Strapi certificate schema | Stores verification code, snapshots, hours, rubric, competencies, issue/revocation timestamps, integrity hash, and Open Badges payload. | Single source of truth for all certificate artifacts. | Unique `codigo_verificacion`; required `hash_integridad` and `emitido_at`; optional `revocado_at`. |
+### Certificate issuance engine
+
+**Responsibility:** Decide whether an enrollment qualifies for a certificate and create the authoritative certificate record.
+
+**User value:** Operators can issue certificates confidently because eligibility, hours, rubrics, and D-06 reconciliation are evaluated in one place.
+
+**Acceptance criteria:**
+
+- Returns an existing certificate when one is already attached to the enrollment.
+- Rejects revoked, expired, or unpaid enrollments.
+- Rejects non-certifiable programs and modalities.
+- Reports concrete missing reasons instead of a generic failure.
+- Persists the verification code, integrity hash, snapshot fields, hours breakdown, validated competencies, rubric level, and Open Badges metadata.
+- Emits a training event and xAPI learning event.
 
 **Section sources**
-- [emitir.ts:1-50](file://src/pages/api/operacion/certificados/emitir.ts#L1-L50)
-- [certificados-core.mjs:22-35](file://src/lib/certificados-core.mjs#L22-L35)
-- [certificados-core.mjs:37-97](file://src/lib/certificados-core.mjs#L37-L97)
+- [certificado-emision.ts:30-208](file://src/lib/certificado-emision.ts#L30-L208)
 - [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
+
+### PDF certificate generator
+
+**Responsibility:** Produce a printable, branded PDF containing the holder name, program title, brand, certified hours, optional rubric summary, validation code, verification URL, and a scannable QR code.
+
+**User value:** Students and institutions receive a professional document that points directly to the public verification page.
+
+**Acceptance criteria:**
+
+- Requires a valid verification code.
+- Returns 404 when no certificate exists.
+- Returns 410 when the certificate has been revoked.
+- Produces a valid PDF starting with the standard PDF header.
+- Sanitizes special characters so the PDF renders correctly across viewers.
+- Includes the verification URL and QR code generated from the current application base URL.
+
+**Section sources**
+- [pdf.ts:5-50](file://src/pages/api/certificados/[codigo]/pdf.ts#L5-L50)
 - [certificados-core.mjs:198-369](file://src/lib/certificados-core.mjs#L198-L369)
-- [kh-openbadges-core.mjs:38-120](file://src/lib/kh-openbadges-core.mjs#L38-L120)
-- [schema.json:1-81](file://strapi/src/api/certificado/content-types/certificado/schema.json#L1-L81)
+- [certificates.test.mjs:34-83](file://tests/certificates.test.mjs#L34-L83)
+
+### Open Badges 3.0 module
+
+**Responsibility:** Build a standards-compliant Open Badges 3.0 assertion from the certificate record, enrollment graph, resource, and submissions.
+
+**User value:** Third parties can consume a machine-readable credential that includes issuer identity, subject pseudonym, achievement alignment, and optional public evidence.
+
+**Acceptance criteria:**
+
+- Rejects missing or revoked certificates.
+- Requires a rubric with at least level 3 execution score for Open Badges 3.0.
+- Uses a hashed subject identifier when available; otherwise falls back to a certificate-scoped identifier.
+- Includes only public evidence authorized by active consent and not anonymized or revoked.
+- Returns a `HostedVerification` object pointing to the public verification page.
+- Exposes a stable `badge.json` endpoint returning `application/ld+json`.
+
+**Section sources**
+- [kh-openbadges-core.mjs:4-120](file://src/lib/kh-openbadges-core.mjs#L4-L120)
+- [badge.json.ts:5-82](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L5-L82)
+
+### Public verification page
+
+**Responsibility:** Show a clear, human-readable verification result and provide links to the PDF and Open Badges endpoint when eligible.
+
+**User value:** Anyone with a verification code can confirm authenticity without logging in.
+
+**Acceptance criteria:**
+
+- Displays “not found” when no certificate matches the code.
+- Shows “authentic and valid” or “revoked” based on the `revocado_at` field.
+- Displays holder name, program, brand, certified hours, D-06 breakdown, rubric scores, validated competencies, and issue date.
+- Provides a PDF download link for valid certificates.
+- Provides an Open Badges 3.0 link only when the certificate meets Tier 6 eligibility.
+
+**Section sources**
+- [verificar page:9-117](file://src/pages/verificar/[codigo].astro#L9-L117)
+
+### Operations issuance API
+
+**Responsibility:** Protect certificate issuance behind admin authentication and delegate business logic to the issuance engine.
+
+**User value:** Only authenticated operators can issue certificates, and errors are returned as structured JSON rather than raw exceptions.
+
+**Acceptance criteria:**
+
+- Requires a valid admin session token.
+- Validates request body and requires `matriculaDocumentId`.
+- Loads the enrollment with the full certificate population graph.
+- Returns structured success or failure responses, including missing reasons.
+
+**Section sources**
+- [emitir.ts:6-49](file://src/pages/api/operacion/certificados/emitir.ts#L6-L49)
+- [certificado-emision.ts:14-28](file://src/lib/certificado-emision.ts#L14-L28)
 
 ## Data & State
 
-### Core certificate model
+### Certificate record model
 
-The certificate record is the authoritative artifact. It stores snapshots of the holder’s name, program title, and brand at issue time, the certified hours, the detailed digital/practice breakdown, validated competencies, the achieved rubric level, the issue timestamp, the integrity hash, and the Open Badges payload when applicable.
+The certificate is stored as a dedicated collection type. Its most important fields are:
 
-```mermaid
-erDiagram
-CERTIFICADO {
-string codigo_verificacion PK
-string nombre_titular_snapshot
-string titulo_programa_snapshot
-string marca_snapshot
-integer horas_certificadas
-integer horas_digitales_minutos
-integer horas_practica_minutos
-json desglose_horas_json
-json competencias_validadas_json
-json nivel_rubrica_alcanzado
-datetime emitido_at
-datetime revocado_at
-string hash_integridad
-json open_badge_json
-datetime open_badge_emitido_at
-string open_badge_version
-}
-MATRICULA {
-string documentId PK
-string estado
-datetime completada_at
-json certificado
-}
-CERTIFICADO ||--|| MATRICULA : "oneToOne matricula"
-```
+| Field | Purpose | Trust implication |
+|---|---|---|
+| `codigo_verificacion` | Unique verification code used in URLs and PDFs | Primary public identifier |
+| `nombre_titular_snapshot` | Holder name at issuance time | Immutable snapshot |
+| `titulo_programa_snapshot` | Program title at issuance time | Immutable snapshot |
+| `marca_snapshot` | Brand or project name at issuance time | Immutable snapshot |
+| `horas_certificadas` | Declared certified hours | Business rule output |
+| `horas_digitales_minutos` | Verified digital minutes | D-06 reconciliation input |
+| `horas_practica_minutos` | Verified practice minutes | D-06 reconciliation input |
+| `desglose_horas_json` | Full hour reconciliation details | Audit trail |
+| `competencias_validadas_json` | Validated competencies and levels | Performance evidence |
+| `nivel_rubrica_alcanzado` | Best rubric evaluation | Open Badges eligibility gate |
+| `emitido_at` | Issue timestamp | Non-repudiation anchor |
+| `revocado_at` | Revocation timestamp | Public revocation signal |
+| `hash_integridad` | SHA-256 integrity hash | Tamper detection |
+| `open_badge_json` | Cached Open Badges 3.0 assertion | Optional interoperability artifact |
+| `open_badge_emitido_at` | When the cached badge was built | Versioning hint |
+| `open_badge_version` | Open Badages specification version | Compatibility marker |
 
-**Diagram sources**
-- [schema.json:13-78](file://strapi/src/api/certificado/content-types/certificado/schema.json#L13-L78)
+**Section sources**
+- [certificado schema:14-78](file://strapi/src/api/certificado/content-types/certificado/schema.json#L14-L78)
 
 ### Key state transitions
 
-- **Issuance**: When eligibility passes, the system creates a certificate record, sets the enrollment to `completada`, and records the Open Badges version and emission timestamp when the badge was built.
-- **Revocation**: A certificate becomes invalid when `revocado_at` is set. Both the PDF and badge endpoints reject revoked certificates with HTTP 410, and the verification page shows “Certificado revocado”.
-- **Open Badges eligibility**: Even if a certificate exists, the JSON-LD is only emitted when the rubric threshold is met; otherwise the endpoint returns 409 with a reason code.
-
 ```mermaid
 stateDiagram-v2
-[*] --> Emitido
-Emitido --> Completada : "enrollment updated"
-Emitido --> Revocado : "revocado_at set"
-Completada --> Revocado : "revocado_at set"
-Revocado --> [*]
+[*] --> Enrollment
+Enrollment --> Eligible : "Progress, attendance, and submissions satisfy rules"
+Eligible --> Issued : "issueCertificateForMatricula succeeds"
+Issued --> Revoked : "revocado_at set"
+Issued --> Completed : "enrollment state updated"
+Revoked --> [*]
+Completed --> [*]
 ```
 
-**Diagram sources**
-- [certificado-emision.ts:153-158](file://src/lib/certificado-emision.ts#L153-L158)
-- [pdf.ts:20-22](file://src/pages/api/certificados/[codigo]/pdf.ts#L20-L22)
-- [badge.json.ts:37-42](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L37-L42)
-
-### Data ownership boundaries
-
-- **Holder identity**: The certificate stores a snapshot of the holder’s name at issue time. The Open Badges subject uses a pseudonym derived from the learner’s subject key when available, falling back to a certificate-holder URN.
-- **Public evidence**: Evidence artifacts are included in the Open Badges assertion only when the submission has `privacidad === 'publicable_autorizada'` and passes the portfolio eligibility check. Consent revocation is respected on every badge request.
-- **Hours and rubric**: The reconciled hours and best rubric snapshot travel with the certificate, ensuring the printed PDF and the machine-readable badge describe the same evaluation outcome.
+The critical boundary is `revocado_at`. Once set, both the verification page and the Open Badges endpoint refuse to treat the credential as valid.
 
 **Section sources**
-- [kh-openbadges-core.mjs:57-80](file://src/lib/kh-openbadges-core.mjs#L57-L80)
-- [certificado-emision.ts:122-136](file://src/lib/certificado-emision.ts#L122-L136)
+- [certificado-emision.ts:57-59](file://src/lib/certificado-emision.ts#L57-L59)
+- [pdf.ts:20-22](file://src/pages/api/certificados/[codigo]/pdf.ts#L20-L22)
+- [badge.json.ts:37-42](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L37-L42)
+- [verificar page:22-23](file://src/pages/verificar/[codigo].astro#L22-L23)
+
+### Ownership boundaries
+
+- The **certificate record** is the source of truth for verification results.
+- The **enrollment** remains the source of truth for access, progress, and revocation state.
+- The **PDF** is a derived presentation artifact; it is not itself cryptographically signed, but it embeds the verification URL and QR code.
+- The **Open Badges assertion** is rebuilt on demand from the certificate and enrollment graph, so it reflects recent consent and revocation changes even if a cached copy exists.
+- Private evidence is never embedded in the Open Badges payload unless the submission explicitly allows public portfolio visibility.
+
+**Section sources**
+- [kh-openbadges-core.mjs:72-80](file://src/lib/kh-openbadges-core.mjs#L72-L80)
+- [badge.json.ts:44-56](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L44-L56)
 
 ## Key Constraints & Boundaries
 
-### Non-functional requirements
+### Verification constraints
 
-- **Public verification without authentication**: Anyone can call `/verificar/[codigo]`, `/api/public/certificados/[codigo]/badge.json`, and `/api/certificados/[codigo]/pdf`. No admin token is required for verification.
-- **Revocation enforcement**: All public certificate endpoints check `revocado_at` and return HTTP 410 for revoked records.
-- **Open Badges threshold**: Only certificates with `B_ejecucion >= 3` produce a valid JSON-LD credential; otherwise the endpoint returns 409.
-- **Private content protection**: Evidences and downloads remain behind permission checks; only submissions explicitly authorized for publication appear in the badge.
-- **Deterministic integrity hash**: The hash is computed over normalized inputs, making it reproducible for verification scripts.
+- A certificate must exist and must not have `revocado_at` set.
+- The verification code is case-insensitive after normalization.
+- The PDF endpoint returns 404 for missing records and 410 for revoked records.
+- The Open Badges endpoint returns 400 for missing codes, 404 for missing certificates, 410 for revoked certificates, and 409 when the rubric threshold is not met.
 
-### Dependencies and integration boundaries
+**Section sources**
+- [pdf.ts:5-22](file://src/pages/api/certificados/[codigo]/pdf.ts#L5-L22)
+- [badge.json.ts:5-42](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L5-L42)
 
-- **Strapi**: All certificate reads go through `strapiFetch` against the `certificados` collection.
-- **PDF library**: PDF generation uses `pdf-lib` with standard Helvetica fonts and embedded PNG QR codes.
-- **QR generation**: Verification URLs are encoded as QR images inside the PDF.
-- **Learning events**: Issuance emits an `awarded_credential` XAPI event and a formation notification, decoupled from the core issuance path.
-- **Environment configuration**: The base URL comes from `APP_URL` (defaulting to `https://formacion.iwage.co`), and the integrity secret falls back to `FORMACION_CACHE_SECRET`, then `FORMACION_RESERVAS_HMAC_SECRET`, then a hardcoded default.
+### Open Badges eligibility constraint
 
-### Business constraints
+Open Badges 3.0 is intentionally stricter than basic certificate issuance. A certificate must have a rubric with an execution score of at least 3 out of 4. This ensures the interoperable badge represents observable performance rather than mere participation.
 
-- **D-06 reconciliation**: Programs that declare certified hours must reconcile them with verified digital and practice minutes within a 30-minute tolerance; otherwise issuance is blocked unless forced.
-- **Downloadable resources**: `guia_kit` modalities are not certifiable even when marked certificable.
-- **Rubric requirements**: Programs may require an approved practical submission, a four-level rubric, and a metacognitive reflection of at least 15 characters.
-- **Open Badges evolution**: The current PDF certificate remains the primary artifact for print and administrative workflows; Open Badges 3.0 is a portable complement introduced in KH-09, not a replacement.
+**Section sources**
+- [kh-openbadges-core.mjs:14-36](file://src/lib/kh-openbadges-core.mjs#L14-L36)
+- [badge.json.ts:58-67](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L58-L67)
+
+### D-06 hour reconciliation constraint
+
+Certified hours are reconciled against actual lesson duration and verified practice minutes. If declared hours differ by more than 30 minutes, or if required declarations are missing, issuance fails under the D-06 enforcement rule.
 
 **Section sources**
 - [certificados-core.mjs:37-97](file://src/lib/certificados-core.mjs#L37-L97)
-- [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
-- [kh-openbadges-core.mjs:14-36](file://src/lib/kh-openbadges-core.mjs#L14-L36)
-- [06-interoperabilidad-y-tecnologia.md:66-74](file://docs/kh-ped-01/06-interoperabilidad-y-tecnologia.md#L66-L74)
-- [PLAN-PROMOCION-PRODUCCION-V2.md:125-136](file://docs/kh-00/PLAN-PROMOCION-PRODUCCION-V2.md#L125-L136)
-- [PLAN-PROMOCION-PRODUCCION-V3.md:110-120](file://docs/kh-00/PLAN-PROMOCION-PRODUCCION-V3.md#L110-L120)
+- [certificados-core.mjs:185-189](file://src/lib/certificados-core.mjs#L185-L189)
+
+### Integration boundaries
+
+- All certificate reads go through Strapi using the `certificados` collection.
+- The public badge endpoint uses `no-store` cache headers, so third parties always receive fresh eligibility decisions.
+- The PDF endpoint uses a short private cache header appropriate for browser downloads.
+- The verification page is designed for direct sharing and third-party inspection.
+- External Open Badges infrastructure consumes the `badge.json` endpoint and the hosted verification URL.
+
+**Section sources**
+- [badge.json.ts:69-80](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L69-L80)
+- [pdf.ts:39-45](file://src/pages/api/certificados/[codigo]/pdf.ts#L39-L45)
+- [kh-openbadges-core.mjs:82-119](file://src/lib/kh-openbadges-core.mjs#L82-L119)
+
+### Security and privacy constraints
+
+- Private evidence is filtered before inclusion in the Open Badges assertion.
+- Subject identity is pseudonymized when a subject key exists.
+- The integrity hash combines the verification code, normalized email, program title, issue time, and secret.
+- Admin-only issuance prevents arbitrary certificate creation.
+
+**Section sources**
+- [kh-openbadges-core.mjs:57-60](file://src/lib/kh-openbadges-core.mjs#L57-L60)
+- [kh-openbadges-core.mjs:72-80](file://src/lib/kh-openbadges-core.mjs#L72-L80)
+- [certificados-core.mjs:31-35](file://src/lib/certificados-core.mjs#L31-L35)
+- [emitir.ts:13-16](file://src/pages/api/operacion/certificados/emitir.ts#L13-L16)

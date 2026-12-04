@@ -1,0 +1,1 @@
+Astro-powered admin studio for creating, curating and publishing Strapi `programas` (courses), their modules/lessons with a block editor, cohorts, enrollments and certification rules.

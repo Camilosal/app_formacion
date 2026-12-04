@@ -1,0 +1,1 @@
+Astro server-rendered components with inline `<script is:inline>` for interactivity; Tailwind utility classes for layout; ESM `.mjs` help metadata consumed by Astro templates.

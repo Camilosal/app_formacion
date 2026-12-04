@@ -1,9 +1,0 @@
-schema_version: 1
-module_path: strapi_backend/strapi_config_and_scripts
-title: Strapi Runtime Configuration & Seed/Provision Scripts
-scope:
-    - strapi/config/
-    - strapi/scripts/
-source_files: []
-depends_on: []
-related_to: []

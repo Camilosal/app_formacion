@@ -1,1 +1,0 @@
-Astro catch-all pages that resolve short URLs, brand landing pages, QR station guides, and certificate verification into the public portal's resource detail view.

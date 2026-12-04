@@ -1,1 +1,0 @@
-Astro tab components for the operacion/studio course editor, rendering Ficha, Currículo, Ediciones and Estudiantes panels plus their inline client scripts.

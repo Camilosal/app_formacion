@@ -1,1 +1,0 @@
-Astro API Routes (`APIRoute` type) on top of Node.js; private file storage uses `node:crypto.randomBytes` and `sha256` via `lib/private-storage.mjs`; Strapi content types are accessed through `strapiFetch`/`strapiCreate`/`strapiUpdate`/`strapiAction` helpers.

@@ -1,9 +1,0 @@
-schema_version: 1
-module_path: certificacion
-title: Certificate Generation & Verification API
-scope:
-    - src/pages/api/certificados/
-    - src/lib/certificados-core.*
-source_files: []
-depends_on: []
-related_to: []

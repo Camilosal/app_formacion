@@ -1,0 +1,1 @@
+Astro Server Components APIRoutes; HMAC request signing verified via `lib/hmac.mjs`; Strapi REST client via `lib/strapi`; environment secret `FORMACION_RESERVAS_HMAC_SECRET`.

@@ -1,6 +1,0 @@
-- Each tab component declares an `interface Props { active, programa, theme, ... }` and wraps its root in a `div#tab-panel-<name>` whose visibility is toggled by the `active` prop via `class={active ? 'space-y-6' : 'hidden space-y-6'}`.
-- Every user-facing input is paired with a `FieldLabel` and receives `{...helpAttrs('key')}` so the same tooltip key drives both label help badges and server-side help content.
-- Client actions use `data-programa-id`, `data-modulo-id`, `data-leccion-id`, `data-edicion-id`, `data-document-id` attributes on forms/buttons and read them via `getAttribute()` when posting JSON payloads to `/api/operacion/cursos/*`.
-- Primary action buttons are styled with `style={{ backgroundColor: theme.primary }}` instead of hard-coded colors, letting the parent inject brand color.
-- Server responses follow a uniform `{ ok, error?, ...payload }` shape; client code branches on `res.ok && j.ok` and surfaces failures through a `showBanner(el, msg, isError)` helper that renders emerald or rose feedback banners.
-- Enumerated picklists (modalidad, nivel, nivel_acceso, estado) are always rendered from `VALID_*` arrays combined with `*_LABELS` maps from `cursos-studio-core.mjs` rather than hard-coded option lists.

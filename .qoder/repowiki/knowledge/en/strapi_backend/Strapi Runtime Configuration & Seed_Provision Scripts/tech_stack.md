@@ -1,1 +1,0 @@
-Node.js scripts using native `fetch` (ESM `.mjs`) and CommonJS `require('@strapi/strapi')`; Strapi v4-style config factory functions typed against `@strapi/utils`'s `env`; PostgreSQL driver for the database client.

@@ -1,0 +1,1 @@
+Astro `APIRoute` serverless endpoints; `pdf-lib` for A4 landscape PDF generation with Helvetica fonts; `qrcode` for embedding verification QR codes; `node:crypto` for SHA-256 integrity hashing; ESM modules (`.mjs`) consumed from TypeScript via hand-written `.d.mts` declarations.

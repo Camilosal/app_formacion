@@ -4,317 +4,290 @@
 **Referenced Files in This Document**
 - [certificado-emision.ts](file://src/lib/certificado-emision.ts)
 - [certificados-core.mjs](file://src/lib/certificados-core.mjs)
-- [emitir.ts](file://src/pages/api/operacion/certificados/emitir.ts)
 - [pdf.ts](file://src/pages/api/certificados/[codigo]/pdf.ts)
-- [badge.json.ts](file://src/pages/api/public/certificados/[codigo]/badge.json.ts)
+- [schema.json](file://strapi/src/api/certificado/content-types/certificado/schema.json)
+- [certificados-lote.ts](file://src/pages/api/operacion/cursos/certificados-lote.ts)
 - [verificar/[codigo].astro](file://src/pages/verificar/[codigo].astro)
-- [StudioFichaTab.astro](file://src/components/operacion/studio/StudioFichaTab.astro)
-- [certificates.test.mjs](file://tests/certificates.test.mjs)
+- [kh05-studio-rubric-cert.test.mjs](file://tests/kh05-studio-rubric-cert.test.mjs)
 </cite>
+
+## Table of Contents
+- [Product Overview](#product-overview)
+- [Core Business Flows](#core-business-flows)
+- [Feature Module List](#feature-module-list)
+- [Data & State](#data-and-state)
+- [Key Constraints & Boundaries](#key-constraints-and-boundaries)
 
 ## Product Overview
 
-A learner-facing certificate is a verifiable, printable record that confirms a student completed an Iwagé Formación program according to the rules defined for that program. It is not just a decorative document: it carries a unique verification code, a human-readable integrity hash, and optional Open Badges 3.0 metadata so employers, institutions, or third parties can independently confirm its authenticity.
+The learner-facing certificate is a verifiable **Certificate of Participation and Approval** issued by the Hub Iwagé training portal. It confirms that a learner has completed a program according to its published rules, including digital hours, verified practice time, approved practical work, and (when required) a four-level rubric assessment and metacognitive reflection.
 
-The certificate experience has three user-facing parts:
+The certificate is:
 
-1. **Issuance.** An operator or automated workflow requests a certificate for a specific enrollment. The system checks whether the learner satisfies the program’s certification rules before creating a record.
-2. **Verification page.** Anyone with the verification code can open a public page that shows who received the certificate, for which program, when it was issued, how many hours were certified, what competencies were validated, and whether the certificate is still valid.
-3. **PDF download.** A verified certificate can be downloaded as an A4 landscape PDF containing the learner name, program title, brand, intensity, issue date, verification URL, verification code, and a scannable QR code.
+- **Learner-facing**: learners can verify it, download the PDF, and share the verification link or Open Badges 3.0 JSON-LD badge.
+- **Verifiable by third parties**: anyone with the verification code can check authenticity on the public verification page.
+- **Tied to enrollment**: each certificate is linked to one enrollment record and cannot be issued for revoked, expired, or unpaid enrollments.
+- **Programmable per program**: issuers configure minimum progress, attendance, practical approval, rubric thresholds, and D-06 hour reconciliation as business rules.
 
-This capability belongs to the learner journey of discovering, completing, and proving learning outcomes through the Hub Iwagé Formación portal. It also supports institutional reporting because the same record exposes hours, rubric performance, and validated competencies.
-
-**Section sources**
-- [certificado-emision.ts:30-208](file://src/lib/certificado-emision.ts#L30-L208)
-- [verificar/[codigo].astro:26-117](file://src/pages/verificar/[codigo].astro#L26-L117)
-- [pdf.ts:5-50](file://src/pages/api/certificados/[codigo]/pdf.ts#L5-L50)
+This document focuses on what the learner sees and the conditions under which the certificate is issued, not on implementation details.
 
 ## Core Business Flows
 
-### Certificate issuance flow
+### Learner journey to receive a certificate
+
+1. The learner completes the program’s modules, activities, and any required practical delivery.
+2. The system evaluates eligibility against the program’s certificate rules.
+3. If eligible, a certificate is created with a unique verification code, integrity hash, and optional Open Badges 3.0 assertion.
+4. The learner can view the verification page and download the PDF certificate.
 
 ```mermaid
 flowchart TD
-Start["Operator or automation calls emit endpoint"] --> Auth["Validate administrative session"]
-Auth --> LoadEnrollment["Load enrollment with program, student, and submissions"]
-LoadEnrollment --> EnrollmentValid{"Enrollment active?"}
-EnrollmentValid --> |No| RejectStatus["Reject revoked, expired, or unpaid enrollment"]
-EnrollmentValid --> |Yes| ProgramCheck{"Program certifiable?"}
-ProgramCheck --> |No| RejectD06["Reject non-certifiable format or resource"]
-ProgramCheck --> |Yes| Hours["Compute digital and practice hours"]
-Hours --> Eligibility["Evaluate progress, attendance, submission, rubric, reflection, and D-06 reconciliation"]
-Eligibility --> Eligible{"Meets all configured rules?"}
-Eligible --> |No| ReturnMissing["Return missing reasons without issuing"]
-Eligible --> |Yes| CreateRecord["Create certificate record with verification code and integrity hash"]
-CreateRecord --> Badge["Build Open Badges 3.0 assertion if eligible"]
-Badge --> UpdateEnrollment["Mark enrollment completed when appropriate"]
-UpdateEnrollment --> Notify["Send training event and XAPI credential award"]
-Notify --> Result["Return verification URL, PDF URL, and badge URL"]
+Start(["Learner finishes program"]) --> Eligibility["Evaluate certificate eligibility"]
+Eligibility --> Eligible{"Eligible?"}
+Eligible --> |No| Deny["Show missing requirements"]
+Eligible --> |Yes| Issue["Create certificate record"]
+Issue --> Badge["Build Open Badges 3.0 assertion if eligible"]
+Badge --> Notify["Send training event notification"]
+Notify --> Complete(["Learner can verify and download PDF"])
+Deny --> End(["End"])
+Complete --> End
 ```
 
 **Diagram sources**
-- [emitir.ts:6-49](file://src/pages/api/operacion/certificados/emitir.ts#L6-L49)
 - [certificado-emision.ts:30-208](file://src/lib/certificado-emision.ts#L30-L208)
 - [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
 
-### Verification and download flow
+### Verification flow
+
+A verifier opens the verification URL or scans the QR code printed on the PDF. The system returns whether the certificate is authentic and valid, plus the holder name, program title, brand, certified hours, rubric level, validated competencies, and issuance date.
 
 ```mermaid
 sequenceDiagram
-participant User as "Verifier"
+participant Verifier as "Verifier"
 participant VerifyPage as "Verification Page"
-participant PdfApi as "Certificate PDF API"
-participant BadgeApi as "Open Badges JSON API"
-participant Database as "Certificate Record"
-User->>VerifyPage : Open verification page with code
-VerifyPage->>Database : Load certificate by verification code
-Database-->>VerifyPage : Certificate data or not found
-VerifyPage-->>User : Show validity, learner, program, hours, rubric, competencies
-User->>PdfApi : Request PDF with verification code
-PdfApi->>Database : Load certificate by verification code
-Database-->>PdfApi : Certificate data
-PdfApi-->>User : A4 landscape PDF with QR code
-User->>BadgeApi : Request Open Badges 3.0 JSON-LD
-BadgeApi->>Database : Load certificate with enrollment context
-Database-->>BadgeApi : Certificate and enrollment data
-BadgeApi-->>User : JSON-LD badge or eligibility error
+participant CertApi as "Certificate API"
+participant Store as "Certificate Store"
+Verifier->>VerifyPage : Open /verificar/{codigo}
+VerifyPage->>Store : Lookup certificate by codigo_verificacion
+Store-->>VerifyPage : Certificate data
+VerifyPage->>VerifyPage : Check revocado_at
+VerifyPage-->>Verifier : Valid or revoked status + details
+Verifier->>CertApi : GET /api/certificados/{codigo}/pdf
+CertApi->>Store : Lookup certificate
+Store-->>CertApi : Certificate data
+CertApi-->>Verifier : PDF bytes or revocation error
 ```
 
 **Diagram sources**
-- [verificar/[codigo].astro:6-24](file://src/pages/verificar/[codigo].astro#L6-L24)
+- [verificar/[codigo].astro:1-118](file://src/pages/verificar/[codigo].astro#L1-L118)
 - [pdf.ts:5-50](file://src/pages/api/certificados/[codigo]/pdf.ts#L5-L50)
-- [badge.json.ts:5-82](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L5-L82)
-
-### Issuance conditions
-
-The system does not automatically issue every completed course. Issuance depends on program configuration and learner evidence.
-
-| Condition | What it means | Where it is evaluated |
-|---|---|---|
-| Active enrollment | Revoked, expired, or unpaid enrollments cannot receive a new certificate. | Enrollment state check during issuance. |
-| Certifiable program | Download-only formats and programs explicitly marked non-certifiable cannot issue a verifiable certificate. | Program mode and `certificable` flag. |
-| Declared hours reconciliation | For certificable programs, declared hours must reconcile with verified digital minutes and practice minutes within the allowed tolerance. | Hour reconciliation logic. |
-| Minimum progress | By default, learners must reach full program progress unless the program sets a lower threshold. | Progress rule evaluation. |
-| Attendance confirmation | If required, the learner must have confirmed in-person attendance. | Attendance rule evaluation. |
-| Approved practical submission | If required, at least one practical submission must be approved. | Submission review state evaluation. |
-| Rubric threshold | If required, the best approved submission must meet minimum scores across diagnosis, execution, error management, documentation, and security. | Rubric evaluation. |
-| Metacognitive reflection | If required, an approved submission must include a meaningful individual reflection. | Reflection length check. |
-| D-06 enforcement | When enabled, hour reconciliation failures block issuance. | Reconciliation result. |
-
-**Section sources**
-- [certificado-emision.ts:57-99](file://src/lib/certificado-emision.ts#L57-L99)
-- [certificados-core.mjs:37-97](file://src/lib/certificados-core.mjs#L37-L97)
-- [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
-- [StudioFichaTab.astro:319-348](file://src/components/operacion/studio/StudioFichaTab.astro#L319-L348)
 
 ## Feature Module List
 
-### Certificate issuance service
+### Certificate issuance engine
 
-**Responsibility:** Decide whether an enrollment qualifies for a certificate, generate a unique verification code, compute an integrity hash, build Open Badges 3.0 metadata when possible, persist the certificate record, update enrollment status, and emit downstream events.
+**Responsibility**: Decide whether an enrollment qualifies for a certificate and create the certificate record when it does.
 
-**User value:** Operators can issue certificates confidently because eligibility is checked against program rules rather than ad hoc assumptions. Learners receive a single verification code that unlocks both the verification page and the downloadable PDF.
+**User value**: Ensures only learners who meet the program’s published rules receive a certificate.
 
-**Acceptance criteria:**
-
-- Returns an existing certificate when one is already attached to the enrollment.
-- Rejects revoked, expired, or unpaid enrollments.
-- Rejects non-certifiable programs with a clear reason.
-- Reports missing eligibility reasons instead of silently issuing.
-- Generates a deterministic integrity hash from verification code, learner email, program title, issue time, and secret.
-- Persists certificate data including snapshot fields, hours breakdown, validated competencies, rubric level, and Open Badges metadata.
-- Updates enrollment completion when appropriate.
-- Emits a training event and XAPI credential award even when notification or telemetry fails.
-
-**Section sources**
-- [certificado-emision.ts:14-208](file://src/lib/certificado-emision.ts#L14-L208)
-
-### Certificate core library
-
-**Responsibility:** Provide reusable business logic for certificate codes, integrity hashing, hour reconciliation, eligibility evaluation, and PDF generation.
-
-**User value:** The same rules are applied consistently whether a certificate is issued manually, automatically, or tested.
-
-**Acceptance criteria:**
-
-- Certificate codes follow the expected prefix and character set.
-- Integrity hashes are stable for normalized inputs.
-- Digital minutes are computed from module lesson durations.
-- Practice minutes come from field practice configuration.
-- Recommended hours are derived from total verified minutes.
-- Reconciliation detects missing duration, undeclared hours, and excessive deviation.
-- Eligibility evaluates progress, attendance, approved submissions, rubric thresholds, reflection, and D-06 constraints.
-- PDF output is a valid PDF document with safe text normalization.
+**Acceptance criteria**:
+- Returns existing certificate information if one already exists for the enrollment.
+- Rejects enrollments in revoked, expired, or pending-payment state.
+- Rejects non-certifiable programs or modalities such as `guia_kit`.
+- Applies program-specific certificate rules.
+- Computes verified digital and practice minutes.
+- Records integrity hash, issuance time, rubric level, and validated competencies.
+- Creates an Open Badges 3.0 assertion when possible.
+- Updates enrollment to completed when appropriate.
+- Emits a training event and XAPI learning event.
 
 **Section sources**
-- [certificados-core.mjs:1-369](file://src/lib/certificados-core.mjs#L1-L369)
-- [certificates.test.mjs:11-83](file://tests/certificates.test.mjs#L11-L83)
+- [certificado-emision.ts:30-208](file://src/lib/certificado-emision.ts#L30-L208)
 
-### Administrative emission endpoint
+### Eligibility evaluation
 
-**Responsibility:** Protect certificate issuance behind an administrative session, parse the request, load the enrollment graph, and delegate issuance to the certificate service.
+**Responsibility**: Evaluate certificate eligibility based on program rules, progress, attendance, practical delivery approval, rubric scores, metacognitive reflection, and D-06 hour reconciliation.
 
-**User value:** Only authenticated operators can trigger certificate creation, reducing accidental or unauthorized issuance.
+**User value**: Makes certification rules explicit and consistent across single and batch issuance.
 
-**Acceptance criteria:**
-
-- Requires a valid administrative session token.
-- Rejects invalid JSON.
-- Requires the enrollment identifier.
-- Returns structured errors with HTTP status codes.
-- Delegates eligibility decisions to the issuance service.
-
-**Section sources**
-- [emitir.ts:1-50](file://src/pages/api/operacion/certificados/emitir.ts#L1-L50)
-
-### Public PDF endpoint
-
-**Responsibility:** Serve the learner-facing PDF for a given verification code.
-
-**User value:** Learners and verifiers can obtain a printable certificate without logging in.
-
-**Acceptance criteria:**
-
-- Requires a verification code.
-- Returns not found when no certificate exists.
-- Returns revoked status when the certificate has been revoked.
-- Builds the PDF from persisted certificate data.
-- Returns a private, short-lived cache response.
+**Acceptance criteria**:
+- Enforces minimum progress percentage.
+- Enforces mandatory in-person attendance when required.
+- Enforces approved practical delivery when required.
+- Enforces four-level rubric thresholds when required.
+- Enforces metacognitive reflection length when required.
+- Enforces D-06 hour reconciliation when enabled.
+- Returns clear missing reasons instead of opaque failures.
 
 **Section sources**
-- [pdf.ts:1-51](file://src/pages/api/certificados/[codigo]/pdf.ts#L1-L51)
+- [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
+- [kh05-studio-rubric-cert.test.mjs:175-220](file://tests/kh05-studio-rubric-cert.test.mjs#L175-L220)
 
-### Public Open Badges 3.0 endpoint
+### Hour reconciliation (D-06)
 
-**Responsibility:** Expose a machine-readable Open Badges 3.0 assertion for verifiable credentials.
+**Responsibility**: Reconcile declared certified hours with verified digital lesson duration and verified field practice minutes.
 
-**User value:** Institutions and credential wallets can consume standardized metadata about the learner, program, issue time, and performance.
+**User value**: Prevents issuing certificates when declared hours do not match verifiable activity.
 
-**Acceptance criteria:**
-
-- Normalizes and validates the verification code.
-- Loads certificate and enrollment context.
-- Rejects revoked certificates.
-- Rebuilds the badge dynamically to respect recent consent revocations.
-- Returns a compatibility error when the rubric threshold for Open Badges 3.0 is not met.
+**Acceptance criteria**:
+- Sums digital lesson durations from modules and lessons.
+- Adds verified practice minutes.
+- Compares total minutes with declared certified hours.
+- Marks reconciliation failed when the gap exceeds 30 minutes.
+- Marks downloadable-only resources as non-certifiable even if marked certificable.
+- Requires at least 30 minutes of verifiable activity before recommending whole hours.
 
 **Section sources**
-- [badge.json.ts:1-83](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L1-L83)
+- [certificados-core.mjs:37-97](file://src/lib/certificados-core.mjs#L37-L97)
+
+### PDF certificate document
+
+**Responsibility**: Generate the learner-facing PDF certificate.
+
+**User value**: Provides a printable, shareable, and scannable proof of completion.
+
+**Acceptance criteria**:
+- Displays the verification code.
+- Displays the verification URL.
+- Includes holder name, program title, brand, issuance date, and certified hours.
+- Shows verified hour breakdown when available.
+- Shows LTEM Tier 6 rubric performance when available.
+- Shows up to three validated competencies when available.
+- Embeds a QR code pointing to the verification URL.
+- Returns HTTP 404 when the certificate is not found.
+- Returns HTTP 410 when the certificate was revoked.
+- Uses short private caching for generated PDFs.
+
+**Section sources**
+- [pdf.ts:5-50](file://src/pages/api/certificados/[codigo]/pdf.ts#L5-L50)
+- [certificados-core.mjs:198-369](file://src/lib/certificados-core.mjs#L198-L369)
 
 ### Public verification page
 
-**Responsibility:** Render a human-friendly verification result for any certificate code.
+**Responsibility**: Show certificate authenticity and details to learners and third-party verifiers.
 
-**User value:** Third parties can confirm authenticity without technical knowledge. The page shows validity, learner name, program, brand, hours, rubric performance, validated competencies, issue date, and a partial integrity hash.
+**User value**: Allows anyone to confirm that a certificate is genuine and still valid.
 
-**Acceptance criteria:**
-
-- Handles missing codes gracefully.
-- Shows authentic and valid when a certificate exists and is not revoked.
-- Shows revoked when the certificate has been revoked.
-- Links to the PDF download.
-- Optionally links to Open Badges 3.0 JSON-LD when eligible.
+**Acceptance criteria**:
+- Looks up the certificate by verification code.
+- Shows “certificate not found” when no record exists.
+- Shows “authentic and valid” when no revocation timestamp exists.
+- Shows “revoked” when a revocation timestamp exists.
+- Displays holder name, program title, brand, certified hours, verified hour breakdown, rubric scores, validated competencies, issuance date, and integrity hash prefix.
+- Links to the PDF download when valid.
+- Links to the Open Badges 3.0 JSON-LD badge when eligible.
 
 **Section sources**
 - [verificar/[codigo].astro:1-118](file://src/pages/verificar/[codigo].astro#L1-L118)
 
-### Program certification rules UI
+### Batch certificate issuance
 
-**Responsibility:** Allow editorial and operational users to configure whether attendance, approved practice, LTEM Tier 6 rubric thresholds, and metacognitive reflection are required.
+**Responsibility**: Allow authorized operators to issue certificates for many enrollments at once.
 
-**User value:** Certification policy is configurable per program instead of being hard-coded, supporting different pedagogical models and institutional requirements.
+**User value**: Supports cohort operations without manual per-enrollment work.
 
-**Acceptance criteria:**
-
-- Exposes checkboxes for attendance, approved practice, and Tier 6 rubric requirements.
-- Stores configuration used by eligibility evaluation.
+**Acceptance criteria**:
+- Requires admin session validation.
+- Accepts program and optional cohort edition filters.
+- Processes enrollments in order.
+- Reports newly issued certificates.
+- Reports already-certified enrollments.
+- Reports ineligible enrollments with reasons.
+- Reports enrollments skipped due to enrollment state.
+- Reports errors per enrollment.
 
 **Section sources**
-- [StudioFichaTab.astro:319-348](file://src/components/operacion/studio/StudioFichaTab.astro#L319-L348)
+- [certificados-lote.ts:13-90](file://src/pages/api/operacion/cursos/certificados-lote.ts#L13-L90)
 
 ## Data & State
 
-### Certificate record
+### Certificate record model
 
-The certificate record is the authoritative source of truth for a learner’s verified achievement. It stores snapshot values so the document remains readable even if later program or student data changes.
+The certificate stores a snapshot of the learner, program, brand, hours, rubric level, validated competencies, issuance time, integrity hash, revocation state, and Open Badges 3.0 metadata.
 
-| Field group | Meaning | Ownership boundary |
+| Field | Meaning | Notes |
 |---|---|---|
-| Verification code | Unique identifier used for PDF download and public verification. | Generated by issuance logic. |
-| Enrollment reference | Link back to the original enrollment. | Owned by enrollment lifecycle. |
-| Learner snapshot | Name captured at issue time. | Snapshot; does not mutate with profile updates. |
-| Program snapshot | Title captured at issue time. | Snapshot; does not mutate with program updates. |
-| Brand snapshot | Project or brand name captured at issue time. | Snapshot. |
-| Certified hours | Declared or recommended hours shown on the certificate. | Derived from program configuration and hour reconciliation. |
-| Digital minutes | Verified digital learning minutes. | Computed from module lesson durations. |
-| Practice minutes | Verified field practice minutes. | Configured per program. |
-| Hours breakdown | Full reconciliation details for auditability. | Internal record. |
-| Validated competencies | Competency summary derived from target competencies and rubric performance. | Computed from program rules and best submission. |
-| Rubric level | Best LTEM Tier 6 rubric result included when available. | Computed from approved submissions. |
-| Issue timestamp | When the certificate was created. | System-generated. |
-| Integrity hash | SHA-256-based signature over code, email, program title, issue time, and secret. | Computed by issuance logic. |
-| Open Badges metadata | Versioned Open Badges 3.0 assertion when eligible. | Generated by badge builder. |
+| `codigo_verificacion` | Unique verification code | Required and unique |
+| `matricula` | Enrollment reference | One-to-one relation |
+| `nombre_titular_snapshot` | Holder name snapshot | Required |
+| `titulo_programa_snapshot` | Program title snapshot | Required |
+| `marca_snapshot` | Brand or project name snapshot | Required |
+| `horas_certificadas` | Certified hours | Integer ≥ 0 |
+| `horas_digitales_minutos` | Verified digital minutes | Integer ≥ 0 |
+| `horas_practica_minutos` | Verified practice minutes | Integer ≥ 0 |
+| `desglose_horas_json` | Full hour reconciliation detail | JSON |
+| `competencias_validadas_json` | Validated competencies | JSON |
+| `nivel_rubrica_alcanzado` | Best rubric result | JSON |
+| `emitido_at` | Issuance timestamp | Required |
+| `revocado_at` | Revocation timestamp | Nullable |
+| `hash_integridad` | Integrity hash | Required |
+| `open_badge_json` | Open Badges 3.0 assertion | JSON |
+| `open_badge_emitido_at` | Open Badges issuance time | DateTime |
+| `open_badge_version` | Open Badges version | Default 3.0 |
+
+**Section sources**
+- [schema.json:1-81](file://strapi/src/api/certificado/content-types/certificado/schema.json#L1-L81)
 
 ### Key state transitions
 
 ```mermaid
 stateDiagram-v2
-[*] --> NotEligible : "Enrollment active but rules not met"
-NotEligible --> Eligible : "Progress, attendance, submission, rubric, reflection, and hours satisfy rules"
-Eligible --> Issued : "Certificate record created"
-Issued --> Revoked : "Administrative revocation"
-Issued --> Downloadable : "Public PDF requested"
-Issued --> Verifiable : "Public verification page requested"
-Revoked --> Downloadable : "PDF returns revoked status"
-Revoked --> Verifiable : "Verification page shows revoked"
+[*] --> NotIssued
+NotIssued --> Eligible : "Meets program rules"
+NotIssued --> Ineligible : "Missing progress, attendance, practice, rubric, reflection, or D-06 reconciliation"
+Eligible --> Issued : "Certificate created"
+Issued --> Revoked : "Revocation recorded"
+Revoked --> [*]
+Issued --> [*]
 ```
 
 **Diagram sources**
-- [certificado-emision.ts:57-99](file://src/lib/certificado-emision.ts#L57-L99)
+- [certificado-emision.ts:30-208](file://src/lib/certificado-emision.ts#L30-L208)
 - [pdf.ts:11-22](file://src/pages/api/certificados/[codigo]/pdf.ts#L11-L22)
-- [verificar/[codigo].astro:22-23](file://src/pages/verificar/[codigo].astro#L22-L23)
+- [verificar/[codigo].astro:22-43](file://src/pages/verificar/[codigo].astro#L22-L43)
 
-### Data ownership boundaries
+### Ownership boundaries
 
-- **Enrollment owns learning progress, attendance, submissions, and final status.** The certificate references the enrollment but captures snapshot values so the document stays consistent after later edits.
-- **Program owns certification policy.** Rules such as minimum progress, attendance, approved practice, rubric thresholds, and reflection requirements belong to program configuration.
-- **Certificate owns verification artifacts.** The verification code, integrity hash, issue timestamp, and Open Badges metadata are part of the certificate record.
-- **Verification endpoints own presentation.** The public page and APIs render current validity and links but do not alter certificate state except through administrative revocation flows outside this scope.
-
-**Section sources**
-- [certificado-emision.ts:122-151](file://src/lib/certificado-emision.ts#L122-L151)
-- [certificados-core.mjs:31-35](file://src/lib/certificados-core.mjs#L31-L35)
-- [verificar/[codigo].astro:46-89](file://src/pages/verificar/[codigo].astro#L46-L89)
+- The certificate belongs to the enrollment and learner; it is not freely editable through public endpoints.
+- Batch issuance requires admin session validation.
+- Verification is public but read-only.
+- PDF generation depends on the stored certificate record and returns clear errors for missing or revoked records.
 
 ## Key Constraints & Boundaries
 
-### Non-functional requirements
+### Issuance constraints
 
-- **Verifiability.** Every certificate includes a verification code and integrity hash so third parties can confirm authenticity.
-- **Revocation support.** A revoked certificate is rejected by the PDF endpoint and clearly marked as revoked on the verification page.
-- **Privacy-preserving downloads.** The PDF endpoint serves certificate content based on a verification code rather than exposing internal enrollment identifiers in URLs.
-- **Deterministic integrity.** The integrity hash is reproducible for the same code, normalized email, program title, issue time, and secret.
-- **Resilient notifications.** Training events and XAPI credential awards are attempted even if they fail, so issuance is not blocked by downstream services.
-
-### Integration boundaries
-
-- **Strapi certificate store.** Certificate records are created and queried through Strapi.
-- **Open Badges 3.0.** Badge assertions are built when eligibility allows and exposed through a public JSON-LD endpoint.
-- **XAPI learning events.** Credential awards are emitted for analytics and interoperability when a subject key is available.
-- **Notification service.** A training event is emitted for operational visibility.
-
-### Business constraints
-
-- **Not all resources are certifiable.** Download-only formats and programs explicitly marked non-certifiable cannot issue verifiable certificates.
-- **Hours must reconcile.** Certificable programs require reconciled digital and practice minutes against declared hours within the allowed tolerance.
-- **Rubric thresholds protect quality.** Programs requiring LTEM Tier 6 rubrics enforce minimum scores across multiple dimensions.
-- **Consent-aware badges.** Open Badges 3.0 metadata is rebuilt dynamically to respect recent consent revocations.
-- **Default completion is strict.** Without explicit program rules, full progress is required.
+- A certificate cannot be issued for enrollments in revoked, expired, or pending-payment state.
+- Programs marked as `guia_kit` or explicitly non-certifiable cannot emit a verifiable certificate.
+- Minimum progress must meet the program rule, defaulting to 100% when not configured.
+- Attendance is required only when the program rule enables it.
+- Practical delivery approval is required only when the program rule enables it.
+- Four-level rubric thresholds are enforced only when the program rule enables them.
+- Metacognitive reflection is required only when the program rule enables it and must meet the minimum length.
+- D-06 hour reconciliation is enforced when enabled; a gap larger than 30 minutes blocks issuance.
 
 **Section sources**
 - [certificado-emision.ts:57-99](file://src/lib/certificado-emision.ts#L57-L99)
-- [certificado-emision.ts:153-196](file://src/lib/certificado-emision.ts#L153-L196)
-- [certificados-core.mjs:61-97](file://src/lib/certificados-core.mjs#L61-L97)
-- [certificados-core.mjs:150-196](file://src/lib/certificados-core.mjs#L150-L196)
-- [badge.json.ts:49-67](file://src/pages/api/public/certificados/[codigo]/badge.json.ts#L49-L67)
-- [pdf.ts:20-22](file://src/pages/api/certificados/[codigo]/pdf.ts#L20-L22)
+- [certificados-core.mjs:99-196](file://src/lib/certificados-core.mjs#L99-L196)
+
+### Verification and trust constraints
+
+- Verification checks both existence and revocation status.
+- A revoked certificate returns HTTP 410 from the PDF endpoint.
+- The PDF includes a verification URL and QR code so third parties can independently validate authenticity.
+- The integrity hash ties the verification code, learner email, program title, and issuance time together.
+
+**Section sources**
+- [pdf.ts:11-22](file://src/pages/api/certificados/[codigo]/pdf.ts#L11-L22)
+- [certificados-core.mjs:31-35](file://src/lib/certificados-core.mjs#L31-L35)
+- [verificar/[codigo].astro:22-43](file://src/pages/verificar/[codigo].astro#L22-L43)
+
+### Operational constraints
+
+- Batch issuance requires admin authentication.
+- Batch results distinguish newly issued, already issued, ineligible, state-skipped, and errored enrollments.
+- PDF responses use short private caching to avoid excessive regeneration while remaining fresh enough for normal use.
+
+**Section sources**
+- [certificados-lote.ts:13-90](file://src/pages/api/operacion/cursos/certificados-lote.ts#L13-L90)
+- [pdf.ts:39-46](file://src/pages/api/certificados/[codigo]/pdf.ts#L39-L46)

@@ -2,385 +2,381 @@
 
 <cite>
 **Referenced Files in This Document**
-- [src/lib/kh-catalog-core.mjs](file://src/lib/kh-catalog-core.mjs)
-- [src/lib/kh-catalog-loader.ts](file://src/lib/kh-catalog-loader.ts)
 - [src/pages/index.astro](file://src/pages/index.astro)
 - [src/pages/explorar.astro](file://src/pages/explorar.astro)
 - [src/pages/marca/[marca].astro](file://src/pages/marca/[marca].astro)
 - [src/pages/p/[slug].astro](file://src/pages/p/[slug].astro)
 - [src/pages/r/[slug].astro](file://src/pages/r/[slug].astro)
-- [src/pages/go/[slug].astro](file://src/pages/go/[slug].astro)
 - [src/components/recurso/ResourceCard.astro](file://src/components/recurso/ResourceCard.astro)
 - [src/components/recurso/AdaptiveResourceDetail.astro](file://src/components/recurso/AdaptiveResourceDetail.astro)
+- [src/lib/kh-catalog-core.mjs](file://src/lib/kh-catalog-core.mjs)
+- [src/lib/kh-catalog-loader.ts](file://src/lib/kh-catalog-loader.ts)
+- [src/lib/categorias-marketplace.mjs](file://src/lib/categorias-marketplace.mjs)
 - [src/pages/api/public/recursos/index.ts](file://src/pages/api/public/recursos/index.ts)
-- [src/pages/api/public/recursos/[slug].ts](file://src/pages/api/public/recursos/[slug].ts)
 - [src/pages/api/public/programas.ts](file://src/pages/api/public/programas.ts)
 </cite>
 
 ## Product Overview
 
-The public catalog is the front door of the Iwagé Conocimiento learning marketplace. It presents programs, modules, lessons, downloadable resources, workshops, events, and origin brands so learners can quickly understand what exists, who produced it, how it fits their situation, and whether they can start now.
+The public catalog is the learner-facing entry point to Iwagé Conocimiento. It presents programs, modules, lessons, downloadable resources, workshops, events, and origin brands as a single searchable marketplace. Learners discover what fits them by topic, brand, resource type, delivery mode, access condition, availability, immediate need, use context, application objective, or free-text search.
 
-Learners are not forced into a single path. They can:
+The catalog is not only a list. Each item carries:
 
-- Start at the home page to see curated categories, available items, and quick links by need.
-- Use the Explore page to search and filter by brand, category, format, delivery mode, access type, availability, moment of need, use context, objective, or immediate help.
-- Open a resource card to reach a detailed landing page that explains purpose, audience, version, license, price, editions, related materials, and next steps.
-- Follow a short `/go` link from field stations, QR codes, or partner sites to a canonical destination.
-- Use a compact QR station page for fast on-site checks when only a few steps or authorized files are needed.
-- Browse an origin brand page when they want everything published under a specific producer or ally brand.
+- A clear presentation type: downloadable guide, protocol, format, plan, technical kit, applied course, learning path, microlesson, practical workshop, event, or on-site activity.
+- A category from the Hub marketplace such as agroecology and native beekeeping, light architecture and furniture, specialty coffee and origin knowledge, regenerative tourism and nature, rural land and finance, or conscious technology and AI.
+- An origin brand that may be the Hub itself or a curated or verified partner.
+- A commercial offer with price, currency, version scope, and acquisition state.
+- Cohort or session editions when relevant.
+- A readiness signal that distinguishes available content, upcoming content, subscription-included content, paid content, and preparation.
+- A canonical link for field QR stations and long-term sharing.
 
-The catalog does not show private student data. Public pages expose only published content, public metadata, visible availability, and safe presentation information. Private downloads, evidence files, and personal progress remain behind verified access.
+The home page introduces the ecosystem, categories, immediate needs, and featured items. The explore page provides full filtering and faceted counts. Brand pages group programs and resources by origin brand. Resource detail pages show description, versions, deliverables, academic structure, related resources, access options, and enrollment or reservation flows. QR station pages provide quick field help while respecting private assets and grants.
+
+Target users are learners, producers, allied institutions, and operators who need to find, compare, and acquire the right practical knowledge for field, workshop, office, or digital contexts.
+
+**Section sources**
+- [src/pages/index.astro:1-184](file://src/pages/index.astro#L1-L184)
+- [src/pages/explorar.astro:1-291](file://src/pages/explorar.astro#L1-L291)
+- [src/pages/marca/[marca].astro:1-170](file://src/pages/marca/[marca].astro#L1-L170)
+- [src/pages/p/[slug].astro:1-250](file://src/pages/p/[slug].astro#L1-L250)
+- [src/pages/r/[slug].astro:1-232](file://src/pages/r/[slug].astro#L1-L232)
 
 ## Core Business Flows
 
-### Learner finds a resource through the home page
+### Home landing flow
+
+A visitor opens the home page. The loader retrieves published resources, versions, offers, cohort editions, relationships, and active brands. The page shows marketplace categories with counts, immediate need tags, available-now links, and up to twelve highlighted resources sorted so purchasable items appear first.
 
 ```mermaid
 flowchart TD
-Home["Home page"] --> Categories["Explore by Hub area"]
-Home --> AvailableNow["Available now"]
-Home --> FullCatalog["Full catalog"]
-Categories --> Explore["Explore page"]
-AvailableNow --> Explore
-FullCatalog --> Explore
-Explore --> Card["Resource card"]
-Card --> Detail["Public resource detail"]
+Start["Visitor opens home page"] --> Load["Load public catalog data"]
+Load --> Categories["Render marketplace categories with counts"]
+Load --> Highlights["Sort and highlight available resources"]
+Categories --> Explore["Link to explore by category"]
+Highlights --> Cards["Show resource cards"]
+Cards --> Detail["Open resource detail page"]
+Detail --> EnrollOrReserve["Enroll, reserve, download, or view library"]
 ```
 
 **Diagram sources**
-- [src/pages/index.astro:33-184](file://src/pages/index.astro#L33-L184)
-- [src/pages/explorar.astro:71-271](file://src/pages/explorar.astro#L71-L271)
-- [src/components/recurso/ResourceCard.astro:13-71](file://src/components/recurso/ResourceCard.astro#L13-L71)
-- [src/pages/p/[slug].astro:114-139](file://src/pages/p/[slug].astro#L114-L139)
-
-### Learner filters the catalog
-
-The Explore page loads the full public catalog once, computes facets, and applies query parameters without inventing empty options. A learner can combine search text with brand, category, type, delivery mode, access condition, availability, moment of need, use context, objective, and immediate help. The UI shows counts so learners can compare options before selecting them.
-
-```mermaid
-flowchart TD
-Params["URL query parameters"] --> Loader["Load public catalog"]
-Loader --> Facets["Compute facets from existing data"]
-Facets --> Filter["Apply strict filters"]
-Filter --> Results["Show matching cards"]
-Results --> Detail["Open resource detail"]
-```
-
-**Diagram sources**
-- [src/pages/explorar.astro:8-41](file://src/pages/explorar.astro#L8-L41)
-- [src/lib/kh-catalog-core.mjs:368-453](file://src/lib/kh-catalog-core.mjs#L368-L453)
+- [src/pages/index.astro:1-184](file://src/pages/index.astro#L1-L184)
 - [src/lib/kh-catalog-loader.ts:19-125](file://src/lib/kh-catalog-loader.ts#L19-L125)
 
-### Learner opens a resource detail page
+### Explore and filter flow
 
-The detail page resolves the public projection of the resource, its active version, offers, open editions, program structure, and assets. If the learner is logged in, it also checks for an active grant or enrollment and favorite collections. For presencial or hybrid experiences, it may fetch nearby available slots from the reservations system.
+A visitor opens the explore page. The loader returns all projected public resources and computed facets. The form submits query parameters for search, brand, category, type, modality, access condition, availability, moment of need, use context, and application objective. The same filter function powers both the UI and the public JSON API.
 
 ```mermaid
 sequenceDiagram
-participant Browser as "Browser"
-participant Page as "Resource detail page"
+participant Visitor as "Visitor"
+participant Explore as "Explore page"
 participant Loader as "Catalog loader"
-participant Strapi as "Strapi"
-participant Reservas as "Reservations service"
-Browser->>Page : GET /p/slug
-Page->>Loader : Load public resource detail
-Loader->>Strapi : Fetch resource, versions, offers, editions, relations
-Strapi-->>Loader : Raw catalog data
-Loader-->>Page : Projected public resource
-Page->>Page : Resolve theme, access, and user collections
-Page->>Reservas : Optional availability for presencial slots
-Reservas-->>Page : Initial slots
-Page-->>Browser : Adaptive resource detail
+participant Filter as "Public filter"
+participant Card as "Resource card"
+Visitor->>Explore : Open /explorar
+Explore->>Loader : Load public catalog
+Loader-->>Explore : Items and facets
+Explore->>Filter : Apply URL filters
+Filter-->>Explore : Filtered items
+Explore->>Card : Render matching cards
+Visitor->>Explore : Change filters
+Explore->>Filter : Reapply filters
+Filter-->>Explore : Updated results
 ```
 
 **Diagram sources**
-- [src/pages/p/[slug].astro:13-107](file://src/pages/p/[slug].astro#L13-L107)
+- [src/pages/explorar.astro:1-291](file://src/pages/explorar.astro#L1-L291)
+- [src/lib/kh-catalog-core.mjs:409-452](file://src/lib/kh-catalog-core.mjs#L409-L452)
+
+### Brand landing flow
+
+A visitor opens a brand page. The system loads the origin brand document, verifies it is public, fetches its producers, and loads published programs and catalog resources linked to that brand. If no public brand exists, the request redirects to the explore page.
+
+Brand pages present the brand theme, producer profiles, and either resource cards or program cards depending on what is published.
+
+```mermaid
+flowchart TD
+Start["Open /marca/:slug"] --> FetchBrand["Fetch origin brand"]
+FetchBrand --> Public{"Brand public?"}
+Public --> |No| Redirect["Redirect to explore"]
+Public --> |Yes| FetchPrograms["Fetch programs by brand"]
+FetchPrograms --> FetchResources["Filter catalog resources by brand"]
+FetchResources --> Render["Render brand theme, producers, and cards"]
+```
+
+**Diagram sources**
+- [src/pages/marca/[marca].astro:1-170](file://src/pages/marca/[marca].astro#L1-L170)
+
+### Resource detail flow
+
+A visitor opens a resource detail page. The loader resolves the published resource, optional draft preview for operators, versions, offers, cohort editions, relations, and associated program with modules and lessons. The adaptive detail component renders presentation-specific sections: description, target audience, expected results, requirements, deliverables, academic structure, contextual usage, related resources, access badge, pricing, edition list, QR shortcut, favorites, collections, and enrollment or reservation actions.
+
+```mermaid
+sequenceDiagram
+participant Visitor as "Visitor"
+participant DetailPage as "Resource detail page"
+participant Loader as "Public resource loader"
+participant Strapi as "Strapi data"
+participant Component as "Adaptive detail component"
+Visitor->>DetailPage : Open /p/ : slug
+DetailPage->>Loader : Load detail by slug
+Loader->>Strapi : Fetch resource, versions, offers, editions, relations, program
+Strapi-->>Loader : Raw data
+Loader-->>DetailPage : Projected public resource
+DetailPage->>Component : Render adaptive detail
+Component-->>Visitor : Description, structure, access, and actions
+```
+
+**Diagram sources**
+- [src/pages/p/[slug].astro:1-250](file://src/pages/p/[slug].astro#L1-L250)
 - [src/lib/kh-catalog-loader.ts:127-301](file://src/lib/kh-catalog-loader.ts#L127-L301)
-- [src/components/recurso/AdaptiveResourceDetail.astro:42-78](file://src/components/recurso/AdaptiveResourceDetail.astro#L42-L78)
+- [src/components/recurso/AdaptiveResourceDetail.astro:1-800](file://src/components/recurso/AdaptiveResourceDetail.astro#L1-L800)
 
-### Learner uses a QR or field station shortcut
+### QR station flow
 
-A short `/go` route validates the slug, checks that the resource is not retired or archived, and redirects to either the compact QR station page or the full resource detail. The QR station page evaluates station access, emits a learning event when possible, and shows only authorized quick steps and assets.
-
-```mermaid
-flowchart TD
-Go["GET /go/slug"] --> Validate["Clean slug and check editorial state"]
-Validate --> RedirectQR{"QR or station context?"}
-RedirectQR --> |Yes| Station["GET /r/slug"]
-RedirectQR --> |No| Detail["GET /p/slug?origen=qr"]
-Station --> Access["Evaluate station access"]
-Access --> Show["Show quick steps and authorized assets"]
-```
-
-**Diagram sources**
-- [src/pages/go/[slug].astro:4-33](file://src/pages/go/[slug].astro#L4-L33)
-- [src/pages/r/[slug].astro:11-90](file://src/pages/r/[slug].astro#L11-L90)
-
-### Learner browses an origin brand
-
-The brand page loads the origin brand document, verifies that it is public, lists active producers, and displays programs and catalog resources under that brand. If no public brand document exists, the visitor is redirected back to the Explore page.
+A visitor scans a QR code. The short route resolves the station context, module, lesson, and physical station. It loads the resource, active versions, authorized assets, and access grants when a portal session exists. It emits a learning event for tracking and then shows quick steps, authorized materials, or a prompt to open the full resource detail.
 
 ```mermaid
 flowchart TD
-BrandUrl["GET /marca/slug"] --> FetchBrand["Fetch published origin brand"]
-FetchBrand --> PublicCheck{"Is partner brand public?"}
-PublicCheck --> |No| Explore["Redirect to Explore"]
-PublicCheck --> |Yes| Programs["Fetch programs"]
-Programs --> Resources["Filter catalog resources by brand"]
-Resources --> Display["Display brand cards"]
+Scan["Scan QR code"] --> Resolve["Resolve station context"]
+Resolve --> LoadResource["Load resource and versions"]
+LoadResource --> CheckAccess{"Authorized assets?"}
+CheckAccess --> |Yes| ShowAssets["Show authorized downloads"]
+CheckAccess --> |No| PromptFull["Prompt full resource detail"]
+ShowAssets --> Track["Track learning event"]
+PromptFull --> Track
+Track --> End["End or continue in classroom"]
 ```
 
 **Diagram sources**
-- [src/pages/marca/[marca].astro:8-70](file://src/pages/marca/[marca].astro#L8-L70)
+- [src/pages/r/[slug].astro:1-232](file://src/pages/r/[slug].astro#L1-L232)
 
 ## Feature Module List
 
 ### Home page
 
-- Shows the marketplace positioning, Hub areas, available-now entry point, and featured resources.
-- Links directly to filtered Explore views by category, moment of need, and format.
-- Uses the same public catalog loader as the Explore page so counts and highlights stay consistent.
+**Responsibility:** Introduce the ecosystem, surface marketplace categories, immediate needs, available-now shortcuts, and featured resources.
+
+**User value:** A new learner can quickly choose a topic, see how many resources exist, jump to available items, or explore the full catalog.
+
+**Acceptance criteria:**
+
+- Category links include short names and counts.
+- Immediate need links map to explore filters.
+- Featured resources prioritize items marked as acquirable.
+- Links to the full catalog and personal library remain visible.
 
 **Section sources**
 - [src/pages/index.astro:1-184](file://src/pages/index.astro#L1-L184)
 
 ### Explore page
 
-- Loads the full public catalog and computes facets from real items.
-- Supports search and filtering by brand, category, type, delivery mode, access condition, availability, moment of need, use context, objective, and immediate help.
-- Preserves other filters when navigating between categories.
-- Displays a JSON API link for developers and integrators.
+**Responsibility:** Provide the complete public catalog with faceted filtering and result counts.
+
+**User value:** Learners narrow thousands of items by exact business need, brand, format, modality, access condition, availability, context, and objectives.
+
+**Acceptance criteria:**
+
+- Search matches title, subtitle, summary, brand name, category name, resource type label, application objectives, and competency tags.
+- Facets show only values present in the current dataset.
+- Filters preserve existing parameters when navigating between categories.
+- Empty states distinguish no catalog data, no matching results, and load errors.
 
 **Section sources**
-- [src/pages/explorar.astro:1-271](file://src/pages/explorar.astro#L1-L271)
-- [src/lib/kh-catalog-core.mjs:368-453](file://src/lib/kh-catalog-core.mjs#L368-L453)
+- [src/pages/explorar.astro:1-291](file://src/pages/explorar.astro#L1-L291)
+- [src/lib/kh-catalog-core.mjs:371-452](file://src/lib/kh-catalog-core.mjs#L371-L452)
 
 ### Resource card
 
-- Presents title, category badge, delivery mode, summary, cover image, version, availability, access condition, price, and brand name.
-- Always links to the canonical `/p/slug` detail page.
-- Avoids exposing private download URLs or internal identifiers.
+**Responsibility:** Present a compact, comparable card for every catalog item.
+
+**User value:** Learners compare type, version, category, modality, title, summary, availability, price, and brand at a glance.
+
+**Acceptance criteria:**
+
+- Card links go to the canonical resource detail page.
+- Version badge appears when a published version exists.
+- Availability badge reflects purchase eligibility, availability state, access condition, price, and currency.
+- Brand name is shown even when missing from the resource.
 
 **Section sources**
 - [src/components/recurso/ResourceCard.astro:1-71](file://src/components/recurso/ResourceCard.astro#L1-L71)
 
-### Public resource detail
+### Resource detail page
 
-- Adapts presentation for downloadable resources, academic programs, and events.
-- Shows value proposition, target audience, expected results, requirements, license, technical maturity, brand, producers, and relationships.
-- Displays modules and lessons, marking free previews where allowed.
-- Shows open editions, agenda, and logistics for presencial or hybrid experiences.
-- Integrates acquisition, free enrollment, favorites, collections, and direct download only when access is granted.
-- Generates a QR code pointing to the canonical `/go` route.
+**Responsibility:** Present the authoritative public view of a resource, including metadata, versions, deliverables, academic structure, contextual usage, relations, access, and acquisition actions.
+
+**User value:** Learners decide whether the resource fits their situation, understand license and update policy, see cohorts or sessions, and enroll, reserve, download, or save it.
+
+**Acceptance criteria:**
+
+- Draft previews are restricted to operators with brand permission.
+- Missing or unpublished resources return a user-friendly 404 with navigation back to the catalog.
+- Download buttons require an active grant or matricula.
+- Free offers show “free access” instead of a price.
+- Presencial or event resources expose cohort selection and reservation slots when available.
+- Favorites and collections do not grant access; they only organize the learner’s library.
 
 **Section sources**
-- [src/pages/p/[slug].astro:1-139](file://src/pages/p/[slug].astro#L1-L139)
+- [src/pages/p/[slug].astro:1-250](file://src/pages/p/[slug].astro#L1-L250)
 - [src/components/recurso/AdaptiveResourceDetail.astro:1-800](file://src/components/recurso/AdaptiveResourceDetail.astro#L1-L800)
 
-### Origin brand page
+### Brand landing page
 
-- Displays the brand description, public domain link, and active producers.
-- Lists programs and catalog resources belonging to the brand.
-- Applies brand theme and trust labels such as curated ally or verified autonomous ally.
-- Redirects to Explore when the brand is not public.
+**Responsibility:** Group programs and resources by origin brand and show producer attribution.
+
+**User value:** Learners trust content by brand and explore everything published under a partner or the Hub.
+
+**Acceptance criteria:**
+
+- Non-public brands redirect to the explore page.
+- Active producers are displayed with type, specialty, territory, and short biography.
+- Program and resource cards use brand theme colors and consistent cover resolution.
+- Empty brand pages inform the visitor without exposing drafts.
 
 **Section sources**
 - [src/pages/marca/[marca].astro:1-170](file://src/pages/marca/[marca].astro#L1-L170)
 
-### QR and field station routes
+### QR station page
 
-- `/go/slug` provides a stable, short redirect compatible with field stations and partner sites.
-- `/r/slug` shows a compact, mobile-friendly view with quick verification steps and authorized assets.
-- Emits a learning event when a portal session is present.
-- Returns 404 when the resource is missing or access is denied.
+**Responsibility:** Deliver fast, field-friendly access to a resource or lesson step through a QR code.
+
+**User value:** Field workers get immediate guidance without loading a full catalog.
+
+**Acceptance criteria:**
+
+- Unpublished or withdrawn resources show a clear unavailable message.
+- Private assets require an AccessGrant or portal session.
+- Learning events are emitted when identity is resolvable.
+- Station checklists override generic quick steps when present.
 
 **Section sources**
-- [src/pages/go/[slug].astro:1-34](file://src/pages/go/[slug].astro#L1-L34)
-- [src/pages/r/[slug].astro:1-171](file://src/pages/r/[slug].astro#L1-L171)
+- [src/pages/r/[slug].astro:1-232](file://src/pages/r/[slug].astro#L1-L232)
 
-### Public APIs
+### Public catalog JSON API
 
-- `/api/public/recursos` returns filtered catalog items and facets using the same rules as the Explore page.
-- `/api/public/recursos/[slug]` returns a safe public projection of one resource without private download URLs.
-- `/api/public/programas` returns programs, categories, brands, and open editions with CORS restricted to approved origins.
-- All public endpoints include short cache headers and error responses.
+**Responsibility:** Expose filtered catalog data for trusted external origins.
+
+**User value:** Partner sites can render their own listings using the same public projection and filters.
+
+**Acceptance criteria:**
+
+- Only allowed origins receive CORS headers.
+- Query parameters match the UI filters.
+- Response includes total filtered count, total catalog size, items, and facets.
+- Errors return a structured error object.
 
 **Section sources**
 - [src/pages/api/public/recursos/index.ts:1-60](file://src/pages/api/public/recursos/index.ts#L1-L60)
-- [src/pages/api/public/recursos/[slug].ts:1-58](file://src/pages/api/public/recursos/[slug].ts#L1-L58)
+
+### Programs public API
+
+**Responsibility:** Expose published programs with category, brand, payment requirement, price, currency, editions, and cached response.
+
+**User value:** External systems can list programs by category, brand, modality, level, and free-or-paid status.
+
+**Acceptance criteria:**
+
+- Cache key includes all filter dimensions.
+- Editions returned are open or in progress.
+- Error responses avoid leaking internal details.
+
+**Section sources**
 - [src/pages/api/public/programas.ts:1-144](file://src/pages/api/public/programas.ts#L1-L144)
 
 ## Data & State
 
-### Public catalog projection
+### Core catalog entities
 
-The catalog loader gathers knowledge resources, resource versions, commercial offers, cohort editions, resource relations, and active origin brands. It groups related data by resource, selects the active version, computes open editions, and projects each item into a safe public contract.
+The public catalog projects knowledge resources into a safe, consumer-facing contract. Each projected item contains identification, branding, categorization, presentation type, delivery modality, license, maturity, editorial and production state, provenance, need moments, use contexts, application objectives, competencies, version information, assets, offers, editions, relations, acquisition eligibility, availability state, access condition, price, currency, program linkage, certification hours, and open editions.
 
-Key projected fields include:
+| Entity | Purpose | Key public fields | Ownership boundary |
+|---|---|---|---|
+| Knowledge resource | Canonical learning asset | Slug, title, summary, description, type, brand, category, modality, license, maturity, provenance, versions, assets, offers, editions, relations | Content owner and editor; public projection hides internal paths |
+| Version | Published snapshot of a resource | Semver, title, change notes, publication date, active flag | Editor publishes; learner consumes latest eligible version |
+| Asset | Deliverable file or external link | Title, format, size, role, visibility, download URL | Private storage requires verified access |
+| Commercial offer | Purchase or free option | Code, title, price, currency, version scope, subscription flag, Reservas slug | Commercial team defines; loader excludes presale |
+| Cohort edition | Time-bound offering | Code, title, type, modality, dates, location, instructor, capacity, agenda | Operator manages; only open or in-progress editions are public |
+| Relation | Link between resources | Type, direction, destination slug, title, resource type | Curator defines; used for complementary or derived views |
+| Origin brand | Publisher or partner identity | Slug, name, theme, type, curation state, trust level | Governance approves; only public brands appear |
+| Program | Structured learning path | Slug, title, modules, lessons, price, certification, editions | Editorial team owns; modules and lessons gate classroom access |
 
-- Identifier and presentation: `documentId`, `slug`, `titulo`, `presentacion`.
-- Category and brand: `categoria`, `marca`, `productores`.
-- Type and delivery: `tipoRecurso`, `modalidadEntrega`.
-- Access and purchase: `condicionAcceso`, `adquirible`, `ofertas`, `precioCop`, `moneda`.
-- Availability and readiness: `estadoDisponibilidadVisible`, `disponibilidadLabel`.
-- Versioning: `versionVigente`, `versionesPublicadas`, `versionScopeLabel`.
-- Program linkage: `programaSlug`, `horasCertificadas`, `certificable`, `modulos`.
-- Contextual discovery: `momentosNecesidad`, `contextosUso`, `objetivosAplicacion`, `modalidadAyudaInmediata`.
-- Assets and relations: `activosResumen`, `relaciones`.
+### Projection and filtering rules
+
+The loader groups versions, offers, editions, and relations by resource document identifier. It selects the active version, collects assets, merges resource-level and program-level editions, and projects each resource through the public projector. The projector removes presale offers, computes readiness, derives access condition, normalizes labels, sanitizes assets, sorts versions, and builds a stable public shape.
+
+The filter function applies exact matches for brand, category, type, modality, access condition, and availability. It applies inclusive matches for moments, contexts, and objectives. It performs case-insensitive substring search across title, subtitle, summary, brand name, category name, resource type label, application objectives, and competency tags.
 
 ```mermaid
-classDiagram
-class KnowledgeResource {
-+string documentId
-+string slug
-+string titulo
-+string tipo_recurso
-+string estado_editorial
-+object marca
-+object programa_aprendizaje
-}
-class ResourceVersion {
-+string semver
-+string estado
-+boolean es_vigente
-+array activos
-}
-class CommercialOffer {
-+string codigo
-+number precio_cop
-+boolean es_gratuita
-+string version_scope
-}
-class CohortEdition {
-+string codigo
-+string estado
-+string fecha_inicio
-+string ubicacion_o_url
-}
-class PublicResource {
-+string slug
-+string titulo
-+object categoria
-+object marca
-+string condicionAcceso
-+boolean adquirible
-+object versionVigente
-+array ofertas
-+array edicionesAbiertas
-+array relaciones
-}
-KnowledgeResource --> ResourceVersion : "has versions"
-KnowledgeResource --> CommercialOffer : "has offers"
-KnowledgeResource --> CohortEdition : "linked or grouped by program"
-PublicResource --> KnowledgeResource : "projected from"
-PublicResource --> ResourceVersion : "active version"
-PublicResource --> CommercialOffer : "selected offer"
-PublicResource --> CohortEdition : "open editions"
+flowchart TD
+Raw["Raw Strapi rows"] --> Group["Group by resource"]
+Group --> Project["Project public resource"]
+Project --> Facets["Build facets"]
+Facets --> Filter["Apply URL filters"]
+Filter --> Output["UI cards and JSON payload"]
 ```
 
 **Diagram sources**
 - [src/lib/kh-catalog-loader.ts:19-125](file://src/lib/kh-catalog-loader.ts#L19-L125)
-- [src/lib/kh-catalog-core.mjs:166-366](file://src/lib/kh-catalog-core.mjs#L166-L366)
+- [src/lib/kh-catalog-core.mjs:169-452](file://src/lib/kh-catalog-core.mjs#L169-L452)
 
-### Discovery facets
+### Discovery state transitions
 
-Facets are computed strictly from existing items. There is no synthetic empty option generation. Each facet includes a value, label, and count. Supported facets are:
+Discovery is mostly read-only for learners. The important state transitions happen around acquisition and access:
 
-- Brands
-- Categories
-- Resource types
-- Delivery modalities
-- Access conditions
-- Availability states
-- Moments of need
-- Use contexts
-- Application objectives
-- Immediate help modes
+1. **Not found.** Resource is unpublished, draft without operator permission, or orphaned.
+2. **Available but not owned.** Resource is acquirable; learner sees price, availability, and enrollment or reservation action.
+3. **Owned or granted.** Learner has an active grant or matricula; downloads, classroom lessons, and agenda become accessible.
+4. **Unavailable.** Resource is experimental, preliminary, preparing, temporarily unavailable, or not yet eligible for direct acquisition.
+5. **QR limited.** QR page shows quick steps and authorized assets; protected files require login or purchase.
 
-**Section sources**
-- [src/lib/kh-catalog-core.mjs:368-404](file://src/lib/kh-catalog-core.mjs#L368-L404)
+### Data ownership boundaries
 
-### Filtering rules
-
-Filters are applied after projection. Search matches title, subtitle, summary, brand name, category name, resource type label, application objectives, and competency tags. Other filters match exact values on brand slug, category slug, resource type, delivery mode, access condition, and visibility state. Multi-value fields such as moments of need, use contexts, and objectives require an exact match within the stored array.
+- Content editors own resource metadata, versions, assets, and editorial state.
+- Commercial teams define offers, prices, currencies, and version scopes.
+- Operators manage cohort editions and schedules.
+- Governance controls brand publication, producer status, and operator permissions.
+- Learners own favorites and collections; these never grant access.
+- Private assets and evidence downloads are served through controlled endpoints, not public URLs.
 
 **Section sources**
-- [src/lib/kh-catalog-core.mjs:406-453](file://src/lib/kh-catalog-core.mjs#L406-L453)
-
-### Ownership boundaries
-
-- **Knowledge resources** are the primary public catalog items.
-- **Programs** provide structured curricula with modules and lessons.
-- **Versions** control published material and active assets.
-- **Offers** define price, currency, scope, and acquisition eligibility.
-- **Cohort editions** define open sessions, schedules, capacity, and logistics.
-- **Origin brands** group producers and apply brand themes and trust signals.
-- **User collections and grants** belong to learners and control personal organization and access; they are not part of the public catalog projection.
-
-**Section sources**
-- [src/lib/kh-catalog-loader.ts:19-301](file://src/lib/kh-catalog-loader.ts#L19-L301)
-- [src/pages/p/[slug].astro:36-79](file://src/pages/p/[slug].astro#L36-L79)
+- [src/lib/kh-catalog-core.mjs:169-366](file://src/lib/kh-catalog-core.mjs#L169-L366)
+- [src/lib/kh-catalog-loader.ts:127-301](file://src/lib/kh-catalog-loader.ts#L127-L301)
+- [src/components/recurso/AdaptiveResourceDetail.astro:556-653](file://src/components/recurso/AdaptiveResourceDetail.astro#L556-L653)
 
 ## Key Constraints & Boundaries
 
-### Publication and brand constraints
+### Public visibility constraints
 
-- Only resources with a published or updating editorial state appear in the public catalog.
-- Resources linked to a non-public partner brand are excluded.
-- Draft resources are hidden unless an operator preview is explicitly requested and authorized.
-- Retired or archived resources do not resolve through the canonical `/go` route.
+Only resources with editorial state `publicado` or `en_actualizacion` are included in the public catalog. Resources whose brand is not a public partner brand are excluded. Offers with commercial availability `preventa` are excluded from the public projection. Draft resources are visible only to operators with brand permission.
 
-**Section sources**
-- [src/lib/kh-catalog-loader.ts:82-87](file://src/lib/kh-catalog-loader.ts#L82-L87)
-- [src/lib/kh-catalog-loader.ts:151-166](file://src/lib/kh-catalog-loader.ts#L151-L166)
-- [src/pages/go/[slug].astro:13-32](file://src/pages/go/[slug].astro#L13-L32)
+### Access and privacy constraints
 
-### Availability and acquisition constraints
+Private assets never expose physical storage paths. Downloads use signed or authenticated endpoints. QR stations emit learning events only when student identity can be resolved. Portfolio consent governs portfolio visibility outside this catalog section.
 
-- Availability is derived from release readiness, active offers, and open editions.
-- Presale offers are excluded from public acquisition paths.
-- Free, subscription, and paid access are distinguished by offer attributes and readiness.
-- Presencial or hybrid resources may require a reservations slot when acquiring without an active grant.
+### Commercial and enrollment constraints
 
-**Section sources**
-- [src/lib/kh-catalog-core.mjs:155-244](file://src/lib/kh-catalog-core.mjs#L155-L244)
-- [src/pages/p/[slug].astro:81-107](file://src/pages/p/[slug].astro#L81-L107)
+Acquisition routes depend on offer configuration. Free resources may enroll directly. Paid resources route to checkout. Subscription-included resources mark the subscription flag. Presencial and event resources may require cohort selection and slot availability from the Reservas system. When no slots are available, the enrollment control remains disabled until availability changes.
 
-### Privacy and security constraints
+### Performance and caching constraints
 
-- Private assets never receive public URLs. Downloads go through a protected endpoint or external URL governed by access grants.
-- QR station pages emit learning events but do not expose private file contents.
-- Public APIs restrict CORS to approved origins and return short-lived cached responses.
-- User favorites and collections are loaded only when a portal session exists.
-
-**Section sources**
-- [src/lib/kh-catalog-loader.ts:278-290](file://src/lib/kh-catalog-loader.ts#L278-L290)
-- [src/pages/r/[slug].astro:44-73](file://src/pages/r/[slug].astro#L44-L73)
-- [src/pages/api/public/recursos/index.ts:5-23](file://src/pages/api/public/recursos/index.ts#L5-L23)
-- [src/pages/api/public/programas.ts:6-24](file://src/pages/api/public/programas.ts#L6-L24)
-
-### Performance characteristics
-
-- The Explore page loads the full catalog once per request and filters client-side after server rendering.
-- Facets are computed from the loaded items rather than queried separately.
-- Public APIs use short cache headers and Redis-backed caching for program queries.
-- Graceful fallbacks prevent blank pages when Strapi or external services are unavailable.
-
-**Section sources**
-- [src/pages/explorar.astro:19-28](file://src/pages/explorar.astro#L19-L28)
-- [src/pages/api/public/programas.ts:26-41](file://src/pages/api/public/programas.ts#L26-L41)
-- [src/pages/api/public/programas.ts:132-142](file://src/pages/api/public/programas.ts#L132-L142)
+The public catalog loader batches Strapi queries and groups results by resource identifier. The programs API caches filtered results by category, brand, modality, level, and free-or-paid flag. The public resources API uses short cache headers and stale-while-revalidate behavior. Both APIs restrict CORS to trusted origins.
 
 ### Integration boundaries
 
-- Programs, resources, versions, offers, editions, relations, and brands come from Strapi.
-- Reservations integration is used for availability and checkout flows, not for catalog publication.
-- External partner domains can consume public program and resource APIs through allowed-origin CORS.
-- Canonical `/go` links keep field QR codes stable even if the final destination changes.
+- Strapi holds source content types for resources, versions, offers, editions, relations, brands, programs, and licenses.
+- The Astro server renders pages and projects public contracts.
+- The Reservas service provides availability, enrollment, and account redirection.
+- Redis caches program listings.
+- External domains may consume public JSON under allowed-origin rules.
+
+### User experience constraints
+
+Empty or failing catalog loads must not crash the page. The explore page shows retry, empty catalog, and no-match states. Resource detail pages return 404 or 503 with recovery links. Brand pages redirect when the brand is not public. Canonical slug redirects preserve search parameters.
 
 **Section sources**
-- [src/lib/kh-catalog-loader.ts:24-57](file://src/lib/kh-catalog-loader.ts#L24-L57)
-- [src/pages/p/[slug].astro:81-107](file://src/pages/p/[slug].astro#L81-L107)
-- [src/pages/api/public/recursos/[slug].ts:4-22](file://src/pages/api/public/recursos/[slug].ts#L4-L22)
-- [src/pages/go/[slug].astro:13-32](file://src/pages/go/[slug].astro#L13-L32)
+- [src/lib/kh-catalog-loader.ts:82-87](file://src/lib/kh-catalog-loader.ts#L82-L87)
+- [src/pages/api/public/recursos/index.ts:5-23](file://src/pages/api/public/recursos/index.ts#L5-L23)
+- [src/pages/api/public/programas.ts:6-24](file://src/pages/api/public/programas.ts#L6-L24)
+- [src/pages/p/[slug].astro:55-65](file://src/pages/p/[slug].astro#L55-L65)
+- [src/pages/marca/[marca].astro:46-48](file://src/pages/marca/[marca].astro#L46-L48)

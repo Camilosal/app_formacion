@@ -1,1 +1,0 @@
-Astro entry pages that handle login, magic-link sign-in, and SSO redirection for the public student portal, delegating session creation to shared lib helpers.

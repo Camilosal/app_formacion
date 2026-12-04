@@ -1,0 +1,1 @@
+Astro serverless endpoints exposing the public-facing catalog, programs, contextual guides, BioCorral micro-lessons, and Open Badges 3.0 certificate verification to external clients.

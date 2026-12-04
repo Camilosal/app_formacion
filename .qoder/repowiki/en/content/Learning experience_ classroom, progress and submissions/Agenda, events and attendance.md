@@ -4,325 +4,453 @@
 **Referenced Files in This Document**
 - [kh-events-core.mjs](file://src/lib/kh-events-core.mjs)
 - [agenda.astro](file://src/pages/mi-aprendizaje/agenda.astro)
-- [codigo.ics.ts](file://src/pages/api/agenda/[codigo].ics.ts)
-- [checkin.ts](file://src/pages/api/operacion/asistencia/checkin.ts)
-- [asistencia.astro](file://src/pages/operacion/asistencia.astro)
-- [kh06-events-agenda-checkin.test.mjs](file://tests/kh06-events-agenda-checkin.test.mjs)
+- [.ics API route](file://src/pages/api/agenda/[codigo].ics.ts)
+- [checkin API route](file://src/pages/api/operacion/asistencia/checkin.ts)
+- [Attendance UI](file://src/pages/operacion/asistencia.astro)
+- [Learning event schema](file://strapi/src/api/evento-aprendizaje/content-types/evento-aprendizaje/schema.json)
+- [KH-06 test suite](file://tests/kh06-events-agenda-checkin.test.mjs)
 </cite>
-
-## Table of Contents
-- [Product Overview](#product-overview)
-- [Core Business Flows](#core-business-flows)
-- [Feature Module List](#feature-module-list)
-- [Data & State](#data-state)
-- [Key Constraints & Boundaries](#key-constraints-boundaries)
 
 ## Product Overview
 
-This page explains how learners and operators experience learning events, personal agendas, calendar invitations, and check-in or attendance confirmation in the Iwagé Conocimiento training portal. The system supports three kinds of scheduled experiences: workshops, events, and site activities. Learners can see their upcoming sessions, add them to a personal calendar, present a QR pass at an in-person session, and later view completed or cancelled history. Operators can confirm attendance for direct event enrollments and program cohort enrollments, view rosters by edition, and track confirmed versus pending participants.
+This document explains how learners see their learning events, personal agenda, QR passes and calendar invitations, and how operators confirm physical or hybrid check-in. It is written for business, product and end users rather than developers.
 
-The agenda is not only a list of dates. It also carries the operational state of each enrollment: whether payment is pending, whether the session is in progress, whether it has ended, or whether it was cancelled. Attendance confirmation updates that state and produces audit-friendly records without exposing private evidence files or learner data publicly.
+The Hub Iwagé training portal offers a public catalog of programs, live workshops, cohorts and activities. Learners enroll through paid checkout, free acquisition or institutional licenses. When an offering is a workshop, cohort, event or activity with physical or hybrid attendance, the system creates an **EventEdition** that can include sessions, location, instructor, capacity and slot availability. Attendance is recorded by scanning the learner’s QR pass or entering its enrollment code.
+
+The agenda experience answers three questions for learners:
+
+1. What events am I enrolled in?
+2. When are they, where are they and what sessions will happen?
+3. How do I present my QR pass and add the event to my calendar?
+
+The operator experience answers:
+
+1. Who is enrolled in this edition or event?
+2. Who has already checked in?
+3. How do I record attendance without losing data if the same person is scanned twice?
+
+The system supports two main enrollment paths:
+
+- **Program matriculas**: enrollment linked to a LearningProgram and CohortEdition.
+- **Direct access grants**: enrollment linked directly to a KnowledgeResource EventEdition without a full program.
+
+Both paths can show up in the learner agenda and both can be used for check-in.
+
+**Section sources**
+- [kh-events-core.mjs:8-11](file://src/lib/kh-events-core.mjs#L8-L11)
+- [kh-events-core.mjs:98-136](file://src/lib/kh-events-core.mjs#L98-L136)
+- [agenda.astro:78-99](file://src/pages/mi-aprendizaje/agenda.astro#L78-L99)
+- [checkin API route:15-123](file://src/pages/api/operacion/asistencia/checkin.ts#L15-L123)
 
 ## Core Business Flows
 
-### Learner journey: discover, attend, and export
+### Learner agenda flow
 
-A learner opens **Mi Agenda**. The page authenticates the learner, loads their personal library, extra cohort enrollments, and any reservations linked to the same resource or grant. It then builds one unified chronological agenda that includes:
-
-- Direct event grants from the access-grant record.
-- Legacy cohort enrollments with an edition.
-- Shared reservations when they match the same resource or external reservation reference.
-
-Each agenda entry shows its temporal state, such as upcoming, in progress, scheduled but unconfirmed, payment pending, completed, or cancelled. If the learner has a QR token, the page renders a small QR pass and offers an **.ics** calendar download. If the session has already been attended, the card shows “Attendance confirmed”.
+A learner opens **Mi Agenda**. The page authenticates them, loads their personal library and matching matriculas, then builds one unified chronological list of events.
 
 ```mermaid
 flowchart TD
-Start["Learner opens Mi Agenda"] --> Auth["Portal session validated"]
-Auth --> Load["Load personal library, cohort enrollments, and reservations"]
-Load --> Build["Build unified chronological agenda entries"]
-Build --> Active{"Active or upcoming?"}
-Active --> |Yes| ShowActive["Show active cards with status, schedule, and QR if available"]
-Active --> |No| ShowHistory["Show past or cancelled history"]
-ShowActive --> Calendar["Optional .ics calendar export"]
-ShowActive --> Attend["Present QR or code at the event"]
-ShowHistory --> End["Agenda read-only history"]
-Calendar --> End
-Attend --> End
+Start["Learner opens Mi Agenda"] --> Auth["Validate portal session"]
+Auth --> LoadLibrary["Load personal library items"]
+LoadLibrary --> LoadMatriculas["Load student matriculas"]
+LoadMatriculas --> BuildAgenda["Build unified agenda entries"]
+BuildAgenda --> Classify["Classify each entry as active or history"]
+Classify --> ShowActive["Show upcoming, in progress and pending payments"]
+Classify --> ShowHistory["Show completed or cancelled events"]
+ShowActive --> Actions["Add .ics calendar invitation<br/>View resource card<br/>Show QR pass when available"]
 ```
 
-[No sources needed since this diagram shows conceptual workflow, not actual code structure]
+**Diagram sources**
+- [agenda.astro:13-55](file://src/pages/mi-aprendizaje/agenda.astro#L13-L55)
+- [agenda.astro:117-229](file://src/pages/mi-aprendizaje/agenda.astro#L117-L229)
+- [kh-events-core.mjs:532-694](file://src/lib/kh-events-core.mjs#L532-L694)
 
-### Operator journey: select edition, scan or click, confirm attendance
+Key rules visible to learners:
 
-An operator logs into the operations panel and opens the **Asistencia** page. The page lists published editions and cohorts. When an edition is selected, the operator sees:
+- Active entries include events that are not yet finished or cancelled.
+- History includes completed and cancelled events.
+- Events can be classified as pending payment, scheduled but without a date, upcoming, in progress, completed or cancelled.
+- A QR pass is shown when the grant or matricula carries a QR token.
+- A `.ics` calendar link is generated from the access code or matricula code.
+- Session agendas are displayed when the EventEdition contains structured sessions.
 
-- Total active enrollees.
-- Number of confirmed attendees.
-- Number still pending.
-- A per-participant row with name, email, enrollment code, optional QR token, and confirmation time.
+### Calendar invitation flow
 
-The operator can either paste or scan a QR token, type an enrollment code, or use the one-click button next to a pending participant. On success, the system marks attendance, returns a short confirmation, refreshes the roster, and emits both a notification and a learning event.
+When a learner clicks **Add to calendar**, the system generates an RFC 5545 `.ics` file. The endpoint requires a portal session and verifies that the requester owns the referenced access grant or matricula.
+
+```mermaid
+sequenceDiagram
+participant Learner as "Learner"
+participant AgendaPage as "Mi Agenda"
+participant IcsApi as ".ics API route"
+participant Strapi as "Strapi"
+participant Calendar as "External calendar app"
+Learner->>AgendaPage : Open agenda
+AgendaPage->>IcsApi : GET /api/agenda/{codigo}.ics
+IcsApi->>IcsApi : Validate portal session
+IcsApi->>Strapi : Find access grant or matricula
+Strapi-->>IcsApi : Record with owner identity
+IcsApi->>IcsApi : Verify ownership
+IcsApi->>Calendar : Return .ics calendar file
+Calendar-->>Learner : Event added to calendar
+```
+
+**Diagram sources**
+- [.ics API route:8-58](file://src/pages/api/agenda/[codigo].ics.ts#L8-L58)
+- [.ics API route:60-107](file://src/pages/api/agenda/[codigo].ics.ts#L60-L107)
+- [kh-events-core.mjs:483-526](file://src/lib/kh-events-core.mjs#L483-L526)
+
+Business rules for the calendar file:
+
+- Unauthorized requests return `401`.
+- Missing codes return `400`.
+- Unknown records return `404`.
+- Non-owners receive `403`.
+- The description includes the access code, schedule, facilitator, optional QR line and external reference.
+- The event URL points to the resource card or the learner agenda.
+
+### Operator check-in flow
+
+An operator opens the attendance page, selects an edition or event, and scans or enters a QR pass or enrollment code. The backend first checks matriculas, then direct access grants. If attendance is not already recorded, it updates the record, emits a learning event and sends a notification.
 
 ```mermaid
 sequenceDiagram
 participant Operator as "Operator"
-participant UI as "Asistencia page"
-participant API as "Check-in API"
-participant DB as "Enrollment and grant records"
-participant Notify as "Notification service"
-participant XAPI as "Learning event emitter"
-Operator->>UI : Open Asistencia
-UI->>API : GET editions and current roster
-API->>DB : Query editions, grants, and matriculas
-DB-->>API : Edition list and participants
-API-->>UI : Roster and summary
-Operator->>UI : Submit QR or enrollment code
-UI->>API : POST check-in payload
-API->>DB : Find matricula or concesion
-DB-->>API : Record found
-API->>DB : Mark asistencia_confirmada_at
-API->>Notify : Send asistencia.confirmada notification
-API->>XAPI : Emit verified_field_check learning event
-API-->>UI : Success with alreadyChecked flag
-UI->>UI : Refresh roster and summary
+participant AttendanceUi as "Asistencia UI"
+participant CheckinApi as "Check-in API"
+participant Strapi as "Strapi"
+participant Xapi as "Learning events"
+participant Notify as "Notifications"
+Operator->>AttendanceUi : Select edition
+AttendanceUi->>CheckinApi : GET roster
+CheckinApi->>Strapi : Load ediciones, concesiones y matriculas
+Strapi-->>CheckinApi : Roster and summary
+CheckinApi-->>AttendanceUi : Attendees and counts
+Operator->>CheckinApi : POST qrToken or codigo
+CheckinApi->>Strapi : Find matricula or grant
+alt Already checked in
+CheckinApi-->>Operator : Already registered
+else First time
+CheckinApi->>Strapi : Update asistencia_confirmada_at
+CheckinApi->>Xapi : Emit verified_field_check
+CheckinApi->>Notify : Send confirmation notification
+CheckinApi-->>Operator : Attendance confirmed
+end
 ```
 
 **Diagram sources**
-- [asistencia.astro:67-191](file://src/pages/operacion/asistencia.astro#L67-L191)
-- [checkin.ts:15-123](file://src/pages/api/operacion/asistencia/checkin.ts#L15-L123)
-- [checkin.ts:125-318](file://src/pages/api/operacion/asistencia/checkin.ts#L125-L318)
+- [checkin API route:125-199](file://src/pages/api/operacion/asistencia/checkin.ts#L125-L199)
+- [checkin API route:222-293](file://src/pages/api/operacion/asistencia/checkin.ts#L222-L293)
+- [Attendance UI:75-96](file://src/pages/operacion/asistencia.astro#L75-L96)
+- [Attendance UI:164-190](file://src/pages/operacion/asistencia.astro#L164-L190)
+
+Important operator behaviors:
+
+- Only authenticated admin sessions can read or write attendance.
+- Matriculas in revoked, expired or pending-payment states cannot be checked in.
+- Direct access grants must be active.
+- Duplicate scans are idempotent: the timestamp is preserved and the operator sees “already registered”.
+- The operation returns whether the check-in was new or already recorded.
+- Notifications and xAPI learning events are sent even if the update fails later; failures are logged but do not block the response.
+
+### Event classification and booking mode
+
+Not every resource is an event. The system distinguishes resources such as workshops, events and activities from static resources. For events, it also decides whether a reservation slot is required.
+
+| Resource or edition signal | Expected behavior |
+|---|---|
+| Workshop, event or activity resource type | Treated as an event. |
+| Edition type workshop, cohort, event, day or activity | Treated as an event. |
+| Virtual-only delivery or asynchronous/downloadable resource | No reservation slot required. |
+| Physical or hybrid modalities | Reservation slot may be required. |
+| Explicit availability configuration | Used instead of generic defaults. |
+| No explicit configuration | Slot availability is derived from edition start and end times. |
 
 **Section sources**
-- [agenda.astro:13-55](file://src/pages/mi-aprendizaje/agenda.astro#L13-L55)
-- [agenda.astro:117-256](file://src/pages/mi-aprendizaje/agenda.astro#L117-L256)
-- [asistencia.astro:13-64](file://src/pages/operacion/asistencia.astro#L13-L64)
-- [asistencia.astro:67-191](file://src/pages/operacion/asistencia.astro#L67-L191)
-- [checkin.ts:15-123](file://src/pages/api/operacion/asistencia/checkin.ts#L15-L123)
-- [checkin.ts:125-318](file://src/pages/api/operacion/asistencia/checkin.ts#L125-L318)
+- [kh-events-core.mjs:8-11](file://src/lib/kh-events-core.mjs#L8-L11)
+- [kh-events-core.mjs:98-136](file://src/lib/kh-events-core.mjs#L98-L136)
+- [kh-events-core.mjs:346-428](file://src/lib/kh-events-core.mjs#L346-L428)
+- [kh06-events-agenda-checkin.test.mjs:18-37](file://tests/kh06-events-agenda-checkin.test.mjs#L18-L37)
 
 ## Feature Module List
 
-### Personal agenda for learners
+### Personal agenda
 
-**Responsibility:** Present one unified schedule across direct event grants, legacy cohort enrollments, and shared reservations.
+**Responsibility:** Present one chronological view of all learning events tied to the current learner.
 
-**User value:** Learners see what is coming up, where it is held, who is facilitating, whether payment is pending, and whether they have already attended. They can also export a calendar invitation for the specific enrollment or cohort.
+**User value:** Learners see upcoming events, past events, session details, location, instructor, QR pass and calendar export in one place.
 
 **Acceptance criteria:**
-- Active items are separated from completed or cancelled history.
-- Temporal states include in progress, upcoming, scheduled but unconfirmed, payment pending, completed, and cancelled.
-- QR passes appear only when a token exists.
-- Calendar links work only for records owned by the authenticated learner.
-- Session blocks from the edition agenda are shown when present.
+
+- The page redirects unauthenticated users to the learning account page.
+- Library items, extra matriculas and reservations are merged into a single list.
+- Entries are sorted by start time.
+- Completed and cancelled events move to history.
+- Pending payment and unscheduled events remain visible with appropriate labels.
+- `.ics` links are generated only when a valid access code or matricula code exists.
+- QR images are generated only when a QR token exists.
 
 **Section sources**
 - [agenda.astro:13-55](file://src/pages/mi-aprendizaje/agenda.astro#L13-L55)
 - [agenda.astro:57-75](file://src/pages/mi-aprendizaje/agenda.astro#L57-L75)
-- [agenda.astro:117-256](file://src/pages/mi-aprendizaje/agenda.astro#L117-L256)
+- [agenda.astro:117-229](file://src/pages/mi-aprendizaje/agenda.astro#L117-L229)
+- [kh-events-core.mjs:532-694](file://src/lib/kh-events-core.mjs#L532-L694)
 
-### Agenda session validation and normalization
+### Calendar export
 
-**Responsibility:** Validate structured session blocks for events and normalize times, titles, facilitators, locations, types, and ordering.
+**Responsibility:** Generate a secure, owner-verified `.ics` calendar invitation for an access grant or matricula.
 
-**User value:** Operators create predictable, readable agendas. Sessions are sorted by order, hours must be valid, and invalid input fails early with clear errors.
-
-**Acceptance criteria:**
-- Each session requires a title.
-- Start and end times must follow HH:MM format.
-- Invalid JSON or non-array input is rejected.
-- Session types are restricted to approved values.
-- Output is normalized and sorted by order.
-
-**Section sources**
-- [kh-events-core.mjs:87-139](file://src/lib/kh-events-core.mjs#L87-L139)
-- [kh06-events-agenda-checkin.test.mjs:37-68](file://tests/kh06-events-agenda-checkin.test.mjs#L37-L68)
-
-### Availability and slot configuration for events
-
-**Responsibility:** Decide whether an event needs slot booking through the reservations system and build availability configuration from the edition.
-
-**User value:** In-person and hybrid events can share capacity between the formación edition and app_reservas slots. Virtual-only events do not require slot booking.
+**User value:** Learners can add events to external calendars while keeping access control on the server side.
 
 **Acceptance criteria:**
-- Resource type and edition modality determine whether slots are required.
-- Explicit availability configuration is validated and normalized.
-- Fallback availability uses edition start and end times, opening and closing hours, and maximum capacity.
-- Capacity snapshots combine local enrollment counts and available reservation slots.
+
+- Unauthorized requests return `401`.
+- Missing codes return `400`.
+- Unknown codes return `404`.
+- Non-owners receive `403`.
+- The output is RFC 5545 compliant.
+- Time values use UTC timestamps.
+- Description includes access code, schedule, facilitator and optional QR or external reference.
 
 **Section sources**
-- [kh-events-core.mjs:47-85](file://src/lib/kh-events-core.mjs#L47-L85)
-- [kh-events-core.mjs:141-202](file://src/lib/kh-events-core.mjs#L141-L202)
-- [kh-events-core.mjs:295-372](file://src/lib/kh-events-core.mjs#L295-L372)
-- [kh-events-core.mjs:374-413](file://src/lib/kh-events-core.mjs#L374-L413)
-- [kh06-events-agenda-checkin.test.mjs:16-35](file://tests/kh06-events-agenda-checkin.test.mjs#L16-L35)
-- [kh06-events-agenda-checkin.test.mjs:70-107](file://tests/kh06-events-agenda-checkin.test.mjs#L70-L107)
+- [.ics API route:8-58](file://src/pages/api/agenda/[codigo].ics.ts#L8-L58)
+- [.ics API route:60-107](file://src/pages/api/agenda/[codigo].ics.ts#L60-L107)
+- [kh-events-core.mjs:483-526](file://src/lib/kh-events-core.mjs#L483-L526)
+- [kh06-events-agenda-checkin.test.mjs:121-134](file://tests/kh06-events-agenda-checkin.test.mjs#L121-L134)
 
-### Event edition creation and validation
+### Check-in and attendance
 
-**Responsibility:** Validate and build an event edition payload attached to a knowledge resource or learning program.
+**Responsibility:** Confirm physical or hybrid attendance for matriculas and direct access grants.
 
-**User value:** Operators can create editions for workshops, cohorts, events, days, and activities with controlled codes, states, modalities, capacity, dates, and agenda sessions.
+**User value:** Operators can quickly confirm who attended an edition or event, avoid duplicate records and see real-time counts.
 
 **Acceptance criteria:**
-- Edition code is required and normalized.
-- State, event type, and modality are validated.
-- Start date cannot be after end date.
-- Agenda sessions and availability configuration are validated before saving.
-- Creation requires a resource document ID or program document ID.
+
+- Admin authentication is required.
+- Both QR tokens and enrollment codes are accepted.
+- Matriculas in revoked, expired or pending-payment states are rejected.
+- Direct access grants must be active.
+- First-time check-in writes the confirmation timestamp.
+- Duplicate check-ins preserve the original timestamp.
+- Notifications and learning events are emitted for successful check-ins.
+- Roster endpoints return total enrolled, confirmed and pending counts.
 
 **Section sources**
-- [kh-events-core.mjs:204-293](file://src/lib/kh-events-core.mjs#L204-L293)
-- [kh06-events-agenda-checkin.test.mjs:37-68](file://tests/kh06-events-agenda-checkin.test.mjs#L37-L68)
+- [checkin API route:15-123](file://src/pages/api/operacion/asistencia/checkin.ts#L15-L123)
+- [checkin API route:125-199](file://src/pages/api/operacion/asistencia/checkin.ts#L125-L199)
+- [checkin API route:222-314](file://src/pages/api/operacion/asistencia/checkin.ts#L222-L314)
+- [Attendance UI:24-64](file://src/pages/operacion/asistencia.astro#L24-L64)
+- [Attendance UI:98-162](file://src/pages/operacion/asistencia.astro#L98-L162)
 
-### Calendar invitation export
+### Event edition validation and agenda sessions
 
-**Responsibility:** Generate an RFC 5545-compliant **.ics** file for a grant or enrollment.
+**Responsibility:** Validate EventEdition payloads, agenda sessions and availability configuration.
 
-**User value:** Learners add their event to a personal calendar with title, description, location, URL, start time, and end time. The endpoint enforces ownership so another user cannot download someone else’s calendar file.
+**User value:** Operators create reliable editions with correct dates, modalities, capacities and session schedules.
 
 **Acceptance criteria:**
-- Unauthorized requests return 401.
-- Missing code returns 400.
-- Unknown record returns 404.
-- Non-owner request returns 403.
-- Output is a text/calendar attachment with safe filename and no-store cache control.
+
+- Edition codes must meet minimum length rules.
+- Edition state, event type and modality must be allowed values.
+- End date cannot be earlier than start date.
+- Sessions require titles and allow validated `HH:MM` start and end times.
+- Availability configuration validates days, opening hours, slot duration and capacity.
+- Explicit availability overrides generic defaults.
+- Availability can be derived from edition dates when no explicit configuration exists.
 
 **Section sources**
-- [codigo.ics.ts:8-58](file://src/pages/api/agenda/[codigo].ics.ts#L8-L58)
-- [codigo.ics.ts:60-113](file://src/pages/api/agenda/[codigo].ics.ts#L60-L113)
-- [kh-events-core.mjs:415-470](file://src/lib/kh-events-core.mjs#L415-L470)
-- [kh06-events-agenda-checkin.test.mjs:109-122](file://tests/kh06-events-agenda-checkin.test.mjs#L109-L122)
+- [kh-events-core.mjs:138-190](file://src/lib/kh-events-core.mjs#L138-L190)
+- [kh-events-core.mjs:192-253](file://src/lib/kh-events-core.mjs#L192-L253)
+- [kh-events-core.mjs:255-344](file://src/lib/kh-events-core.mjs#L255-L344)
+- [kh06-events-agenda-checkin.test.mjs:39-70](file://tests/kh06-events-agenda-checkin.test.mjs#L39-L70)
+- [kh06-events-agenda-checkin.test.mjs:72-119](file://tests/kh06-events-agenda-checkin.test.mjs#L72-L119)
 
-### Check-in and attendance confirmation
+### Capacity snapshot
 
-**Responsibility:** Confirm attendance for a matricula or a direct access grant using a QR token or enrollment code.
+**Responsibility:** Compute shared capacity across local edition enrollment and reservation slots.
 
-**User value:** Operators quickly verify identity, avoid double confirmation, and get immediate feedback. Attendance updates visible statistics and produces notifications and learning events.
+**User value:** Learners and operators see consistent availability when enrollment and reservation systems share capacity.
 
 **Acceptance criteria:**
-- Only authenticated operators can call the endpoint.
-- Either `qrToken` or `codigo` must be provided.
-- Matricula in revoked, expired, or payment-pending state is rejected.
-- Grant must be active.
-- First confirmation writes `asistencia_confirmada_at`.
-- Already-checked records return `alreadyChecked` without rewriting the timestamp.
-- Notification and learning event emission are attempted even if they fail silently.
-- Roster query returns merged grants and matriculas with confirmation status.
+
+- Local remaining capacity is computed from maximum capacity minus active participants.
+- Available reservation slots are summed.
+- When slots exist, effective availability is the minimum of local remaining capacity and total slot capacity.
+- Closed, full or cancelled edition states block new enrollment.
+- Zero or negative effective availability marks the edition as full.
 
 **Section sources**
-- [checkin.ts:15-123](file://src/pages/api/operacion/asistencia/checkin.ts#L15-L123)
-- [checkin.ts:125-318](file://src/pages/api/operacion/asistencia/checkin.ts#L125-L318)
-- [asistencia.astro:67-191](file://src/pages/operacion/asistencia.astro#L67-L191)
+- [kh-events-core.mjs:430-469](file://src/lib/kh-events-core.mjs#L430-L469)
+- [kh06-events-agenda-checkin.test.mjs:104-119](file://tests/kh06-events-agenda-checkin.test.mjs#L104-L119)
 
 ## Data & State
 
 ### Core models involved in agenda and attendance
 
-| Model | Role in agenda and attendance | Key fields used by this feature | Ownership boundary |
-|---|---|---|---|
-| Event resource or edition | Defines whether something is a workshop, event, or activity, and whether it needs slot booking | Resource type, delivery modality, edition type, modality, start and end dates, maximum capacity, agenda sessions, availability configuration | Created by editorial or operations; consumed by learners and operators |
-| Access grant | Represents direct event access without a full program | Code, subject key, student reference, QR token, state, confirmation timestamp, external reservation reference | Owned by the student; downloadable calendar is restricted to owner |
-| Matricula | Represents program enrollment with an edition | Code, QR token, state, confirmation timestamp, program and edition references | Owned by the student; checked by operators during attendance |
-| Reservation | Optional shared slot booking for physical or hybrid events | Code, state, reservation date, start and end times, person count | Linked to resource or grant reference; affects available capacity |
-| Agenda session | Structured block inside an event edition | Order, title, start time, end time, facilitator, location, session type, description | Controlled by edition authoring |
+| Model | Role in agenda or attendance | Ownership boundary |
+|---|---|---|
+| AccessGrant | Direct enrollment to a KnowledgeResource EventEdition; holds QR token, access code and confirmation timestamp. | Owned by the student identity and the granting record. |
+| Matricula | Program enrollment; holds QR token, enrollment code and confirmation timestamp. | Owned by the student identity and the enrollment record. |
+| EventEdition | Defines event type, modality, dates, capacity, sessions and availability. | Owned by the resource or program authoring context. |
+| LearningEvent | Append-only Actor-Verb-Object-Result-Context record for audit and analytics. | Owned by the platform; linked to subject key and object identity. |
 
 ```mermaid
 erDiagram
-EVENT_RESOURCE ||--o{ EVENT_EDITION : "has"
-LEARNING_PROGRAM ||--o{ EVENT_EDITION : "can host"
-EVENT_EDITION ||--o{ AGENDA_SESSION : "contains"
-ACCESS_GRANT ||--|| STUDENT : "belongs to"
-MATRICULA ||--|| STUDENT : "belongs to"
-ACCESS_GRANT ||--o{ EVENT_EDITION : "references"
-MATRICULA ||--o{ EVENT_EDITION : "references"
-RESERVATION }o--|| EVENT_RESOURCE : "booked for"
+ESTUDIANTE ||--o{ CONCESION_ACESO : "owns"
+ESTUDIANTE ||--o{ MATRICULA : "enrolls_in"
+RECURSO_CONOCIMIENTO ||--o{ EDICION_COHORTE : "has_event_edition"
+PROGRAMA ||--o{ EDICION_COHORTE : "has_cohort_edition"
+CONCESION_ACESO }o--|| EDICION_COHORTE : "references"
+MATRICULA }o--|| EDICION_COHORTE : "references"
+CONCESION_ACESO ||--o{ EVENTO_APRENDIZAJE : "emits"
+MATRICULA ||--o{ EVENTO_APRENDIZAJE : "emits"
 ```
 
-[No sources needed since this diagram shows conceptual relationships among domain concepts rather than exact Strapi schema definitions]
+**Diagram sources**
+- [Learning event schema:13-103](file://strapi/src/api/evento-aprendizaje/content-types/evento-aprendizaje/schema.json#L13-L103)
+- [checkin API route:145-199](file://src/pages/api/operacion/asistencia/checkin.ts#L145-L199)
+- [checkin API route:222-293](file://src/pages/api/operacion/asistencia/checkin.ts#L222-L293)
 
 ### Key state transitions
 
+#### Learner agenda state
+
 ```mermaid
 stateDiagram-v2
-[*] --> PendingPayment : "enrolled or granted"
-PendingPayment --> Upcoming : "payment accepted or free access"
-Upcoming --> InProgress : "start time reached"
-InProgress --> Completed : "end time reached"
-Upcoming --> Cancelled : "edition cancelled or grant revoked"
-InProgress --> Cancelled : "session cancelled"
-Completed --> [*]
-Cancelled --> [*]
+[*] --> Por_programar : "No start time yet"
+Por_programar --> Proximo : "Start time reached"
+Proximo --> En_curso : "Within event window"
+En_curso --> Finalizado : "End time passed"
+Proximo --> Pendiente_pago : "Payment pending"
+Pendiente_pago --> Cancelado : "Revoked or cancelled"
+En_curso --> Cancelado : "Revoked or cancelled"
+Finalizado --> [*]
 ```
 
-[No sources needed since this diagram shows conceptual lifecycle states, not implementation details]
+**Diagram sources**
+- [kh-events-core.mjs:542-552](file://src/lib/kh-events-core.mjs#L542-L552)
+- [agenda.astro:54-64](file://src/pages/mi-aprendizaje/agenda.astro#L54-L64)
+
+#### Check-in state
+
+```mermaid
+stateDiagram-v2
+[*] --> Sin_confirmar : "Enrolled but no attendance"
+Sin_confirmar --> Confirmada : "QR or code accepted"
+Confirmada --> Confirmada : "Duplicate scan preserves timestamp"
+Sin_confirmar --> Rechazada : "Invalid enrollment state"
+Rechazada --> Sin_confirmar : "Operator retries with valid record"
+```
+
+**Diagram sources**
+- [checkin API route:157-167](file://src/pages/api/operacion/asistencia/checkin.ts#L157-L167)
+- [checkin API route:237-258](file://src/pages/api/operacion/asistencia/checkin.ts#L237-L258)
 
 ### Data ownership boundaries
 
-- Learner-owned data includes the QR token, enrollment code, and confirmation timestamp.
-- The `.ics` endpoint verifies that the requesting session matches the record owner by subject key or student document ID.
-- Operators can read and update attendance for enrolled participants, but they do not own the learner’s personal agenda or private evidence.
-- Attendance confirmation is idempotent: repeated check-ins do not overwrite the first confirmation timestamp.
+- Learners own their agenda entries through their portal session and student identity.
+- Operators do not own learner data; they validate and update attendance fields.
+- Calendar downloads are restricted to the record owner.
+- Learning events are append-only audit records linked to subject keys and object identities.
+- Attendance timestamps are preserved on duplicate scans to keep a single authoritative moment of arrival.
 
 **Section sources**
-- [codigo.ics.ts:50-58](file://src/pages/api/agenda/[codigo].ics.ts#L50-L58)
-- [checkin.ts:158-198](file://src/pages/api/operacion/asistencia/checkin.ts#L158-L198)
-- [checkin.ts:237-293](file://src/pages/api/operacion/asistencia/checkin.ts#L237-L293)
+- [.ics API route:50-58](file://src/pages/api/agenda/[codigo].ics.ts#L50-L58)
+- [checkin API route:162-167](file://src/pages/api/operacion/asistencia/checkin.ts#L162-L167)
+- [checkin API route:241-253](file://src/pages/api/operacion/asistencia/checkin.ts#L241-L253)
+- [Learning event schema:13-103](file://strapi/src/api/evento-aprendizaje/content-types/evento-aprendizaje/schema.json#L13-L103)
 
 ## Key Constraints & Boundaries
 
-### Identity and authorization
+### Authentication and authorization
 
-- The learner agenda requires a portal session. Unauthenticated users are redirected to the learning account page.
-- The `.ics` endpoint requires authentication, validates the code, checks ownership, and returns 401, 400, 403, or 404 as appropriate.
-- The check-in API requires an admin session and validates it before reading or writing enrollment data.
+- The learner agenda requires a valid portal session.
+- The `.ics` endpoint requires a portal session and verifies ownership of the requested access grant or matricula.
+- The check-in API requires a valid admin session.
+- Operators can only act on published editions and valid enrollment records.
 
 **Section sources**
 - [agenda.astro:13-16](file://src/pages/mi-aprendizaje/agenda.astro#L13-L16)
-- [codigo.ics.ts:8-20](file://src/pages/api/agenda/[codigo].ics.ts#L8-L20)
-- [codigo.ics.ts:50-58](file://src/pages/api/agenda/[codigo].ics.ts#L50-L58)
-- [checkin.ts:15-19](file://src/pages/api/operacion/asistencia/checkin.ts#L15-L19)
-- [checkin.ts:125-130](file://src/pages/api/operacion/asistencia/checkin.ts#L125-L130)
+- [.ics API route:8-15](file://src/pages/api/agenda/[codigo].ics.ts#L8-L15)
+- [.ics API route:50-58](file://src/pages/api/agenda/[codigo].ics.ts#L50-L58)
+- [checkin API route:15-19](file://src/pages/api/operacion/asistencia/checkin.ts#L15-L19)
+- [checkin API route:125-130](file://src/pages/api/operacion/asistencia/checkin.ts#L125-L130)
 
-### Input and business rules
+### Time and timezone constraints
 
-- Agenda sessions require titles and valid HH:MM times.
-- Edition creation requires a valid code, state, event type, modality, and parent resource or program.
-- Availability configuration requires at least one valid weekday, valid opening and closing times, and a positive slot capacity.
-- Event booking mode distinguishes virtual-only resources from those requiring reservation slots.
-- Capacity snapshots combine local enrollment counts and available reservation slots.
-
-**Section sources**
-- [kh-events-core.mjs:87-139](file://src/lib/kh-events-core.mjs#L87-L139)
-- [kh-events-core.mjs:141-202](file://src/lib/kh-events-core.mjs#L141-L202)
-- [kh-events-core.mjs:204-293](file://src/lib/kh-events-core.mjs#L204-L293)
-- [kh-events-core.mjs:295-413](file://src/lib/kh-events-core.mjs#L295-L413)
-
-### Error handling and resilience
-
-- Agenda loading uses graceful fallbacks so the page still renders when background calls fail.
-- Calendar generation returns explicit error responses for unauthorized, missing, forbidden, unknown, or server errors.
-- Check-in rejects invalid JSON, missing identifiers, inactive grants, and invalid matricula states.
-- Notifications and learning events are attempted but failures do not break the primary attendance confirmation flow.
+- Date parts and availability ranges are computed in `America/Bogota`.
+- ISO timestamps are used for storage and calendar generation.
+- Session times are validated as `HH:MM`.
+- Edition availability windows are bounded to safe day ranges when no edition dates exist.
 
 **Section sources**
-- [agenda.astro:44-52](file://src/pages/mi-aprendizaje/agenda.astro#L44-L52)
-- [codigo.ics.ts:8-20](file://src/pages/api/agenda/[codigo].ics.ts#L8-L20)
-- [codigo.ics.ts:46-58](file://src/pages/api/agenda/[codigo].ics.ts#L46-L58)
-- [codigo.ics.ts:108-113](file://src/pages/api/agenda/[codigo].ics.ts#L108-L113)
-- [checkin.ts:132-143](file://src/pages/api/operacion/asistencia/checkin.ts#L132-L143)
-- [checkin.ts:158-160](file://src/pages/api/operacion/asistencia/checkin.ts#L158-L160)
-- [checkin.ts:237-239](file://src/pages/api/operacion/asistencia/checkin.ts#L237-L239)
-- [checkin.ts:261-292](file://src/pages/api/operacion/asistencia/checkin.ts#L261-L292)
+- [kh-events-core.mjs:47-73](file://src/lib/kh-events-core.mjs#L47-L73)
+- [kh-events-core.mjs:83-96](file://src/lib/kh-events-core.mjs#L83-L96)
+- [kh-events-core.mjs:161-168](file://src/lib/kh-events-core.mjs#L161-L168)
+- [kh06-events-agenda-checkin.test.mjs:91-98](file://tests/kh06-events-agenda-checkin.test.mjs#L91-L98)
 
-### Performance and integration notes
+### Capacity and booking constraints
 
-- The personal agenda merges multiple data sources and deduplicates by resource plus edition or grant code.
-- QR images are generated client-side only when a token exists, avoiding unnecessary network calls.
-- Roster queries load editions, grants, and matriculas together and compute summaries on the server.
-- Availability configuration can fall back to edition dates and hours when explicit slot configuration is absent.
+- Virtual-only events do not require reservation slots.
+- Physical and hybrid events may require slots.
+- Explicit availability configuration overrides generic defaults.
+- Effective availability combines local enrollment capacity and reservation slot capacity.
+- Closed, full or cancelled editions block new enrollment.
 
 **Section sources**
-- [agenda.astro:21-52](file://src/pages/mi-aprendizaje/agenda.astro#L21-L52)
-- [kh-events-core.mjs:476-638](file://src/lib/kh-events-core.mjs#L476-L638)
-- [checkin.ts:58-123](file://src/pages/api/operacion/asistencia/checkin.ts#L58-L123)
-- [kh-events-core.mjs:295-372](file://src/lib/kh-events-core.mjs#L295-L372)
+- [kh-events-core.mjs:107-136](file://src/lib/kh-events-core.mjs#L107-L136)
+- [kh-events-core.mjs:346-428](file://src/lib/kh-events-core.mjs#L346-L428)
+- [kh-events-core.mjs:430-469](file://src/lib/kh-events-core.mjs#L430-L469)
+
+### Error handling and user-facing behavior
+
+- Unauthorized calendar requests return `401`.
+- Missing codes return `400`.
+- Unknown records return `404`.
+- Non-owner calendar requests return `403`.
+- Invalid JSON check-in payloads return `400`.
+- Invalid enrollment states return `409`.
+- Missing QR or code returns `400`.
+- Network or database errors return `500` with a message.
+- The learner agenda degrades gracefully when library or matricula loading fails.
+
+**Section sources**
+- [.ics API route:8-20](file://src/pages/api/agenda/[codigo].ics.ts#L8-L20)
+- [.ics API route:46-58](file://src/pages/api/agenda/[codigo].ics.ts#L46-L58)
+- [.ics API route:108-112](file://src/pages/api/agenda/[codigo].ics.ts#L108-L112)
+- [checkin API route:132-143](file://src/pages/api/operacion/asistencia/checkin.ts#L132-L143)
+- [checkin API route:157-160](file://src/pages/api/operacion/asistencia/checkin.ts#L157-L160)
+- [checkin API route:234-239](file://src/pages/api/operacion/asistencia/checkin.ts#L234-L239)
+- [agenda.astro:50-52](file://src/pages/mi-aprendizaje/agenda.astro#L50-L52)
+
+### Auditability and trust commitments
+
+- Check-in emits a learning event with verb `verified_field_check`.
+- The learning event model stores actor, verb, object, result and context.
+- Channel values distinguish portal, classroom, QR station, operational studio and other channels.
+- Attendance timestamps are stored on both matriculas and direct access grants when applicable.
+- Duplicate check-ins preserve the first confirmation timestamp.
+
+**Section sources**
+- [checkin API route:182-197](file://src/pages/api/operacion/asistencia/checkin.ts#L182-L197)
+- [checkin API route:276-292](file://src/pages/api/operacion/asistencia/checkin.ts#L276-L292)
+- [Learning event schema:13-103](file://strapi/src/api/evento-aprendizaje/content-types/evento-aprendizaje/schema.json#L13-L103)
+
+### Operational guidance
+
+For learners:
+
+- Keep your QR pass visible in **Mi Agenda**.
+- Use the `.ics` link to add events to your personal calendar.
+- Bring the QR pass or enrollment code to physical or hybrid events.
+- If an event shows pending payment, complete checkout before attending.
+
+For operators:
+
+- Always select the intended edition before loading the roster.
+- Prefer QR scanning when available; fall back to enrollment codes when needed.
+- Treat “already registered” as success, not failure.
+- Do not assume a missing QR token means the learner is not enrolled.
+- Use the summary counters to track total enrolled, confirmed and pending attendees.
+
+[No sources needed since this section summarizes operational guidance without analyzing specific files]

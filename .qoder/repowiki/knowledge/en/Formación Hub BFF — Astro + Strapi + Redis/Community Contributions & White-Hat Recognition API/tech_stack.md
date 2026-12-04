@@ -1,0 +1,1 @@
+Astro `APIRoute` handlers, ESM `.mjs` modules (hand-written `.d.mts` per project convention), Strapi REST client, HMAC-signed webhooks via `hmac.mjs`, and XAPI event emission via `kh-xapi`.

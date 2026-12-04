@@ -1,8 +1,0 @@
-schema_version: 1
-module_path: operacion_studio/studio_tabs
-title: Operación Studio — Curso Editor Tabs
-scope:
-    - src/components/operacion/studio/
-source_files: []
-depends_on: []
-related_to: []

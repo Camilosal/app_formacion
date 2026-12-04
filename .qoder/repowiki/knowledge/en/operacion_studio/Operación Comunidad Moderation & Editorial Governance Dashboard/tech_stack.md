@@ -1,1 +1,0 @@
-Astro server components + TypeScript API routes; Strapi content types `contribuciones-comunidad` and `recursos-conocimiento`; ESM core modules `kh-comunidad-core.mjs` / `kh-governance-core.mjs` / `kh-governance-audit` imported as `.mjs`.

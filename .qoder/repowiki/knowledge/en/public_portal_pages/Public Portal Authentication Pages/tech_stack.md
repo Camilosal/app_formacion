@@ -1,1 +1,0 @@
-Astro server-side rendered pages with inline client scripts (`is:inline`) for the login form fetch; relies on `lib/portal-auth` for magic-link and SSO token consumption and cookie serialization.

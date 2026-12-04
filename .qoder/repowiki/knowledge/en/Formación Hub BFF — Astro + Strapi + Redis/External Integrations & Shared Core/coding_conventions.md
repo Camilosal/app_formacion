@@ -1,0 +1,4 @@
+- Shared utilities live in `src/lib/*.mjs` as pure ESM modules exporting named functions, with parallel `.d.mts` declaration files.
+- Partner API routes under `src/pages/api/integrations/` follow a per-partner directory layout (`ecosistema/`, `reservas/`) and validate request signatures before calling Strapi or external services.
+- Input sanitization goes through the local `cleanStr` helper and HTML/PII stripping via `stripHtmlAndPii` before any data reaches embedding or storage paths.
+- Access control is expressed as allowlists or slug sets (`parseHaAllowlist` / `resolveAuthorizedResourceSlugs`) rather than ad-hoc checks inside handlers.

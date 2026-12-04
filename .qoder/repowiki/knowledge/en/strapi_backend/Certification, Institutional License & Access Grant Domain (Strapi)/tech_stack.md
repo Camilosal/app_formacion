@@ -1,1 +1,0 @@
-Strapi v4 plugin architecture using `@strapi/strapi` factories (`createCoreController`, `createCoreService`, `createCoreRouter`), Node `node:crypto` (`createHash('sha256')`, `randomBytes`) for dedup keys and QR tokens, and PostgreSQL-style unique constraint error code `23505` detection for idempotent upsert semantics.

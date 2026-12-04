@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: deliverables_evidence
+title: Entrega de Evidencias (Archivos de Entregas Prácticas)
+scope:
+    - src/pages/api/evidencias/
+    - src/pages/api/portafolio/
+    - src/lib/evidencias-acl.mjs
+source_files: []
+depends_on: []
+related_to:
+    - path: enrollment_checkout

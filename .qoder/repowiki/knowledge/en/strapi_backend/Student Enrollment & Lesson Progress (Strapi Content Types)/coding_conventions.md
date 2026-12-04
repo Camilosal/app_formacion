@@ -1,5 +1,0 @@
-- Content types are declared as `collectionType` with `draftAndPublish: false` and use `relation` attributes with explicit `inversedBy` / `mappedBy` pairs across `estudiante` ↔ `matricula` ↔ `progreso-leccion`.
-- Controllers and services are generated via `factories.createCoreController('api::...')` and `factories.createCoreService('api::...')`; custom behavior is added by passing an options object to `createCoreController` rather than replacing the file.
-- Custom routes are registered in a sibling `routes/*.ts` file exporting a `{ routes: [...] }` object that maps HTTP verbs/paths to `api::<module>.<controller>.<method>` handler strings.
-- External identifiers are stored as string fields (`subject_key`, `codigo`, `qr_token`, `referencia_externa`) and uniqueness is enforced at the schema level while duplicate handling is performed in controllers via `isUniqueViolation(err)` checking `code === '23505'`.
-- Event-driven enrollment uses `strapi.db.transaction()` around multi-document mutations and records every outcome into `api::evento-inbox.evento-inbox` with `event_id` for idempotency and `payload_resumen_json` summarizing the result.

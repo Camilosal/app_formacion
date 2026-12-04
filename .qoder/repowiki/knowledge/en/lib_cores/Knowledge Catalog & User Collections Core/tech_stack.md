@@ -1,1 +1,0 @@
-Node ESM modules (`.mjs`) with hand-written TypeScript declaration files (`.d.mts`); data access goes through the shared `./strapi` client using Strapi's `/content-manager` query syntax (`$eq`, `$or`, `populate`, `pagination.pageSize`).

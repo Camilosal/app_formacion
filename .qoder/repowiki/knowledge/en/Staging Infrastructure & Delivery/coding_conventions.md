@@ -1,4 +1,0 @@
-- Runtime scripts are written as ES modules (`.mjs`) importing only Node built-ins, and are executed directly with `node <script>.mjs` rather than via a bundler.
-- Each KH verification script follows the same shape: load env from a file, define `APP_BASE`/`STRAPI_BASE`/`SINK_BASE` URLs, use a shared `record(id, description, detail)` accumulator, and exit non-zero on assertion failure.
-- Staging-only behaviors are toggled via environment variables (`STAGING_NOINDEX`, `WOMPI_ENV=sandbox`, `APP_ENV=staging`) rather than separate config files, and the sink container exposes its HTTP/SMTP ports bound to `127.0.0.1`.
-- Sensitive paths under Nginx (`/users-permissions`, `/content-type-builder`, `/uploads/privado`, `/private-files`, `/app/private-files`) are blocked with an explicit `return 403` block that also includes `security-headers.conf` and `staging-robots.conf`.

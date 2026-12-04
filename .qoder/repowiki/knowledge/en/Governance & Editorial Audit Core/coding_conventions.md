@@ -1,5 +1,0 @@
-- Stateful transitions are modeled as data tables of `{from, to, capability, requiresTechnicalApproval, requiresPedagogicalGate, requiresObservations, action, label}` entries and resolved at runtime via `findEditorialTransition` rather than switch statements.
-- RBAC checks follow a two-step pattern: `hasOperatorCapability(operatorSession, capability, recurso)` validates role-based capability, then `operatorMatchesResourceBrand(operatorSession, recurso)` enforces brand/program scoping.
-- All string inputs are normalized through the local `cleanStr` helper before comparison or storage, ensuring lowercase trimming across roles, slugs, and observations.
-- Evaluator functions return a uniform result object shaped like `{ ok, status, code, error, ...context }` so callers can branch on HTTP-like status codes without try/catch.
-- Public API surface is split between a pure ESM core (`*.mjs`) and a TS integration wrapper (`*.ts`) that adds persistence and session handling, keeping domain logic free of Strapi/auth coupling.

@@ -1,1 +1,0 @@
-Node 26 Alpine images, Nginx (with `set_real_ip_from` for Cloudflare Tunnel), Postgres 16, Redis 7, Strapi v5, Astro SSR, and pure Node ESM scripts using only built-in modules (`node:crypto`, `node:http`, `node:net`, `node:fs`).

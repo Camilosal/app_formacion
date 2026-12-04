@@ -2,425 +2,393 @@
 
 <cite>
 **Referenced Files in This Document**
-- [programa schema](file://strapi/src/api/programa/content-types/programa/schema.json)
-- [modulo schema](file://strapi/src/api/modulo/content-types/modulo/schema.json)
-- [leccion schema](file://strapi/src/api/leccion/content-types/leccion/schema.json)
-- [texto-enriquecido block](file://strapi/src/components/leccion/texto-enriquecido.json)
-- [video-externo block](file://strapi/src/components/leccion/video-externo.json)
-- [recurso-descargable block](file://strapi/src/components/leccion/recurso-descargable.json)
-- [checklist block](file://strapi/src/components/leccion/checklist.json)
-- [quiz block](file://strapi/src/components/leccion/quiz.json)
-- [campo-10-pasos block](file://strapi/src/components/leccion/campo-10-pasos.json)
-- [learner lesson page](file://src/pages/aula/[programa]/[leccion].astro)
-- [lesson editor defaults](file://src/pages/operacion/cursos/[slug]/lecciones/[leccionId].astro)
+- [schema.json](file://strapi/src/api/leccion/content-types/leccion/schema.json)
+- [texto-enriquecido.json](file://strapi/src/components/leccion/texto-enriquecido.json)
+- [video-externo.json](file://strapi/src/components/leccion/video-externo.json)
+- [recurso-descargable.json](file://strapi/src/components/leccion/recurso-descargable.json)
+- [checklist.json](file://strapi/src/components/leccion/checklist.json)
+- [quiz.json](file://strapi/src/components/leccion/quiz.json)
+- [campo-10-pasos.json](file://strapi/src/components/leccion/campo-10-pasos.json)
+- [referencia-externa.json](file://strapi/src/components/leccion/referencia-externa.json)
+- [bloques-builder-core.mjs](file://src/lib/bloques-builder-core.mjs)
+- [bloques-builder.test.mjs](file://tests/bloques-builder.test.mjs)
+- [campo-10-pasos-schema.test.mjs](file://tests/campo-10-pasos-schema.test.mjs)
 </cite>
+
+## Table of Contents
+- [Product Overview](#product-overview)
+- [Core Business Flows](#core-business-flows)
+- [Feature Module List](#feature-module-list)
+- [Data & State](#data-and-state)
+- [Key Constraints & Boundaries](#key-constraints-and-boundaries)
 
 ## Product Overview
 
-This document explains the learning content hierarchy used by the Iwage training portal and the lesson blocks a learner sees while studying a program. The portal is the public and authenticated training experience of the Hub: learners discover programs, enroll when required, study lessons with mixed media, complete practical tasks, and earn verifiable credentials. Editors and operators create and publish programs, modules, lessons, and their blocks; institutions and allies manage licenses and cohorts; governance controls editorial permissions by brand and program.
+The learning content hierarchy is organized as **Programs → Modules → Lessons → Blocks**. A program groups related training. A module organizes a thematic section. A lesson is the smallest unit a learner completes, and it is built from an ordered list of blocks. Each block has a specific purpose: explain content, show a video, provide downloadable material, guide practice, check understanding, or connect to external references.
 
-The learning hierarchy has four levels:
+This structure supports the Hub Iwage training portal experience where learners discover programs, enroll, study lessons with mixed media, complete practical tasks, submit evidence, and earn verifiable certificates. The block system lets editors compose rich, pedagogically consistent lessons without hard-coding layouts.
 
-| Level | Purpose for the learner | Example |
-|---|---|---|
-| Program | A course, workshop, micro-lesson path, cohort, or guide that can be free, paid, or licensed. | “Escuela IwaGranja”, a certification-ready course, or a guided micro-lesson route. |
-| Module | A thematic grouping inside a program that organizes related lessons. | “Seedbed management”, “Nutrition planning”, or “Market sales”. |
-| Lesson | A single unit of learning with a title, estimated duration, access level, and ordered list of blocks. | “Inspect eggs under light”, “Record feed intake”, or “Prepare a sales sheet”. |
-| Block | One piece of content or activity inside a lesson. | Text, video, downloadable resource, checklist, quiz, external reference, or 10-step field template. |
-
-A learner navigates from the program page into its modules, then into lessons, then through the blocks in order. The same structure is also visible to editors in the studio, where they add, reorder, preview, and save blocks.
+The most important idea for users is that a lesson is not a single document. It is a sequence of blocks that can mix reading, watching, checking, practicing, and downloading. The 10-step field is a specialized block used by Escuela IwaGranja-style field lessons to keep questions, explanations, examples, checklists, practice tasks, and editorial metadata together.
 
 **Section sources**
-- [programa schema:7-8](file://strapi/src/api/programa/content-types/programa/schema.json#L7-L8)
-- [modulo schema:7-8](file://strapi/src/api/modulo/content-types/modulo/schema.json#L7-L8)
-- [leccion schema:5-8](file://strapi/src/api/leccion/content-types/leccion/schema.json#L5-L8)
+- [schema.json:3-8](file://strapi/src/api/leccion/content-types/leccion/schema.json#L3-L8)
+- [schema.json:57-68](file://strapi/src/api/leccion/content-types/leccion/schema.json#L57-L68)
 
 ## Core Business Flows
 
-### Learning flow
+A learner’s journey through learning content follows this flow:
 
 ```mermaid
 flowchart TD
-Start["Learner opens a program"] --> ProgramPage["Program page shows description, price, and modules"]
-ProgramPage --> ModuleList["Modules are shown in published order"]
-ModuleList --> LessonList["Lessons are listed under each module"]
-LessonList --> AccessCheck{"Lesson requires enrollment?"}
-AccessCheck --> |No| OpenLesson["Open lesson"]
-AccessCheck --> |Yes| Enrollment["Enroll or verify license"]
-Enrollment --> OpenLesson
-OpenLesson --> Blocks["Blocks render in lesson order"]
-Blocks --> Checklist["Checklist items can be marked"]
-Blocks --> Quiz["Quiz can be evaluated against minimum score"]
-Blocks --> Download["Downloadable resources require permission"]
-Blocks --> TenStep["10-step field guides link practice and tracking"]
-Checklist --> Progress["Progress saves partial state"]
-Quiz --> Progress
-TenStep --> Progress
-Progress --> Complete["Mark lesson completed"]
-Complete --> Next["Move to next lesson or certificate step"]
+Start["Learner opens a lesson"] --> ReadBlocks["Read lesson blocks in order"]
+ReadBlocks --> TextBlock["Text block explains concept"]
+ReadBlocks --> VideoBlock["Video block shows demonstration"]
+ReadBlocks --> ResourceBlock["Downloadable resource provides template or guide"]
+ReadBlocks --> ChecklistBlock["Checklist guides verification steps"]
+ReadBlocks --> QuizBlock["Quiz checks understanding"]
+ReadBlocks --> TenStepBlock["10-step field structures field practice"]
+ReadBlocks --> ExternalRef["External reference links to living documentation"]
+TextBlock --> NextBlock["Continue to next block"]
+VideoBlock --> NextBlock
+ResourceBlock --> NextBlock
+ChecklistBlock --> NextBlock
+QuizBlock --> NextBlock
+TenStepBlock --> NextBlock
+ExternalRef --> NextBlock
+NextBlock --> LessonComplete["Lesson completed"]
+LessonComplete --> Evidence["Submit practical evidence"]
+Evidence --> Certificate["Earn verifiable certificate"]
 ```
 
-The learner’s journey is driven by program metadata, module ordering, lesson ordering, and block composition. Free previews, active enrollments, operator previews, and draft previews change what is visible, but the block types remain the same.
+[No sources needed since this diagram shows conceptual workflow, not actual code structure]
 
-### Editorial flow
+The key interaction points are:
 
-```mermaid
-flowchart TD
-Editor["Editor opens a lesson in the studio"] --> ChooseBlock["Choose a block type"]
-ChooseBlock --> FillFields["Fill block fields"]
-FillFields --> Reorder["Reorder blocks"]
-Reorder --> Preview["Preview lesson as learner would see it"]
-Preview --> Save["Save draft or publish"]
-Save --> Published["Published lesson appears in the learner view"]
-```
-
-The editor interface creates default values for each block so authors can start quickly. The learner interface then renders those same blocks without exposing authoring details.
+1. **Lesson ordering.** Lessons have an `orden` value so they appear in a predictable sequence inside a module.
+2. **Access levels.** Lessons carry an access level such as essential, capsule, free intro, microlesson, route, or cohort. Some lessons also allow a free preview.
+3. **Block validation.** When lessons are imported or edited, blocks are validated before being published. Invalid blocks produce clear errors instead of silently breaking the lesson.
+4. **Private resources.** Downloadable resources can require enrollment. Private files are never exposed through public URLs; access is controlled at download time.
+5. **Pedagogical consistency.** The 10-step field enforces required pedagogical fields, checklist items, insight families, network categories, and editorial metadata.
 
 **Section sources**
-- [learner lesson page:251-520](file://src/pages/aula/[programa]/[leccion].astro#L251-L520)
-- [lesson editor defaults:319-351](file://src/pages/operacion/cursos/[slug]/lecciones/[leccionId].astro#L319-L351)
+- [schema.json:23-47](file://strapi/src/api/leccion/content-types/leccion/schema.json#L23-L47)
+- [bloques-builder-core.mjs:143-416](file://src/lib/bloques-builder-core.mjs#L143-L416)
+- [bloques-builder.test.mjs:117-150](file://tests/bloques-builder.test.mjs#L117-L150)
 
 ## Feature Module List
 
 ### Program
 
-A program is the top-level learning offering. It carries a title, slug, short and rich descriptions, cover image, brand, teaching mode, difficulty level, access level, pricing, currency, entitlement rules, optional external source, certification flags, certified hours, field practice minutes, certification rules, and relations to modules, editions, enrollments, and knowledge resources.
+A program is the top-level container for a curriculum. It groups modules and defines the overall learning path. Learners browse programs in the catalog, while editors create and publish programs through the operation studio.
 
-For learners, the most important attributes are:
+**User value:** Clear navigation from catalog to module to lesson.
 
-| Attribute | Learner meaning |
-|---|---|
-| Title and subtitle | What the program is called and how it is described. |
-| Description | Public explanation of the program. |
-| Mode | Whether it is a micro-lesson route, asynchronous course, in-person workshop, hybrid cohort, or guide kit. |
-| Difficulty | Basic, intermediate, advanced, or all levels. |
-| Access level | Free essential, capsule, free intro, micro-lesson, route, or cohort. |
-| Requires payment | Whether enrollment or purchase is needed. |
-| Price and currency | Commercial offer when applicable. |
-| Certification | Whether the program can issue a certificate and how many hours count. |
-
-**Section sources**
-- [programa schema:13-137](file://strapi/src/api/programa/content-types/programa/schema.json#L13-L137)
+**Acceptance criteria:**
+- A program contains one or more modules.
+- A module belongs to exactly one program.
+- A lesson belongs to exactly one module.
 
 ### Module
 
-A module groups lessons thematically within a program. It has an ordered position and a relation back to its program. Lessons belong to one module, and the learner navigation lists modules first, then lessons under each module.
+A module groups related lessons around a theme. It provides context and keeps lessons focused.
 
-For learners, a module answers: “What topic am I working on now?” For editors, it answers: “Where does this lesson belong in the curriculum?”
+**User value:** Learners understand what topic each section covers.
 
-**Section sources**
-- [modulo schema:13-38](file://strapi/src/api/modulo/content-types/modulo/schema.json#L13-L38)
+**Acceptance criteria:**
+- A module has a title and slug.
+- A module exposes its lessons in a stable order.
 
 ### Lesson
 
-A lesson is the main learning unit. It has a title, slug, order, estimated duration, access level, optional free preview flag, optional external lesson key, module relation, and a dynamic zone of blocks.
+A lesson is a modular learning unit with a title, slug, optional duration, access level, and an ordered dynamic zone of blocks.
 
-Key learner-facing properties:
+**User value:** Learners receive a complete, self-contained learning experience with mixed media and practice.
 
-| Property | Meaning |
-|---|---|
-| Title | The lesson name shown in the sidebar and header. |
-| Order | Position among lessons in the module. |
-| Duration | Estimated time in minutes. |
-| Access level | Which enrollment or role can open it. |
-| Free preview | Whether an unenrolled learner can read it. |
-| Blocks | Ordered list of text, video, downloads, checklists, quizzes, references, and 10-step fields. |
-
-The lesson page loads the program, the current lesson, the learner’s enrollment, saved progress, checklist marks, quiz scores, and any existing practical submission before rendering blocks.
+**Acceptance criteria:**
+- A lesson has a required title and slug.
+- A lesson has an integer order starting at 1.
+- A lesson may declare duration in minutes.
+- A lesson declares an access level.
+- A lesson may be marked as free preview.
+- A lesson holds an ordered list of supported block components.
 
 **Section sources**
-- [leccion schema:13-69](file://strapi/src/api/leccion/content-types/leccion/schema.json#L13-L69)
-- [learner lesson page:26-150](file://src/pages/aula/[programa]/[leccion].astro#L26-L150)
+- [schema.json:13-68](file://strapi/src/api/leccion/content-types/leccion/schema.json#L13-L68)
 
-### Lesson blocks
+### Block Types
 
-A lesson contains an ordered sequence of blocks. Each block has a component identifier and its own fields. The learner view renders each block according to its type.
+#### Enriched text block
 
-#### Text block
+An enriched text block carries a title and rich content. It can store plain text or markdown-like content. The builder normalizes HTML-like content and rejects empty content.
 
-The rich-text block stores a title and required rich content. It is used for explanations, instructions, definitions, and narrative content. In the learner view, the title is optional and the content is rendered as styled HTML suitable for the classroom context.
+**User value:** Editors can write structured explanations, instructions, and notes.
 
-| Field | Learner meaning |
-|---|---|
-| Title | Optional heading above the text. |
-| Content | Required rich text or markdown content. |
-
-**Section sources**
-- [texto-enriquecido block:3-17](file://strapi/src/components/leccion/texto-enriquecido.json#L3-L17)
-- [learner lesson page:256-265](file://src/pages/aula/[programa]/[leccion].astro#L256-L265)
-
-#### Video block
-
-The external video block embeds a video hosted by Bunny, Cloudflare Stream, YouTube, or Vimeo. It includes a title, provider, video identifier, optional duration, and optional transcript. The learner view builds an embed URL from the provider and identifier, shows the player, and optionally reveals a transcript or notes section.
-
-| Field | Learner meaning |
-|---|---|
-| Title | Optional heading. |
-| Provider | Hosting service. |
-| Video ID | Identifier used to build the embed URL. |
-| Duration | Optional duration in seconds. |
-| Transcript | Optional notes or transcript shown below the player. |
+**Acceptance criteria:**
+- Title is optional.
+- Content is required.
+- Empty content is rejected during normalization.
 
 **Section sources**
-- [video-externo block:3-29](file://strapi/src/components/leccion/video-externo.json#L3-L29)
-- [learner lesson page:152-159](file://src/pages/aula/[programa]/[leccion].astro#L152-L159)
-- [learner lesson page:267-286](file://src/pages/aula/[programa]/[leccion].astro#L267-L286)
+- [texto-enriquecido.json:1-18](file://strapi/src/components/leccion/texto-enriquecido.json#L1-L18)
+- [bloques-builder-core.mjs:162-174](file://src/lib/bloques-builder-core.mjs#L162-L174)
+
+#### External video block
+
+An external video block stores a provider, video identifier, optional duration, and optional transcript. Supported providers include YouTube, Vimeo, Bunny, and Cloudflare Stream. The builder extracts clean identifiers from full URLs.
+
+**User value:** Learners watch hosted videos without the platform needing to host every file itself.
+
+**Acceptance criteria:**
+- Provider must be one of the allowed values.
+- Video ID or URL must be provided.
+- Duration must be zero or greater when present.
+- Full URLs are normalized into provider plus video ID.
+
+**Section sources**
+- [video-externo.json:1-30](file://strapi/src/components/leccion/video-externo.json#L1-L30)
+- [bloques-builder-core.mjs:83-136](file://src/lib/bloques-builder-core.mjs#L83-L136)
+- [bloques-builder-core.mjs:176-201](file://src/lib/bloques-builder-core.mjs#L176-L201)
+- [bloques-builder.test.mjs:5-30](file://tests/bloques-builder.test.mjs#L5-L30)
 
 #### Downloadable resource block
 
-The downloadable resource block offers a protected file such as a PDF, DXF plan, template, guide, ZIP, or other file type. It can require enrollment and may point to a private path or asset key rather than a public URL. The learner view shows the title, optional description, and a download button that routes through a controlled endpoint.
+A downloadable resource block represents a protected file such as a PDF, DXF drawing, template, guide, ZIP archive, or other type. It can link to a Strapi media asset or a private path. It can require enrollment.
 
-| Field | Learner meaning |
-|---|---|
-| Title | Resource name. |
-| Description | Short explanation of the file. |
-| File | Optional uploaded media. |
-| Private path | Optional internal path for protected files. |
-| Asset key | Optional key used by the storage layer. |
-| File type | Category such as PDF, DXF, template, guide, ZIP, or other. |
-| Requires enrollment | Whether only enrolled learners can download. |
+**User value:** Learners get official templates, guides, and plans only when authorized.
 
-**Section sources**
-- [recurso-descargable block:3-38](file://strapi/src/components/leccion/recurso-descargable.json#L3-L38)
-- [learner lesson page:288-303](file://src/pages/aula/[programa]/[leccion].astro#L288-L303)
-
-#### Checklist block
-
-The checklist block provides an interactive verification list for the learner. It stores a title and an array of items. Items can be strings or objects with labels. The learner view renders checkboxes, preserves previously checked items, and saves partial progress when the learner changes selections.
-
-| Field | Learner meaning |
-|---|---|
-| Title | Heading for the checklist. |
-| Items | Array of checklist entries. |
-
-Behavior:
-
-- Each item becomes a checkbox.
-- Checked items persist per lesson and enrollment.
-- Changes are saved asynchronously after a short delay.
-- Saved keys are combined with the block index and item index.
+**Acceptance criteria:**
+- Title is required.
+- File type defaults to PDF when invalid.
+- Enrollment requirement defaults to true.
+- Private paths are validated against the private storage root.
+- Traversal attempts are rejected.
 
 **Section sources**
-- [checklist block:3-18](file://strapi/src/components/leccion/checklist.json#L3-L18)
-- [learner lesson page:305-327](file://src/pages/aula/[programa]/[leccion].astro#L305-L327)
-- [learner lesson page:805-839](file://src/pages/aula/[programa]/[leccion].astro#L805-L839)
+- [recurso-descargable.json:1-39](file://strapi/src/components/leccion/recurso-descargable.json#L1-L39)
+- [bloques-builder-core.mjs:203-242](file://src/lib/bloques-builder-core.mjs#L203-L242)
+- [bloques-builder.test.mjs:138-150](file://tests/bloques-builder.test.mjs#L138-L150)
+
+#### Interactive checklist block
+
+A checklist block carries a title and a list of verifiable items. Items are trimmed and empty entries are removed. At least one item is required.
+
+**User value:** Learners actively verify steps instead of passively reading them.
+
+**Acceptance criteria:**
+- Title is required.
+- At least one non-empty item is required.
+- String items and object labels are both accepted and normalized.
+
+**Section sources**
+- [checklist.json:1-19](file://strapi/src/components/leccion/checklist.json#L1-L19)
+- [bloques-builder-core.mjs:244-262](file://src/lib/bloques-builder-core.mjs#L244-L262)
+- [bloques-builder.test.mjs:117-121](file://tests/bloques-builder.test.mjs#L117-L121)
 
 #### Quiz block
 
-The quiz block is a short assessment with a configurable minimum passing score and an array of questions. Questions support multiple formats for question text, options, correct answer, and explanation. The learner view displays questions, allows selection, evaluates answers, shows feedback, and records the latest score.
+A quiz block carries a title, minimum passing score, and questions. Each question needs a statement, at least two options, and a valid correct option index. Optional explanations can accompany answers.
 
-| Field | Learner meaning |
-|---|---|
-| Title | Assessment heading. |
-| Minimum score | Passing percentage, default 70. |
-| Questions | JSON array of questions and options. |
+**User value:** Learners receive short assessments with clear passing thresholds and feedback.
 
-Behavior:
-
-- Default minimum score is 70 percent.
-- Question text supports several common property names.
-- Options support both string arrays and object arrays with labels.
-- Correct answer supports several common index fields.
-- Explanation is shown as feedback when available.
-- Latest score is loaded from lesson progress and displayed when present.
+**Acceptance criteria:**
+- Title is required.
+- Minimum score is clamped between 0 and 100.
+- At least one question is required.
+- Each question requires a statement.
+- Each question requires at least two options.
+- Correct option index must be within bounds.
 
 **Section sources**
-- [quiz block:3-24](file://strapi/src/components/leccion/quiz.json#L3-L24)
-- [learner lesson page:329-406](file://src/pages/aula/[programa]/[leccion].astro#L329-L406)
-- [learner lesson page:841-848](file://src/pages/aula/[programa]/[leccion].astro#L841-L848)
-
-#### External reference block
-
-The external reference block links to an outside resource. It shows the source label, title, optional summary, and an external link. It is useful for standards, regulations, tools, or partner materials that should not be duplicated inside the lesson.
-
-| Field | Learner meaning |
-|---|---|
-| Source | Label identifying the external origin. |
-| Title | Resource name. |
-| Summary | Optional short description. |
-| URL | External destination. |
-
-**Section sources**
-- [leccion schema:57-67](file://strapi/src/api/leccion/content-types/leccion/schema.json#L57-L67)
-- [learner lesson page:408-425](file://src/pages/aula/[programa]/[leccion].astro#L408-L425)
+- [quiz.json:1-25](file://strapi/src/components/leccion/quiz.json#L1-L25)
+- [bloques-builder-core.mjs:264-315](file://src/lib/bloques-builder-core.mjs#L264-L315)
+- [bloques-builder.test.mjs:122-131](file://tests/bloques-builder.test.mjs#L122-L131)
 
 #### 10-step field block
 
-The 10-step field block is a pedagogical template aligned with the Escuela IwaGranja approach. It structures a practical lesson around ten numbered sections, including a field question, operational benefit, direct explanation, species-stage example, field checklist, practice task, practice module link, follow-up insight family, network category, and editorial metadata.
+The 10-step field block is a pedagogical template aligned with Escuela IwaGranja. It groups ten logical sections: lesson key, purposes, species, field question, learning benefit, plain explanation, species-stage example, checklist, practice task, practice module link, follow-up insight family, network category, safety warning, frequent error note, brand context, and editorial metadata.
 
-| Section | Purpose |
-|---|---|
-| 1 | Field question that frames the problem. |
-| 2 | Operational benefit of applying the lesson. |
-| 3 | Direct explanation. |
-| 4 | Practical example linked to a species or stage. |
-| 5 | Field checklist embedded in the block. |
-| 6 | Practice task for the learner’s project. |
-| 7 | Link to the practice module in the app. |
-| 8 | Follow-up insight family for operational tracking. |
-| 9 | Territorial network category. |
-| 10 | Editorial metadata, version, norm code, sources, and app guide link. |
+**User value:** Field lessons stay consistent across producers, cohorts, and brands while still allowing contextual variation.
 
-Additional fields include a lesson key, purposes, species, brand context, frequent error diagnosis, and safety warning. The learner view presents these sections as clearly labeled cards and links to the practice app and optional IwaGranja manual.
+**Acceptance criteria:**
+- Required fields include lesson key and blocks 1 through 7.
+- Block 5 checklist must contain at least one item.
+- Block 8 must use a valid insight family.
+- Block 9 must use a valid network category.
+- Editorial metadata includes version and optional norm code, app guide slug, and sources.
 
 **Section sources**
-- [campo-10-pasos block:3-98](file://strapi/src/components/leccion/campo-10-pasos.json#L3-L98)
-- [learner lesson page:427-520](file://src/pages/aula/[programa]/[leccion].astro#L427-L520)
+- [campo-10-pasos.json:1-99](file://strapi/src/components/leccion/campo-10-pasos.json#L1-L99)
+- [bloques-builder-core.mjs:317-390](file://src/lib/bloques-builder-core.mjs#L317-L390)
+- [campo-10-pasos-schema.test.mjs:9-59](file://tests/campo-10-pasos-schema.test.mjs#L9-L59)
+
+#### External reference block
+
+An external reference block links to a living node such as a Digital Garden entry, IWAGE logbook, Spaces logbook, IwaGranja guide, or another source. It does not duplicate text.
+
+**User value:** Lessons point to authoritative, up-to-date references instead of maintaining stale copies.
+
+**Acceptance criteria:**
+- Title is required.
+- Source must be one of the allowed values.
+- URL must start with `https://`, `http://`, or `/`.
+- JavaScript-style URLs are rejected.
+
+**Section sources**
+- [referencia-externa.json:1-33](file://strapi/src/components/leccion/referencia-externa.json#L1-L33)
+- [bloques-builder-core.mjs:392-412](file://src/lib/bloques-builder-core.mjs#L392-L412)
+- [bloques-builder.test.mjs:132-137](file://tests/bloques-builder.test.mjs#L132-L137)
 
 ## Data & State
 
-### Hierarchy relationships
+### Learning content hierarchy
 
 ```mermaid
 erDiagram
 PROGRAMA {
+string id
 string titulo
 string slug
-string modalidad
-string nivel_acceso
-boolean requiere_pago
-decimal precio_cop
-string moneda
-boolean certificable
-integer horas_certificadas
 }
 MODULO {
-string titulo
-string descripcion
-integer orden
-}
-LECCION {
+string id
 string titulo
 string slug
-integer orden
-integer duracion_minutos
-string nivel_acceso
+string programa_id
+}
+LECCION {
+string id
+string titulo
+string slug
+int orden
+int duracion_minutos
+enum nivel_acceso
 boolean es_preview_gratis
-string external_lesson_key
+string modulo_id
 }
-BLOQUE_TEXTO {
+BLOQUE {
+string __component
 string titulo
-richtext contenido
-}
-BLOQUE_VIDEO {
-string titulo
-string proveedor
-string video_id
-integer duracion_seg
-text transcripcion
-}
-BLOQUE_DESCARGA {
-string titulo
-text descripcion
-string ruta_privada
-string activo_key
-string tipo_archivo
-boolean requiere_matricula
-}
-BLOQUE_CHECKLIST {
-string titulo
-json items_json
-}
-BLOQUE_QUIZ {
-string titulo
-integer puntaje_minimo
+json contenido
 json preguntas_json
-}
-BLOQUE_10_PASOS {
-string lesson_key
-json purposes_json
-json species_json
+json items_json
 json block5_checklist_json
-string block7_practice_module_href
-string marca_contexto
 json block10_editorial_meta_json
 }
-PROGRAMA ||--o{ MODULO : "contains"
-MODULO ||--o{ LECCION : "contains"
-LECCION ||--o{ BLOQUE_TEXTO : "has"
-LECCION ||--o{ BLOQUE_VIDEO : "has"
-LECCION ||--o{ BLOQUE_DESCARGA : "has"
-LECCION ||--o{ BLOQUE_CHECKLIST : "has"
-LECCION ||--o{ BLOQUE_QUIZ : "has"
-LECCION ||--o{ BLOQUE_10_PASOS : "has"
+RECURSO_DESCARGABLE {
+string titulo
+string descripcion
+int archivo
+string ruta_privada
+string activo_key
+enum tipo_archivo
+boolean requiere_matricula
+}
+VIDEO_EXTERNO {
+string titulo
+enum proveedor
+string video_id
+int duracion_seg
+string transcripcion
+}
+LECCION ||--o{ BLOQUE : "contains"
+MODULO ||--o{ LECCION : "groups"
+PROGRAMA ||--o{ MODULO : "organizes"
 ```
 
 **Diagram sources**
-- [programa schema:114-137](file://strapi/src/api/programa/content-types/programa/schema.json#L114-L137)
-- [modulo schema:26-38](file://strapi/src/api/modulo/content-types/modulo/schema.json#L26-L38)
-- [leccion schema:51-67](file://strapi/src/api/leccion/content-types/leccion/schema.json#L51-L67)
-- [texto-enriquecido block:8-16](file://strapi/src/components/leccion/texto-enriquecido.json#L8-L16)
-- [video-externo block:8-27](file://strapi/src/components/leccion/video-externo.json#L8-L27)
-- [recurso-descargable block:8-36](file://strapi/src/components/leccion/recurso-descargable.json#L8-L36)
-- [checklist block:8-16](file://strapi/src/components/leccion/checklist.json#L8-L16)
-- [quiz block:8-22](file://strapi/src/components/leccion/quiz.json#L8-L22)
-- [campo-10-pasos block:8-97](file://strapi/src/components/leccion/campo-10-pasos.json#L8-L97)
+- [schema.json:13-68](file://strapi/src/api/leccion/content-types/leccion/schema.json#L13-L68)
+- [texto-enriquecido.json:8-16](file://strapi/src/components/leccion/texto-enriquecido.json#L8-L16)
+- [video-externo.json:8-27](file://strapi/src/components/leccion/video-externo.json#L8-L27)
+- [recurso-descargable.json:8-36](file://strapi/src/components/leccion/recurso-descargable.json#L8-L36)
+- [checklist.json:8-16](file://strapi/src/components/leccion/checklist.json#L8-L16)
+- [quiz.json:8-22](file://strapi/src/components/leccion/quiz.json#L8-L22)
+- [campo-10-pasos.json:8-96](file://strapi/src/components/leccion/campo-10-pasos.json#L8-L96)
+- [referencia-externa.json:8-30](file://strapi/src/components/leccion/referencia-externa.json#L8-L30)
 
-### Lesson progress state
+### Key state transitions
 
-```mermaid
-stateDiagram-v2
-[*] --> NotStarted
-NotStarted --> InProgress : "Open lesson"
-InProgress --> InProgress : "Mark checklist items"
-InProgress --> InProgress : "Evaluate quiz"
-InProgress --> Completed : "Mark lesson completed"
-Completed --> Completed : "Review or continue"
-```
-
-State ownership:
-
-- Program, module, and lesson content are owned by editors and stored in Strapi.
-- Enrollment and access decisions are enforced by the lesson page and backend APIs.
-- Checklist marks, quiz scores, and completion status are stored per enrollment and lesson.
-- Downloads and evidence files are protected and accessed only with verified permission.
+| Entity | Important states or flags | Meaning |
+|---|---|---|
+| Lesson | `nivel_acceso` | Controls whether a lesson is essential, capsule, free intro, microlesson, route, or cohort. |
+| Lesson | `es_preview_gratis` | Allows a free preview even when the lesson would otherwise require enrollment. |
+| Lesson | `orden` | Determines display order inside a module. |
+| Downloadable resource | `requiere_matricula` | Defaults to true, meaning the file is available only to enrolled learners unless explicitly changed. |
+| Downloadable resource | `archivo` or `ruta_privada` | Points to a managed asset or a validated private path. |
+| External video | `proveedor` | Selects how the player resolves the video. |
+| 10-step field | `block8_follow_up_insight_family` | Connects the lesson to a domain insight family. |
+| 10-step field | `block9_network_category` | Connects the lesson to a stakeholder network category. |
+| 10-step field | `block10_editorial_meta_json.version` | Tracks the pedagogical template version. |
 
 **Section sources**
-- [learner lesson page:83-128](file://src/pages/aula/[programa]/[leccion].astro#L83-L128)
-- [learner lesson page:779-839](file://src/pages/aula/[programa]/[leccion].astro#L779-L839)
+- [schema.json:28-47](file://strapi/src/api/leccion/content-types/leccion/schema.json#L28-L47)
+- [recurso-descargable.json:28-36](file://strapi/src/components/leccion/recurso-descargable.json#L28-L36)
+- [video-externo.json:12-27](file://strapi/src/components/leccion/video-externo.json#L12-L27)
+- [campo-10-pasos.json:47-96](file://strapi/src/components/leccion/campo-10-pasos.json#L47-L96)
+
+### Data ownership boundaries
+
+- **Editors own lesson content.** They define titles, blocks, access levels, and durations.
+- **Validation owns data quality.** The block builder rejects incomplete quizzes, empty checklists, invalid video providers, unsafe URLs, and traversal paths.
+- **Storage owns private assets.** Private downloadable resources are resolved through a private storage resolver rather than direct public URLs.
+- **Tests own contract parity.** Tests assert that the 10-step schema matches expected required fields and enum values.
+
+**Section sources**
+- [bloques-builder-core.mjs:143-416](file://src/lib/bloques-builder-core.mjs#L143-L416)
+- [bloques-builder.test.mjs:32-115](file://tests/bloques-builder.test.mjs#L32-L115)
+- [campo-10-pasos-schema.test.mjs:9-59](file://tests/campo-10-pasos-schema.test.mjs#L9-L59)
 
 ## Key Constraints & Boundaries
 
-### Access constraints
+### Allowed block components
 
-- Lessons can be free essentials, capsules, free intros, micro-lessons, routes, or cohorts.
-- Some lessons are marked as free previews for unenrolled learners.
-- Enrolled learners see full lessons according to their enrollment status.
-- Operators can preview drafts without an enrollment.
-- Downloadable resources can require enrollment and use private paths or asset keys instead of public URLs.
+Only the following block types can appear in a lesson:
 
-### Ordering constraints
+- Enriched text
+- External video
+- Downloadable resource
+- Interactive checklist
+- Quiz
+- 10-step field
+- External reference
 
-- Programs contain modules.
-- Modules have an order.
-- Modules contain lessons.
-- Lessons have an order.
-- Lessons contain an ordered list of blocks.
-- The learner sidebar lists modules and lessons in ascending order.
-
-### Block constraints
-
-| Block | Required fields | Important constraint |
-|---|---|---|
-| Rich text | Title optional, content required | Content is rendered as rich HTML for the classroom view. |
-| Video | Title optional, provider required, video ID required | Embed URL depends on provider and identifier. |
-| Download | Title required, file optional | Can require enrollment and uses protected delivery. |
-| Checklist | Title required, items required | Items are checked per lesson and enrollment. |
-| Quiz | Title required, minimum score optional, questions required | Default minimum score is 70 percent. |
-| External reference | Fields vary by implementation | Opens an external destination safely. |
-| 10-step field | Many fields required | Aligns with Escuela IwaGranja practice workflow. |
-
-### Integration boundaries
-
-- Videos come from external providers, not necessarily from the platform’s own storage.
-- Downloadable resources may use private storage and must go through the download API.
-- The 10-step field can link to an external practice application and to an app guide.
-- Progress, checklist marks, quiz scores, and completion actions call the classroom progress API.
-- Brand theme and program metadata influence colors and navigation.
+Any other component is rejected during normalization.
 
 **Section sources**
-- [leccion schema:32-47](file://strapi/src/api/leccion/content-types/leccion/schema.json#L32-L47)
-- [recurso-descargable block:22-36](file://strapi/src/components/leccion/recurso-descargable.json#L22-L36)
-- [learner lesson page:138-159](file://src/pages/aula/[programa]/[leccion].astro#L138-L159)
-- [learner lesson page:215-240](file://src/pages/aula/[programa]/[leccion].astro#L215-L240)
-- [learner lesson page:812-839](file://src/pages/aula/[programa]/[leccion].astro#L812-L839)
+- [bloques-builder-core.mjs:4-22](file://src/lib/bloques-builder-core.mjs#L4-L22)
+- [schema.json:57-68](file://strapi/src/api/leccion/content-types/leccion/schema.json#L57-L68)
+
+### Validation constraints
+
+| Block | Constraint |
+|---|---|
+| Enriched text | Content cannot be empty after trimming and sanitization. |
+| External video | Provider must be allowed; video ID or URL must exist; duration must be non-negative. |
+| Downloadable resource | Title is required; file type must be allowed; private path must resolve safely; traversal is blocked. |
+| Checklist | Title is required; at least one non-empty item is required. |
+| Quiz | Title is required; at least one question is required; each question needs a statement, at least two options, and a valid correct index. |
+| 10-step field | Required pedagogical fields must be filled; checklist must have at least one item; insight family and network category must be valid. |
+| External reference | Title is required; source must be allowed; URL must be safe. |
+
+**Section sources**
+- [bloques-builder-core.mjs:162-412](file://src/lib/bloques-builder-core.mjs#L162-L412)
+- [bloques-builder.test.mjs:117-150](file://tests/bloques-builder.test.mjs#L117-L150)
+
+### Security and trust constraints
+
+- Private downloadable resources are accessed through a controlled download endpoint, not through public file URLs.
+- Private paths are resolved under a fixed base directory.
+- External reference URLs are validated to prevent unsafe schemes.
+- Rich HTML content is sanitized before normalization.
+
+**Section sources**
+- [bloques-builder-core.mjs:219-225](file://src/lib/bloques-builder-core.mjs#L219-L225)
+- [bloques-builder-core.mjs:399-404](file://src/lib/bloques-builder-core.mjs#L399-L404)
+- [bloques-builder.test.mjs:138-150](file://tests/bloques-builder.test.mjs#L138-L150)
+
+### Pedagogical boundary
+
+The 10-step field is not a generic form. It is a teaching template with fixed pedagogical roles: question, benefit, explanation, example, checklist, practice task, practice link, insight family, network category, and editorial metadata. Changing these roles breaks the intended field-learning flow.
+
+**Section sources**
+- [campo-10-pasos.json:4-96](file://strapi/src/components/leccion/campo-10-pasos.json#L4-L96)
+- [campo-10-pasos-schema.test.mjs:14-59](file://tests/campo-10-pasos-schema.test.mjs#L14-L59)

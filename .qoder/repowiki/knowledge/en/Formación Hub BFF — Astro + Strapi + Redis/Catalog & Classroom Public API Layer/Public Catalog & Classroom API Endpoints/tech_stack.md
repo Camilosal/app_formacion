@@ -1,0 +1,1 @@
+Astro Server Components API Routes (`APIRoute`), Strapi content queries via a shared `strapiFetch` wrapper, Redis-backed read-through caching (`cacheGet`/`cacheSet`), and Open Badges 3.0 assertion generation in `kh-openbadges-core.mjs`.

@@ -1,1 +1,0 @@
-Strapi v4 core services/controllers/routers factory pattern; `uid` attributes auto-generated from `titulo` for `programa` and `leccion`; `decimal` type used for `precio_cop`.

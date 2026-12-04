@@ -1,0 +1,6 @@
+- Each route exports an `APIRoute` named export (`GET`/`POST`) and defines a local `json(body, status)` helper that returns `new Response(JSON.stringify(...), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })`.
+- Authentication is performed at the top of every protected route by calling `getPortalSession(getPortalSessionToken(request.headers.get('cookie')))` and returning a 401 `{ ok: false, error: ... }` when absent.
+- Input parsing uses defensive coercion: string fields are trimmed, numbers are clamped with `Number.isFinite` + `Math.max`/`Math.min`, and malformed bodies return `{ ok: false, error: 'JSON inválido' }` with status 400.
+- External failures are caught and normalized to `{ ok: false, error: err?.message || '...' }` with appropriate HTTP codes (400/401/403/409/502/503) rather than throwing.
+- Side effects after successful persistence are emitted asynchronously via `emitLearningEvent` (xAPI) and/or `notificarEventoFormacion`, both called with `.catch(() => {})` so they never block the response.
+- Strapi reads/writes go through the `strapiFetch` / `strapiFetchOne` / `strapiCreate` / `strapiUpdate` helpers with explicit `populate` and `filters` objects using `$eq` operators.

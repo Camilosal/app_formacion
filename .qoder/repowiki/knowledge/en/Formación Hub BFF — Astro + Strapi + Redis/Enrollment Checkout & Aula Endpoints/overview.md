@@ -1,0 +1,1 @@
+BFF endpoints that drive paid enrollment checkout, free acquisition, and the student aula (pedagogical assistant, progress tracking, peer review, and practical submissions).

@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: community
+title: Community Contributions & White-Hat Recognition API
+scope:
+    - src/pages/api/comunidad/
+    - src/lib/kh-comunidad-core.mjs
+    - src/lib/notificar-core.mjs
+source_files: []
+depends_on: []
+related_to:
+    - path: events_agenda

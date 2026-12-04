@@ -1,1 +1,0 @@
-Domain logic for aliado partner brands, producer profiles, and institutional license seat management, exposed through a mi-aprendizaje BFF endpoint.

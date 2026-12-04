@@ -1,0 +1,1 @@
+BFF endpoint and shared core for community contributions (questions, answers, field reports) with moderation workflow, public projection, and idempotent white-hat recognition plus webhook dispatch.

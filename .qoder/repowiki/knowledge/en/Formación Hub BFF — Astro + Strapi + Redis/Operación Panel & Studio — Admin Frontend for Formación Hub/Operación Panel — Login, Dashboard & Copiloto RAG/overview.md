@@ -1,0 +1,1 @@
+Astro pages for the internal Formación Hub operations panel: admin login, dashboard with KPIs and operational diagnostics, and the KH-09.3 copilot/Qdrant RAG assistant page.

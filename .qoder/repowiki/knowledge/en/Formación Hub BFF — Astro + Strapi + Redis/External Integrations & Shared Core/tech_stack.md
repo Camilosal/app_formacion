@@ -1,0 +1,1 @@
+Node.js ESM (`*.mjs`) with hand-written `.d.mts` declarations; crypto-based SHA-256 hashing for deterministic embeddings and chunk UUIDs; HMAC signature verification on incoming partner requests; Qdrant as the vector store targeted by `kh-rag-core` filters.

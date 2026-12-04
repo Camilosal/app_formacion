@@ -1,5 +1,0 @@
-- Config files export a default function taking `{ env }` and reading all values through `env()`, `env.int()`, `env.bool()`, `env.array()` rather than direct `process.env` access.
-- Seed scripts implement idempotent upserts by querying drafts with `status=draft&filters[<field>][$eq]=...&pagination[pageSize]=1`, then PUT existing or POST new records with `status=published`.
-- Authentication for seed scripts is resolved from `STRAPI_TOKEN` or `STRAPI_FORMACION_TOKEN` env vars, falling back to parsing `STRAPI_FORMACION_TOKEN` from `.env` files, and scripts exit with code 1 when the token is missing.
-- HTTP calls use native `fetch` with `Content-Type: application/json` and `Authorization: Bearer <token>`, parse response text manually, and throw on non-OK responses including the first 300–400 chars of the body.
-- The provisioning script enumerates every permitted `api::<collection>.<action>` string in a single `REQUIRED_ACTIONS` array and validates it against `strapi.contentAPI.permissions.providers.action.keys()` before creating the token.

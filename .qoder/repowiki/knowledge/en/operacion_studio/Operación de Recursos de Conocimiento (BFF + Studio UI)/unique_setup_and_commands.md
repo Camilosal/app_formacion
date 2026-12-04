@@ -1,1 +1,0 @@
-No build script is specific to this module; it ships as part of the Astro app. The Studio UI requires an admin session cookie produced by `getAdminSessionToken` and redirects unauthenticated requests to `/operacion/login`.

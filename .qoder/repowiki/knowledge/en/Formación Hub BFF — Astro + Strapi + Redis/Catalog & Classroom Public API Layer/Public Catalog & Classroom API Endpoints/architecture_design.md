@@ -1,0 +1,10 @@
+Each file under `src/pages/api/public/` is an Astro `APIRoute` (exported `GET`) that reads query/path params, calls Strapi via `strapiFetch`, optionally consults Redis through `cacheGet`/`cacheSet`, and returns a `Response` with a uniform `{ ok, ... }` JSON envelope.
+
+Sub-paths and responsibilities:
+- `recursos/index.ts` and `recursos/[slug].ts` — list/detail of public resources, delegating filtering to `filterPublicResources` from `kh-catalog-core.mjs` and loading through `loadPublicCatalog` / `loadPublicResourceDetail` from `kh-catalog-loader`.
+- `programas.ts` and `programas/[slug].ts` — program marketplace listing and single-program detail; both cache results keyed by `public:programas:...` / `public:programa:${slug}` for 300 s and enrich categories via `resolveProgramaCategoria` / `resolveProgramaCover` from `tema-marca`.
+- `contextual-guides.ts` — fetches `recursos-conocimiento` records and builds contextual guide responses via `buildContextualGuidesResponse` from `kh-ecosistema-core.mjs`.
+- `biocorral/catalogo.ts` — assembles the BioCorral curriculum catalogue from Strapi `microlecciones-contextuales` with a seed fallback (`BIOCORRAL_SEED_MICROLESSONS`) when Strapi returns no rows; emits a SHA-256 `catalogVersion` over purposes/stages/modules/microlessons.
+- `certificados/[codigo]/badge.json.ts` — verifies a certificate code against Strapi `certificados`, checks revocation, and generates an Open Badges 3.0 assertion via `buildOpenBadge3Assertion` from `kh-openbadges-core.mjs`.
+
+Dependency direction is one-way: endpoints depend on `lib/*` helpers (`strapi`, `redis`, `kh-catalog-*`, `kh-ecosistema-core`, `kh-openbadges-core`, `tema-marca`, `biocorral-taxonomy`) but never on UI components or backoffice routes. Cross-origin access is gated by an `ALLOWED_ORIGINS` regex list (`iwage.co`, `espaciosplus.com`, `camilosaldarriaga.com`, `localhost`, `127.0.0.1`) applied per endpoint via a local `corsHeaders` helper.

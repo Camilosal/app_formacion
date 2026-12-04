@@ -1,0 +1,1 @@
+Astro server-rendered pages with inline `<script is:inline>` for client-side interactivity; Strapi CMS via a typed `strapiFetch` wrapper; KaTeX loaded from `/vendor/katex/katex.min.js` for LaTeX math in the rich-text block; Tailwind utility classes throughout; optional integration with an external reservas service via `RESERVAS_API_URL` env var.

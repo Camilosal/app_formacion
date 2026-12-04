@@ -4,336 +4,295 @@
 **Referenced Files in This Document**
 - [kh-portfolio-core.mjs](file://src/lib/kh-portfolio-core.mjs)
 - [consentimiento.ts](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts)
-- [portafolio/index.astro](file://src/pages/portafolio/index.astro)
+- [index.astro](file://src/pages/portafolio/index.astro)
 - [archivo.ts](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts)
-- [evidencias-acl.mjs](file://src/lib/evidencias-acl.mjs)
-- [entrega-practica/schema.json](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json)
-- [proyecto-usuario/schema.json](file://strapi/src/api/proyecto-usuario/content-types/proyecto-usuario/schema.json)
-- [ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md](file://docs/kh-00/adr/ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md)
+- [schema.json (entrega-practica)](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json)
 - [kh08-v3-projects-portfolio-ecosistema.test.mjs](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs)
 </cite>
 
 ## Product Overview
 
-The portfolio is the learner-facing showcase of real, field-tested work produced inside the Iwagé Conocimiento learning portal. It is not an automatic gallery: every piece of evidence starts private, and only appears publicly when the learner explicitly chooses to share it.
+The portfolio is the learner-facing showcase of real, field-tested work produced through the Hub Iwagé training portal. It lets learners share approved practical submissions with peers, collaborators, employers, or the wider community while keeping everything else private by default.
 
-This document explains how learner consent controls what becomes visible in the open portfolio, which details are shown, whether files can be downloaded, and how quickly a learner can withdraw that choice. The intended audience is business, product, and end users; implementation details are kept minimal and referenced by file path rather than quoted.
+The core value for learners is control: every submission starts private, and only the learner who owns it can decide whether to show it publicly, how their name appears, and whether attached files are visible. Consent is revocable at any time, so a learner can withdraw visibility immediately without losing their own record.
 
-Key positioning for this feature:
-
-- **Learner-owned visibility.** Every practical submission belongs to its owner. Only the owner can change whether it stays private, appears anonymously, or appears with attribution.
-- **Default privacy.** A submission is private until the learner opts in.
-- **Revocable consent.** A learner can revoke public sharing at any time, and public access stops immediately.
-- **Controlled sharing.** Public cards may show program context, mission title, evaluation level, peer-review count, optional error reflection, and optional anonymous or attributed authorship. Private files are shared only when the learner grants explicit public permission.
-- **No personal data leakage.** Email, phone numbers, identity documents, and other sensitive identifiers are never exposed through the public portfolio or its download endpoint.
-
-**Section sources**
-- [ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md:49-55](file://docs/kh-00/adr/ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md#L49-L55)
-- [portafolio/index.astro:25-45](file://src/pages/portafolio/index.astro#L25-L45)
+This document explains what governs portfolio visibility, what exactly is shared under each option, and how the system enforces those rules across the user interface, the consent API, and the file-serving endpoint.
 
 ## Core Business Flows
 
-### Consent decision flow
+### Default privacy: nothing is public until the learner says otherwise
 
-A learner decides how one practical submission should be shared. The system validates ownership, applies the chosen privacy level, records timestamps, and updates the record accordingly.
+Every practical submission begins in the private state. The portfolio page does not list it, and no file link is exposed. The page itself tells users that all submissions remain private until the owner authorizes them to appear.
 
 ```mermaid
 flowchart TD
-Start["Learner opens portfolio privacy settings"] --> Authenticate["Portal session verifies learner identity"]
-Authenticate --> LoadSubmission["Load the specific practical submission"]
-LoadSubmission --> OwnershipCheck{"Is the current subject_key<br/>the owner?"}
-OwnershipCheck --> |No| Deny["Return 403 Forbidden"]
-OwnershipCheck --> |Yes| ChooseLevel["Choose privacy level:<br/>private, anonymous portfolio,<br/>or attributed portfolio"]
-ChooseLevel --> ValidateLevel{"Is the level valid?"}
-ValidateLevel --> |No| Reject["Return 400 Bad Request"]
-ValidateLevel --> |Yes| ApplyPatch["Apply patch with timestamps<br/>and optional public alias"]
-ApplyPatch --> Persist["Persist updated submission"]
-Persist --> RecordEvent["Record xAPI consent event"]
-RecordEvent --> Result["Return updated consent state"]
+Start["Learner submits practical evidence"] --> Private["Submission is private by default"]
+Private --> Review["Peer review and rubric evaluation"]
+Review --> Approved{"Is the submission approved?"}
+Approved --> |No| Private
+Approved --> |Yes| VisibleInPortfolio{"Has the learner granted public consent?"}
+VisibleInPortfolio --> |No| Private
+VisibleInPortfolio --> |Yes| PublicCard["Public portfolio card may appear"]
 ```
 
 **Diagram sources**
-- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
-- [kh-portfolio-core.mjs:16-72](file://src/lib/kh-portfolio-core.mjs#L16-L72)
+- [index.astro:10-22](file://src/pages/portafolio/index.astro#L10-L22)
+- [kh-portfolio-core.mjs:74-86](file://src/lib/kh-portfolio-core.mjs#L74-L86)
 
 **Section sources**
-- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
-- [kh-portfolio-core.mjs:16-72](file://src/lib/kh-portfolio-core.mjs#L16-L72)
+- [index.astro:25-46](file://src/pages/portafolio/index.astro#L25-L46)
+- [kh-portfolio-core.mjs:74-86](file://src/lib/kh-portfolio-core.mjs#L74-L86)
 
-### Public portfolio listing flow
+### Learner grants or revokes consent
 
-The open portfolio page loads approved submissions whose learner has opted into public sharing. Each card is filtered and projected so that only permitted fields are displayed.
+A logged-in learner updates consent through a single protected endpoint. The endpoint verifies the session, resolves the learner identity, loads the specific submission, validates ownership, applies the requested privacy level, persists the change, and records an xAPI learning event describing the action without exposing personal data.
 
 ```mermaid
 sequenceDiagram
-participant Browser as "Portfolio browser"
-participant Page as "Portfolio page"
-participant Strapi as "Strapi submissions"
-participant Core as "Portfolio core logic"
-participant Renderer as "Card renderer"
-Browser->>Page : Open /portafolio
-Page->>Strapi : Query approved submissions<br/>with anonymous or attributed visibility
-Strapi-->>Page : Submission list
-Page->>Core : Project each submission into a portfolio card
-Core->>Core : Check approval, visibility, and consent timing
-Core-->>Page : Card object or null
-Page->>Renderer : Render allowed fields only
-Renderer-->>Browser : Portfolio cards without personal data
+participant Learner as "Learner browser"
+participant ConsentApi as "Consent API"
+participant Auth as "Portal session"
+participant Strapi as "Strapi delivery"
+participant Xapi as "Learning event"
+Learner->>ConsentApi : POST consent update
+ConsentApi->>Auth : Verify portal session
+Auth-->>ConsentApi : Session or error
+ConsentApi->>Strapi : Load submission
+Strapi-->>ConsentApi : Submission data
+ConsentApi->>ConsentApi : Validate ownership and privacy level
+ConsentApi->>Strapi : Persist consent patch
+ConsentApi->>Xapi : Emit learning event without PII
+ConsentApi-->>Learner : Updated consent result
 ```
 
 **Diagram sources**
-- [portafolio/index.astro:8-22](file://src/pages/portafolio/index.astro#L8-L22)
-- [portafolio/index.astro:48-99](file://src/pages/portafolio/index.astro#L48-L99)
-- [kh-portfolio-core.mjs:92-129](file://src/lib/kh-portfolio-core.mjs#L92-L129)
+- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
+- [kh-portfolio-core.mjs:16-72](file://src/lib/kh-portfolio-core.mjs#L16-L72)
 
 **Section sources**
-- [portafolio/index.astro:8-22](file://src/pages/portafolio/index.astro#L8-L22)
-- [portafolio/index.astro:48-99](file://src/pages/portafolio/index.astro#L48-L99)
-- [kh-portfolio-core.mjs:92-129](file://src/lib/kh-portfolio-core.mjs#L92-L129)
+- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
+- [kh-portfolio-core.mjs:16-72](file://src/lib/kh-portfolio-core.mjs#L16-L72)
 
-### Public file download flow
+### Public portfolio listing filters by consent and approval
 
-A public link to a file is not a direct storage URL. Before serving the file, the system rechecks whether the submission is eligible for public portfolio display and whether the learner granted explicit public permission.
+The portfolio page requests only approved submissions whose privacy level is one of the two public options. Each item is then transformed into a card that hides private fields unless the learner has explicitly allowed them. If nothing matches, the page shows a message explaining that submissions stay private until authorized.
 
 ```mermaid
 flowchart TD
-Request["GET public file endpoint"] --> ReadId["Read submission ID"]
-ReadId --> FetchSubmission["Fetch submission metadata"]
-FetchSubmission --> Found{"Submission found?"}
-Found --> |No| NotFound["Return 404 Not Found"]
-Found --> |Yes| EligibilityCheck{"Approved and<br/>eligible for public portfolio?"}
-EligibilityCheck --> |No| Forbidden["Return 403 Forbidden"]
-EligibilityCheck --> |Yes| FileMode{"Private file path or upstream URL?"}
-FileMode --> |Private path| ReadPrivate["Read from private storage"]
-FileMode --> |Upstream URL| ProxyUpstream["Proxy through authorized request"]
-ReadPrivate --> Serve["Serve with no-store headers"]
-ProxyUpstream --> Serve
-Serve --> End(["Response"])
+Request["Load portfolio page"] --> Query["Query approved submissions<br/>with public privacy levels"]
+Query --> Transform["Transform each submission into a card"]
+Transform --> Eligible{"Approved and consent valid?"}
+Eligible --> |No| Skip["Skip from public card"]
+Eligible --> |Yes| Card["Build public card"]
+Card --> ShowFiles{"Public authorization with attachment?"}
+ShowFiles --> |Yes| FileLink["Include authorized file link"]
+ShowFiles --> |No| NoFile["Hide raw file link"]
 ```
 
 **Diagram sources**
-- [archivo.ts:9-93](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L9-L93)
+- [index.astro:10-22](file://src/pages/portafolio/index.astro#L10-L22)
+- [kh-portfolio-core.mjs:92-129](file://src/lib/kh-portfolio-core.mjs#L92-L129)
+
+**Section sources**
+- [index.astro:10-22](file://src/pages/portafolio/index.astro#L10-L22)
+- [index.astro:40-99](file://src/pages/portafolio/index.astro#L40-L99)
+- [kh-portfolio-core.mjs:92-129](file://src/lib/kh-portfolio-core.mjs#L92-L129)
+
+### File access requires explicit public authorization
+
+Even when a portfolio card is visible, the actual file is served only if the submission is approved, has a valid public consent, and uses the authorized-public level. Anonymous sharing never exposes the raw file.
+
+```mermaid
+flowchart TD
+FileRequest["GET portfolio file"] --> Load["Load submission"]
+Load --> Authorized{"Approved + valid public consent<br/>+ authorized-public level?"}
+Authorized --> |No| Forbidden["Return 403"]
+Authorized --> |Yes| ReadPrivate["Read private storage safely"]
+ReadPrivate --> Serve["Serve file with safe headers"]
+```
+
+**Diagram sources**
+- [archivo.ts:9-94](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L9-L94)
 - [kh-portfolio-core.mjs:88-90](file://src/lib/kh-portfolio-core.mjs#L88-L90)
 
 **Section sources**
-- [archivo.ts:9-93](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L9-L93)
+- [archivo.ts:9-94](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L9-L94)
 - [kh-portfolio-core.mjs:88-90](file://src/lib/kh-portfolio-core.mjs#L88-L90)
 
 ## Feature Module List
 
-### Consent update endpoint
+### Privacy levels
 
-**Responsibility:** Accept a learner’s consent decision for one practical submission, validate ownership, apply the correct patch, persist it, and emit a learning event.
+| Level | What changes | Who sees it | What is shown publicly |
+|---|---|---|---|
+| `privada_titular` | Revokes public consent and clears the public alias | Owner and authorized reviewers only | Nothing from the portfolio |
+| `compartible_anonimizada` | Grants anonymous portfolio visibility | Anyone viewing the portfolio | Program, lesson, evidence text, reflection, peer-review summary, anonymous label |
+| `publicable_autorizada` | Grants attributed portfolio visibility and allows file access | Anyone viewing the portfolio | Everything in anonymous mode plus the chosen public alias and authorized file link |
 
-**User value:** Learners can grant, modify, or revoke portfolio visibility in one controlled action.
-
-**Acceptance criteria:**
-
-- Requires a verified portal session.
-- Requires both submission identifier and privacy level.
-- Returns `401` when authentication is missing.
-- Returns `403` when another learner tries to change the submission.
-- Returns `400` when the privacy level is invalid.
-- Records publication or revocation timestamps.
-- Clears the public alias when revoking.
-- Emits an xAPI event describing the consent action without exposing personal data.
+The three levels are enforced by the portfolio core module, and the labels presented to learners describe the effect rather than technical fields.
 
 **Section sources**
-- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
-- [kh-portfolio-core.mjs:16-72](file://src/lib/kh-portfolio-core.mjs#L16-L72)
+- [kh-portfolio-core.mjs:4-14](file://src/lib/kh-portfolio-core.mjs#L4-L14)
+- [kh-portfolio-core.mjs:48-72](file://src/lib/kh-portfolio-core.mjs#L48-L72)
 
-### Portfolio eligibility and card projection
+### Ownership validation
 
-**Responsibility:** Decide whether a submission may appear in the open portfolio and project only permitted fields into a card.
-
-**User value:** Learners see exactly what they authorized. Reviewers and visitors see evaluation context without seeing private files unless explicitly permitted.
-
-**Acceptance criteria:**
-
-- Only approved submissions are considered.
-- Only anonymous or attributed visibility levels are eligible.
-- A later revocation overrides an earlier grant.
-- Anonymous mode shows “Hub learner (anonymous)” instead of the full name.
-- Attributed mode uses the learner’s public alias or first name.
-- Private files are linked only when the learner chose attributed public visibility.
-- No email, phone, or identity document is included in the card.
+Only the learner who owns the submission can change its consent. Ownership is resolved from both the enrollment student key and the project subject key. A different learner receives a forbidden response instead of being able to alter another person’s portfolio settings.
 
 **Section sources**
-- [kh-portfolio-core.mjs:74-129](file://src/lib/kh-portfolio-core.mjs#L74-L129)
-- [portafolio/index.astro:48-99](file://src/pages/portafolio/index.astro#L48-L99)
+- [kh-portfolio-core.mjs:26-35](file://src/lib/kh-portfolio-core.mjs#L26-L35)
+- [kh08-v3-projects-portfolio-ecosistema.test.mjs:139-146](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs#L139-L146)
 
-### Public portfolio page
+### Consent validity window
 
-**Responsibility:** Load approved, consented submissions and render them as cards.
-
-**User value:** Visitors see curated, learner-approved examples. Learners can navigate back to manage their own privacy.
-
-**Acceptance criteria:**
-
-- Uses `no-store` cache behavior for the page.
-- Filters by approved status and allowed visibility values.
-- Sorts by publication timestamp and review timestamp.
-- Shows brand, program, lesson, rubric level, peer-review count, optional reflections, and optional public attachment link.
-- Displays a clear message when no evidence is publicly shared.
+Public visibility depends on timestamps, not just the current privacy label. A later revocation overrides an earlier grant. This means consent is genuinely revocable and cannot be bypassed by changing only the label.
 
 **Section sources**
-- [portafolio/index.astro:1-22](file://src/pages/portafolio/index.astro#L1-L22)
-- [portafolio/index.astro:25-45](file://src/pages/portafolio/index.astro#L25-L45)
-- [portafolio/index.astro:48-99](file://src/pages/portafolio/index.astro#L48-L99)
+- [kh-portfolio-core.mjs:80-85](file://src/lib/kh-portfolio-core.mjs#L80-L85)
+- [kh08-v3-projects-portfolio-ecosistema.test.mjs:177-185](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs#L177-L185)
 
-### Public file endpoint
+### Public card content
 
-**Responsibility:** Serve a submission’s private file only when the current consent state allows public access.
-
-**User value:** Learners who authorize public files can share attachments safely. Revocation removes access immediately.
-
-**Acceptance criteria:**
-
-- Requires a valid submission ID.
-- Returns `404` when the submission is missing.
-- Returns `403` when the submission is private, not approved, or consent was revoked.
-- Reads from private storage or proxies an authorized upstream URL.
-- Always returns `Cache-Control: no-store`.
-- Sanitizes filenames and sets safe content-type headers.
+The public card includes program title, brand, lesson or mission, evidence text, observed-error learning notes, metacognitive reflection, rubric score, peer-review count, and consent timestamp. Personal email and other private identifiers are not included in the card.
 
 **Section sources**
-- [archivo.ts:9-93](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L9-L93)
+- [kh-portfolio-core.mjs:92-129](file://src/lib/kh-portfolio-core.mjs#L92-L129)
+- [index.astro:48-99](file://src/pages/portafolio/index.astro#L48-L99)
+- [kh08-v3-projects-portfolio-ecosistema.test.mjs:159-162](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs#L159-L162)
 
-### Ownership and ACL helper
+### File authorization boundary
 
-**Responsibility:** Resolve the learner’s subject key and decide whether a portal user or operator may access a submission.
-
-**User value:** Prevents cross-user consent changes and restricts operator review to scoped permissions.
-
-**Acceptance criteria:**
-
-- Normalizes subject keys from student records.
-- Allows the owner when document IDs or subject keys match.
-- Allows scoped operators only when they have review permission and matching brand or program scope.
-- Returns clear reasons for denied access.
+The file endpoint performs its own authorization check. It does not trust the portfolio page or the presence of a link. If consent is revoked, the file endpoint returns a forbidden response even if the card was previously rendered.
 
 **Section sources**
-- [evidencias-acl.mjs:3-77](file://src/lib/evidencias-acl.mjs#L3-L77)
+- [archivo.ts:18-35](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L18-L35)
+- [kh08-v3-projects-portfolio-ecosistema.test.mjs:343-366](file://scripts/verify-kh08-staging.mjs#L343-L366)
 
 ## Data & State
 
 ### Core data model
 
-The practical submission record holds the evidence, evaluation state, consent state, and optional public authorship information.
-
-| Field | Purpose | Privacy impact |
-|---|---|---|
-| `privacidad` | Current visibility level | Controls whether the submission is private, anonymous, or attributed |
-| `estado_revision` | Peer-review and approval state | Only approved submissions enter the public portfolio |
-| `consentimiento_publicacion_at` | Timestamp of the latest grant | Used to compare against revocation |
-| `consentimiento_revocado_at` | Timestamp of the latest revocation | Overrides earlier grants when newer |
-| `autor_alias_publico` | Optional public author name | Used only for attributed public visibility |
-| `archivo_privado_ruta` | Path to the private file | Never served unless public permission is active |
-| `archivo.url` | Upstream media reference | Proxied only after consent check |
-| `matricula.estudiante.subject_key` | Owner identity | Enforced during consent validation |
-| `proyecto.subject_key` | Alternative ownership path | Also enforced during consent validation |
-| `revisiones_pares_json` | Peer-review results | Included in card metadata but not personal contact data |
-| `rubrica_evaluacion_json` | Four-level rubric scores | Shown as summary metrics, not raw evaluator identities |
-
-**Section sources**
-- [entrega-practica/schema.json:13-107](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json#L13-L107)
-
-### User project consent flag
-
-The user project record also carries a boolean portfolio consent flag. This represents project-level consent separate from per-submission consent.
-
-| Field | Type | Default | Meaning |
-|---|---|---|---|
-| `consentimiento_portafolio` | Boolean | `false` | Indicates whether the learner has given portfolio consent for the project |
-
-**Section sources**
-- [proyecto-usuario/schema.json:65-68](file://strapi/src/api/proyecto-usuario/content-types/proyecto-usuario/schema.json#L65-L68)
-
-### Consent state transitions
+The practical submission carries the consent-related fields that govern portfolio visibility.
 
 ```mermaid
-stateDiagram-v2
-[*] --> Private : "Submission created"
-Private --> AnonymousPortfolio : "Learner chooses anonymous portfolio"
-Private --> AttributedPortfolio : "Learner chooses attributed portfolio"
-AnonymousPortfolio --> Private : "Learner revokes"
-AttributedPortfolio --> Private : "Learner revokes"
-AnonymousPortfolio --> AttributedPortfolio : "Learner upgrades to attributed"
-AttributedPortfolio --> AnonymousPortfolio : "Learner downgrades to anonymous"
-Private --> [*] : "Submission archived or deleted"
+erDiagram
+ENTREGA_PRACTICA {
+string documentId PK
+enum estado_revision
+enum privacidad
+datetime consentimiento_publicacion_at
+datetime consentimiento_revocado_at
+string autor_alias_publico
+string evidencia_texto
+string error_observado_emt
+string reflexion_metacognitiva
+json rubrica_evaluacion_json
+json revisiones_pares_json
+string archivo_privado_ruta
+}
+MATRICULA {
+string estudiante_subject_key
+string programa_document_id
+}
+ESTUDIANTE {
+string subject_key PK
+string nombre
+string email
+}
+PROGRAMA {
+string documentId PK
+string titulo
+string slug
+}
+MARCA {
+string nombre
+}
+PROYECTO {
+string subject_key
+string titulo
+}
+LECCION {
+string titulo
+}
+ENTREGA_PRACTICA ||--|| MATRICULA : "belongs to"
+MATRICULA ||--|| ESTUDIANTE : "enrolls"
+MATRICULA ||--|| PROGRAMA : "references"
+PROGRAMA ||--|| MARCA : "has brand"
+ENTREGA_PRACTICA ||--o{ PROYECTO : "may reference"
+ENTREGA_PRACTICA ||--o{ LECCION : "may reference"
 ```
 
 **Diagram sources**
-- [kh-portfolio-core.mjs:48-72](file://src/lib/kh-portfolio-core.mjs#L48-L72)
-- [entrega-practica/schema.json:51-55](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json#L51-L55)
+- [schema.json (entrega-practica):51-100](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json#L51-L100)
 
-### What is shared publicly
+### Key state transitions
 
-| Item | Shared when anonymous | Shared when attributed |
-|---|---:|---:|
-| Program name | Yes | Yes |
-| Lesson or mission title | Yes | Yes |
-| Evidence text | Yes | Yes |
-| Error-from-mistake reflection | Yes | Yes |
-| Metacognitive reflection | Yes | Yes |
-| Rubric average | Yes | Yes |
-| Peer-review count | Yes | Yes |
-| Visible author label | Hub learner (anonymous) | Public alias or first name |
-| Private file download | No | Only if explicitly granted |
-| Email, phone, identity document | No | No |
+| Current state | Action | Resulting state | Portfolio effect |
+|---|---|---|---|
+| Any | Set `privada_titular` | Revoked, clear public alias | Removed from public portfolio; file access denied |
+| Private | Set `compartible_anonimizada` | Granted, no public alias | Anonymous card appears; no file link |
+| Anonymous | Set `publicable_autorizada` with alias | Granted, public alias stored | Attributed card appears; authorized file link available |
+| Public | Set `privada_titular` | Revoked after grant | Immediately removed from portfolio and file access |
 
 **Section sources**
+- [kh-portfolio-core.mjs:48-72](file://src/lib/kh-portfolio-core.mjs#L48-L72)
+- [kh-portfolio-core.mjs:74-90](file://src/lib/kh-portfolio-core.mjs#L74-L90)
+- [kh08-v3-projects-portfolio-ecosistema.test.mjs:148-185](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs#L148-L185)
+
+### Data ownership boundaries
+
+- The learner owns the consent decision for their submission.
+- The system enforces ownership through enrollment and project keys.
+- The portfolio card intentionally omits email and other direct identifiers.
+- The public alias is optional and limited in length.
+- Timestamps record when consent was granted and when it was revoked.
+- Learning events record the consent action but do not include personal identifiers.
+
+**Section sources**
+- [kh-portfolio-core.mjs:26-46](file://src/lib/kh-portfolio-core.mjs#L26-L46)
 - [kh-portfolio-core.mjs:92-129](file://src/lib/kh-portfolio-core.mjs#L92-L129)
-- [portafolio/index.astro:48-99](file://src/pages/portafolio/index.astro#L48-L99)
+- [consentimiento.ts:64-75](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L64-L75)
 
 ## Key Constraints & Boundaries
 
-### Legal and trust constraints
+### Non-functional requirements
 
-- Every evidence record begins private.
-- Public appearance requires approval plus learner consent.
-- Revocation is immediate and overrides prior grants.
-- Personal contact and identity data are excluded from public views.
-- Public portfolio behavior follows the platform’s privacy policy and applicable learner protection rules.
-
-**Section sources**
-- [ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md:49-55](file://docs/kh-00/adr/ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md#L49-L55)
-
-### Ownership boundary
-
-Only the learner associated with the submission’s enrollment or project may change its consent. Cross-user attempts return `403 Forbidden`.
+- Portfolio pages disable caching so consent changes are reflected promptly.
+- File responses use strict cache and content-type controls.
+- Private files are read through a safe storage helper rather than exposed as direct URLs.
+- Invalid JSON, missing IDs, unauthenticated requests, invalid privacy levels, and non-owner requests return explicit error responses.
 
 **Section sources**
-- [kh-portfolio-core.mjs:31-35](file://src/lib/kh-portfolio-core.mjs#L31-L35)
-- [consentimiento.ts:36-44](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L36-L44)
-- [ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md:51](file://docs/kh-00/adr/ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md#L51)
+- [index.astro:6](file://src/pages/portafolio/index.astro#L6)
+- [archivo.ts:49-54](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L49-L54)
+- [archivo.ts:62-80](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L62-L80)
+- [consentimiento.ts:8-13](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L8-L13)
+- [consentimiento.ts:15-34](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L34)
 
-### Time-based consent rule
+### Integration boundaries
 
-A revocation timestamp that is equal to or newer than the publication timestamp makes the submission ineligible for public portfolio display.
-
-**Section sources**
-- [kh-portfolio-core.mjs:80-85](file://src/lib/kh-portfolio-core.mjs#L80-L85)
-
-### File authorization boundary
-
-Public file downloads are gated separately from portfolio card visibility. Even if a card exists, the file endpoint still enforces the same eligibility and explicit public permission before serving content.
-
-**Section sources**
-- [archivo.ts:30-35](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L30-L35)
-- [kh-portfolio-core.mjs:88-90](file://src/lib/kh-portfolio-core.mjs#L88-L90)
-
-### Testing and verification expectations
-
-Tests verify that:
-
-- Default private submissions do not appear in the public portfolio.
-- Another learner cannot change another learner’s consent.
-- Anonymous mode hides the real name and does not expose files.
-- Attributed mode exposes the public alias and enables the public file link.
-- Revocation removes portfolio presence and blocks file access.
-- xAPI events record consent actions without leaking personal identifiers.
+- Consent updates go through the portal authentication layer before touching Strapi.
+- Strapi stores the privacy label, timestamps, and public alias.
+- The portfolio page queries Strapi for approved, consent-enabled submissions.
+- The file endpoint re-evaluates authorization independently of the listing.
+- xAPI learning events capture the consent action without carrying personal identifiers.
 
 **Section sources**
-- [kh08-v3-projects-portfolio-ecosistema.test.mjs:119-186](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs#L119-L186)
-- [kh08-v3-projects-portfolio-ecosistema.test.mjs:219-237](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs#L219-L237)
+- [consentimiento.ts:15-86](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L86)
+- [index.astro:10-22](file://src/pages/portafolio/index.astro#L10-L22)
+- [archivo.ts:18-35](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L18-L35)
+
+### Business constraints
+
+- Approval alone does not make a submission public.
+- Anonymous sharing never exposes private files.
+- Attribution requires an explicit public alias.
+- Consent is revocable and takes immediate effect.
+- Only the submission owner can change consent.
+- Portfolio visibility is based on current consent state, not historical actions.
+
+These constraints are verified by tests covering default privacy, ownership checks, anonymous and attributed modes, immediate revocation, and file access behavior.
+
+**Section sources**
+- [kh08-v3-projects-portfolio-ecosistema.test.mjs:119-185](file://tests/kh08-v3-projects-portfolio-ecosistema.test.mjs#L119-L185)
+- [kh-portfolio-core.mjs:74-90](file://src/lib/kh-portfolio-core.mjs#L74-L90)

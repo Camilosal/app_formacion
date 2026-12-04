@@ -1,2 +1,0 @@
-- Controllers, services and routes are generated via `factories.createCore*('api::oferta-comercial.oferta-comercial')` rather than hand-written implementations.
-- Content-type lifecycles centralize cross-field validation by reading `event.params.data` and falling back to `current` records fetched through `strapi.db.query(OFERTA_UID)` before raising `throwValidation`.

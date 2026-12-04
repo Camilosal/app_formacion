@@ -3,97 +3,169 @@ schema_version: 1
 locale: en-US
 branch: main
 nodes_managed: true
-exported_at: "2026-12-03T17:41:20Z"
+exported_at: "2026-12-04T05:40:13Z"
 modules:
-    aliados_licencias:
-        dir_name: Partners & Institutional Licenses Core
-        title: Partners & Institutional Licenses Core
+    "":
+        dir_name: Formación Hub BFF — Astro + Strapi + Redis
+        title: Formación Hub BFF — Astro + Strapi + Redis
         scope:
-            - src/lib/kh-aliados-core.*
-            - src/lib/kh-licencias-core.*
-            - src/pages/api/mi-aprendizaje/licencias.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    catalog_and_aula:
-        dir_name: catalog_and_aula
-        title: catalog_and_aula
-        scope:
-            - src/pages/api/public/
-            - src/pages/api/recursos/
-            - src/pages/api/descargas/
+            - .gitignore
+            - package.json
+            - tsconfig.json
+            - astro.config.mjs
+            - .dockerignore
+            - .env.example
         source_files: []
         children:
-            - catalog_and_aula/catalog_public
+            - allies_licenses
+            - catalog_and_classroom
+            - certification
+            - community
+            - deliverables_evidence
+            - enrollment_checkout
+            - events_agenda
+            - external_integrations
+            - governance_audit
+            - identity_access
+            - infrastructure_delivery
+            - operation_studio_panel
         depends_on: []
         related_to: []
-    catalog_and_aula/catalog_public:
-        dir_name: Public Catalog & Program API Endpoints
-        title: Public Catalog & Program API Endpoints
+    allies_licenses:
+        dir_name: Allies, Licenses & Grants Core
+        title: Allies, Licenses & Grants Core
+        scope:
+            - src/lib/kh-aliados-core.mjs
+            - src/lib/kh-licencias-core.mjs
+            - src/lib/kh-grant-core.mjs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: enrollment_checkout
+            - path: external_integrations/reservas
+    catalog_and_classroom:
+        dir_name: Catalog & Classroom Public API Layer
+        title: Catalog & Classroom Public API Layer
+        scope:
+            - src/pages/api/public/
+            - src/lib/kh-catalog-core.mjs
+            - src/lib/kh-catalog-loader.ts
+        source_files: []
+        children:
+            - catalog_and_classroom/public_api_endpoints
+        depends_on: []
+        related_to: []
+    catalog_and_classroom/public_api_endpoints:
+        dir_name: Public Catalog & Classroom API Endpoints
+        title: Public Catalog & Classroom API Endpoints
         scope:
             - src/pages/api/public/
         source_files: []
         children: []
         depends_on: []
         related_to: []
-    certificacion:
-        dir_name: Certificate Generation & Verification API
-        title: Certificate Generation & Verification API
+    certification:
+        dir_name: Certificate Issuance & Verification PDF
+        title: Certificate Issuance & Verification PDF
         scope:
             - src/pages/api/certificados/
-            - src/lib/certificados-core.*
+            - src/lib/certificado-emision.ts
+            - src/lib/certificados-core.mjs
         source_files: []
         children: []
         depends_on: []
-        related_to: []
-    comunidad:
-        dir_name: Comunidad Curada y Mediación (Contribuciones de Campo)
-        title: Comunidad Curada y Mediación (Contribuciones de Campo)
+        related_to:
+            - path: enrollment_checkout
+    community:
+        dir_name: Community Contributions & White-Hat Recognition API
+        title: Community Contributions & White-Hat Recognition API
         scope:
-            - src/pages/comunidad/
             - src/pages/api/comunidad/
-            - src/lib/kh-comunidad-core.*
+            - src/lib/kh-comunidad-core.mjs
+            - src/lib/notificar-core.mjs
         source_files: []
         children: []
         depends_on: []
-        related_to: []
-    entregas_evidencias:
-        dir_name: Practical Deliveries & Evidence Storage (Entregas y Evidencias)
-        title: Practical Deliveries & Evidence Storage (Entregas y Evidencias)
+        related_to:
+            - path: events_agenda
+    deliverables_evidence:
+        dir_name: Entrega de Evidencias (Archivos de Entregas Prácticas)
+        title: Entrega de Evidencias (Archivos de Entregas Prácticas)
         scope:
-            - src/pages/api/aula/entregas.ts
             - src/pages/api/evidencias/
-            - src/lib/entregas-core.*
-            - src/lib/evidencias-acl.*
+            - src/pages/api/portafolio/
+            - src/lib/evidencias-acl.mjs
         source_files: []
         children: []
         depends_on: []
-        related_to: []
-    eventos_agenda:
-        dir_name: Events & Agenda (Event Editions, ICS Export & Personal Schedule)
-        title: Events & Agenda (Event Editions, ICS Export & Personal Schedule)
+        related_to:
+            - path: enrollment_checkout
+    enrollment_checkout:
+        dir_name: Enrollment Checkout & Aula Endpoints
+        title: Enrollment Checkout & Aula Endpoints
         scope:
-            - src/pages/api/mi-aprendizaje/eventos.ts
+            - src/pages/api/checkout/
+            - src/pages/api/aula/
+            - src/lib/reservas-grant-handler.ts
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: allies_licenses
+            - path: certification
+            - path: deliverables_evidence
+            - path: governance_audit
+    events_agenda:
+        dir_name: Events Agenda & xAPI Telemetry Core
+        title: Events Agenda & xAPI Telemetry Core
+        scope:
             - src/pages/api/agenda/
-            - src/lib/kh-events-core.*
+            - src/lib/kh-events-core.mjs
+            - src/lib/kh-xapi-core.mjs
         source_files: []
         children: []
         depends_on: []
-        related_to: []
-    gobernanza_auditoria:
-        dir_name: Governance & Editorial Audit Core
-        title: Governance & Editorial Audit Core
+        related_to:
+            - path: community
+    external_integrations:
+        dir_name: External Integrations & Shared Core
+        title: External Integrations & Shared Core
         scope:
-            - src/lib/kh-governance-core.*
-            - src/lib/kh-governance-audit.ts
+            - src/pages/api/integrations/
+            - src/lib/kh-ha-core.mjs
+            - src/lib/kh-rag-core.mjs
+        source_files: []
+        children:
+            - external_integrations/reservas
+        depends_on: []
+        related_to:
+            - path: operation_studio_panel/auth_access
+    external_integrations/reservas:
+        dir_name: Reservas External Integration Endpoints
+        title: Reservas External Integration Endpoints
+        scope:
+            - src/pages/api/integrations/reservas/
         source_files: []
         children: []
         depends_on: []
-        related_to: []
+        related_to:
+            - path: allies_licenses
+    governance_audit:
+        dir_name: Governance, Editorial Workflow & Audit Outbox
+        title: Governance, Editorial Workflow & Audit Outbox
+        scope:
+            - src/lib/kh-governance-core.mjs
+            - src/lib/kh-governance-audit.ts
+            - src/lib/kh-outbox-core.mjs
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: enrollment_checkout
     identity_access:
-        dir_name: Identity & Access Management (Portal, Operator & Magic-Link Auth)
-        title: Identity & Access Management (Portal, Operator & Magic-Link Auth)
+        dir_name: Operator & Portal Identity Sessions (Auth BFF)
+        title: Operator & Portal Identity Sessions (Auth BFF)
         scope:
             - src/pages/api/auth/
             - src/lib/auth.ts
@@ -101,598 +173,64 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to: []
-    infra_delivery:
+        related_to:
+            - path: operation_studio_panel/auth_access
+    infrastructure_delivery:
         dir_name: Staging Infrastructure & Delivery
         title: Staging Infrastructure & Delivery
         scope:
             - Dockerfile
-            - strapi/Dockerfile
-            - docker-compose.staging.yml
             - nginx.conf
-            - nginx/security-headers.conf
+            - nginx/
+            - docker-compose.staging.yml
             - scripts/
+            - strapi/Dockerfile
         source_files: []
         children: []
         depends_on: []
         related_to: []
-    integraciones_externas:
-        dir_name: External Integrations (Reservas, Ecosistema & Knowledge Hub)
-        title: External Integrations (Reservas, Ecosistema & Knowledge Hub)
-        scope:
-            - src/pages/api/integrations/
-            - src/lib/reservas-sync.ts
-            - src/lib/reservas-grant-handler.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores:
-        dir_name: lib_cores
-        title: lib_cores
-        scope:
-            - src/lib/
-            - tests/
-        source_files: []
-        children:
-            - lib_cores/allies_and_licenses
-            - lib_cores/catalog_and_collections
-            - lib_cores/certification_and_badges
-            - lib_cores/courses_and_studio
-            - lib_cores/deliveries_and_evidences
-            - lib_cores/events_and_agenda
-            - lib_cores/external_integrations
-            - lib_cores/governance_and_audit
-            - lib_cores/identity_and_access
-            - lib_cores/infrastructure_and_verification
-            - lib_cores/knowledge_hub_core
-            - lib_cores/operations_panel
-        depends_on: []
-        related_to: []
-    lib_cores/allies_and_licenses:
-        dir_name: allies_and_licenses
-        title: allies_and_licenses
-        scope:
-            - src/lib/kh-aliados-core.d.mts
-            - src/lib/kh-aliados-core.mjs
-            - src/lib/kh-licencias-core.d.mts
-            - src/lib/kh-licencias-core.mjs
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/catalog_and_collections:
-        dir_name: Knowledge Catalog & User Collections Core
-        title: Knowledge Catalog & User Collections Core
-        scope:
-            - src/lib/kh-catalog-core.d.mts
-            - src/lib/kh-catalog-core.mjs
-            - src/lib/kh-catalog-loader.ts
-            - src/lib/kh-collections-core.d.mts
-            - src/lib/kh-collections-core.mjs
-            - src/lib/kh-resource-loader.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/certification_and_badges:
-        dir_name: certification_and_badges
-        title: certification_and_badges
-        scope:
-            - src/lib/certificados-core.d.mts
-            - src/lib/certificados-core.mjs
-            - src/lib/certificado-emision.ts
-            - src/lib/kh-openbadges-core.d.mts
-            - src/lib/kh-openbadges-core.mjs
-            - src/lib/kh-competencias-rubrica.d.mts
-            - src/lib/kh-competencias-rubrica.mjs
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/courses_and_studio:
-        dir_name: courses_and_studio
-        title: courses_and_studio
-        scope:
-            - src/lib/cursos-studio-core.d.mts
-            - src/lib/cursos-studio-core.mjs
-            - src/lib/curso-markdown-importer.d.mts
-            - src/lib/curso-markdown-importer.mjs
-            - src/lib/mi-biblioteca-loader.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/deliveries_and_evidences:
-        dir_name: deliveries_and_evidences
-        title: deliveries_and_evidences
-        scope:
-            - src/lib/entregas-core.d.mts
-            - src/lib/entregas-core.mjs
-            - src/lib/evidencias-acl.d.mts
-            - src/lib/evidencias-acl.mjs
-            - src/lib/downloads-acl.d.mts
-            - src/lib/downloads-acl.mjs
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/events_and_agenda:
-        dir_name: events_and_agenda
-        title: events_and_agenda
-        scope:
-            - src/lib/kh-events-core.d.mts
-            - src/lib/kh-events-core.mjs
-            - src/lib/notificar-core.d.mts
-            - src/lib/notificar-core.mjs
-            - src/lib/notificar.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/external_integrations:
-        dir_name: external_integrations
-        title: external_integrations
-        scope:
-            - src/lib/strapi.ts
-            - src/lib/redis.ts
-            - src/lib/tema-marca.ts
-            - src/lib/correo.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/governance_and_audit:
-        dir_name: governance_and_audit
-        title: governance_and_audit
-        scope:
-            - src/lib/kh-governance-core.d.mts
-            - src/lib/kh-governance-core.mjs
-            - src/lib/kh-governance-audit.ts
-            - src/lib/kh-outbox-core.d.mts
-            - src/lib/kh-outbox-core.mjs
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/identity_and_access:
-        dir_name: Identity & Access — Operator_Portal Sessions, SSO Signatures & Private File Stor
-        title: Identity & Access — Operator/Portal Sessions, SSO Signatures & Private File Storage
-        scope:
-            - src/lib/auth.ts
-            - src/lib/portal-auth.ts
-            - src/lib/hmac.d.mts
-            - src/lib/hmac.mjs
-            - src/lib/private-storage.d.mts
-            - src/lib/private-storage.mjs
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/infrastructure_and_verification:
-        dir_name: infrastructure_and_verification
-        title: infrastructure_and_verification
-        scope:
-            - src/lib/bloques-builder-core.d.mts
-            - src/lib/bloques-builder-core.mjs
-            - src/lib/rich-text-core.d.mts
-            - src/lib/rich-text-core.mjs
-            - src/lib/categorias-marketplace.d.mts
-            - src/lib/categorias-marketplace.mjs
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/knowledge_hub_core:
-        dir_name: knowledge_hub_core
-        title: knowledge_hub_core
-        scope:
-            - src/lib/kh-domain-core.d.mts
-            - src/lib/kh-domain-core.mjs
-            - src/lib/kh-xapi-core.d.mts
-            - src/lib/kh-xapi-core.mjs
-            - src/lib/kh-xapi.ts
-            - src/lib/kh-ha-core.d.mts
-            - src/lib/kh-ha-core.mjs
-            - src/lib/kh-ha.ts
-            - src/lib/kh-grant-core.d.mts
-            - src/lib/kh-grant-core.mjs
-            - src/lib/kh-portfolio-core.d.mts
-            - src/lib/kh-portfolio-core.mjs
-            - src/lib/kh-projects-core.d.mts
-            - src/lib/kh-projects-core.mjs
-            - src/lib/kh-projects-loader.ts
-            - src/lib/kh-rag-core.d.mts
-            - src/lib/kh-rag-core.mjs
-            - src/lib/kh-rag-qdrant.ts
-            - src/lib/kh-backfill-core.d.mts
-            - src/lib/kh-backfill-core.mjs
-            - src/lib/kh05-reconciliation-core.d.mts
-            - src/lib/kh05-reconciliation-core.mjs
-            - src/lib/free-acquisition-handler.ts
-            - src/lib/reservas-grant-handler.ts
-            - src/lib/reservas-sync.ts
-        source_files: []
-        children:
-            - lib_cores/knowledge_hub_core/backfill_reconciliation
-            - lib_cores/knowledge_hub_core/domain_xapi
-            - lib_cores/knowledge_hub_core/free_acquisition_reservations
-            - lib_cores/knowledge_hub_core/ha
-            - lib_cores/knowledge_hub_core/portfolio_projects
-            - lib_cores/knowledge_hub_core/rag_qdrant
-        depends_on: []
-        related_to: []
-    lib_cores/knowledge_hub_core/backfill_reconciliation:
-        dir_name: backfill_reconciliation
-        title: backfill_reconciliation
-        scope:
-            - src/lib/kh-backfill-core.d.mts
-            - src/lib/kh-backfill-core.mjs
-            - src/lib/kh05-reconciliation-core.d.mts
-            - src/lib/kh05-reconciliation-core.mjs
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/knowledge_hub_core/domain_xapi:
-        dir_name: domain_xapi
-        title: domain_xapi
-        scope:
-            - src/lib/kh-domain-core.d.mts
-            - src/lib/kh-domain-core.mjs
-            - src/lib/kh-xapi-core.d.mts
-            - src/lib/kh-xapi-core.mjs
-            - src/lib/kh-xapi.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/knowledge_hub_core/free_acquisition_reservations:
-        dir_name: free_acquisition_reservations
-        title: free_acquisition_reservations
-        scope:
-            - src/lib/free-acquisition-handler.ts
-            - src/lib/reservas-grant-handler.ts
-            - src/lib/reservas-sync.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/knowledge_hub_core/ha:
-        dir_name: ha
-        title: ha
-        scope:
-            - src/lib/kh-ha-core.d.mts
-            - src/lib/kh-ha-core.mjs
-            - src/lib/kh-ha.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/knowledge_hub_core/portfolio_projects:
-        dir_name: portfolio_projects
-        title: portfolio_projects
-        scope:
-            - src/lib/kh-portfolio-core.d.mts
-            - src/lib/kh-portfolio-core.mjs
-            - src/lib/kh-projects-core.d.mts
-            - src/lib/kh-projects-core.mjs
-            - src/lib/kh-projects-loader.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/knowledge_hub_core/rag_qdrant:
-        dir_name: rag_qdrant
-        title: rag_qdrant
-        scope:
-            - src/lib/kh-rag-core.d.mts
-            - src/lib/kh-rag-core.mjs
-            - src/lib/kh-rag-qdrant.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    lib_cores/operations_panel:
-        dir_name: operations_panel
-        title: operations_panel
-        scope:
-            - src/lib/operacion-help.d.mts
-            - src/lib/operacion-help.mjs
-            - src/lib/operacion-recursos-auth.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    matriculas_checkout:
-        dir_name: matriculas_checkout
-        title: matriculas_checkout
-        scope:
-            - src/pages/api/checkout/
-            - strapi/src/api/matricula/
-            - strapi/src/api/oferta-comercial/
-        source_files: []
-        children:
-            - matriculas_checkout/matricula_content_type
-            - matriculas_checkout/oferta_comercial_content_type
-        depends_on: []
-        related_to: []
-    matriculas_checkout/matricula_content_type:
-        dir_name: Matrícula Content Type & Enrollment Event Ingestion
-        title: Matrícula Content Type & Enrollment Event Ingestion
-        scope:
-            - strapi/src/api/matricula/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    matriculas_checkout/oferta_comercial_content_type:
-        dir_name: Oferta Comercial Content Type (Strapi)
-        title: Oferta Comercial Content Type (Strapi)
-        scope:
-            - strapi/src/api/oferta-comercial/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    operacion_studio:
-        dir_name: operacion_studio
-        title: operacion_studio
+    operation_studio_panel:
+        dir_name: Operación Panel & Studio — Admin Frontend for Formación Hub
+        title: Operación Panel & Studio — Admin Frontend for Formación Hub
         scope:
             - src/pages/operacion/
             - src/components/operacion/studio/
-            - src/pages/api/operacion/
+            - src/lib/operacion-help.mjs
         source_files: []
         children:
-            - operacion_studio/aliados_licencias
-            - operacion_studio/asistencia_matriculas
-            - operacion_studio/auth_acceso
-            - operacion_studio/comunidad_gobernanza
-            - operacion_studio/cursos_lecciones
-            - operacion_studio/recursos
-            - operacion_studio/studio_tabs
+            - operation_studio_panel/auth_access
+            - operation_studio_panel/cursos_studio
+            - operation_studio_panel/studio_shared
         depends_on: []
         related_to: []
-    operacion_studio/aliados_licencias:
-        dir_name: Aliados Multi-Marca & Licencias Institucionales (Operación KH-09.1)
-        title: Aliados Multi-Marca & Licencias Institucionales (Operación KH-09.1)
-        scope:
-            - src/pages/operacion/aliados.astro
-            - src/pages/api/operacion/aliados.ts
-            - src/pages/api/operacion/licencias.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    operacion_studio/asistencia_matriculas:
-        dir_name: Operación Asistencia Presencial y Matrículas
-        title: 'Operación: Asistencia Presencial y Matrículas'
-        scope:
-            - src/pages/operacion/asistencia.astro
-            - src/pages/operacion/matriculas.astro
-            - src/pages/api/operacion/asistencia/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    operacion_studio/auth_acceso:
-        dir_name: Operación Panel Login & Session
-        title: Operación Panel Login & Session
+    operation_studio_panel/auth_access:
+        dir_name: Operación Panel — Login, Dashboard & Copiloto RAG
+        title: Operación Panel — Login, Dashboard & Copiloto RAG
         scope:
             - src/pages/operacion/login.astro
-            - src/pages/api/operacion/login.ts
-            - src/pages/api/operacion/logout.ts
+            - src/pages/operacion/asistente.astro
+            - src/pages/operacion/index.astro
         source_files: []
         children: []
         depends_on: []
-        related_to: []
-    operacion_studio/comunidad_gobernanza:
-        dir_name: Operación Comunidad Moderation & Editorial Governance Dashboard
-        title: 'Operación: Comunidad Moderation & Editorial Governance Dashboard'
-        scope:
-            - src/pages/operacion/comunidad.astro
-            - src/pages/operacion/gobernanza.astro
-            - src/pages/api/operacion/comunidad.ts
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    operacion_studio/cursos_lecciones:
-        dir_name: Curso Studio — Curriculum & Lesson Management
-        title: Curso Studio — Curriculum & Lesson Management
+        related_to:
+            - path: external_integrations
+            - path: identity_access
+    operation_studio_panel/cursos_studio:
+        dir_name: Curso Studio — Operación de Programas, Currículo y Lecciones
+        title: Curso Studio — Operación de Programas, Currículo y Lecciones
         scope:
             - src/pages/operacion/cursos/
-            - src/pages/api/operacion/cursos/
         source_files: []
         children: []
         depends_on: []
         related_to: []
-    operacion_studio/recursos:
-        dir_name: Operación de Recursos de Conocimiento (BFF + Studio UI)
-        title: Operación de Recursos de Conocimiento (BFF + Studio UI)
-        scope:
-            - src/pages/operacion/recursos/
-            - src/pages/api/operacion/recursos/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    operacion_studio/studio_tabs:
-        dir_name: Operación Studio — Curso Editor Tabs
-        title: Operación Studio — Curso Editor Tabs
+    operation_studio_panel/studio_shared:
+        dir_name: Operación Studio — Curso Management UI & Help Metadata
+        title: Operación Studio — Curso Management UI & Help Metadata
         scope:
             - src/components/operacion/studio/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    public_portal_pages:
-        dir_name: public_portal_pages
-        title: public_portal_pages
-        scope:
-            - src/pages/aula/
-            - src/pages/explorar.astro
-            - src/pages/mis-cursos.astro
-            - src/pages/mi-aprendizaje/
-            - src/pages/portafolio/
-            - src/pages/auth/
-            - src/pages/go/
-            - src/pages/p/
-            - src/pages/r/
-            - src/pages/marca/
-            - src/pages/verificar/
-        source_files: []
-        children:
-            - public_portal_pages/auth_pages
-            - public_portal_pages/mi_aprendizaje
-            - public_portal_pages/short_routes_and_branding
-        depends_on: []
-        related_to: []
-    public_portal_pages/auth_pages:
-        dir_name: Public Portal Authentication Pages
-        title: Public Portal Authentication Pages
-        scope:
-            - src/pages/auth/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    public_portal_pages/mi_aprendizaje:
-        dir_name: Mi Aprendizaje — Student Library, Agenda & Applied Projects Portal
-        title: Mi Aprendizaje — Student Library, Agenda & Applied Projects Portal
-        scope:
-            - src/pages/mi-aprendizaje/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    public_portal_pages/short_routes_and_branding:
-        dir_name: Public Short Routes & Branding Entry Points
-        title: Public Short Routes & Branding Entry Points
-        scope:
-            - src/pages/go/
-            - src/pages/p/
-            - src/pages/r/
-            - src/pages/marca/
-            - src/pages/verificar/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend:
-        dir_name: strapi_backend
-        title: strapi_backend
-        scope:
-            - strapi/src/api/
-            - strapi/config/
-            - strapi/scripts/
-        source_files: []
-        children:
-            - strapi_backend/certification_licensing
-            - strapi_backend/community_collaboration
-            - strapi_backend/curriculum_classroom
-            - strapi_backend/events_agenda
-            - strapi_backend/knowledge_resource_catalog
-            - strapi_backend/marketplace_producers
-            - strapi_backend/project_milestones
-            - strapi_backend/strapi_config_and_scripts
-            - strapi_backend/student_enrollment_progress
-        depends_on: []
-        related_to: []
-    strapi_backend/certification_licensing:
-        dir_name: Certification, Institutional License & Access Grant Domain (Strapi)
-        title: Certification, Institutional License & Access Grant Domain (Strapi)
-        scope:
-            - strapi/src/api/certificado/
-            - strapi/src/api/licencia-institucional/
-            - strapi/src/api/concesion-acceso/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/community_collaboration:
-        dir_name: Community Collaboration Content Types (Strapi)
-        title: Community Collaboration Content Types (Strapi)
-        scope:
-            - strapi/src/api/coleccion-usuario/
-            - strapi/src/api/contribucion-comunidad/
-            - strapi/src/api/activo-conocimiento/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/curriculum_classroom:
-        dir_name: Curriculum Content Model Programa _ Módulo _ Lección
-        title: 'Curriculum Content Model: Programa / Módulo / Lección'
-        scope:
-            - strapi/src/api/programa/
-            - strapi/src/api/modulo/
-            - strapi/src/api/leccion/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/events_agenda:
-        dir_name: Events & Agenda — Learning Events, Inbox, and Practical Deliveries
-        title: Events & Agenda — Learning Events, Inbox, and Practical Deliveries
-        scope:
-            - strapi/src/api/evento-aprendizaje/
-            - strapi/src/api/evento-inbox/
-            - strapi/src/api/entrega-practica/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/knowledge_resource_catalog:
-        dir_name: Knowledge Resource Catalog, Versioning & Semantic Relations
-        title: Knowledge Resource Catalog, Versioning & Semantic Relations
-        scope:
-            - strapi/src/api/recurso-conocimiento/
-            - strapi/src/api/version-recurso/
-            - strapi/src/api/relacion-recurso/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/marketplace_producers:
-        dir_name: Marketplace Producers & Editorial Audit Trail (Strapi Content Types)
-        title: Marketplace Producers & Editorial Audit Trail (Strapi Content Types)
-        scope:
-            - strapi/src/api/marca-origen/
-            - strapi/src/api/perfil-productor/
-            - strapi/src/api/registro-editorial/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/project_milestones:
-        dir_name: Project Milestones & Cohort Editions (Strapi Content Types)
-        title: Project Milestones & Cohort Editions (Strapi Content Types)
-        scope:
-            - strapi/src/api/hito-proyecto/
-            - strapi/src/api/proyecto-usuario/
-            - strapi/src/api/edicion-cohorte/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/strapi_config_and_scripts:
-        dir_name: Strapi Runtime Configuration & Seed_Provision Scripts
-        title: Strapi Runtime Configuration & Seed/Provision Scripts
-        scope:
-            - strapi/config/
-            - strapi/scripts/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    strapi_backend/student_enrollment_progress:
-        dir_name: Student Enrollment & Lesson Progress (Strapi Content Types)
-        title: Student Enrollment & Lesson Progress (Strapi Content Types)
-        scope:
-            - strapi/src/api/estudiante/
-            - strapi/src/api/matricula/
-            - strapi/src/api/progreso-leccion/
+            - src/lib/operacion-help.mjs
         source_files: []
         children: []
         depends_on: []

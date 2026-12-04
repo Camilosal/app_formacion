@@ -1,0 +1,1 @@
+Astro serverless endpoints that serve the public catalog, programs, contextual guides, BioCorral micro-lessons and Open Badges certificates by loading and projecting Strapi content through shared catalog core logic.

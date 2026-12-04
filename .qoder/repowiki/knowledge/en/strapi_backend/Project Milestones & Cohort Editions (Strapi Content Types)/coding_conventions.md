@@ -1,5 +1,0 @@
-- Controllers, services, and routes are minimal factory wrappers — each file imports `@strapi/strapi` and exports a single default created via `createCoreController` / `createCoreService` / `createCoreRouter` with the `api::<plugin>.<singular>` identifier.
-- Content-type schemas use kebab-case `singularName`/`pluralName` paired with snake_case `collectionName` (e.g. `hito-proyecto` → `hitos_proyecto`), and expose business enums as `enumeration` attributes with explicit `enum` arrays.
-- Complex or variable-length data is stored in `*_json` typed as `json` (e.g. `metadata_json`, `seguimiento_dias_json`, `agenda_sesiones_json`, `config_disponibilidad_json`) rather than adding new schema fields.
-- Cross-domain relationships are declared via `relation` attributes with both sides specified (`target` + `inversedBy`/`mappedBy`) so Strapi can generate bidirectional queries.
-- Lifecycle side-effects (cache invalidation) are centralized in a `lifecycles.ts` next to the schema and invoked through a shared utility (`notificarInvalidacionCache`) rather than inline logic.

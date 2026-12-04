@@ -1,1 +1,0 @@
-Strapi v4 plugin scaffolding (`@strapi/strapi` factories) with TypeScript `.ts` source files; schemas use Strapi core types (`string`, `datetime`, `enumeration`, `json`, `text`, `media`, `relation`).

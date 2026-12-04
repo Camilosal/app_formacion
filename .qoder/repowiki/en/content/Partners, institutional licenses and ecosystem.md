@@ -2,428 +2,343 @@
 
 <cite>
 **Referenced Files in This Document**
+- [schema.json](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json)
+- [licencia-institucional.ts](file://strapi/src/api/licencia-institucional/controllers/licencia-institucional.ts)
+- [licencia-institucional.ts](file://strapi/src/api/licencia-institucional/services/licencia-institucional.ts)
+- [schema.json](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json)
+- [edicion-cohorte.ts](file://strapi/src/api/edicion-cohorte/controllers/edicion-cohorte.ts)
+- [edicion-cohorte.ts](file://strapi/src/api/edicion-cohorte/services/edicion-cohorte.ts)
 - [kh-licencias-core.mjs](file://src/lib/kh-licencias-core.mjs)
-- [licencia-institucional schema.json](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json)
-- [operacion/licencias.ts](file://src/pages/api/operacion/licencias.ts)
-- [mi-aprendizaje/licencias.ts](file://src/pages/api/mi-aprendizaje/licencias.ts)
-- [licencias.astro](file://src/pages/mi-aprendizaje/licencias.astro)
-- [edicion-cohorte schema.json](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json)
-- [concesion-acceso schema.json](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json)
+- [licencias.ts](file://src/pages/api/mi-aprendizaje/licencias.ts)
+- [licencias.ts](file://src/pages/api/operacion/licencias.ts)
+- [iwagranja-commitment.ts](file://src/pages/api/integrations/ecosistema/iwagranja-commitment.ts)
+- [practice-event.ts](file://src/pages/api/integrations/ecosistema/practice-event.ts)
 - [kh09-aliados-licencias-comunidad.test.mjs](file://tests/kh09-aliados-licencias-comunidad.test.mjs)
-- [AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md](file://docs/Fase 2/AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md)
 </cite>
+
+## Table of Contents
+- [Product Overview](#product-overview)
+- [Core Business Flows](#core-business-flows)
+- [Feature Module List](#feature-module-list)
+- [Data & State](#data--state)
+- [Key Constraints & Boundaries](#key-constraints--boundaries)
 
 ## Product Overview
 
-The Hub Iwage learning portal provides public catalogs, paid enrollment, a live classroom with assignments and peer review, verifiable certificates, community participation, and **institutional licensing**. From a business standpoint, institutional licensing lets organizations such as universities, unions, companies, and rural collectives purchase or receive a fixed number of seats that grant their members access to selected programs without each person going through an individual checkout.
+The Formation portal is the learning layer of the Iwage Hub. It exposes a public catalog, paid enrollment, an interactive classroom with practical missions, verifiable certificates, community contributions, and institutional licensing. From a business standpoint, this document focuses on how organizations acquire access through institutional licenses, how cohorts organize groups of learners, and how these capabilities connect to the wider Hub ecosystem.
 
-The product serves four main audiences:
+Institutional licensing lets an organization such as a university, SENA center, company, or rural collective purchase a fixed number of seats. Learners can join through a shared redemption code or be assigned directly by an authorized coordinator. Cohorts group learners around a program, edition, schedule, instructor, location or virtual link, and they integrate with the Hub’s reservation system for capacity, slots and check-in. The ecosystem integration connects commitments, evidence and verified practice events from IwaGranja and other Hub applications back into Formation projects, lessons and portfolios.
 
-| Audience | Business role | Value delivered by this page |
-|---|---|---|
-| Student | Learner who discovers, enrolls, completes missions, earns certificates and builds a portfolio | One-time activation of an institutional seat; unified view of assigned licenses and resources |
-| Editorial and operations team | Content creators and operators running cohorts and reviewing evidence | Creation, state control and seat management for institutional agreements |
-| Partner and institution | Organization buying or receiving a license pool | A shared quota, optional coordinator, cohort linkage and progress reporting |
-| Governance | Superadmin and revisor roles managing editorial and operational scope | Restricted creation and modification of institutional licenses |
-
-The commercial model combines program and brand offers, free acquisition, eligibility checks, time-limited access grants, renewals, and institutional licenses per cohort. Licensing is not a separate product; it is a **shared entitlement bundle** that feeds the same access-granting engine used by free, paid, reservation-based and subscription flows.
-
-**Section sources**
-- [kh-licencias-core.mjs:4-12](file://src/lib/kh-licencias-core.mjs#L4-L12)
-- [licencia-institucional schema.json:3-8](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L3-L8)
-- [AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md:29](file://docs/Fase 2/AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md#L29)
+The intended audience is business, product and end-user stakeholders. Technical terms are kept minimal; when needed, they appear only as short references to source files at the end of relevant sections.
 
 ## Core Business Flows
 
-### Institutional license lifecycle
+### Institutional license acquisition and activation
 
-An institutional license represents an agreement between the Hub and an organization. It has a unique code, an organization name, entity type, validity window, maximum seats, linked resources, linked cohorts, optional coordinators, and a seat list. The license can be active, paused, expired, or revoked.
+An organization signs a convention that defines its name, entity type, maximum seats, validity period, linked resources and optional coordinators. A unique redemption code is generated and stored only as a secure hash. Learners redeem the code in their portal account, or a coordinator assigns seats directly. Each successful activation creates an access grant for every linked resource and records the seat as active.
 
 ```mermaid
 flowchart TD
-Start["Create institutional license"] --> Validate["Validate organization, entity type, resources and seats"]
-Validate --> GenerateCode["Generate unique redemption code and internal agreement code"]
-GenerateCode --> Persist["Persist hashed code, validity, quota and metadata"]
-Persist --> AssignSeat["Assign beneficiary seat"]
-AssignSeat --> CheckQuota{"Active seats below maximum?"}
-CheckQuota --> |No| Reject["Reject with quota exceeded"]
-CheckQuota --> |Yes| ActivateGrant["Activate access grant for linked resources"]
-ActivateGrant --> UpdateSeats["Update seat list and used quota"]
-UpdateSeats --> Monitor["Track enrollments, progress and certificates"]
-Monitor --> RenewOrRevoke{"Renew or revoke?"}
-RenewOrRevoke --> |Renew| ExtendValidity["Extend validity and continue grants"]
-RenewOrRevoke --> |Revoke| RevokeGrant["Revoke seat and access grant"]
-RevokeGrant --> End(["License closed"])
-ExtendValidity --> Monitor
-Reject --> End
+Start(["Organization receives institutional license"]) --> RedeemOrAssign["Learner redeems code<br/>or coordinator assigns seat"]
+RedeemOrAssign --> CheckLicense["Validate license state and dates"]
+CheckLicense --> SeatAvailable{"Seat available<br/>and not already assigned?"}
+SeatAvailable --> |No| Reject["Return business error:<br/>inactive, expired or quota exceeded"]
+SeatAvailable --> |Yes| CreateGrant["Create access grant for linked resources"]
+CreateGrant --> UpdateSeats["Mark seat active and update used count"]
+UpdateSeats --> ReportAccess["Record learning event and show activated resources"]
+ReportAccess --> End(["Learner has access until license expiry"])
 ```
 
 **Diagram sources**
-- [licencia-institucional schema.json:13-78](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L13-L78)
-- [kh-licencias-core.mjs:20-142](file://src/lib/kh-licencias-core.mjs#L20-L142)
-- [operacion/licencias.ts:78-140](file://src/pages/api/operacion/licencias.ts#L78-L140)
+- [licencias.ts:108-195](file://src/pages/api/mi-aprendizaje/licencias.ts#L108-L195)
+- [licencias.ts:232-321](file://src/pages/api/mi-aprendizaje/licencias.ts#L232-L321)
+- [kh-licencias-core.mjs:66-142](file://src/lib/kh-licencias-core.mjs#L66-L142)
+- [kh-licencias-core.mjs:157-200](file://src/lib/kh-licencias-core.mjs#L157-L200)
 
-### Seat assignment and redemption
+### Coordinator management and reporting
 
-There are two business paths to activate a seat:
-
-1. **Direct assignment:** An operator or authorized coordinator assigns a beneficiary email. The system validates the license state, checks whether the beneficiary already has a seat, verifies the remaining quota, activates the access grant, and records the seat.
-2. **Redemption code:** A learner enters a shared institutional code. The system hashes the code, finds the license, evaluates availability, activates the grant, and records the seat.
-
-Both paths use idempotency so that repeated requests do not create duplicate seats. If the beneficiary already has an active seat, the response reports success without creating a new grant.
+Authorized coordinators can assign or revoke seats for their institution. They also receive a progress summary that counts active seats, active enrollments, average progress and issued certificates. Coordinators do not automatically receive private learner data; privacy is enforced by matching seats to enrolled learners and filtering visible fields.
 
 ```mermaid
 sequenceDiagram
-participant User as "Beneficiary"
-participant Portal as "Mi Aprendizaje License Page"
-participant API as "Learning License API"
+participant Coordinator as "Coordinator"
+participant Portal as "My Learning Licenses API"
 participant License as "Institutional License"
-participant Grant as "Access Grant Engine"
-User->>Portal : Enter institutional code
-Portal->>API : POST redeem action
-API->>License : Find license by hashed code
-License-->>API : License record
-API->>License : Evaluate state, validity and quota
-License-->>API : Availability result
-alt Already has seat
-API-->>Portal : Idempotent success
-else Quota available
-API->>Grant : Activate grant for linked resources
-Grant-->>API : Subject key and grant code
-API->>License : Record seat and update used quota
-API-->>Portal : Activation result
-else Invalid or full
-API-->>Portal : Error with business reason
-end
+participant Grants as "Access Grants"
+participant Reports as "Progress Summary"
+Coordinator->>Portal : "Request license list"
+Portal->>License : "Fetch license and seats"
+License-->>Portal : "Active seats and metadata"
+Portal->>Reports : "Summarize enrollments and certificates"
+Reports-->>Portal : "Aggregated metrics without private identifiers"
+Portal-->>Coordinator : "Assigned and coordinated licenses"
+Coordinator->>Portal : "Assign or revoke seat"
+Portal->>Grants : "Activate or revoke grants per resource"
+Grants-->>Portal : "Grant result"
+Portal->>License : "Update seat status and used count"
+Portal-->>Coordinator : "Updated active count"
 ```
 
 **Diagram sources**
-- [mi-aprendizaje/licencias.ts:108-195](file://src/pages/api/mi-aprendizaje/licencias.ts#L108-L195)
-- [kh-licencias-core.mjs:66-142](file://src/lib/kh-licencias-core.mjs#L66-L142)
+- [licencias.ts:21-91](file://src/pages/api/mi-aprendizaje/licencias.ts#L21-L91)
+- [licencias.ts:197-230](file://src/pages/api/mi-aprendizaje/licencias.ts#L197-L230)
+- [licencias.ts:232-321](file://src/pages/api/mi-aprendizaje/licencias.ts#L232-L321)
+- [kh-licencias-core.mjs:144-155](file://src/lib/kh-licencias-core.mjs#L144-L155)
+- [kh-licencias-core.mjs:202-241](file://src/lib/kh-licencias-core.mjs#L202-L241)
 
-### Coordinator experience
+### Cohort lifecycle and Hub reservations
 
-An institutional coordinator is identified by subject key or email stored on the license, or by Hub superadmin/revisor role. Coordinators can:
+A cohort links a program, edition dates, schedule, location or URL, instructor, maximum capacity and operational flags. Its state moves from open to full, in progress, finished or canceled. Cohorts synchronize with the Hub’s reservation system so that slots, capacity and attendance remain consistent across Formación and Reservas.
 
-- View aggregated metrics for their license.
-- See active seats.
-- Assign additional seats up to the maximum.
-- Revoke seats when access must be withdrawn.
-- Query cohort evidence from the wider Hub ecosystem.
+```mermaid
+stateDiagram-v2
+[*] --> Open
+Open --> Full : "Maximum capacity reached"
+Open --> InProgress : "Start date reached"
+InProgress --> Finished : "End date reached"
+InProgress --> Cancelled : "Operational decision"
+Full --> InProgress : "Start date reached"
+Full --> Cancelled : "Operational decision"
+Finished --> [*]
+Cancelled --> [*]
+```
 
-Coordinators do not automatically receive private personal data beyond what is required for seat management. The system distinguishes between being a coordinator and having unrestricted administrative access.
+**Diagram sources**
+- [schema.json:52-56](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L52-L56)
+- [schema.json:39-42](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L39-L42)
+- [schema.json:80-90](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L80-L90)
+
+### Ecosystem commitment and evidence flow
+
+IwaGranja and other Hub applications can propose project commitments, accept them, share evidence and revoke consent. Formation validates the request signature, finds eligible projects and active cohort memberships, records idempotent inbox events and updates milestones, deliveries or portfolio items accordingly. This keeps practical work in external apps aligned with Formation’s portfolio and certification model.
+
+```mermaid
+sequenceDiagram
+participant App as "Ecosystem App"
+participant Integration as "Ecosystem Integration"
+participant Inbox as "Event Inbox"
+participant Projects as "User Projects"
+participant Cohort as "Cohort Membership"
+participant XAPI as "Learning Events"
+App->>Integration : "Commitment or practice event"
+Integration->>Integration : "Verify HMAC signature"
+Integration->>Projects : "Resolve student identity and projects"
+Projects-->>Integration : "Eligible project and milestones"
+Integration->>Cohort : "Check active membership and edition"
+Cohort-->>Integration : "Cohort reference"
+Integration->>Inbox : "Save idempotent event"
+Integration->>XAPI : "Record verified practice or access event"
+Integration-->>App : "Accepted, confirmed or duplicate result"
+```
+
+**Diagram sources**
+- [iwagranja-commitment.ts:61-149](file://src/pages/api/integrations/ecosistema/iwagranja-commitment.ts#L61-L149)
+- [practice-event.ts:36-292](file://src/pages/api/integrations/ecosistema/practice-event.ts#L36-L292)
+
+## Feature Module List
+
+### Institutional license module
+
+**Responsibility:** Represent an organizational agreement with a unique code, entity classification, seat limit, validity window, linked resources, editions and optional coordinators.
+
+**User value:** Organizations buy predictable access for N learners. Learners activate access through a code or direct assignment. Coordinators manage seats and view aggregated progress.
+
+**Acceptance criteria:**
+- A license must have a unique code, organization name, entity type and maximum seat count.
+- Redemption codes are normalized and stored only as hashes.
+- Activation checks license state, start and end dates, existing assignments and remaining seats.
+- Seats support direct assignment and code-based activation.
+- Revocation removes active access and updates the used seat count.
+- Progress summaries include active seats, active enrollments, average progress and issued certificates without exposing private learner details.
 
 **Section sources**
-- [kh-licencias-core.mjs:144-155](file://src/lib/kh-licencias-core.mjs#L144-L155)
-- [mi-aprendizaje/licencias.ts:21-91](file://src/pages/api/mi-aprendizaje/licencias.ts#L21-L91)
-- [licencias.astro:125-186](file://src/pages/mi-aprendizaje/licencias.astro#L125-L186)
+- [schema.json:14-79](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L14-L79)
+- [kh-licencias-core.mjs:20-64](file://src/lib/kh-licencias-core.mjs#L20-L64)
+- [kh-licencias-core.mjs:66-142](file://src/lib/kh-licencias-core.mjs#L66-L142)
+- [kh-licencias-core.mjs:144-241](file://src/lib/kh-licencias-core.mjs#L144-L241)
+- [licencias.ts:108-195](file://src/pages/api/mi-aprendizaje/licencias.ts#L108-L195)
+- [licencias.ts:232-321](file://src/pages/api/mi-aprendizaje/licencias.ts#L232-L321)
+- [kh09-aliados-licencias-comunidad.test.mjs:143-206](file://tests/kh09-aliados-licencias-comunidad.test.mjs#L143-L206)
 
-### Cohort integration
+### Operational license administration
 
-Cohorts represent scheduled editions of workshops, cohorts, events, days, or activities. They carry dates, maximum capacity, instructor information, location or URL, mode, agenda, availability configuration, and relations to resources, commercial offers, enrollments and access grants.
+**Responsibility:** Allow Hub super administrators to create, inspect and manage institutional licenses, set license states and perform seat operations.
 
-From a business perspective, an institutional license can link to one or more cohorts. This allows an organization to offer both asynchronous resources and time-bound experiences under the same agreement. Cohort evidence can be aggregated for coordinators by querying processed events associated with the linked cohort references.
+**User value:** Hub operators control license creation, validate published resources, generate secure codes and coordinate seat distribution.
+
+**Acceptance criteria:**
+- Only Hub super administrators can create or modify institutional licenses.
+- Creation requires a valid organization name, entity type, at least one published resource and seat limits within business bounds.
+- License state changes are validated against allowed values.
+- Seat assignment and revocation follow the same availability and grant rules as learner redemption.
+
+**Section sources**
+- [licencias.ts:21-60](file://src/pages/api/operacion/licencias.ts#L21-L60)
+- [licencias.ts:62-157](file://src/pages/api/operacion/licencias.ts#L62-L157)
+- [licencias.ts:159-250](file://src/pages/api/operacion/licencias.ts#L159-L250)
+
+### Cohort and edition module
+
+**Responsibility:** Model a specific offering of a program with dates, schedule, location or URL, instructor, capacity, synchronization status and relations to commercial offers, enrollments and access grants.
+
+**User value:** Operations teams publish workshops, cohorts, events and activities with clear capacity and scheduling information. Learners see available sessions and enroll through the Hub checkout flow.
+
+**Acceptance criteria:**
+- An edition must link to a program and optionally to a knowledge resource.
+- Capacity, dates, mode and synchronization fields are supported.
+- States cover open, full, in progress, finished and canceled.
+- Relations allow counting offers, enrollments and grants per cohort.
+
+**Section sources**
+- [schema.json:14-114](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L14-L114)
+
+### Ecosystem integration module
+
+**Responsibility:** Receive signed events from IwaGranja and other Hub applications, verify identity, enforce idempotency, update projects and milestones, record practice deliveries and emit learning events.
+
+**User value:** Practical work done in ecosystem apps becomes part of Formation projects, lesson deliveries and verifiable learning records. Commitments can be accepted, previewed, shared and revoked while preserving auditability.
+
+**Acceptance criteria:**
+- Requests require a valid HMAC signature and canonical timestamp.
+- Events are deduplicated by event identifier.
+- Student identity is resolved or created without replacing external identifiers.
+- Eligible projects and active cohort memberships are validated before accepting commitments.
+- Evidence is validated against configured activities and versions.
+- Idempotent inbox events and xAPI records are emitted even when downstream steps fail silently where appropriate.
+
+**Section sources**
+- [iwagranja-commitment.ts:36-149](file://src/pages/api/integrations/ecosistema/iwagranja-commitment.ts#L36-L149)
+- [practice-event.ts:17-292](file://src/pages/api/integrations/ecosistema/practice-event.ts#L17-L292)
+
+## Data & State
+
+### Core business entities
+
+| Entity | Business meaning | Key attributes | Ownership boundary |
+|---|---|---|---|
+| Institutional license | Organizational agreement granting up to N seats | Unique code, organization name, entity type, redemption hash, maximum seats, used seats, validity dates, linked resources, linked editions, coordinators, seat list, state | Hub operator creates; organization coordinates; learner activates |
+| Seat | One active beneficiary under a license | Email, subject key, name, state, grant code, activation path, timestamps | Stored inside the license; access granted through the Hub entitlement system |
+| Cohort | Time-bound offering of a program | Code, title, program relation, dates, schedule, location or URL, capacity, instructor, synchronization fields, state, resource relation | Operations team publishes; Hub reservations manages capacity |
+| Access grant | Entitlement for a learner to one or more resources | Origin, reference, offer code, subject key, resource slug, version scope, expiration | Created by checkout, free acquisition, eligibility or institutional activation |
+| Ecosystem event | Verified action from another Hub application | Event ID, origin, type, reference, payload summary, processed timestamp | Written by Formation integration; consumed by projects, deliveries and learning analytics |
 
 ```mermaid
 erDiagram
 LICENCIA_INSTITUCIONAL {
-string codigo PK
+string codigo
 string organizacion_nombre
-enum tipo_entidad
+string tipo_entidad
+string codigo_redencion_hash
 integer cupo_maximo
 integer cupos_usados
 datetime vigencia_desde
 datetime vigencia_hasta
-enum estado
-}
-RECURSO_CONOCIMIENTO {
-string slug PK
-string titulo
+string estado
 }
 EDICION_COHORTE {
-string codigo PK
+string codigo
 string titulo
 datetime fecha_inicio
 datetime fecha_fin
 integer cupo_maximo
-enum estado
+string instructor_nombre
+string estado
 string modalidad
 }
+RECURSO_CONOCIMIENTO {
+string slug
+string titulo
+}
 MATRICULA {
-string documentId PK
-string subject_key
+string estado
 float progreso_pct
 }
 CONCESION_ACCESO {
-string codigo PK
-string subject_key
-string origen_activacion
-string version_scope
-datetime expira_at
-enum estado
+string referencia
+string oferta_codigo
+string expira_at
 }
-LICENCIA_INSTITUCIONAL ||--o{ RECURSO_CONOCIMIENTO : "grants access to"
-LICENCIA_INSTITUCIONAL ||--o{ EDICION_COHORTE : "links to cohorts"
-EDICION_COHORTE ||--o{ MATRICULA : "has enrollments"
-EDICION_COHORTE ||--o{ CONCESION_ACCESO : "issues access grants"
-MATRICULA ||--o{ CONCESION_ACCESO : "receives grants"
+EVENTOS_INBOX {
+string event_id
+string origen
+string tipo_evento
+string referencia
+string estado
+}
+LICENCIA_INSTITUCIONAL ||--o{ SEAT : "contains"
+LICENCIA_INSTITUCIONAL }o--o{ RECURSO_CONOCIMIENTO : "links"
+LICENCIA_INSTITUCIONAL }o--o{ EDICION_COHORTE : "associates"
+EDICION_COHORTE ||--o{ MATRICULA : "has"
+EDICION_COHORTE ||--o{ CONCESION_ACCESO : "grants"
+EVENTOS_INBOX ||--o{ EDICION_COHORTE : "references"
 ```
 
 **Diagram sources**
-- [licencia-institucional schema.json:13-78](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L13-L78)
-- [edicion-cohorte schema.json:13-107](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L13-L107)
-- [concesion-acceso schema.json:13-135](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json#L13-L135)
-
-**Section sources**
-- [edicion-cohorte schema.json:3-107](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L3-L107)
-- [mi-aprendizaje/licencias.ts:197-230](file://src/pages/api/mi-aprendizaje/licencias.ts#L197-L230)
-
-## Feature Module List
-
-### Institutional license contract
-
-**Responsibility:** Define the legal and commercial boundary of an organization’s access pool.
-
-**User value:** Organizations get predictable access, clear validity, and measurable usage instead of per-person purchases.
-
-**Acceptance criteria:**
-
-- Each license has a unique agreement code and a hashed redemption code.
-- Entity types include educational institutions, SENA/guilds, companies, and rural collectives.
-- Maximum seats are enforced at assignment time.
-- Validity windows prevent activation before start or after expiration.
-- States support active, paused, expired, and revoked lifecycles.
-- Linked resources define which knowledge products are included.
-- Linked cohorts connect the license to scheduled experiences.
-
-**Section sources**
-- [licencia-institucional schema.json:13-78](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L13-L78)
-- [kh-licencias-core.mjs:4-12](file://src/lib/kh-licencias-core.mjs#L4-L12)
-
-### Seat registry and quota control
-
-**Responsibility:** Track beneficiaries, entry method, timestamps, revocation and grant identifiers.
-
-**User value:** Institutions can see exactly who has activated access and how many seats remain.
-
-**Acceptance criteria:**
-
-- Seats store email, optional subject key, name, status, grant code, entry method and timestamps.
-- Direct and code-based entries are distinguished.
-- Revoked seats are recorded with a timestamp.
-- Active seat count cannot exceed the configured maximum.
-- Duplicate activation for the same beneficiary is idempotent.
-
-**Section sources**
-- [kh-licencias-core.mjs:44-64](file://src/lib/kh-licencias-core.mjs#L44-L64)
-- [kh-licencias-core.mjs:104-142](file://src/lib/kh-licencias-core.mjs#L104-L142)
-
-### Redemption code handling
-
-**Responsibility:** Provide a secure, shareable activation mechanism without storing plain codes.
-
-**User value:** Institutions can distribute activation links or codes safely while keeping sensitive values hashed.
-
-**Acceptance criteria:**
-
-- Codes are normalized and uppercased before hashing.
-- Hashes are unique per license.
-- Code tails are preserved for display and queue identification.
-- Invalid or expired codes return explicit business errors.
-
-**Section sources**
-- [kh-licencias-core.mjs:20-42](file://src/lib/kh-licencias-core.mjs#L20-L42)
-- [mi-aprendizaje/licencias.ts:108-135](file://src/pages/api/mi-aprendizaje/licencias.ts#L108-L135)
-
-### Access grant integration
-
-**Responsibility:** Convert institutional entitlement into an immutable, independently verifiable access grant.
-
-**User value:** Institutional access participates in the same certification, version scope, expiry and audit model as other acquisition channels.
-
-**Acceptance criteria:**
-
-- Grants record origin, deduplication key, resource reference, version scope and expiration.
-- Institutional grants use `paquete` origin and `institucional` snapshot.
-- Version scope defaults to all versions unless otherwise specified.
-- Expiration follows the license validity when present.
-- Revocation triggers a corresponding grant event.
-
-**Section sources**
-- [kh-licencias-core.mjs:157-200](file://src/lib/kh-licencias-core.mjs#L157-L200)
-- [concesion-acceso schema.json:75-135](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json#L75-L135)
-
-### Operator license administration
-
-**Responsibility:** Allow Hub superadmins to create, inspect and manage institutional licenses.
-
-**User value:** Centralized governance prevents unauthorized license creation and ensures consistent commercial rules.
-
-**Acceptance criteria:**
-
-- Only superadmin can create or modify licenses.
-- At least one published resource must be linked.
-- Redemption code is generated if none is provided.
-- State changes require valid codes and states.
-- Seat assignment and revocation validate emails and quotas.
-
-**Section sources**
-- [operacion/licencias.ts:17-26](file://src/pages/api/operacion/licencias.ts#L17-L26)
-- [operacion/licencias.ts:62-140](file://src/pages/api/operacion/licencias.ts#L62-L140)
-- [operacion/licencias.ts:159-250](file://src/pages/api/operacion/licencias.ts#L159-L250)
-
-### Learner license activation page
-
-**Responsibility:** Present assigned licenses, allow code redemption and expose coordinator actions when authorized.
-
-**User value:** Learners have a single, branded entry point to activate institutional access and see related resources.
-
-**Acceptance criteria:**
-
-- Unauthenticated users are redirected to account login.
-- Assigned licenses show organization, state, source and linked resources.
-- Code input accepts uppercase codes and shows feedback.
-- Coordinator sections appear only when the user is authorized.
-- Errors are shown without exposing internal details.
-
-**Section sources**
-- [licencias.astro:11-59](file://src/pages/mi-aprendizaje/licencias.astro#L11-L59)
-- [licencias.astro:74-123](file://src/pages/mi-aprendizaje/licencias.astro#L74-L123)
-- [licencias.astro:189-280](file://src/pages/mi-aprendizaje/licencias.astro#L189-L280)
-
-### Cohort evidence aggregation
-
-**Responsibility:** Let coordinators see how many participants and shared evidences are associated with linked cohorts.
-
-**User value:** Institutions can measure engagement across synchronous and asynchronous components without exporting raw personal data.
-
-**Acceptance criteria:**
-
-- Only authorized coordinators can request cohort evidence.
-- Evidence is filtered by processed events and cohort references.
-- Results include cohort title, participant count and evidence count.
-- Empty cohort lists are reported clearly.
-
-**Section sources**
-- [mi-aprendizaje/licencias.ts:197-230](file://src/pages/api/mi-aprendizaje/licencias.ts#L197-L230)
-- [licencias.astro:239-263](file://src/pages/mi-aprendizaje/licencias.astro#L239-L263)
-
-## Data & State
-
-### Institutional license data model
-
-| Field | Business meaning | Notes |
-|---|---|---|
-| `codigo` | Unique agreement identifier | Required and unique |
-| `organizacion_nombre` | Organization name | Required |
-| `organizacion_nit_o_ref` | Optional tax or external reference | Free text |
-| `tipo_entidad` | Legal or organizational category | Educational, SENA/guild, company, rural collective |
-| `codigo_redencion_hash` | Secure hash of shared code | Unique; plain code is not stored |
-| `codigo_cola` | Display tail of the code | Used for queues and UI |
-| `cupo_maximo` | Maximum active seats | Minimum one |
-| `cupos_usados` | Count of active seats | Derived from seat list |
-| `recursos` | Included knowledge resources | Many-to-many |
-| `ediciones` | Linked cohorts | Many-to-many |
-| `vigencia_desde` | License start date | Optional |
-| `vigencia_hasta` | License expiration date | Optional |
-| `coordinadores_subject_keys_json` | Authorized coordinators | Subject keys and/or emails |
-| `asientos_json` | Beneficiary seat registry | JSON array |
-| `metadata_json` | Additional license metadata | JSON |
-| `estado` | Contract lifecycle | Active, paused, expired, revoked |
-
-**Section sources**
-- [licencia-institucional schema.json:13-78](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L13-L78)
+- [schema.json:14-79](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L14-L79)
+- [schema.json:14-114](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L14-L114)
+- [licencias.ts:137-154](file://src/pages/api/mi-aprendizaje/licencias.ts#L137-L154)
+- [licencias.ts:288-302](file://src/pages/api/mi-aprendizaje/licencias.ts#L288-L302)
+- [iwagranja-commitment.ts:43-59](file://src/pages/api/integrations/ecosistema/iwagranja-commitment.ts#L43-L59)
+- [practice-event.ts:240-256](file://src/pages/api/integrations/ecosistema/practice-event.ts#L240-L256)
 
 ### Key state transitions
 
-```mermaid
-stateDiagram-v2
-[*] --> Activa
-Activa --> Pausada : "Pause by operator"
-Pausada --> Activa : "Resume by operator"
-Activa --> Expirada : "Validity ends"
-Activa --> Revocada : "Revoke by operator"
-Pausada --> Expirada : "Validity ends"
-Pausada --> Revocada : "Revoke by operator"
-Expirada --> Revocada : "Close contract"
-Revocada --> [*]
-```
-
-**Diagram sources**
-- [kh-licencias-core.mjs:5](file://src/lib/kh-licencias-core.mjs#L5)
-- [licencia-institucional schema.json:74-78](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L74-L78)
-
-### Seat ownership boundaries
-
-Seat ownership is tied to either the beneficiary email or the platform subject key. This supports two scenarios:
-
-- Users activating through their portal session.
-- Beneficiaries managed by institutions without a prior portal identity.
-
-The seat registry does not replace student or grant records. It is a license-level ledger that complements the access-grant model.
+- **Institutional license:** `activa` → `pausada` → `expirada` → `revocada`. Only active licenses can assign seats. Validity dates prevent early activation and block expired agreements.
+- **Seat:** `activo` → `revocado`. Revocation triggers grant revocation for each linked resource and reduces the active seat count.
+- **Cohort:** `abierta` → `llena` → `en_curso` → `finalizada`, or any state → `cancelada`. Synchronization fields track pending, ok, error and omitted sync results with the reservation system.
+- **Ecosystem commitment:** no acceptance → accepted → evidence recorded; accepted → revoked. Revoke blocks further evidence submission.
+- **Practice event:** unprocessed → processed. Duplicate event IDs return success without creating a second record.
 
 **Section sources**
-- [kh-licencias-core.mjs:44-64](file://src/lib/kh-licencias-core.mjs#L44-L64)
-- [kh-licencias-core.mjs:104-122](file://src/lib/kh-licencias-core.mjs#L104-L122)
+- [schema.json:74-78](file://strapi/src/api/licencia-institucional/content-types/licencia-institucional/schema.json#L74-L78)
+- [schema.json:52-56](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L52-L56)
+- [schema.json:83-86](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L83-L86)
+- [kh-licencias-core.mjs:76-102](file://src/lib/kh-licencias-core.mjs#L76-L102)
+- [iwagranja-commitment.ts:121-144](file://src/pages/api/integrations/ecosistema/iwagranja-commitment.ts#L121-L144)
+- [practice-event.ts:65-76](file://src/pages/api/integrations/ecosistema/practice-event.ts#L65-L76)
 
-### Progress and certificate summary
+### Data ownership boundaries
 
-The license summary aggregates active seats, enrolled students matched by subject key, average progress and issued certificates. Certificates are counted only when they are not revoked and belong to a matching enrollment.
-
-This summary is intended for institutional reporting, not for replacing detailed student records.
+- The redemption code itself is never stored in plain form; only its hash is persisted.
+- Coordinator roles identify administrative responsibility but do not automatically expose private learner data.
+- Seat lists store email, subject key, name and grant metadata required for activation and revocation.
+- Cohort synchronization fields belong to operations and should not be edited manually outside the intended sync workflow.
+- Ecosystem events are append-only audit records; later processing may create or update projects, milestones and deliveries.
 
 **Section sources**
-- [kh-licencias-core.mjs:202-241](file://src/lib/kh-licencias-core.mjs#L202-L241)
+- [kh-licencias-core.mjs:20-37](file://src/lib/kh-licencias-core.mjs#L20-L37)
+- [kh-licencias-core.mjs:144-155](file://src/lib/kh-licencias-core.mjs#L144-L155)
+- [licencias.ts:43-87](file://src/pages/api/mi-aprendizaje/licencias.ts#L43-L87)
+- [schema.json:80-90](file://strapi/src/api/edicion-cohorte/content-types/edicion-cohorte/schema.json#L80-L90)
+- [iwagranja-commitment.ts:43-59](file://src/pages/api/integrations/ecosistema/iwagranja-commitment.ts#L43-L59)
 
 ## Key Constraints & Boundaries
 
-### Commercial constraints
+### Business constraints
 
-- Institutional licenses are **not unlimited**. The maximum seat count is enforced during every assignment.
-- Activation is blocked if the license is inactive, not yet started, or already expired.
-- A beneficiary cannot consume more than one active seat for the same license.
-- Redemptions are idempotent; repeated attempts return the existing seat rather than creating duplicates.
-- At least one published resource must be linked to a license.
-- Only Hub superadmin can create or modify institutional licenses.
-- Coordinators can manage seats for their license but cannot create licenses.
+- Institutional licenses are limited by maximum seats. Once the active seat count reaches the limit, new activations are rejected with a clear business error.
+- Licenses have explicit start and end validity. Early activation and expired agreements are blocked.
+- Only Hub super administrators can create or change institutional licenses. Coordinators can manage seats only for licenses they are explicitly associated with.
+- Cohort capacity is separate from license seats. A cohort can be full even when a license still has unused seats, or vice versa.
+- Ecosystem integrations require signed requests. Invalid signatures, missing identities, ineligible projects or revoked commitments are rejected.
+
+### Integration boundaries
+
+- Institutional activation writes access grants through the access-grant endpoint and emits learning events through the xAPI channel.
+- Cohort scheduling and capacity depend on the Hub reservation system. Local save does not guarantee remote sync; synchronization status is tracked separately.
+- Ecosystem events are idempotent through event identifiers and inbox records. Downstream failures should not create phantom duplicates.
+- Privacy-sensitive fields are filtered from coordinator views and public projections.
+
+### Non-functional expectations
+
+- Seat evaluation and grant building are deterministic and idempotent for repeated calls with the same beneficiary.
+- Ecosystem endpoints reject malformed JSON, invalid actions and unverifiable signatures before touching persistent data.
+- Progress summaries aggregate enrollments and certificates without returning private learner identifiers.
 
 **Section sources**
 - [kh-licencias-core.mjs:66-142](file://src/lib/kh-licencias-core.mjs#L66-L142)
-- [operacion/licencias.ts:62-67](file://src/pages/api/operacion/licencias.ts#L62-L67)
-- [mi-aprendizaje/licencias.ts:232-321](file://src/pages/api/mi-aprendizaje/licencias.ts#L232-L321)
-
-### Integration boundaries with the wider Hub ecosystem
-
-| Boundary | Direction | Business rule |
-|---|---|---|
-| Access grants | Outbound | Institutional entitlement becomes an immutable grant with deduplication, version scope and expiration |
-| Enrollments | Read and match | Progress and certificates are matched by subject key for institutional summaries |
-| Cohorts | Bidirectional | Licenses link to cohorts; cohort events feed evidence aggregation |
-| Reservations | External dependency | Paid and cohort-related flows depend on the reservations system; synchronization gaps must be reconciled |
-| Community and allies | Indirect | Partner brands and community contributions are governed separately from institutional licenses |
-
-The audit report notes that commercial and delivery flows involve catalog, availability, checkout, payment, event persistence, inbox processing and access grants. For institutional licenses, the same grant engine is reused, but the commercial trigger is the license agreement rather than a direct checkout.
-
-**Section sources**
-- [AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md:29](file://docs/Fase 2/AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md#L29)
-- [kh-licencias-core.mjs:157-200](file://src/lib/kh-licencias-core.mjs#L157-L200)
-
-### Security and privacy constraints
-
-- Redemption codes are stored as hashes, not plaintext.
-- Coordinators are authenticated by subject key or email, not by unrestricted admin rights.
-- Private evidence and downloads are accessed only with verified permission.
-- Public projections avoid exposing private fields such as private email addresses.
-- Learning events emitted for institutional activation include contextual metadata without unnecessary personal data.
-
-**Section sources**
-- [kh-licencias-core.mjs:33-37](file://src/lib/kh-licencias-core.mjs#L33-L37)
-- [kh-licencias-core.mjs:144-155](file://src/lib/kh-licencias-core.mjs#L144-L155)
-- [mi-aprendizaje/licencias.ts:174-185](file://src/pages/api/mi-aprendizaje/licencias.ts#L174-L185)
-
-### Quality and roadmap commitment
-
-Institutional licensing is part of the KH-09 increment focused on partners, alliances, licenses and community. Tests verify hybrid codes, shared quotas, coordinator authorization, idempotent redemption, progress summaries and grant payloads. This means the feature is treated as a product gate with evidence, not an experimental script.
-
-**Section sources**
+- [licencias.ts:21-26](file://src/pages/api/operacion/licencias.ts#L21-L26)
+- [licencias.ts:62-67](file://src/pages/api/operacion/licencias.ts#L62-L67)
+- [iwagranja-commitment.ts:61-79](file://src/pages/api/integrations/ecosistema/iwagranja-commitment.ts#L61-L79)
+- [practice-event.ts:36-62](file://src/pages/api/integrations/ecosistema/practice-event.ts#L36-L62)
 - [kh09-aliados-licencias-comunidad.test.mjs:143-206](file://tests/kh09-aliados-licencias-comunidad.test.mjs#L143-L206)

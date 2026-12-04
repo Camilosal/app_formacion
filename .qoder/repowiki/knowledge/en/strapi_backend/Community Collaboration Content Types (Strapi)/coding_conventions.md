@@ -1,5 +1,0 @@
-- Each plugin ships a minimal `controllers/<name>.ts`, `services/<name>.ts` and `routes/<name>.ts` that simply re-export `factories.createCoreController/Service/Router('api::<plugin>.<name>')`.
-- Content-type schemas declare `draftAndPublish: false` and store human-readable metadata in `info.singularName` / `pluralName` / `displayName` / `description`.
-- Cross-entity links are expressed as Strapi relations using `api::<target-plugin>.<target-type>` UIDs rather than raw foreign keys.
-- Validation that cannot be expressed in JSON schema is implemented in a per-content-type `lifecycles.ts` file calling shared helpers from `utils/kh-lifecycles` (e.g. `throwValidation`, `validatePrivateAssetRoute`).
-- Enumerated domains (tipo, estado_moderacion, formato, visibilidad, storage_driver, rol_entregable, rol_participante) are modelled as Strapi `enumeration` attributes with explicit enum arrays and defaults.

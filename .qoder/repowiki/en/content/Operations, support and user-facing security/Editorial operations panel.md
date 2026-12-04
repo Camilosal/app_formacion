@@ -3,400 +3,572 @@
 <cite>
 **Referenced Files in This Document**
 - [src/pages/operacion/index.astro](file://src/pages/operacion/index.astro)
+- [src/pages/operacion/login.astro](file://src/pages/operacion/login.astro)
 - [src/components/OperacionSidebar.astro](file://src/components/OperacionSidebar.astro)
 - [src/pages/operacion/cursos/index.astro](file://src/pages/operacion/cursos/index.astro)
-- [src/pages/operacion/cursos/[slug].astro](file://src/pages/operacion/cursos/[slug].astro)
 - [src/pages/operacion/recursos/index.astro](file://src/pages/operacion/recursos/index.astro)
-- [src/pages/operacion/recursos/[slug].astro](file://src/pages/operacion/recursos/[slug].astro)
-- [src/pages/operacion/asistencia.astro](file://src/pages/operacion/asistencia.astro)
-- [src/pages/operacion/entregas.astro](file://src/pages/operacion/entregas.astro)
 - [src/pages/operacion/matriculas.astro](file://src/pages/operacion/matriculas.astro)
-- [src/pages/operacion/gobernanza.astro](file://src/pages/operacion/gobernanza.astro)
+- [src/pages/operacion/entregas.astro](file://src/pages/operacion/entregas.astro)
+- [src/pages/operacion/asistencia.astro](file://src/pages/operacion/asistencia.astro)
+- [src/pages/operacion/comunidad.astro](file://src/pages/operacion/comunidad.astro)
+- [src/lib/kh-governance-core.mjs](file://src/lib/kh-governance-core.mjs)
+- [src/lib/kh-governance-audit.ts](file://src/lib/kh-governance-audit.ts)
+- [src/lib/operacion-recursos-auth.ts](file://src/lib/operacion-recursos-auth.ts)
+- [src/pages/api/operacion/recursos/gobernanza.ts](file://src/pages/api/operacion/recursos/gobernanza.ts)
 </cite>
 
 ## Product Overview
 
-The editorial operations panel is the secure backoffice for the Formación Hub of Iwagé. It lets the editorial, academic and operational teams create, publish and operate learning programs without leaving the portal. The product serves four user experiences: students discover, learn, submit evidence and verify certificates; the editorial and operations team creates and publishes programs, runs cohorts, reviews practical work and issues certificates; allies and institutions manage licenses and cohort access; governance roles control who can edit, review and publish content by brand and program.
+The editorial operations panel is the internal workspace for the Hub Iwage Formación team that creates, curates, publishes and operates learning programs. It is not a public catalog: it is an authenticated backoffice where curriculum designers, content authors, marketing and sales operators, field tutors, academic secretaries and governance reviewers collaborate around the same data.
 
-The panel is organized around a five-stage workflow that matches the lifecycle of a program:
+The panel is organized by operational stages rather than by technical tables. A user starts at the dashboard, moves through curriculum creation, pedagogical editing, cohort publication, student follow-up and certification, and can always return to the sidebar or dashboard. The product’s value is that these roles share one consistent workflow instead of switching between unrelated tools.
 
-1. **Creation and structure:** design curriculum, register brands, import Markdown and build modules and lessons.
-2. **Pedagogical editing:** configure the master card, cover, categories, blocks, formulas, checklists and quizzes.
-3. **Dissemination and capacity:** schedule editions and cohorts, synchronize seats with the Reservas system and verify marketplace visibility.
-4. **Tracking and field support:** record in-person attendance through QR codes, review practical submissions and follow student progress.
-5. **Certification and governance:** grant manual enrollments or scholarships, issue verifiable certificates and audit editorial transitions and payment events.
+Target users are:
 
-The dashboard shows key indicators such as brands, programs, students, enrollments, practical submissions and inbox events. A persistent left sidebar groups navigation by stage and role so operators can jump between catalog, resources, cohorts, attendance, submissions, enrollments, governance and technical Strapi administration at any time.
+| Role | Primary responsibility | Typical entry point |
+|---|---|---|
+| Curriculum designer | Create programs, assign brands, categories and modalities | `/operacion/cursos` |
+| Content author / editor | Edit program metadata, modules, lessons and lesson blocks | `/operacion/cursos/[slug]` |
+| Marketing or sales operator | Publish editions, sync quotas and payments with Reservas | `/operacion/cursos/[slug]?tab=ediciones` |
+| Field tutor or facilitator | Record attendance, review practical submissions and track progress | `/operacion/asistencia`, `/operacion/entregas` |
+| Academic secretary or support | Manually activate enrollments, issue certificates and audit events | `/operacion/matriculas` |
+| Governance reviewer | Review editorial states, maturity, transitions and audit history | `/operacion/gobernanza` |
+| Community mediator | Curate contributions and assign Peer Mentor roles within brand scope | `/operacion/comunidad` |
+
+The panel integrates with the public marketplace, Strapi CMS, private storage, payment and reservation systems, email, event outbox/inbox and Qdrant RAG. These integrations appear as operational actions such as “Sync → Reservas”, certificate emission, inbox inspection and diagnostics, not as developer endpoints.
 
 **Section sources**
-- [src/pages/operacion/index.astro:13-94](file://src/pages/operacion/index.astro#L13-L94)
-- [src/pages/operacion/index.astro:97-146](file://src/pages/operacion/index.astro#L97-L146)
+- [src/pages/operacion/index.astro:15-96](file://src/pages/operacion/index.astro#L15-L96)
+- [src/pages/operacion/login.astro:12-43](file://src/pages/operacion/login.astro#L12-L43)
 - [src/components/OperacionSidebar.astro:38-237](file://src/components/OperacionSidebar.astro#L38-L237)
 
 ## Core Business Flows
 
-### Program creation and publication flow
+### Operational lifecycle flow
 
-An operator starts from the Operations Dashboard and opens the Course Studio. They create a new program with title, URL slug, marketplace category, brand, modality, level, access level and initial draft or published state. The studio lists published and draft programs, counts modules and lessons, shows price and certification settings, and links to the public showcase. From the course detail page, the operator edits the master card, builds the curriculum, manages editions and cohorts, and reviews enrolled students.
-
-```mermaid
-flowchart TD
-Start["Operations Dashboard"] --> Catalog["Course Catalog"]
-Catalog --> NewProgram["Create Program"]
-NewProgram --> Studio["Course Studio"]
-Studio --> MasterCard["Master Card and Certification Rules"]
-Studio --> Curriculum["Modules and Lessons"]
-Studio --> Editions["Editions and Cohorts"]
-Studio --> Students["Enrollments and Gradebook"]
-MasterCard --> Publish["Publish or Keep Draft"]
-Curriculum --> Publish
-Editions --> SyncReservas["Sync Seats with Reservas"]
-Students --> Review["Review Submissions"]
-Review --> Certify["Issue Certificate"]
-```
-
-**Diagram sources**
-- [src/pages/operacion/index.astro:41-94](file://src/pages/operacion/index.astro#L41-L94)
-- [src/pages/operacion/cursos/index.astro:173-266](file://src/pages/operacion/cursos/index.astro#L173-L266)
-- [src/pages/operacion/cursos/[slug].astro:200-339](file://src/pages/operacion/cursos/[slug].astro#L200-L339)
-
-### Resource and mission studio flow
-
-Knowledge resources are managed separately from programs. Operators create canonical resources, set metadata, license, delivery modality, editorial state and technical maturity. They create semantic versions, upload private assets with integrity checks, configure commercial offers and check release readiness. Resources can be linked into an acyclic graph of relationships and used directly as standalone events or connected to programs.
+The panel models the product lifecycle as five stages. Each stage has a responsible role, a short description and direct actions.
 
 ```mermaid
 flowchart TD
-ResourceList["Resource Inventory"] --> CreateResource["Create Canonical Resource"]
-CreateResource --> Metadata["Identity, Taxonomy and Competencies"]
-Metadata --> Version["Create Semantic Version"]
-Version --> PrivateAsset["Upload Private Asset"]
-PrivateAsset --> Offer["Configure Commercial Offer"]
-Offer --> Readiness["Evaluate Release Readiness"]
-Readiness --> Relations["Add DAG Relationships"]
-Relations --> DirectEvent["Schedule Direct Event or Edition"]
-DirectEvent --> SyncReservas["Sync Seats with Reservas"]
+Start["Operational Dashboard"] --> Creation["1. Creation and Structure<br/>Curriculum design"]
+Creation --> Editing["2. Pedagogical Editing<br/>Author and editor"]
+Editing --> Publishing["3. Promotion and Quotas<br/>Marketing and sales"]
+Publishing --> FollowUp["4. Tracking and Fieldwork<br/>Tutor and facilitator"]
+FollowUp --> Certification["5. Certification and Governance<br/>Academic secretary and governance"]
+Certification --> End["Verified certificate and closed cohort"]
 ```
 
-**Diagram sources**
-- [src/pages/operacion/recursos/index.astro:47-180](file://src/pages/operacion/recursos/index.astro#L47-L180)
-- [src/pages/operacion/recursos/[slug].astro:158-343](file://src/pages/operacion/recursos/[slug].astro#L158-L343)
+[No sources needed since this diagram shows conceptual workflow, not actual code structure]
 
-### Attendance and submission review flow
+### Authentication and session flow
 
-Field facilitators use the QR check-in screen to confirm in-person attendance for direct event registrations and course enrollments. The same screen lists active editions, shows enrollment totals, confirmed attendees and pending participants, and allows one-click check-in. Academic reviewers then evaluate practical submissions using a four-level rubric, mark critical safety flags, add actionable feedback and approve or request adjustments.
+Access begins at the login page. If a valid admin session already exists, the user is redirected to the dashboard. Otherwise the form posts credentials to the operation login API and returns to the dashboard on success or displays an error on failure. From any protected page, logout calls the operation logout endpoint and returns to the login screen.
 
 ```mermaid
 sequenceDiagram
-participant Operator as "Operator"
-participant Checkin as "Attendance Screen"
-participant API as "Check-in API"
-participant Roster as "Roster View"
-participant Reviewer as "Submission Review"
-Operator->>Checkin : Enter QR or registration code
-Checkin->>API : POST check-in
-API-->>Checkin : Already checked or confirmed
-Checkin->>Roster : Reload selected edition
-Roster->>API : GET edition roster
-API-->>Roster : Attendees and summary
-Reviewer->>Reviewer : Select rubric levels and feedback
-Reviewer->>API : POST review decision
-API-->>Reviewer : Updated revision state
+participant User as "Editorial Operator"
+participant Login as "Login Page"
+participant AuthAPI as "Operation Login API"
+participant Dashboard as "Operations Dashboard"
+participant Sidebar as "Operations Sidebar"
+User->>Login : Open /operacion/login
+Login->>AuthAPI : POST credentials
+AuthAPI-->>Login : Session cookie
+Login->>Dashboard : Redirect to /operacion
+Dashboard->>Sidebar : Render navigation by stage and role
+User->>Sidebar : Click Sync → Reservas or Logout
+Sidebar->>AuthAPI : POST sync-reservas or logout
+AuthAPI-->>Sidebar : Result or redirect
 ```
 
 **Diagram sources**
-- [src/pages/operacion/asistencia.astro:24-65](file://src/pages/operacion/asistencia.astro#L24-L65)
-- [src/pages/operacion/asistencia.astro:67-193](file://src/pages/operacion/asistencia.astro#L67-L193)
-- [src/pages/operacion/entregas.astro:50-187](file://src/pages/operacion/entregas.astro#L50-L187)
+- [src/pages/operacion/login.astro:25-67](file://src/pages/operacion/login.astro#L25-L67)
+- [src/pages/operacion/index.astro:233-253](file://src/pages/operacion/index.astro#L233-L253)
+- [src/components/OperacionSidebar.astro:400-427](file://src/components/OperacionSidebar.astro#L400-L427)
 
-### Enrollment, certificate and governance flow
+**Section sources**
+- [src/pages/operacion/login.astro:1-69](file://src/pages/operacion/login.astro#L1-L69)
+- [src/pages/operacion/index.astro:1-13](file://src/pages/operacion/index.astro#L1-L13)
+- [src/components/OperacionSidebar.astro:400-427](file://src/components/OperacionSidebar.astro#L400-L427)
 
-Support staff can manually activate enrollments or scholarships, view recent enrollments, see whether a certificate exists and emit a verifiable certificate when eligibility rules are met. Payment and integration events arrive through an HMAC inbox that operators can inspect. Governance provides a brand-scoped board where editorial roles move resources through mandatory states, complete pedagogical gate criteria, update independent technical maturity and read the full audit trail.
+### Course creation and studio flow
+
+A curriculum designer opens the course catalog, optionally filters by brand, category, modality or status, and creates a new program. The form collects title, slug, marketplace category, brand, modality, level, access level and initial publication state. On success, the user is redirected into the course studio.
+
+Inside the studio, the designer can edit the master card, organize modules and lessons, import Markdown, preview the public vitrine and manage editions. The sidebar highlights the active tab and action so the operator always knows whether they are viewing the catalog, curriculum tree, edition list, student grades or lesson builder.
 
 ```mermaid
 flowchart TD
-Manual["Manual Enrollment or Scholarship"] --> Enrollments["Enrollment Table"]
-Enrollments --> Eligibility{"Eligible for Certificate?"}
-Eligibility --> |Yes| Emit["Emit Verifiable Certificate"]
-Eligibility --> |No| Wait["Complete Requirements"]
-Enrollments --> Inbox["HMAC Inbox Events"]
-Governance["Governance Board"] --> Gate["Pedagogical Gate Criteria"]
-Gate --> Transition["Editorial State Transition"]
-Transition --> Audit["Audit Trail"]
+Catalog["Course Catalog"] --> NewForm["Create Program Form"]
+NewForm --> Validate["Validate title, slug, brand, modality and state"]
+Validate --> Create["Create program via API"]
+Create --> Studio["Open Course Studio"]
+Studio --> Metadata["Edit Master Card"]
+Studio --> Curriculum["Organize Modules and Lessons"]
+Studio --> Editions["Manage Editions and Cohorts"]
+Studio --> Preview["Preview Public Vitrine"]
 ```
 
 **Diagram sources**
-- [src/pages/operacion/matriculas.astro:53-133](file://src/pages/operacion/matriculas.astro#L53-L133)
-- [src/pages/operacion/gobernanza.astro:118-157](file://src/pages/operacion/gobernanza.astro#L118-L157)
-- [src/pages/operacion/gobernanza.astro:213-311](file://src/pages/operacion/gobernanza.astro#L213-L311)
+- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-L265)
+- [src/pages/operacion/cursos/index.astro:446-492](file://src/pages/operacion/cursos/index.astro#L446-L492)
+- [src/components/OperacionSidebar.astro:54-126](file://src/components/OperacionSidebar.astro#L54-L126)
+
+**Section sources**
+- [src/pages/operacion/cursos/index.astro:22-149](file://src/pages/operacion/cursos/index.astro#L22-L149)
+- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-L265)
+- [src/pages/operacion/cursos/index.astro:446-492](file://src/pages/operacion/cursos/index.astro#L446-L492)
+
+### Knowledge resource and release readiness flow
+
+The knowledge resource studio manages canonical resources, pedagogical metadata, semantic versions, private assets, commercial offers, relationships and release readiness. An operator creates or updates a resource, creates a version, uploads a private file, configures an offer and checks readiness before making it commercially available.
+
+```mermaid
+flowchart TD
+Resource["Knowledge Resource"] --> Version["Create Semantic Version"]
+Version --> Asset["Upload Private Asset"]
+Asset --> Offer["Configure Commercial Offer"]
+Offer --> Readiness["Check Release Readiness"]
+Readiness --> Published["Available Through Marketplace or Grant"]
+```
+
+**Diagram sources**
+- [src/pages/operacion/recursos/index.astro:47-180](file://src/pages/operacion/recursos/index.astro#L47-L180)
+- [src/pages/operacion/recursos/index.astro:249-300](file://src/pages/operacion/recursos/index.astro#L249-L300)
+
+**Section sources**
+- [src/pages/operacion/recursos/index.astro:1-45](file://src/pages/operacion/recursos/index.astro#L1-L45)
+- [src/pages/operacion/recursos/index.astro:47-180](file://src/pages/operacion/recursos/index.astro#L47-L180)
+- [src/pages/operacion/recursos/index.astro:219-300](file://src/pages/operacion/recursos/index.astro#L219-L300)
+
+### Attendance and practical submission flow
+
+Field operators record attendance using QR codes, enrollment codes or cohort rosters. The interface accepts `QR-...`, `MAT-...` and `CON-...` identifiers, confirms the check-in and refreshes the roster summary.
+
+Practical submissions are reviewed under a four-level rubric. The reviewer selects scores per dimension, marks critical safety failures when relevant, adds actionable feedback and chooses approval or request-for-adjustment. The view also shows evidence text, optional private files, EMT observations and metacognitive reflection.
+
+```mermaid
+flowchart TD
+Checkin["Scan QR or Enrollment Code"] --> Validate["Validate Student and Edition"]
+Validate --> Confirm["Confirm Attendance"]
+Confirm --> Roster["Refresh Roster Summary"]
+Submission["Student Practical Submission"] --> Review["Load Evidence and Rubric"]
+Review --> Score["Score Four Dimensions"]
+Score --> Safety{"Critical Safety Failure?"}
+Safety --> |Yes| Flag["Mark Critical Safety Flag"]
+Safety --> |No| Feedback["Add Instructor Feedback"]
+Flag --> Decision["Approve or Request Adjustments"]
+Feedback --> Decision
+```
+
+**Diagram sources**
+- [src/pages/operacion/asistencia.astro:24-65](file://src/pages/operacion/asistencia.astro#L24-L65)
+- [src/pages/operacion/asistencia.astro:75-190](file://src/pages/operacion/asistencia.astro#L75-L190)
+- [src/pages/operacion/entregas.astro:51-187](file://src/pages/operacion/entregas.astro#L51-L187)
+
+**Section sources**
+- [src/pages/operacion/asistencia.astro:1-65](file://src/pages/operacion/asistencia.astro#L1-L65)
+- [src/pages/operacion/asistencia.astro:67-190](file://src/pages/operacion/asistencia.astro#L67-L190)
+- [src/pages/operacion/entregas.astro:1-43](file://src/pages/operacion/entregas.astro#L1-L43)
+- [src/pages/operacion/entregas.astro:51-187](file://src/pages/operacion/entregas.astro#L51-L187)
+
+### Enrollment, certificate and HMAC audit flow
+
+The academic secretary can manually activate an enrollment by name, email and program. The table shows enrollment code, student, program, state, confirmed attendance and certificate status. When a student is eligible, the secretary emits a verifiable certificate. The same page lists recent Inbox events so support staff can inspect payment and integration events.
+
+```mermaid
+sequenceDiagram
+participant Secretary as "Academic Secretary"
+participant ManualForm as "Manual Enrollment Form"
+participant MatriculaAPI as "Manual Enrollment API"
+participant EmitAPI as "Certificate Emission API"
+participant Table as "Enrollment Table"
+Secretary->>ManualForm : Enter name, email and program
+ManualForm->>MatriculaAPI : POST manual enrollment
+MatriculaAPI-->>Table : Return enrollment code
+Table->>EmitAPI : POST emit certificate when eligible
+EmitAPI-->>Table : Return verification code
+Table->>Secretary : Show verified certificate link
+```
+
+**Diagram sources**
+- [src/pages/operacion/matriculas.astro:53-71](file://src/pages/operacion/matriculas.astro#L53-L71)
+- [src/pages/operacion/matriculas.astro:135-174](file://src/pages/operacion/matriculas.astro#L135-L174)
+
+**Section sources**
+- [src/pages/operacion/matriculas.astro:1-40](file://src/pages/operacion/matriculas.astro#L1-L40)
+- [src/pages/operacion/matriculas.astro:53-132](file://src/pages/operacion/matriculas.astro#L53-L132)
+- [src/pages/operacion/matriculas.astro:135-174](file://src/pages/operacion/matriculas.astro#L135-L174)
+
+### Community moderation flow
+
+Community mediators see contributions filtered by their brand scope. For each item they can publish, mark resolved, hide or highlight a participant as Peer Mentor. Consent status is shown explicitly because public visibility depends on an active consent record.
+
+```mermaid
+flowchart TD
+Load["Load Contributions Within Brand Scope"] --> Consent{"Consent Active?"}
+Consent --> |No| HideOnly["Hide Only"]
+Consent --> |Yes| Moderate["Publish, Resolve or Hide"]
+Moderate --> Role["Assign Peer Mentor Role"]
+Role --> Refresh["Reload Moderation Queue"]
+```
+
+**Diagram sources**
+- [src/pages/operacion/comunidad.astro:13-25](file://src/pages/operacion/comunidad.astro#L13-L25)
+- [src/pages/operacion/comunidad.astro:47-82](file://src/pages/operacion/comunidad.astro#L47-L82)
+
+**Section sources**
+- [src/pages/operacion/comunidad.astro:1-39](file://src/pages/operacion/comunidad.astro#L1-L39)
+- [src/pages/operacion/comunidad.astro:47-114](file://src/pages/operacion/comunidad.astro#L47-L114)
 
 ## Feature Module List
 
-### Operations Dashboard
+### Operations dashboard
 
-**Responsibility:** Provide the entry point for all editorial and operational tasks, show KPIs and guide users by stage and role.
+The dashboard shows KPIs for brands, programs, students, enrollments, practical submissions and Inbox events. It presents the five-stage workflow with role labels and quick actions. Superadmins can refresh subsystem diagnostics and reindex Qdrant. It also exposes global “Sync → Reservas” and logout actions.
 
-**User value:** One place to start curriculum design, resource editing, cohort scheduling, field tracking and certification.
+User value: immediate situational awareness and fast navigation to the next step in the operational lifecycle.
 
-**Acceptance criteria:**
-- Requires a validated administrative session before showing content.
-- Displays counts for brands, programs, students, enrollments, practical submissions and inbox events.
-- Shows the five workflow stages with their responsible roles and primary actions.
-- Offers global synchronization with the Reservas system and logout.
+Acceptance criteria:
 
-**Section sources**
-- [src/pages/operacion/index.astro:8-39](file://src/pages/operacion/index.astro#L8-L39)
-- [src/pages/operacion/index.astro:41-94](file://src/pages/operacion/index.astro#L41-L94)
-- [src/pages/operacion/index.astro:97-146](file://src/pages/operacion/index.astro#L97-L146)
-- [src/pages/operacion/index.astro:205-227](file://src/pages/operacion/index.astro#L205-L227)
-
-### Left Sidebar Navigation
-
-**Responsibility:** Group every backoffice action by workflow stage and role, highlight the current page, keep the active program context and expose quick sync and logout actions.
-
-**User value:** Consistent navigation across courses, resources, cohorts, attendance, submissions, enrollments, governance and external tools.
-
-**Acceptance criteria:**
-- Groups items under Summary, Creation, Pedagogical Editing, Dissemination, Tracking and Certification.
-- Highlights the active link based on current path and query parameters.
-- Preserves the active course slug when navigating inside the Course Studio.
-- Supports collapse on desktop and drawer behavior on mobile.
+- Counts load from Strapi collections without blocking the page if a collection fails.
+- Workflow cards show correct role labels and links.
+- Superadmin-only diagnostics are hidden for non-superadmin sessions.
+- Sync and diagnostic buttons provide loading, success and error messages.
 
 **Section sources**
+- [src/pages/operacion/index.astro:15-96](file://src/pages/operacion/index.astro#L15-L96)
+- [src/pages/operacion/index.astro:123-176](file://src/pages/operacion/index.astro#L123-L176)
+- [src/pages/operacion/index.astro:233-345](file://src/pages/operacion/index.astro#L233-L345)
+
+### Operations sidebar
+
+The sidebar groups navigation into six blocks: summary and control, creation and structure, pedagogical editing, promotion and quotas, tracking and fieldwork, and certification and governance. Each block shows the intended role and highlights the active route. It supports collapse behavior, mobile drawer behavior, external links, help attributes and two special actions: sync reservations and logout.
+
+User value: predictable navigation aligned with business stages instead of URL paths.
+
+Acceptance criteria:
+
+- Active state matches current path, tab and action parameters.
+- External links open in a new tab with safe rel attributes.
+- Sync button disables itself during the request and shows OK, skipped and error counts.
+- Logout posts to the operation logout endpoint and redirects to the login page.
+
+**Section sources**
+- [src/components/OperacionSidebar.astro:1-37](file://src/components/OperacionSidebar.astro#L1-L37)
 - [src/components/OperacionSidebar.astro:38-237](file://src/components/OperacionSidebar.astro#L38-L237)
-- [src/components/OperacionSidebar.astro:240-354](file://src/components/OperacionSidebar.astro#L240-L354)
-- [src/components/OperacionSidebar.astro:356-430](file://src/components/OperacionSidebar.astro#L356-L430)
+- [src/components/OperacionSidebar.astro:356-429](file://src/components/OperacionSidebar.astro#L356-L429)
 
-### Course Catalog and Studio
+### Course catalog and studio
 
-**Responsibility:** List, filter and create programs; open the four-tab Course Studio for master card, curriculum, editions and students.
+The catalog merges published and draft programs, counts modules and lessons, resolves marketplace category, shows price and access level, and provides client-side filtering by search term, category, brand, modality and publication state. The create form validates required fields and redirects to the course studio after successful creation.
 
-**User value:** Editors can build programs without switching to a technical CMS. Operators can see published and draft status, module and lesson counts, price, certification hours and marketplace preview.
+User value: one place to discover, filter, create and enter the curriculum studio without leaving the portal.
 
-**Acceptance criteria:**
-- Loads published and draft programs, merges them safely and sorts by title.
-- Filters by search text, marketplace category, brand, modality and publication state.
-- Creates a program and redirects to its studio after success.
-- Shows tabs for master card, curriculum, editions and students.
-- Computes total lessons, certified hours, gradebook rows and availability for presencial modalities.
+Acceptance criteria:
 
-**Section sources**
-- [src/pages/operacion/cursos/index.astro:45-148](file://src/pages/operacion/cursos/index.astro#L45-L148)
-- [src/pages/operacion/cursos/index.astro:173-266](file://src/pages/operacion/cursos/index.astro#L173-L266)
-- [src/pages/operacion/cursos/index.astro:268-403](file://src/pages/operacion/cursos/index.astro#L268-L403)
-- [src/pages/operacion/cursos/index.astro:406-531](file://src/pages/operacion/cursos/index.astro#L406-L531)
-- [src/pages/operacion/cursos/[slug].astro:16-198](file://src/pages/operacion/cursos/[slug].astro#L16-L198)
-- [src/pages/operacion/cursos/[slug].astro:200-339](file://src/pages/operacion/cursos/[slug].astro#L200-L339)
-
-### Knowledge Resource Studio
-
-**Responsibility:** Manage canonical knowledge resources, semantic versions, private assets, commercial offers, DAG relationships and direct event editions.
-
-**User value:** Content authors can maintain reusable resources, attach files securely, define offers and validate readiness before publication.
-
-**Acceptance criteria:**
-- Lists resources with type, modality, editorial state, technical maturity, version, assets and offer status.
-- Creates or updates resource metadata including license, moments of need, usage contexts, objectives and competencies.
-- Adds and removes acyclic relationships between resources.
-- Creates semantic versions and uploads private assets.
-- Configures offers and evaluates release readiness.
-- Schedules direct event editions and synchronizes seats with Reservas.
-- Restricts editing to operators whose brand scope matches the resource.
+- Draft and published programs are deduplicated by document ID.
+- Published count and draft count are accurate.
+- Slug generation is automatic but editable.
+- Filters work without network requests after initial load.
+- Creation posts to the program API and navigates on success.
 
 **Section sources**
-- [src/pages/operacion/recursos/index.astro:12-23](file://src/pages/operacion/recursos/index.astro#L12-L23)
+- [src/pages/operacion/cursos/index.astro:22-149](file://src/pages/operacion/cursos/index.astro#L22-L149)
+- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-L265)
+- [src/pages/operacion/cursos/index.astro:406-530](file://src/pages/operacion/cursos/index.astro#L406-L530)
+
+### Knowledge resource studio
+
+The resource studio supports creating or updating a resource, creating a semantic version, uploading a private asset, configuring an offer and refreshing the inventory. Inventory rows show type, delivery modality, editorial state, technical maturity, active version, assets count, principal offer and readiness status.
+
+User value: controlled publishing pipeline where versions, assets, offers and readiness are visible and auditable.
+
+Acceptance criteria:
+
+- Resource types, delivery modalities, maturity levels, editorial states and version scopes come from domain constants.
+- Readiness shows either eligible or blockers.
+- Upload uses multipart form data.
+- Offer save converts price to a number and treats checkbox presence as boolean.
+- Log area shows raw API responses for debugging.
+
+**Section sources**
+- [src/pages/operacion/recursos/index.astro:1-23](file://src/pages/operacion/recursos/index.astro#L1-L23)
 - [src/pages/operacion/recursos/index.astro:47-180](file://src/pages/operacion/recursos/index.astro#L47-L180)
-- [src/pages/operacion/recursos/index.astro:185-305](file://src/pages/operacion/recursos/index.astro#L185-L305)
-- [src/pages/operacion/recursos/[slug].astro:33-73](file://src/pages/operacion/recursos/[slug].astro#L33-L73)
-- [src/pages/operacion/recursos/[slug].astro:124-156](file://src/pages/operacion/recursos/[slug].astro#L124-L156)
-- [src/pages/operacion/recursos/[slug].astro:158-343](file://src/pages/operacion/recursos/[slug].astro#L158-L343)
-- [src/pages/operacion/recursos/[slug].astro:345-465](file://src/pages/operacion/recursos/[slug].astro#L345-L465)
+- [src/pages/operacion/recursos/index.astro:185-304](file://src/pages/operacion/recursos/index.astro#L185-L304)
 
-### Attendance Check-in
+### Enrollments and certificates
 
-**Responsibility:** Record in-person attendance for direct event registrations and course enrollments, and display per-edition rosters.
+This module allows manual enrollment activation, displays enrollment records with related student, program and certificate information, and emits certificates for eligible enrollments. It also shows recent Inbox events for HMAC audit purposes.
 
-**User value:** Field facilitators can quickly confirm presence with a QR code or registration code and see who still needs to check in.
+User value: academic secretaries can complete enrollment exceptions and issue certificates without opening the technical CMS.
 
-**Acceptance criteria:**
-- Accepts QR tokens and registration codes starting with MAT or CON.
-- Calls the check-in endpoint and shows success or error messages.
-- Loads available editions and displays total enrollees, confirmed attendees and pending participants.
-- Allows one-click confirmation for unattended participants.
-- Refreshes the roster after successful check-in.
+Acceptance criteria:
+
+- Manual enrollment requires name, email and program.
+- Success message includes the generated enrollment code.
+- Certificate emission requires the enrollment document ID.
+- Existing certificates render as verification links.
+- Inbox section loads recent events even if other queries fail.
 
 **Section sources**
-- [src/pages/operacion/asistencia.astro:7-11](file://src/pages/operacion/asistencia.astro#L7-L11)
+- [src/pages/operacion/matriculas.astro:1-40](file://src/pages/operacion/matriculas.astro#L1-L40)
+- [src/pages/operacion/matriculas.astro:53-132](file://src/pages/operacion/matriculas.astro#L53-L132)
+- [src/pages/operacion/matriculas.astro:135-174](file://src/pages/operacion/matriculas.astro#L135-L174)
+
+### Practical submission review
+
+The review page loads submissions with enrolled student, program, lesson, evidence text, optional private file, EMT observation and metacognitive reflection. Reviewers score four dimensions, flag critical safety issues, add feedback and choose approval or request adjustments. Access is filtered by evidencia ACL rules.
+
+User value: structured evaluation aligned with the pedagogical model while keeping sensitive files behind permission checks.
+
+Acceptance criteria:
+
+- Submissions are filtered by `canAccessEvidencia`.
+- Default scores are initialized from existing rubric data.
+- Safety flag is included in submitted scores.
+- Approval and adjustment buttons post the same review API with different decision values.
+- Errors prevent button reuse until reload.
+
+**Section sources**
+- [src/pages/operacion/entregas.astro:1-31](file://src/pages/operacion/entregas.astro#L1-L31)
+- [src/pages/operacion/entregas.astro:51-187](file://src/pages/operacion/entregas.astro#L51-L187)
+- [src/pages/operacion/entregas.astro:190-222](file://src/pages/operacion/entregas.astro#L190-L222)
+
+### Attendance check-in
+
+The check-in interface accepts QR tokens or enrollment codes, confirms attendance and refreshes the selected cohort roster. The roster shows total enrolled, confirmed attendees and pending participants, plus one-click check-in for unconfirmed students.
+
+User value: fast field check-in with immediate feedback and cohort overview.
+
+Acceptance criteria:
+
+- Input normalizes to uppercase and distinguishes enrollment codes from QR tokens.
+- Success result shows confirmation message and clears input.
+- Roster loads editions from the check-in API.
+- One-click check-in uses the stored enrollment code.
+- Error results display a red message box.
+
+**Section sources**
+- [src/pages/operacion/asistencia.astro:1-23](file://src/pages/operacion/asistencia.astro#L1-L23)
 - [src/pages/operacion/asistencia.astro:24-65](file://src/pages/operacion/asistencia.astro#L24-L65)
-- [src/pages/operacion/asistencia.astro:67-193](file://src/pages/operacion/asistencia.astro#L67-L193)
+- [src/pages/operacion/asistencia.astro:67-190](file://src/pages/operacion/asistencia.astro#L67-L190)
 
-### Practical Submission Review
+### Community moderation
 
-**Responsibility:** Present graded evidence for peer-reviewed practical work and allow academic reviewers to apply a four-level rubric.
+The moderation queue loads community contributions, filters them by operator brand scope, maps public contribution fields and computes consent validity. Operators can publish, resolve, hide or promote a participant to Peer Mentor.
 
-**User value:** Tutors can evaluate performance evidence, flag critical safety issues, give actionable feedback and approve or request adjustments.
+User value: safe curation of learner contributions with explicit consent handling and brand-scoped permissions.
 
-**Acceptance criteria:**
-- Loads submissions with student, program, lesson and file information.
-- Applies evidence access control so only authorized operators can review each submission.
-- Displays existing scores, safety flag, reflection and observed errors.
-- Allows selection of rubric dimensions and levels.
-- Saves approval or adjustment decisions with feedback.
+Acceptance criteria:
 
-**Section sources**
-- [src/pages/operacion/entregas.astro:10-31](file://src/pages/operacion/entregas.astro#L10-L31)
-- [src/pages/operacion/entregas.astro:33-43](file://src/pages/operacion/entregas.astro#L33-L43)
-- [src/pages/operacion/entregas.astro:50-187](file://src/pages/operacion/entregas.astro#L50-L187)
-- [src/pages/operacion/entregas.astro:190-223](file://src/pages/operacion/entregas.astro#L190-L223)
-
-### Enrollments and Certificates
-
-**Responsibility:** Activate manual enrollments or scholarships, list recent enrollments, show certificate status and emit verifiable certificates.
-
-**User value:** Support staff can handle exceptions, track enrollment outcomes and produce third-party verifiable certificates.
-
-**Acceptance criteria:**
-- Validates administrative session before loading data.
-- Loads enrollments, published programs and recent inbox events.
-- Activates a manual enrollment and refreshes the table.
-- Emits a certificate when eligible and shows the verification link.
-- Displays last HMAC inbox events for payment reconciliation.
+- Items outside the operator’s brand scope are excluded server-side.
+- Consent badge reflects active consent and absence of revocation.
+- Publish and resolve actions require active consent.
+- All moderation actions call the same community API with different payloads.
+- Successful actions reload the page.
 
 **Section sources**
-- [src/pages/operacion/matriculas.astro:8-39](file://src/pages/operacion/matriculas.astro#L8-L39)
-- [src/pages/operacion/matriculas.astro:42-71](file://src/pages/operacion/matriculas.astro#L42-L71)
-- [src/pages/operacion/matriculas.astro:73-133](file://src/pages/operacion/matriculas.astro#L73-L133)
-- [src/pages/operacion/matriculas.astro:135-177](file://src/pages/operacion/matriculas.astro#L135-L177)
-
-### Governance Board
-
-**Responsibility:** Provide a brand-scoped editorial board that enforces mandatory state transitions, pedagogical gate criteria, independent technical maturity and auditability.
-
-**User value:** Superadmins, revisors and operators can move resources through the required pipeline, see what is missing, act quickly from the board and read the full history.
-
-**Acceptance criteria:**
-- Loads published and draft resources, deduplicates by document ID and keeps the most recent version.
-- Filters by brand, editorial state and technical maturity.
-- Shows editorial counts, allowed transitions and capability flags for the current session.
-- Evaluates the eight-criteria pedagogical gate and 22-field standard card.
-- Records transitions, maturity changes and observations in the audit log.
-- Links back to the resource studio for detailed editing.
-
-**Section sources**
-- [src/pages/operacion/gobernanza.astro:20-54](file://src/pages/operacion/gobernanza.astro#L20-L54)
-- [src/pages/operacion/gobernanza.astro:56-116](file://src/pages/operacion/gobernanza.astro#L56-L116)
-- [src/pages/operacion/gobernanza.astro:118-157](file://src/pages/operacion/gobernanza.astro#L118-L157)
-- [src/pages/operacion/gobernanza.astro:159-211](file://src/pages/operacion/gobernanza.astro#L159-L211)
-- [src/pages/operacion/gobernanza.astro:213-311](file://src/pages/operacion/gobernanza.astro#L213-L311)
-- [src/pages/operacion/gobernanza.astro:313-402](file://src/pages/operacion/gobernanza.astro#L313-L402)
+- [src/pages/operacion/comunidad.astro:1-25](file://src/pages/operacion/comunidad.astro#L1-L25)
+- [src/pages/operacion/comunidad.astro:47-114](file://src/pages/operacion/comunidad.astro#L47-L114)
 
 ## Data & State
 
-### Core entities used by the backoffice
+### Core operational data models
 
-| Entity | Purpose in the backoffice | Key fields shown or edited | Ownership boundary |
-|---|---|---|---|
-| Brand | Groups resources and programs by origin | Name, slug, theme | Brand owner or superadmin |
-| Program | Public learning program or course | Title, slug, category, modality, level, access level, price, certification hours, published or draft | Curriculum designer and program editor |
-| Module and Lesson | Curriculum structure inside a program | Order, blocks, lesson count | Curriculum author |
-| Knowledge Resource | Reusable canonical content asset | Slug, title, type, modality, license, editorial state, technical maturity | Resource author and governance approver |
-| Resource Version | Semantic version of a resource | Semver, status, active version | Resource author |
-| Private Asset | Secure downloadable file | Title, role, visibility, integrity hash | Resource author with private storage |
-| Resource Relationship | Acyclic DAG link between resources | Relation type, order, notes | Resource author |
-| Edition or Cohort | Scheduled offering with capacity | Code, title, type, modality, capacity, dates, location, instructor | Marketing or academic coordinator |
-| Enrollment | Student access record | Code, student, program, edition, state, assistance, certificate | Checkout, manual activation or institution |
-| Practical Submission | Evidence of applied learning | Text, file, rubric scores, safety flag, feedback, revision state | Student and academic reviewer |
-| Certificate | Verifiable credential | Verification code, issuer, recipient | Academic secretary or automated process |
-| Inbox Event | Verified integration or payment event | Event ID, origin, type, state | Integration layer and auditor |
+The panel works with programs, knowledge resources, versions, private assets, offers, enrollments, certificates, practical submissions, attendance records, community contributions and editorial audit records. The following diagram summarizes the main entities and their operational relationships.
+
+```mermaid
+erDiagram
+PROGRAM {
+string slug
+string titulo
+string modalidad
+string nivel
+string nivel_acceso
+boolean requiere_pago
+number precio_cop
+boolean certificable
+number horas_certificadas
+string marca_slug
+enum estado_publicacion
+}
+RECURSO_CONOCIMIENTO {
+string slug
+string titulo
+string tipo_recurso
+string modalidad_entrega
+string licencia_tipo
+string madurez_tecnica
+string estado_editorial
+string marca_slug
+}
+VERSION_RECURSO {
+string semver
+string estado
+boolean es_vigente
+}
+ACTIVO_PRIVADO {
+string recurso_slug
+string semver
+string titulo
+string rol_entregable
+string visibilidad
+}
+OFERTA_COMERCIAL {
+string codigo
+number precio_cop
+string version_scope
+string disponibilidad_comercial
+boolean es_gratuita
+}
+MATRICULA {
+string codigo
+string estado
+datetime asistencia_confirmada_at
+string estudiante_document_id
+string programa_slug
+}
+CERTIFICADO {
+string codigo_verificacion
+string matricula_document_id
+}
+ENTREGA_PRACTICA {
+string document_id
+string estado_revision
+string evidencia_texto
+string feedback_instructor
+json rubrica_evaluacion_json
+}
+CONTRIBUCION_COMUNIDAD {
+string codigo
+string estado_moderacion
+string rol_participante
+string recurso_slug
+boolean consentimiento_publicacion
+}
+REGISTRO_EDITORIAL {
+string accion
+string recurso_slug
+string marca_slug
+datetime ocurrido_at
+}
+PROGRAM ||--o{ MATRICULA : "enrolls"
+PROGRAM ||--o{ ENTREGA_PRACTICA : "receives"
+RECURSO_CONOCIMIENTO ||--o{ VERSION_RECURSO : "has"
+RECURSO_CONOCIMIENTO ||--o{ ACTIVO_PRIVADO : "owns"
+RECURSO_CONOCIMIENTO ||--o{ OFERTA_COMERCIAL : "offers"
+MATRICULA ||--o| CERTIFICADO : "produces"
+PROGRAM ||--o{ CONTRIBUCION_COMUNIDAD : "curated_by"
+RECURSO_CONOCIMIENTO ||--o{ REGISTRO_EDITORIAL : "audited_by"
+```
+
+[No sources needed since this diagram shows conceptual data relationships, not exact schema definitions]
 
 ### Key state transitions
 
-- **Program:** draft or published. Published programs appear in the marketplace; drafts remain hidden until explicitly published.
-- **Knowledge Resource:** draft, technical review, editorial review, published, updating, archived or withdrawn. Transitions are audited and depend on editorial role and pedagogical gate completion.
-- **Technical Maturity:** independent from editorial publication. It records technical assessment without bypassing editorial gates.
-- **Production State:** tracks production readiness of assets separately from editorial state.
-- **Submission:** pending, approved or adjustments requested. Approval requires rubric evaluation and may enable certification eligibility.
-- **Enrollment:** created through checkout, manual activation or institutional license; assistance can be recorded independently.
-- **Certificate:** emitted when eligibility rules are satisfied; verification remains publicly readable while the underlying private evidence stays protected.
-
-```mermaid
-stateDiagram-v2
-[*] --> Draft
-Draft --> TechnicalReview : "Submit for technical review"
-TechnicalReview --> EditorialReview : "Pass technical review"
-EditorialReview --> Published : "Pass pedagogical gate and editorial review"
-Published --> Updating : "Update content"
-Updating --> EditorialReview : "Re-enter review"
-Published --> Archived : "Archive"
-Published --> Withdrawn : "Withdraw"
-Draft --> Archived : "Archive draft"
-Draft --> Withdrawn : "Withdraw draft"
-```
-
-**Diagram sources**
-- [src/pages/operacion/recursos/[slug].astro:468-639](file://src/pages/operacion/recursos/[slug].astro#L468-L639)
-- [src/pages/operacion/gobernanza.astro:107-115](file://src/pages/operacion/gobernanza.astro#L107-L115)
+| Entity | Important states | Transition driver |
+|---|---|---|
+| Program | Draft, Published | Creator selects initial state; studio may publish |
+| Resource | Editorial states defined by domain | Governance transitions and maturity changes |
+| Version | Published, Draft, Archived | Resource version form |
+| Asset | Visibility scoped by grant, preview or public | Upload form |
+| Offer | Paused, Available, Sold Out, Withdrawn | Offer form and readiness validation |
+| Enrollment | Depends on acquisition channel | Checkout, manual activation or institutional grant |
+| Attendance | Pending, Confirmed | QR or enrollment code check-in |
+| Submission | Pending, Approved, Adjustments Requested | Rubric review |
+| Certificate | Not issued, Issued | Secretary emission when eligible |
+| Community Contribution | Pending, Published, Resolved, Hidden | Moderator action and consent |
+| Audit Record | Created | Governance action |
 
 ### Data ownership boundaries
 
-- Brand-scoped operators can only edit resources assigned to their brands or all brands if they have superadmin rights.
-- Evidence files are not publicly accessible; download endpoints require verified permission.
-- Certificates are verifiable by third parties, but student portfolio visibility is governed by consent.
-- Enrollment and payment data flows through the Reservas integration and HMAC-verified inbox events.
+Brand scoping is central to editorial operations. An operator session carries username, role, editorial roles, allowed brands and allowed programs. Capability checks combine editorial role capability with brand or program matching. Governance audit listing also filters by operator session and resource brand.
+
+This means:
+
+- A curator assigned to one brand cannot edit another brand’s resources unless explicitly allowed.
+- Community moderation only shows contributions linked to allowed resources.
+- Governance dashboards expose transitions and history only for resources the operator can see.
+- Audit logs are returned filtered by brand scope rather than exposing all records.
 
 **Section sources**
-- [src/pages/operacion/recursos/[slug].astro:33-48](file://src/pages/operacion/recursos/[slug].astro#L33-L48)
-- [src/pages/operacion/entregas.astro:10-31](file://src/pages/operacion/entregas.astro#L10-L31)
-- [src/pages/operacion/matriculas.astro:121-133](file://src/pages/operacion/matriculas.astro#L121-L133)
+- [src/lib/kh-governance-core.mjs:265-293](file://src/lib/kh-governance-core.mjs#L265-L293)
+- [src/lib/kh-governance-audit.ts:33-86](file://src/lib/kh-governance-audit.ts#L33-L86)
+- [src/lib/operacion-recursos-auth.ts:40-59](file://src/lib/operacion-recursos-auth.ts#L40-L59)
+- [src/pages/operacion/comunidad.astro:13-25](file://src/pages/operacion/comunidad.astro#L13-L25)
+- [src/pages/api/operacion/recursos/gobernanza.ts:166-188](file://src/pages/api/operacion/recursos/gobernanza.ts#L166-L188)
 
 ## Key Constraints & Boundaries
 
 ### Authentication and authorization
 
-Every backoffice page validates an administrative session before rendering content. Pages redirect to the login screen when no valid session is present. Governance pages also normalize editorial roles and compute allowed transitions per operator, brand and resource.
+All operation pages validate an admin session before rendering content. Unauthenticated requests redirect to `/operacion/login`. Some pages use simple session validation, while resource-oriented APIs use stronger capability assertions.
+
+Authorization follows three layers:
+
+1. Operation login session.
+2. Brand or program scope.
+3. Editorial role capability.
+
+If a user lacks the required capability, the API returns a forbidden response describing the missing capability and the operator’s current role.
 
 **Section sources**
-- [src/pages/operacion/index.astro:8-11](file://src/pages/operacion/index.astro#L8-L11)
+- [src/pages/operacion/login.astro:1-8](file://src/pages/operacion/login.astro#L1-L8)
 - [src/pages/operacion/cursos/index.astro:22-25](file://src/pages/operacion/cursos/index.astro#L22-L25)
-- [src/pages/operacion/cursos/[slug].astro:16-19](file://src/pages/operacion/cursos/[slug].astro#L16-L19)
-- [src/pages/operacion/recursos/index.astro:7-10](file://src/pages/operacion/recursos/index.astro#L7-L10)
-- [src/pages/operacion/recursos/[slug].astro:33-48](file://src/pages/operacion/recursos/[slug].astro#L33-L48)
-- [src/pages/operacion/gobernanza.astro:20-23](file://src/pages/operacion/gobernanza.astro#L20-L23)
+- [src/lib/operacion-recursos-auth.ts:40-59](file://src/lib/operacion-recursos-auth.ts#L40-L59)
 
-### Editorial pipeline constraints
+### Privacy and security constraints
 
-The editorial pipeline is mandatory and auditable. Resources must move through draft, technical review, editorial review and published states. Publishing cannot skip pedagogical gate criteria. Observations are required for returns, archiving and withdrawal. Technical maturity is independent and does not replace editorial approval.
+Private assets and evidence files are accessed through permission-checked endpoints rather than public URLs. The practical submission view renders protected download links and filters submissions by evidencia ACL. Community contributions respect consent: publication actions are only offered when consent is active and not revoked.
 
-**Section sources**
-- [src/pages/operacion/recursos/[slug].astro:543-610](file://src/pages/operacion/recursos/[slug].astro#L543-L610)
-- [src/pages/operacion/gobernanza.astro:129-132](file://src/pages/operacion/gobernanza.astro#L129-L132)
-- [src/pages/operacion/gobernanza.astro:213-311](file://src/pages/operacion/gobernanza.astro#L213-L311)
-
-### Capacity and reservations boundary
-
-Cohorts and direct events can synchronize seats with the Reservas system. Availability queries include timeouts and return zero capacity when the external service is unavailable. Synchronization reports successes, skipped entries and errors rather than failing silently.
+Certificates are issued through a dedicated API and exposed publicly by verification code, not by guessing IDs.
 
 **Section sources**
-- [src/pages/operacion/cursos/[slug].astro:32-61](file://src/pages/operacion/cursos/[slug].astro#L32-L61)
-- [src/pages/operacion/cursos/[slug].astro:154-163](file://src/pages/operacion/cursos/[slug].astro#L154-L163)
-- [src/pages/operacion/index.astro:211-227](file://src/pages/operacion/index.astro#L211-L227)
-- [src/components/OperacionSidebar.astro:400-422](file://src/components/OperacionSidebar.astro#L400-L422)
-
-### Security and privacy constraints
-
-Private evidence and downloads never expose public URLs. Access depends on verified grants or enrollment. Submission review applies evidence access control. Certificates are publicly verifiable, but portfolio visibility follows student consent.
-
-**Section sources**
-- [src/pages/operacion/entregas.astro:5-8](file://src/pages/operacion/entregas.astro#L5-L8)
+- [src/pages/operacion/entregas.astro:18-30](file://src/pages/operacion/entregas.astro#L18-L30)
 - [src/pages/operacion/entregas.astro:107-115](file://src/pages/operacion/entregas.astro#L107-L115)
-- [src/pages/operacion/matriculas.astro:100-116](file://src/pages/operacion/matriculas.astro#L100-L116)
+- [src/pages/operacion/comunidad.astro:19-25](file://src/pages/operacion/comunidad.astro#L19-L25)
+- [src/pages/operacion/matriculas.astro:100-114](file://src/pages/operacion/matriculas.astro#L100-L114)
 
-### Error handling and resilience
+### Integration boundaries
 
-Most backoffice pages use graceful fallbacks when Strapi or external services fail. They render empty tables, hide error sections or show user-friendly messages instead of crashing the interface. Client-side forms disable buttons during network calls and restore them after success or failure.
+The panel depends on several external systems, but its UI treats them as operational capabilities:
+
+| Integration | Operational capability | Boundary rule |
+|---|---|---|
+| Strapi CMS | Programs, resources, enrollments, events | Failures fall back gracefully without breaking the whole page |
+| Reservas system | Quota and payment sync | Sync returns synced, skipped and error lists |
+| Private storage | Asset upload and download | Downloads require verified permission |
+| Email | Notifications and certificate channels | SMTP health appears in diagnostics |
+| Qdrant RAG | Indexing and assistant retrieval | Reindex is superadmin-only and reports points indexed |
+| Event outbox/inbox | Payment and integration audit | Listed for HMAC inspection |
+
+Diagnostics distinguish healthy services, missing collections, disabled-by-config features, pending work and degraded connections. This lets operations distinguish platform failure from third-party failure.
 
 **Section sources**
-- [src/pages/operacion/index.astro:22-39](file://src/pages/operacion/index.astro#L22-L39)
+- [src/pages/operacion/index.astro:24-41](file://src/pages/operacion/index.astro#L24-L41)
+- [src/pages/operacion/index.astro:255-345](file://src/pages/operacion/index.astro#L255-L345)
+- [src/components/OperacionSidebar.astro:400-421](file://src/components/OperacionSidebar.astro#L400-L421)
+
+### Editorial governance constraints
+
+Governance is enforced through editorial roles, capability matrices, brand scoping and audit recording. The governance dashboard shows canonical roles, capabilities, available transitions, required observations and last transition. Audit records include action, resource, brand and timestamp, and are listed sorted by most recent occurrence.
+
+Business constraint: editorial transitions are not free-form edits. They must be valid for the current state, respect the operator’s capability and brand scope, and produce an audit record.
+
+**Section sources**
+- [src/lib/kh-governance-core.mjs:265-293](file://src/lib/kh-governance-core.mjs#L265-L293)
+- [src/lib/kh-governance-audit.ts:33-86](file://src/lib/kh-governance-audit.ts#L33-L86)
+- [src/pages/api/operacion/recursos/gobernanza.ts:166-216](file://src/pages/api/operacion/recursos/gobernanza.ts#L166-L216)
+
+### Performance and usability constraints
+
+The dashboard loads multiple Strapi counts in parallel and falls back to zero if a query fails. The course catalog loads published and draft programs together and performs client-side filtering. The resource inventory refreshes on demand. Heavy operations such as sync, certificate emission, reindexing and review submission disable buttons during the request and restore them afterward.
+
+These choices keep the panel usable when downstream services are slow or unavailable, while still surfacing errors clearly.
+
+**Section sources**
+- [src/pages/operacion/index.astro:24-41](file://src/pages/operacion/index.astro#L24-L41)
 - [src/pages/operacion/cursos/index.astro:48-145](file://src/pages/operacion/cursos/index.astro#L48-L145)
-- [src/pages/operacion/cursos/[slug].astro:63-166](file://src/pages/operacion/cursos/[slug].astro#L63-L166)
-- [src/pages/operacion/entregas.astro:17-30](file://src/pages/operacion/entregas.astro#L17-L30)
-- [src/pages/operacion/matriculas.astro:17-39](file://src/pages/operacion/matriculas.astro#L17-L39)
+- [src/pages/operacion/recursos/index.astro:219-300](file://src/pages/operacion/recursos/index.astro#L219-L300)
+- [src/components/OperacionSidebar.astro:400-427](file://src/components/OperacionSidebar.astro#L400-L427)

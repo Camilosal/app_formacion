@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: catalog_and_classroom
+title: Catalog & Classroom Public API Layer
+scope:
+    - src/pages/api/public/
+    - src/lib/kh-catalog-core.mjs
+    - src/lib/kh-catalog-loader.ts
+source_files: []
+depends_on: []
+related_to: []

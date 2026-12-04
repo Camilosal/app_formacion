@@ -1,1 +1,0 @@
-Strapi v4 core factories (`@strapi/strapi`); schema-driven content-types with `draftAndPublish` toggled per entity; lifecycle hooks for pre-write validation against shared `utils/kh-lifecycles` helpers.

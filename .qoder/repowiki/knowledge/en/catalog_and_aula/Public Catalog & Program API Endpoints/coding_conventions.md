@@ -1,6 +1,0 @@
-- Each route exports a named `GET: APIRoute` handler that parses URL search params with `.trim()` defaults and returns a `new Response(JSON.stringify(...))`.
-- CORS is gated by a local `ALLOWED_ORIGINS` regex array; matching origins receive `Access-Control-Allow-Origin` plus `Vary: Origin` via a shared `corsHeaders(originHeader)` helper.
-- Error responses follow a uniform shape `{ ok: false, error: ... }` with `Cache-Control: no-store`, while success payloads include `ok: true` plus domain fields.
-- Strapi reads use `status: 'published'` with explicit `populate` trees and `pagination: { pageSize: N }` rather than relying on defaults.
-- Expensive read endpoints (`programas`, `programas/[slug]`) memoize results in Redis using a `public:*` prefixed key written via `cacheSet(key, payload, ttl)` and read via `cacheGet`.
-- External URLs are derived from `process.env.APP_URL` (fallback to `url.origin`) with trailing slashes stripped before being embedded in responses.

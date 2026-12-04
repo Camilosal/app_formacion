@@ -1,1 +1,0 @@
-Strapi API modules defining the Marca de Origen, Perfil Productor, and Registro Editorial content types that model marketplace brands, producer profiles, and the append-only editorial audit log.

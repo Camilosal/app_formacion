@@ -1,0 +1,6 @@
+- Policy data (roles, capabilities, transitions, criteria, fields) is declared as exported constants at the top of `kh-governance-core.mjs` and consumed by evaluator functions rather than being computed inline.
+- Evaluator functions return a uniform `{ ok, status, code, error, ...details }` object so callers can branch on HTTP-like status codes without try/catch.
+- String inputs are normalized through the local `cleanStr` helper (trim + coerce to string) before any comparison or persistence.
+- Brand-scoped authorization is expressed via `operatorMatchesResourceBrand` / `hasOperatorCapability` against `operatorSession.marcas` / `programas`, with `*` wildcard granting universal access.
+- Outbox identifiers are derived deterministically from a canonical colon-separated string hashed with SHA-256 (e.g. `res_frm_${digest}`) instead of random UUIDs.
+- Retry/backoff logic indexes into a fixed `OUTBOX_RETRY_DELAYS_MS` array bounded by `OUTBOX_MAX_AUTOMATIC_ATTEMPTS`, returning `null` when attempts are exhausted.

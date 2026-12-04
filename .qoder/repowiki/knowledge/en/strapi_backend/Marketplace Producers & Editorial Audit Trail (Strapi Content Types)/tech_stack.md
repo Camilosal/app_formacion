@@ -1,1 +1,0 @@
-Strapi v4 core factories (`@strapi/strapi`) for auto-generated controllers/services/routes; Strapi `uid`, `media`, `json`, `enumeration`, `relation`, and `datetime` attribute types; draft-and-publish enabled only for `marca-origen`.

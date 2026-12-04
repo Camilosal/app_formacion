@@ -1,0 +1,6 @@
+- Business logic lives as pure ESM modules under `src/lib/*.mjs` with hand-written `*.d.mts` type declarations beside them.
+- API endpoints are Astro routes under `src/pages/api/<domain>/...` that import from `src/lib/*` rather than embedding logic inline.
+- Strapi access goes through the shared `src/lib/strapi.ts` client instead of direct SDK calls inside domains.
+- Session and token handling is centralized in `src/lib/auth.ts` / `portal-auth.ts` and persisted to Redis via `src/lib/redis.ts`.
+- Tests are written as Node native test files under `tests/*.test.mjs` and executed with `node --test`.
+- TypeScript uses the `@/*` path alias pointing at `src/*` and extends `astro/tsconfigs/strict`.

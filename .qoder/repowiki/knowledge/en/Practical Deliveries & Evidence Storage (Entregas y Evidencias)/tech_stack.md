@@ -1,1 +1,0 @@
-Astro API Routes (`APIRoute`), Node.js native `File`/`Buffer` for multipart handling, Strapi REST client helpers (`strapiCreate`/`strapiUpdate`/`strapiFetchOne`), and private filesystem storage under `DEFAULT_PRIVATE_DIR` with SHA-256 checksums.

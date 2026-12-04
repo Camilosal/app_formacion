@@ -1,1 +1,0 @@
-Strapi content type defining commercial offers — pricing, availability, version scope and entitlements — linked to resources, cohorts and access concessions.

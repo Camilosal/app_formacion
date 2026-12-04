@@ -1,1 +1,0 @@
-Astro Server Components + Astro API Routes; Strapi content-types `marcas-origen`, `perfiles-productores`, `licencias-institucionales`, `recursos-conocimiento`, `matriculas`, `certificados`; ESM `.mjs` core modules (`kh-aliados-core.mjs`, `kh-licencias-core.mjs`, `kh-governance-core.mjs`) consumed via relative imports; crypto SHA-256 used locally to derive short producer codes.
