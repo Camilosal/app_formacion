@@ -9,6 +9,10 @@ export declare const RELATION_TYPES: readonly string[];
 export declare const DAG_RELATION_TYPES: readonly string[];
 export declare const MOMENTOS_NECESIDAD: readonly string[];
 export declare const CONTEXTOS_USO: readonly string[];
+export declare const ROLES_ALIADO: readonly string[];
+export declare const ACTORES_OBJETIVO: readonly string[];
+export declare const STAGES_JOURNEY: readonly string[];
+export declare const ANCLAS_SITIO: readonly string[];
 export declare const MODALIDADES_AYUDA_INMEDIATA: readonly string[];
 
 export declare function parseSemver(

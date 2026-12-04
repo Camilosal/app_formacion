@@ -21,6 +21,7 @@ test('validatePedagogicalMetadata acepta listas validas y vacias', () => {
   assert.deepEqual(validatePedagogicalMetadata({}), { ok: true });
   assert.equal(validatePedagogicalMetadata({ actores_objetivo: ['titular', 'cliente'] }).ok, true);
   assert.equal(validatePedagogicalMetadata({ anclas_sitio: ['cafe/proveedores'] }).ok, true);
+  assert.equal(validatePedagogicalMetadata({ actores_objetivo: [], anclas_sitio: null }).ok, true, 'vacio = recurso sin audiencia declarada');
 });
 
 test('rechaza valores fuera de catalogo con diagnostico, sin lanzar', () => {
