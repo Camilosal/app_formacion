@@ -1,0 +1,4 @@
+Formación Astro: instalados=354, adicionales_no_lock=0, faltantes_opcionales=163, faltantes_obligatorios=0, metadatos_distintos=0, manifiestos_invalidos=0
+Reservas Astro: instalados=296, adicionales_no_lock=0, faltantes_opcionales=142, faltantes_obligatorios=0, metadatos_distintos=0, manifiestos_invalidos=0
+Reservas Strapi: instalados=1349, adicionales_no_lock=0, faltantes_opcionales=102, faltantes_obligatorios=0, metadatos_distintos=0, manifiestos_invalidos=0
+Alcance: comparación de metadatos; no recalcula hashes ni prueba instalación limpia o procedencia de imagen.

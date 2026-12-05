@@ -1,0 +1,8 @@
+Corte 2026-12-05; datos sintéticos; Reservas simulado.
+PASS: 135 archivos Strapi coinciden con la imagen disponible
+PASS: build Astro de Formación sin red
+PASS: aislamiento de red, montajes y puertos comprobado antes de Strapi
+PASS: Formación Astro, Strapi y Redis sintéticos conectados
+PASS: SSO sintético y descarga anónima denegada
+PASS: adquisición gratuita y descarga autorizada íntegra
+PASS: revocación firmada y descarga posterior denegada

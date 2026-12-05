@@ -1,0 +1,19 @@
+Comprobación posterior: 2026-12-05 20:04 UTC, 15:04 Colombia.
+Contexto Docker: default; DockerRootDir /var/lib/docker.
+El inventario anterior de KH-11.0-E registró cinco volúmenes de staging en el servidor.
+En la comprobación posterior no aparecen en docker volume ls ni docker volume inspect:
+- formacion_staging_formacion_staging_pgdata
+- formacion_staging_formacion_staging_private_files
+- formacion_staging_formacion_staging_uploads
+- reservas_staging_reservas_staging_pgdata
+- reservas_staging_reservas_staging_uploads
+Con comprobación privilegiada de existencia, tampoco aparecen sus directorios de volumen bajo DockerRootDir. No se leyó contenido.
+Los scripts del laboratorio consultados usan project kh11_gate_lab y down --volumes para ese proyecto; su Compose usa tmpfs para PostgreSQL/Redis y no declara los nombres de staging citados. La revisión de scripts por sí sola no demuestra la causa de la ausencia ni descarta una relación con otras acciones del entorno.
+Los eventos de Docker que permanecían disponibles no cubrían el intervalo de interés y la búsqueda de mensajes relevantes en el journal del daemon no aportó un evento de eliminación. No se determinó quién o qué los retiró ni la hora. Una búsqueda acotada por nombre de archivo *staging* en /home/ubuntu/negocio/backups no encontró una copia identificada como tal; esto no demuestra que no exista otra copia.
+Las copias kh11-go son de las bases y archivos efectivos de producción, no se ha demostrado que contengan el estado anterior de estos volúmenes de staging. No se recrearon los volúmenes ni se intentó una restauración sin conocer su contenido o responsable.
+
+Precisión posterior: el resultado anterior de docker volume ls quedó registrado en la ejecución de esta conversación a las 18:59:12 UTC y enumeró los cinco nombres. En la verificación de 20:04 UTC estaban ausentes: la desaparición ocurrió dentro de ese intervalo, sin hora más precisa. Una revisión adicional del journal de Docker con lectura privilegiada no localizó mensajes relevantes de eliminación en ese intervalo. Estos datos no identifican la causa ni aseguran que el journal contenga todas las operaciones de volumen.
+
+Actualización posterior comunicada por el usuario, 2026-12-05, hora de Colombia: los volúmenes históricos de staging se perdieron porque el administrador los retiró al compilar main; había 24 contenedores distintos que llenaron el disco y contenían avances parciales dispersos. El usuario indica que los productos estaban validados y que se debe trabajar con lo que hoy está en producción y main. No quiere volver a acumular contenedores ni avances dispersos. La explicación proviene del usuario; no se ha verificado en los registros del daemon el comando concreto ni el contenido de cada volumen. Esta comunicación actualiza la causa previamente desconocida, sin transformar las observaciones históricas en evidencia técnica independiente.
+
+Para continuar el análisis se toma main local y la situación productiva como referencias. No se presupone una copia recuperable de los volúmenes perdidos ni se requiere recuperarlos para avanzar en trabajo documental y verificaciones locales sin efectos externos. La información recibida no describe por sí sola el alcance o resultado de cada prueba bilateral de KH-11. No se debe iniciar una acumulación nueva de contenedores ni reconstruir entornos parciales como respuesta automática a la pérdida.

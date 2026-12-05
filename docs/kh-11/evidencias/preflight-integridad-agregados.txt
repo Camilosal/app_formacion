@@ -1,0 +1,6 @@
+Consulta de metadatos y conteos, solo lectura; corte UTC: 2026-12-05T19:44:39Z
+inbox_claves_duplicadas=0
+inbox_ids_nulos=0
+concesiones_dedup_nulo=0
+origen=espacios_plus grupos=15 grupos_con_dos_activos=14 grupos_con_formacion=0 grupos_formacion_dos_activos=0
+pago_eventos_ids_nulos=0

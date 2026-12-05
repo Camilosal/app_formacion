@@ -745,6 +745,7 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
                         : { expira_at: nowIso }),
                     } as any,
                   });
+                  if (!updated) throw new Error('No se pudo actualizar la concesión de acceso');
                   grantsResult.push({
                     recursoSlug: recurso.slug,
                     grantCodigo: updated.codigo,

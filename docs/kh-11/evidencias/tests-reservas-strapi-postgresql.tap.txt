@@ -1,0 +1,27 @@
+TAP version 13
+# Extracto de dos ejecuciones separadas sobre datos sintéticos.
+PASS: aislamiento de red, montajes y puertos comprobado antes de Strapi
+PASS: compilación aislada de Strapi de Reservas
+# Subtest: Strapi y PostgreSQL conservan atomicidad, idempotencia y orden del outbox IWG
+ok 1 - Strapi y PostgreSQL conservan atomicidad, idempotencia y orden del outbox IWG
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24670.461594
+# Subtest: endpoint Astro recupera carreras contra Strapi real y normaliza colisiones a 409
+ok 1 - endpoint Astro recupera carreras contra Strapi real y normaliza colisiones a 409
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4963.92112
+PASS: carrera contra Strapi HTTP real en laboratorio sintético

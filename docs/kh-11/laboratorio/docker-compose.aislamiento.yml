@@ -1,0 +1,100 @@
+# Laboratorio efímero de dependencias, no staging funcional de las aplicaciones.
+# Todas las redes son el namespace sin interfaces externas de ancla; no hay puertos ni
+# volúmenes de producción. Las bases se inicializan vacías en tmpfs y se destruyen al parar.
+name: kh11_gate_lab
+services:
+  ancla:
+    image: node:22-alpine
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 128m
+    command: [node, -e, "setInterval(() => {}, 2147483647)"]
+    labels:
+      org.iwage.kh11.lab: go
+  formacion_db:
+    image: postgres:16-alpine
+    user: "70:70"
+    network_mode: service:ancla
+    depends_on: [ancla]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 80
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: kh11_test
+      POSTGRES_DB: kh11_formacion_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+      HOME: /tmp
+    tmpfs:
+      - /var/lib/postgresql/data:rw,nosuid,nodev,uid=70,gid=70,mode=0700,size=256m
+      - /var/run/postgresql:rw,nosuid,nodev,uid=70,gid=70,size=8m
+      - /tmp:rw,nosuid,nodev,uid=70,gid=70,size=32m
+    command: [postgres, -c, port=15432, -c, listen_addresses=127.0.0.1, -c, max_connections=25, -c, shared_buffers=32MB]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -p 15432 -U kh11_test -d kh11_formacion_test"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    labels:
+      org.iwage.kh11.lab: go
+  reservas_db:
+    image: postgres:16-alpine
+    user: "70:70"
+    network_mode: service:ancla
+    depends_on: [ancla]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 80
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: kh11_test
+      POSTGRES_DB: kh11_reservas_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+      HOME: /tmp
+    tmpfs:
+      - /var/lib/postgresql/data:rw,nosuid,nodev,uid=70,gid=70,mode=0700,size=256m
+      - /var/run/postgresql:rw,nosuid,nodev,uid=70,gid=70,size=8m
+      - /tmp:rw,nosuid,nodev,uid=70,gid=70,size=32m
+    command: [postgres, -c, port=15433, -c, listen_addresses=127.0.0.1, -c, max_connections=25, -c, shared_buffers=32MB]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -p 15433 -U kh11_test -d kh11_reservas_test"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    labels:
+      org.iwage.kh11.lab: go
+  formacion_redis:
+    image: redis:7-alpine
+    user: "999:1000"
+    network_mode: service:ancla
+    depends_on: [ancla]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 96m
+    tmpfs:
+      - /data:rw,nosuid,nodev,uid=999,gid=1000,size=8m
+    command: [redis-server, --bind, 127.0.0.1, --port, "16379", --save, "", --appendonly, "no", --protected-mode, "no"]
+    labels:
+      org.iwage.kh11.lab: go
+  reservas_redis:
+    image: redis:7-alpine
+    user: "999:1000"
+    network_mode: service:ancla
+    depends_on: [ancla]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 96m
+    tmpfs:
+      - /data:rw,nosuid,nodev,uid=999,gid=1000,size=8m
+    command: [redis-server, --bind, 127.0.0.1, --port, "16380", --save, "", --appendonly, "no", --protected-mode, "no"]
+    labels:
+      org.iwage.kh11.lab: go

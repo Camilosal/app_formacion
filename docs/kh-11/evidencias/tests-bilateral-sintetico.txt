@@ -1,0 +1,16 @@
+Corte 2026-12-05; ejecución v2, salida 0; datos y credenciales sintéticos destruidos al terminar.
+Formación 4339c5cc294634fbfbd919c6afb366d87c07b448; Reservas 663a82d453acd92f88fde7f4ae9ace4a480b5ad7.
+Aislamiento: ancla network_mode none y bases/Redis efímeros, sin puertos publicados ni datos productivos.
+PASS: 135 archivos Strapi de Formación coinciden con la imagen del laboratorio
+PASS: builds de ambas aplicaciones y Strapi de Reservas sin red
+PASS: aislamiento bilateral comprobado antes de iniciar aplicaciones
+PASS: Reservas Astro y Strapi sintéticos en ejecución
+PASS: Formación Astro, Strapi y Redis sintéticos conectados
+PASS: identidad sintética creada en Reservas real
+PASS: SSO sintético y descarga anónima denegada
+PASS: adquisición gratuita y descarga autorizada íntegra
+PASS: revocación firmada y descarga posterior denegada
+PASS: disponibilidad y reserva presencial entre ambas aplicaciones reales
+PASS: check-in presencial sintético e idempotente
+
+Alcance y límites: ambas aplicaciones Astro y ambos Strapi reales, PostgreSQL y Redis sintéticos; Wompi deshabilitado; correo sink. El conductor llama directamente la API real de sincronización de Reservas y fabrica una solicitud SSO y una revocación firmadas de prueba. Esto no prueba que Reservas origine automáticamente dichas solicitudes, su outbox completo ni la entrega de correo. La adquisición gratuita invoca Reservas real; la reserva presencial se solicita desde Formación y pasa por Reservas; el check-in repetido se ejerce en Formación. No se probó el flujo de dinero ni el piloto real existente. El primer intento utilizó un origen de cliente no permitido en el fixture y produjo 500; se corrigió el dato sintético a un valor admitido antes de esta ejecución, sin alterar código de producto. Las dependencias locales no se verificaron frente a lockfiles. La comparación de 135 archivos no prueba identidad integral de imagen ni su equivalencia con producción.

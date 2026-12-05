@@ -1,0 +1,2 @@
+PASS: imagen web disponible ejecuta un ciclo del worker contra endpoint sintético local
+PASS: secreto ausente y credencial sintética incorrecta se rechazan

@@ -1,0 +1,433 @@
+TAP version 13
+# Extracto: nombres, resultados y totales; sin logs de aplicación.
+# Subtest: un activo previsualizable se sirve inline solo cuando el cliente lo pide
+ok 1 - un activo previsualizable se sirve inline solo cuando el cliente lo pide
+# Subtest: la previsualización queda cerrada para lo que el navegador ejecutaría o no sabe renderizar
+ok 2 - la previsualización queda cerrada para lo que el navegador ejecutaría o no sabe renderizar
+# Subtest: el nombre viaja entre comillas y conserva el respaldo del sanitizer
+ok 3 - el nombre viaja entre comillas y conserva el respaldo del sanitizer
+# Subtest: la ficha decide si ofrece vista previa según el formato del activo
+ok 4 - la ficha decide si ofrece vista previa según el formato del activo
+# Subtest: la ruta de descarga usa el helper y lee el parámetro en lugar de fijar attachment a mano
+ok 5 - la ruta de descarga usa el helper y lee el parámetro en lugar de fijar attachment a mano
+# Subtest: Taxonomía BioCorral <-> Formación define exactamente 7 propósitos, 5 tramos, 14 módulos y 56 lecciones
+ok 6 - Taxonomía BioCorral <-> Formación define exactamente 7 propósitos, 5 tramos, 14 módulos y 56 lecciones
+# Subtest: Ningún nombre o etiqueta visible al usuario expone llaves o códigos internos
+ok 7 - Ningún nombre o etiqueta visible al usuario expone llaves o códigos internos
+# Subtest: Normaliza alias legacy reproduccion -> sanidad_bienestar y resuelve las 8 microlecciones reclasificadas + P1
+ok 8 - Normaliza alias legacy reproduccion -> sanidad_bienestar y resuelve las 8 microlecciones reclasificadas + P1
+# Subtest: Catálogo de microlecciones incluye las 36 semillas ordenadas y cubre los 7 propósitos sin códigos internos
+ok 9 - Catálogo de microlecciones incluye las 36 semillas ordenadas y cubre los 7 propósitos sin códigos internos
+# Subtest: Las 56 lecciones completas (16 P1 + 13 P6/Core + 27 P2-P5/P7) construyen bloques válidos sin vacíos restantes
+ok 10 - Las 56 lecciones completas (16 P1 + 13 P6/Core + 27 P2-P5/P7) construyen bloques válidos sin vacíos restantes
+# Subtest: Decisiones editoriales: solo 3 previews públicas, rutas 1:1 con BioCorral, quizzes balanceados y multiespecie
+ok 11 - Decisiones editoriales: solo 3 previews públicas, rutas 1:1 con BioCorral, quizzes balanceados y multiespecie
+# Subtest: resolveBioCorralStationContext resuelve los 14 módulos por legacyRouteSlug, modulo o estación sin 404
+ok 12 - resolveBioCorralStationContext resuelve los 14 módulos por legacyRouteSlug, modulo o estación sin 404
+# Subtest: Los 14 módulos inaugurales incluyen ficha de campo descargable PDF válida sin códigos internos
+ok 13 - Los 14 módulos inaugurales incluyen ficha de campo descargable PDF válida sin códigos internos
+# Subtest: extractVideoId extrae IDs limpios de YouTube, Vimeo, Bunny y Cloudflare Stream
+ok 14 - extractVideoId extrae IDs limpios de YouTube, Vimeo, Bunny y Cloudflare Stream
+# Subtest: validateAndNormalizeBloques normaliza los 7 tipos de bloques y elimina id interno de Strapi
+ok 15 - validateAndNormalizeBloques normaliza los 7 tipos de bloques y elimina id interno de Strapi
+# Subtest: validateAndNormalizeBloques rechaza entradas inválidas con mensajes claros
+ok 16 - validateAndNormalizeBloques rechaza entradas inválidas con mensajes claros
+# Subtest: componente campo-10-pasos mantiene paridad 1:1 con school-curriculum.ts
+ok 17 - componente campo-10-pasos mantiene paridad 1:1 con school-curriculum.ts
+# Subtest: evaluateCertificateEligibility valida progreso, asistencia y práctica
+ok 18 - evaluateCertificateEligibility valida progreso, asistencia y práctica
+# Subtest: genera código único, hash SHA-256 determinístico y PDF con firma %PDF-
+ok 19 - genera código único, hash SHA-256 determinístico y PDF con firma %PDF-
+# Subtest: toWinAnsiSafe y buildCertificatePdfBytes toleran tildes, ñ, comillas tipográficas y emojis
+ok 20 - toWinAnsiSafe y buildCertificatePdfBytes toleran tildes, ñ, comillas tipográficas y emojis
+# Subtest: parseCourseMarkdown parsea módulos, lecciones, videos, checklists, quizzes y referencias
+ok 21 - parseCourseMarkdown parsea módulos, lecciones, videos, checklists, quizzes y referencias
+# Subtest: parseCourseMarkdown rechaza markdown vacío o sin estructura de módulos/lecciones
+ok 22 - parseCourseMarkdown rechaza markdown vacío o sin estructura de módulos/lecciones
+# Subtest: buildGradebookRows agrega progreso, quiz, entregas y elegibilidad de certificado
+ok 23 - buildGradebookRows agrega progreso, quiz, entregas y elegibilidad de certificado
+# Subtest: slugifyCurso normaliza tildes, eñes y caracteres especiales
+ok 24 - slugifyCurso normaliza tildes, eñes y caracteres especiales
+# Subtest: normalizeReglasCertificado limita rango 0-100 y normaliza booleanos
+ok 25 - normalizeReglasCertificado limita rango 0-100 y normaliza booleanos
+# Subtest: validateAndBuildProgramaPayload valida campos requeridos, pago y reglas de certificado
+ok 26 - validateAndBuildProgramaPayload valida campos requeridos, pago y reglas de certificado
+# Subtest: validateAndBuildModuloPayload y validateAndBuildLeccionPayload validan relaciones y duración
+ok 27 - validateAndBuildModuloPayload y validateAndBuildLeccionPayload validan relaciones y duración
+# Subtest: computeReorderSwap recalcula orden consecutiva arriba y abajo
+ok 28 - computeReorderSwap recalcula orden consecutiva arriba y abajo
+# Subtest: normalizeCodigoEdicion y validateAndBuildEdicionPayload validan ediciones y fechas
+ok 29 - normalizeCodigoEdicion y validateAndBuildEdicionPayload validan ediciones y fechas
+# Subtest: resolveProgramaCategoria clasifica programas en las 6 categorías del Marketplace y respeta override explícito
+ok 30 - resolveProgramaCategoria clasifica programas en las 6 categorías del Marketplace y respeta override explícito
+# Subtest: resolveProgramaCover prioriza portada subida y resuelve fallback por tema/marca
+ok 31 - resolveProgramaCover prioriza portada subida y resuelve fallback por tema/marca
+# Subtest: ACL de descargas solo autoriza matrículas activas/completadas o recursos públicos
+ok 32 - ACL de descargas solo autoriza matrículas activas/completadas o recursos públicos
+# Subtest: validateEntregaPayload valida texto, referencia, tamaño y MIME permitidos
+ok 33 - validateEntregaPayload valida texto, referencia, tamaño y MIME permitidos
+# Subtest: resolveSubjectKey prioriza subject_key y nunca usa email
+ok 34 - resolveSubjectKey prioriza subject_key y nunca usa email
+# Subtest: canAccessEvidencia aplica 401 sin sesión, 200 titular, 403 otro estudiante y ACL granular de operador (AJ-10)
+ok 35 - canAccessEvidencia aplica 401 sin sesión, 200 titular, 403 otro estudiante y ACL granular de operador (AJ-10)
+# Subtest: agruparPorCategoria respeta el orden del catálogo, omite grupos vacíos y deja lo sin categoría al final
+ok 36 - agruparPorCategoria respeta el orden del catálogo, omite grupos vacíos y deja lo sin categoría al final
+# Subtest: agruparPorCategoria con lista vacía no inventa grupos
+ok 37 - agruparPorCategoria con lista vacía no inventa grupos
+# Subtest: la barra lateral de filtros solo ofrece tipo de recurso, necesidad y contexto
+ok 38 - la barra lateral de filtros solo ofrece tipo de recurso, necesidad y contexto
+# Subtest: contexto explica qué clasifica con un tooltip activable por cursor y por teclado
+ok 39 - contexto explica qué clasifica con un tooltip activable por cursor y por teclado
+# Subtest: explorar centra la búsqueda y retira el cinturón de temáticas
+ok 40 - explorar centra la búsqueda y retira el cinturón de temáticas
+# Subtest: explorar agrupa los recursos por categoría con su encabezado
+ok 41 - explorar agrupa los recursos por categoría con su encabezado
+# Subtest: el texto de ayuda de los campos usa un token legible en lugar del gris del navegador
+ok 42 - el texto de ayuda de los campos usa un token legible en lugar del gris del navegador
+# Subtest: los parámetros retirados como control siguen filtrando y siguen siendo retirables
+ok 43 - los parámetros retirados como control siguen filtrando y siguen siendo retirables
+# Subtest: el tooltip se despliega dentro del campo y no se dibuja encima de otros controles
+ok 44 - el tooltip se despliega dentro del campo y no se dibuja encima de otros controles
+# Subtest: las direcciones de compartir salen de la base sin duplicar barras ni rutas
+ok 45 - las direcciones de compartir salen de la base sin duplicar barras ni rutas
+# Subtest: los enlaces de compartir apuntan a la ficha canónica y no al QR de la misma página
+ok 46 - los enlaces de compartir apuntan a la ficha canónica y no al QR de la misma página
+# Subtest: la tarjeta de compartir existe y ofrece copiar el enlace, tres destinos y el QR en su modal
+ok 47 - la tarjeta de compartir existe y ofrece copiar el enlace, tres destinos y el QR en su modal
+# Subtest: el QR suelto de la barra lateral desaparece de la ficha
+ok 48 - el QR suelto de la barra lateral desaparece de la ficha
+# Subtest: el enlace corto de estación sigue existiendo para el QR
+ok 49 - el enlace corto de estación sigue existiendo para el QR
+# Subtest: las banderas de la ficha se derivan de la presentación y la modalidad
+ok 50 - las banderas de la ficha se derivan de la presentación y la modalidad
+# Subtest: la oferta principal y su carácter gratuito se deciden una sola vez
+ok 51 - la oferta principal y su carácter gratuito se deciden una sola vez
+# Subtest: el importe se formatea en un único punto y con la moneda del recurso
+ok 52 - el importe se formatea en un único punto y con la moneda del recurso
+# Subtest: el acceso vigente se decide igual en el panel y en el diálogo de inscripción
+ok 53 - el acceso vigente se decide igual en el panel y en el diálogo de inscripción
+# Subtest: el asset descargable y la primera lección salen de una sola lectura de la biblioteca
+ok 54 - el asset descargable y la primera lección salen de una sola lectura de la biblioteca
+# Subtest: ningún sitio de la ficha vuelve a derivar el recurso por su cuenta
+ok 55 - ningún sitio de la ficha vuelve a derivar el recurso por su cuenta
+# Subtest: el guard de importaciones detecta un uso sin traer del core
+ok 56 - el guard de importaciones detecta un uso sin traer del core
+# Subtest: la etiqueta de disponibilidad describe el estado y solo pinta la cifra cuando se le pide
+ok 57 - la etiqueta de disponibilidad describe el estado y solo pinta la cifra cuando se le pide
+# Subtest: la etiqueta conserva los avisos de disponibilidad y su tono
+ok 58 - la etiqueta conserva los avisos de disponibilidad y su tono
+# Subtest: el hero de la ficha muestra estado sin cifra y deja de pintar la versión
+ok 59 - el hero de la ficha muestra estado sin cifra y deja de pintar la versión
+# Subtest: la tarjeta de acceso pinta la cifra una sola vez y el badge solo avisa cuando no se puede adquirir
+ok 60 - la tarjeta de acceso pinta la cifra una sola vez y el badge solo avisa cuando no se puede adquirir
+# Subtest: la galería y el bloque de entregables no muestran la versión
+ok 61 - la galería y el bloque de entregables no muestran la versión
+# Subtest: la versión sigue viviendo donde aporta información
+ok 62 - la versión sigue viviendo donde aporta información
+# Subtest: las direcciones de vista previa agregan sus parámetros sin duplicar ni inventar destinos
+ok 63 - las direcciones de vista previa agregan sus parámetros sin duplicar ni inventar destinos
+# Subtest: las lecciones de vista previa se abren sobre la ficha y las ya desbloqueadas siguen navegando al aula
+ok 64 - las lecciones de vista previa se abren sobre la ficha y las ya desbloqueadas siguen navegando al aula
+# Subtest: los entregables previsualizables ofrecen vista previa y conservan la descarga
+ok 65 - los entregables previsualizables ofrecen vista previa y conservan la descarga
+# Subtest: el modal de vista previa existe y se comporta como diálogo accesible
+ok 66 - el modal de vista previa existe y se comporta como diálogo accesible
+# Subtest: la ficha compone el modal una sola vez
+ok 67 - la ficha compone el modal una sola vez
+# Subtest: el modo embebido oculta el andamiaje del portal y los banners del aula
+ok 68 - el modo embebido oculta el andamiaje del portal y los banners del aula
+# Subtest: firma y verifica petición HMAC canónica dentro de ventana
+ok 69 - firma y verifica petición HMAC canónica dentro de ventana
+# Subtest: firma y verifica token SSO con expiración corta y sanitización de redirect
+ok 70 - firma y verifica token SSO con expiración corta y sanitización de redirect
+# Subtest: ningún hero muestra la cinta de cantidades
+ok 71 - ningún hero muestra la cinta de cantidades
+# Subtest: los dos llamados a la acción del hero tienen destinos distintos y estables
+ok 72 - los dos llamados a la acción del hero tienen destinos distintos y estables
+# Subtest: el core describe e ilustra los cinco momentos de necesidad
+ok 73 - el core describe e ilustra los cinco momentos de necesidad
+# Subtest: necesidadesDestacadas enriquece en el orden recibido y respeta el límite
+ok 74 - necesidadesDestacadas enriquece en el orden recibido y respeta el límite
+# Subtest: la tarjeta de necesidad es compacta: icono antes del título y descripción después
+ok 75 - la tarjeta de necesidad es compacta: icono antes del título y descripción después
+# Subtest: el conteo de recursos se lee en singular cuando hay uno solo
+ok 76 - el conteo de recursos se lee en singular cuando hay uno solo
+# Subtest: buildBackfillPlan clasifica programas, respeta D-01, pausa ofertas y no inventa metadatos
+ok 77 - buildBackfillPlan clasifica programas, respeta D-01, pausa ofertas y no inventa metadatos
+# Subtest: defaultVersionScopeForResourceType cumple D-05
+ok 78 - defaultVersionScopeForResourceType cumple D-05
+# Subtest: evaluateVersionAccess cumple AJ-07 en semver, archivada, expirada y time_boxed
+ok 79 - evaluateVersionAccess cumple AJ-07 en semver, archivada, expirada y time_boxed
+# Subtest: computeOriginDedupKey diferencia por recursoId y validateRelationGraph previene ciclos y autorreferencias
+ok 80 - computeOriginDedupKey diferencia por recursoId y validateRelationGraph previene ciclos y autorreferencias
+# Subtest: evaluateReleaseReadiness bloquea preventa y descargables sin activo real y validatePedagogicalMetadata rechaza VAK
+ok 81 - evaluateReleaseReadiness bloquea preventa y descargables sin activo real y validatePedagogicalMetadata rechaza VAK
+# Subtest: existen las 6 colecciones aditivas KH-02 con atributos, invariantes y metadatos D-PED-02 sin VAK
+ok 82 - existen las 6 colecciones aditivas KH-02 con atributos, invariantes y metadatos D-PED-02 sin VAK
+# Subtest: extensiones aditivas conservan campos legacy y añaden relaciones KH-02
+ok 83 - extensiones aditivas conservan campos legacy y añaden relaciones KH-02
+# Subtest: 1. Identidad: resuelve prioridad reservas_user_id -> reservas_cliente_id -> iwagranja_user_id -> email y bloquea conflictos sin fusionar
+ok 84 - 1. Identidad: resuelve prioridad reservas_user_id -> reservas_cliente_id -> iwagranja_user_id -> email y bloquea conflictos sin fusionar
+# Subtest: 2. Comercio y D-03: consistencia de monto/moneda y alcance configurable de suscripción BioCorral
+ok 85 - 2. Comercio y D-03: consistencia de monto/moneda y alcance configurable de suscripción BioCorral
+# Subtest: 3. Concesiones, D-04, expiración BioCorral, eventos fuera de orden AJ-13 e idempotencia dual
+ok 86 - 3. Concesiones, D-04, expiración BioCorral, eventos fuera de orden AJ-13 e idempotencia dual
+# Subtest: 4. Versionamiento y descarga segura: scopes, archivada, borrador y prohibición de eludir grant revocado vía matrícula
+ok 87 - 4. Versionamiento y descarga segura: scopes, archivada, borrador y prohibición de eludir grant revocado vía matrícula
+# Subtest: 5. Seguridad de operador por marca (AJ-10) en descarga y publicación de recursos
+ok 88 - 5. Seguridad de operador por marca (AJ-10) en descarga y publicación de recursos
+# Subtest: 6. Resiliencia Outbox KH-03.5: backoff, idempotencia y los 9 escenarios de fallo/recuperación
+ok 89 - 6. Resiliencia Outbox KH-03.5: backoff, idempotencia y los 9 escenarios de fallo/recuperación
+# Subtest: KH-04.1: projectPublicResource proyecta descargables, filtra preventa, oculta rutas privadas y respeta release_readiness
+ok 90 - KH-04.1: projectPublicResource proyecta descargables, filtra preventa, oculta rutas privadas y respeta release_readiness
+# Subtest: KH-04.5: kh-collections-core valida nombres, propiedad por subject_key y no concede derechos
+ok 91 - KH-04.5: kh-collections-core valida nombres, propiedad por subject_key y no concede derechos
+# Subtest: KH-04.2/04.3: los guardrails de la ficha viven en los paneles que se renderizan, y /mis-cursos y QR ADR-004 cumplen
+ok 92 - KH-04.2/04.3: los guardrails de la ficha viven en los paneles que se renderizan, y /mis-cursos y QR ADR-004 cumplen
+# Subtest: KH-05.1 Studio Modular refactorizó el monolito cursos/[slug] y añadió Studio de Recursos y Relaciones
+ok 93 - KH-05.1 Studio Modular refactorizó el monolito cursos/[slug] y añadió Studio de Recursos y Relaciones
+# Subtest: KH-PED-011 campo-10-pasos soporta bloques multi-marca, EMT y seguridad preservando retrocompatibilidad
+ok 94 - KH-PED-011 campo-10-pasos soporta bloques multi-marca, EMT y seguridad preservando retrocompatibilidad
+# Subtest: KH-05.3 / D-PED-04 evaluateFourLevelRubric exige Ejecución >= 3, resto >= 2 y cero faltas críticas
+ok 95 - KH-05.3 / D-PED-04 evaluateFourLevelRubric exige Ejecución >= 3, resto >= 2 y cero faltas críticas
+# Subtest: KH-05.3 valida reflexión anti-free-riding y separa Participación vs Comprensión vs Desempeño Tier 6
+ok 96 - KH-05.3 valida reflexión anti-free-riding y separa Participación vs Comprensión vs Desempeño Tier 6
+# Subtest: KH-05.4 / D-06 concilia horas verificables, bloquea desfase D-06 y genera PDF con competencias/rúbrica
+ok 97 - KH-05.4 / D-06 concilia horas verificables, bloquea desfase D-06 y genera PDF con competencias/rúbrica
+# Subtest: KH-05.2 buildKh05ReconciliationPlan retira descargables, consolida 8 rutas BioCorral part_of y concilia D-06
+ok 98 - KH-05.2 buildKh05ReconciliationPlan retira descargables, consolida 8 rutas BioCorral part_of y concilia D-06
+# Subtest: KH-06 classifyEventBookingMode distingue eventos presenciales, virtuales sin slot y actividades
+ok 99 - KH-06 classifyEventBookingMode distingue eventos presenciales, virtuales sin slot y actividades
+# Subtest: KH-06 validateAgendaSesiones y validateAndBuildRecursoEdicionPayload permiten EventEdition sin programa
+ok 100 - KH-06 validateAgendaSesiones y validateAndBuildRecursoEdicionPayload permiten EventEdition sin programa
+# Subtest: KH-06 buildReservasAvailabilityConfigFromEdition y computeEditionCapacitySnapshot gestionan cupos compartidos
+ok 101 - KH-06 buildReservasAvailabilityConfigFromEdition y computeEditionCapacitySnapshot gestionan cupos compartidos
+# Subtest: KH-06 buildIcsCalendarEvent, buildPersonalAgendaEntries y readiness de actividad
+ok 102 - KH-06 buildIcsCalendarEvent, buildPersonalAgendaEntries y readiness de actividad
+# Subtest: 1. KH-07 define los 9 roles editoriales con retrocompatibilidad y alcance estricto por marca
+ok 103 - 1. KH-07 define los 9 roles editoriales con retrocompatibilidad y alcance estricto por marca
+# Subtest: 2. Máquina de estados borrador -> revision_tecnica -> revision_editorial -> publicado bloquea atajos y roles indebidos
+ok 104 - 2. Máquina de estados borrador -> revision_tecnica -> revision_editorial -> publicado bloquea atajos y roles indebidos
+# Subtest: 3. Compuerta Pedagógica KH-PED-016 bloquea publicación sin 8 criterios o con neuromitos VAK
+ok 105 - 3. Compuerta Pedagógica KH-PED-016 bloquea publicación sin 8 criterios o con neuromitos VAK
+# Subtest: 4. Madurez técnica independiente, Ficha 22 campos y construcción de evento de auditoría
+ok 106 - 4. Madurez técnica independiente, Ficha 22 campos y construcción de evento de auditoría
+# Subtest: KH-08.1 proyectos personales, ventanas 30/60/90d, LTEM anti-vanidad y recomendador École 42 (máx 3)
+ok 107 - KH-08.1 proyectos personales, ventanas 30/60/90d, LTEM anti-vanidad y recomendador École 42 (máx 3)
+# Subtest: KH-08.2 portafolio revocable por consentimiento, peer review 4N y eventos xAPI sin PII
+ok 108 - KH-08.2 portafolio revocable por consentimiento, peer review 4N y eventos xAPI sin PII
+# Subtest: KH-08.3 campo-10-pasos multi-marca, QR estación física ACL y normalización webhooks ecosistema
+ok 109 - KH-08.3 campo-10-pasos multi-marca, QR estación física ACL y normalización webhooks ecosistema
+# Subtest: KH-09.1: marca de aliado requiere curaduría activa para visibilidad pública y valida productores
+ok 110 - KH-09.1: marca de aliado requiere curaduría activa para visibilidad pública y valida productores
+# Subtest: KH-09.1: confianza progresiva de aliado (curado vs verificado_autonomo) y SSO HMAC
+ok 111 - KH-09.1: confianza progresiva de aliado (curado vs verificado_autonomo) y SSO HMAC
+# Subtest: KH-09.1: licencias institucionales híbridas (código + cupo N compartido + coordinador sin PII privada)
+ok 112 - KH-09.1: licencias institucionales híbridas (código + cupo N compartido + coordinador sin PII privada)
+# Subtest: KH-09.2: comunidad curada (consentimiento revocable, White Hat anti-autovoto y resumen 90-9-1 sin PII)
+ok 113 - KH-09.2: comunidad curada (consentimiento revocable, White Hat anti-autovoto y resumen 90-9-1 sin PII)
+# Subtest: KH-09.3 OB3: solo elegible con Nivel >= 3 en Tier 6 y respeta consentimiento en evidencia
+ok 114 - KH-09.3 OB3: solo elegible con Nivel >= 3 en Tier 6 y respeta consentimiento en evidencia
+# Subtest: KH-09.3 Qdrant RAG: chunking sin PII, UUID determinístico y pre-filtrado estricto por AccessGrant
+ok 115 - KH-09.3 Qdrant RAG: chunking sin PII, UUID determinístico y pre-filtrado estricto por AccessGrant
+# Subtest: KH-09.3 Asistente no resolutivo y clustering EMT sin auto-aprobación
+ok 116 - KH-09.3 Asistente no resolutivo y clustering EMT sin auto-aprobación
+# Subtest: KH-09.3 Home Assistant: estricto solo-lectura GET y whitelist anónima
+ok 117 - KH-09.3 Home Assistant: estricto solo-lectura GET y whitelist anónima
+# Subtest: Qdrant indexador usa estado_editorial, paginación y borrado + sync-reservas restringe global a superadmin
+ok 118 - Qdrant indexador usa estado_editorial, paginación y borrado + sync-reservas restringe global a superadmin
+# Subtest: los catalogos KH-10 tienen la forma y las relaciones del vocabulario
+ok 119 - los catalogos KH-10 tienen la forma y las relaciones del vocabulario
+# Subtest: validatePedagogicalMetadata acepta listas validas y vacias
+ok 120 - validatePedagogicalMetadata acepta listas validas y vacias
+# Subtest: rechaza valores fuera de catalogo con diagnostico, sin lanzar
+ok 121 - rechaza valores fuera de catalogo con diagnostico, sin lanzar
+# Subtest: recurso-conocimiento declara los dos campos aditivos con default vacio
+ok 122 - recurso-conocimiento declara los dos campos aditivos con default vacio
+# Subtest: el filtro actor usa interseccion, no concatenacion
+ok 123 - el filtro actor usa interseccion, no concatenacion
+# Subtest: las facetas nuevas exponen conteos por actor y ancla
+ok 124 - las facetas nuevas exponen conteos por actor y ancla
+# Subtest: el param limit corta la pagina sin alterar el total
+ok 125 - el param limit corta la pagina sin alterar el total
+# Subtest: el catalogo publico expone solo publicado y en_actualizacion
+ok 126 - el catalogo publico expone solo publicado y en_actualizacion
+# Subtest: la proyeccion publica renombra actor/ancla y la ruta recorta con limit sin alterar el total
+ok 127 - la proyeccion publica renombra actor/ancla y la ruta recorta con limit sin alterar el total
+# Subtest: un aliado de dos marcas recibe el nucleo una vez y los dos bloques propios
+ok 128 - un aliado de dos marcas recibe el nucleo una vez y los dos bloques propios
+# Subtest: el panel expone dos grupos de checkboxes nuevos
+ok 129 - el panel expone dos grupos de checkboxes nuevos
+# Subtest: el envio incluye ambos campos como listas
+ok 130 - el envio incluye ambos campos como listas
+# Subtest: la api valida y hace passthrough de los dos campos
+ok 131 - la api valida y hace passthrough de los dos campos
+# Subtest: marca-origen declara el reflejo y su sello de sincronizacion
+ok 132 - marca-origen declara el reflejo y su sello de sincronizacion
+# Subtest: sin configuracion de Reservas no hay escritura
+ok 133 - sin configuracion de Reservas no hay escritura
+# Subtest: un fallo de red degrada a omitidos y deja la razon en error
+ok 134 - un fallo de red degrada a omitidos y deja la razon en error
+# Subtest: si la lectura de marcas falla, el reconciliador no lanza y lo dice
+ok 135 - si la lectura de marcas falla, el reconciliador no lanza y lo dice
+# Subtest: el lote feliz filtra con $notNull, escribe una vez y solo guarda claves del catalogo
+ok 136 - el lote feliz filtra con $notNull, escribe una vez y solo guarda claves del catalogo
+# Subtest: un 500 del endpoint de roles se cuenta como omitido y se ve en error
+ok 137 - un 500 del endpoint de roles se cuenta como omitido y se ve en error
+# Subtest: un lote mixto omite la marca sin aliado sin tocarla, sigue tras los fallos y guarda el primer error
+ok 138 - un lote mixto omite la marca sin aliado sin tocarla, sigue tras los fallos y guarda el primer error
+# Subtest: ROLES_ALIADO declara exactamente sus valores, y solo los suyos
+ok 139 - ROLES_ALIADO declara exactamente sus valores, y solo los suyos
+# Subtest: ACTORES_OBJETIVO declara exactamente sus valores, y solo los suyos
+ok 140 - ACTORES_OBJETIVO declara exactamente sus valores, y solo los suyos
+# Subtest: STAGES_JOURNEY declara exactamente sus valores, y solo los suyos
+ok 141 - STAGES_JOURNEY declara exactamente sus valores, y solo los suyos
+# Subtest: ANCLAS_SITIO declara las veintiocho claves de la tabla y exclue la inexistente
+ok 142 - ANCLAS_SITIO declara las veintiocho claves de la tabla y exclue la inexistente
+# Subtest: las secciones 6 y 7 existen con su numeracion de nivel dos
+ok 143 - las secciones 6 y 7 existen con su numeracion de nivel dos
+# Subtest: continue learning prioritizes an unfinished enrolled course
+ok 144 - continue learning prioritizes an unfinished enrolled course
+# Subtest: pending evidence becomes a direct next action
+ok 145 - pending evidence becomes a direct next action
+# Subtest: an empty library has no continue action instead of a broken link
+ok 146 - an empty library has no continue action instead of a broken link
+# Subtest: nginx.conf protege /uploads/privado, evita upstream estático a Strapi y no duplica CSP en /admin
+ok 147 - nginx.conf protege /uploads/privado, evita upstream estático a Strapi y no duplica CSP en /admin
+# Subtest: dispatchFormacionWebhook omite limpiamente cuando no hay webhookUrl configurado
+ok 148 - dispatchFormacionWebhook omite limpiamente cuando no hay webhookUrl configurado
+# Subtest: dispatchFormacionWebhook firma con HMAC-SHA256 e Idempotency-Key verificable
+ok 149 - dispatchFormacionWebhook firma con HMAC-SHA256 e Idempotency-Key verificable
+# Subtest: SECTION_HELP cubre las 10 secciones operativas con guía, pasos y variables
+ok 150 - SECTION_HELP cubre las 10 secciones operativas con guía, pasos y variables
+# Subtest: FIELD_HELP y helpAttrs producen atributos válidos y seguros para tooltips inline
+ok 151 - FIELD_HELP y helpAttrs producen atributos válidos y seguros para tooltips inline
+# Subtest: Magic Link es de un solo uso y SSO HMAC rechaza replay
+ok 152 - Magic Link es de un solo uso y SSO HMAC rechaza replay
+# Subtest: PortalLayout oculta enlace público a /admin, condiciona /operacion y soporta noindex en staging (D-07)
+ok 153 - PortalLayout oculta enlace público a /admin, condiciona /operacion y soporta noindex en staging (D-07)
+# Subtest: private-storage escribe, lee con sha256/MIME y bloquea path traversal o symlinks
+ok 154 - private-storage escribe, lee con sha256/MIME y bloquea path traversal o symlinks
+# Subtest: sanitizeRichHtml conserva formato enriquecido avanzado, componentes, fórmulas e imágenes y bloquea XSS
+ok 155 - sanitizeRichHtml conserva formato enriquecido avanzado, componentes, fórmulas e imágenes y bloquea XSS
+# Subtest: markdownOrPlainToSafeHtml mantiene compatibilidad con Markdown legado y soporta H1/H4 y fórmulas $$
+ok 156 - markdownOrPlainToSafeHtml mantiene compatibilidad con Markdown legado y soporta H1/H4 y fórmulas $$
+# Subtest: renderRichHtmlForAula renderiza KaTeX inline y en bloque de forma segura y bloquea XSS en data-latex
+ok 157 - renderRichHtmlForAula renderiza KaTeX inline y en bloque de forma segura y bloquea XSS en data-latex
+# Subtest: hasRichContent y validateAndNormalizeBloques aceptan imagen o fórmula sola y rechazan bloque vacío
+ok 158 - hasRichContent y validateAndNormalizeBloques aceptan imagen o fórmula sola y rechazan bloque vacío
+# Subtest: dark brand backgrounds receive white text and light backgrounds receive dark text
+ok 159 - dark brand backgrounds receive white text and light backgrounds receive dark text
+# Subtest: brand themes expose accessible derived variables without losing brand identity
+ok 160 - brand themes expose accessible derived variables without losing brand identity
+# Subtest: la primitiva de hero existe y capa imagen + scrim + contenido
+ok 161 - la primitiva de hero existe y capa imagen + scrim + contenido
+# Subtest: la imagen decorativa del hero no ensucia la accesibilidad
+ok 162 - la imagen decorativa del hero no ensucia la accesibilidad
+# Subtest: los tokens de imagen y scrim existen en la capa semántica
+ok 163 - los tokens de imagen y scrim existen en la capa semántica
+# Subtest: el CSS del hero asegura fondo sólido, gradiente direccional y respeto de reduced-motion
+ok 164 - el CSS del hero asegura fondo sólido, gradiente direccional y respeto de reduced-motion
+# Subtest: todas las superficies pedidas presentan hero con imagen de fondo
+ok 165 - todas las superficies pedidas presentan hero con imagen de fondo
+# Subtest: el hero del home es a sangre completa y sin columna de imagen lateral
+ok 166 - el hero del home es a sangre completa y sin columna de imagen lateral
+# Subtest: los controles dentro del hero conservan contraste sobre el scrim
+ok 167 - los controles dentro del hero conservan contraste sobre el scrim
+# Subtest: cada superficie migrada compone hero y no duplica el encabezado de solo texto
+ok 168 - cada superficie migrada compone hero y no duplica el encabezado de solo texto
+# Subtest: el registro entrega trazos de retícula 24 y no inventa iconos desconocidos
+ok 169 - el registro entrega trazos de retícula 24 y no inventa iconos desconocidos
+# Subtest: todo nombre de icono usado en el portal está registrado
+ok 170 - todo nombre de icono usado en el portal está registrado
+# Subtest: el registro no acumula trazos que ninguna pantalla pide
+ok 171 - el registro no acumula trazos que ninguna pantalla pide
+# Subtest: las temáticas del catálogo tienen icono propio y caída segura
+ok 172 - las temáticas del catálogo tienen icono propio y caída segura
+# Subtest: Icon acepta nombre, sigue siendo decorativo y no pinta nada sin trazo
+ok 173 - Icon acepta nombre, sigue siendo decorativo y no pinta nada sin trazo
+# Subtest: la ficha acompaña sus encabezados con iconos del registro
+ok 174 - la ficha acompaña sus encabezados con iconos del registro
+# Subtest: las páginas públicas usan iconos de línea en lugar de emojis en los encabezados
+ok 175 - las páginas públicas usan iconos de línea en lugar de emojis en los encabezados
+# Subtest: el emoji de categoría se queda en el API y en los select, fuera del HTML público
+ok 176 - el emoji de categoría se queda en el API y en los select, fuera del HTML público
+# Subtest: todo destino del modelo de navegación resuelve a una ruta existente
+ok 177 - todo destino del modelo de navegación resuelve a una ruta existente
+# Subtest: la puerta de acceso del visitante es la página real del portal de usuario
+ok 178 - la puerta de acceso del visitante es la página real del portal de usuario
+# Subtest: un usuario con sesión ve el acceso a su página de usuario, no "Ingresar"
+ok 179 - un usuario con sesión ve el acceso a su página de usuario, no "Ingresar"
+# Subtest: el header no duplica destinos: cada etiqueta aparece una sola vez
+ok 180 - el header no duplica destinos: cada etiqueta aparece una sola vez
+# Subtest: el header pinta el acceso desde el modelo, no un segundo botón escrito a mano
+ok 181 - el header pinta el acceso desde el modelo, no un segundo botón escrito a mano
+# Subtest: el shell de aprendizaje no repite sus destinos en dos barras
+ok 182 - el shell de aprendizaje no repite sus destinos en dos barras
+# Subtest: la acción de salida del portal comparte una única etiqueta
+ok 183 - la acción de salida del portal comparte una única etiqueta
+# Subtest: no quedan referencias a la ruta muerta /api/portal/login en el código fuente
+ok 184 - no quedan referencias a la ruta muerta /api/portal/login en el código fuente
+# Subtest: anonymous visitors see public destinations and one single account entry point
+ok 185 - anonymous visitors see public destinations and one single account entry point
+# Subtest: signed-in visitors swap the entry point for their own user page
+ok 186 - signed-in visitors swap the entry point for their own user page
+# Subtest: students get learning destinations instead of public conversion prompts
+ok 187 - students get learning destinations instead of public conversion prompts
+# Subtest: operators get task groups filtered by their editorial capabilities
+ok 188 - operators get task groups filtered by their editorial capabilities
+# Subtest: evidence review is hidden unless the authoritative session allows it
+ok 189 - evidence review is hidden unless the authoritative session allows it
+# Subtest: superadmin gets administration but scoped allies do not
+ok 190 - superadmin gets administration but scoped allies do not
+# Subtest: course context destinations follow the active course
+ok 191 - course context destinations follow the active course
+# Subtest: the login route always resolves to the minimal authentication shell
+ok 192 - the login route always resolves to the minimal authentication shell
+# Subtest: dual identities get an explicit operations-to-learning context switch
+ok 193 - dual identities get an explicit operations-to-learning context switch
+# Subtest: el ancho de hoja canónico vive en un token semántico
+ok 194 - el ancho de hoja canónico vive en un token semántico
+# Subtest: ui-container y Container usan el ancho de hoja canónico por defecto
+ok 195 - ui-container y Container usan el ancho de hoja canónico por defecto
+# Subtest: ninguna hoja fija su ancho con utilidades de marco de Tailwind
+ok 196 - ninguna hoja fija su ancho con utilidades de marco de Tailwind
+# Subtest: las páginas no reducen el ancho de hoja con size="lg" o size="xl"
+ok 197 - las páginas no reducen el ancho de hoja con size="lg" o size="xl"
+# Subtest: toda hoja con contenido usa el Container canónico
+ok 198 - toda hoja con contenido usa el Container canónico
+# Subtest: la escala de texto cubre todo el rango que usan las utilidades de Tailwind
+ok 199 - la escala de texto cubre todo el rango que usan las utilidades de Tailwind
+# Subtest: los topes de la escala son editoriales, no gigantes
+ok 200 - los topes de la escala son editoriales, no gigantes
+# Subtest: existen primitivas de título y consumen tokens, no valores sueltos
+ok 201 - existen primitivas de título y consumen tokens, no valores sueltos
+# Subtest: ningún h1 del portal escribe su talla a mano
+ok 202 - ningún h1 del portal escribe su talla a mano
+# Subtest: el h1 de página y el hero salen de las primitivas
+ok 203 - el h1 de página y el hero salen de las primitivas
+# Subtest: la serif es exclusiva del tamaño editorial del hero
+ok 204 - la serif es exclusiva del tamaño editorial del hero
+# Subtest: el home usa la primitiva de sección para sus títulos de bloque
+ok 205 - el home usa la primitiva de sección para sus títulos de bloque
+# Subtest: los estados vacíos de nivel página exponen un h1 con la primitiva
+ok 206 - los estados vacíos de nivel página exponen un h1 con la primitiva
+# Subtest: el tema de Tailwind se importa una sola vez
+ok 207 - el tema de Tailwind se importa una sola vez
+# Subtest: resource detail is composed from focused public sections
+ok 208 - resource detail is composed from focused public sections
+# Subtest: resource detail preserves canonical redirects, status handling, and checkout hooks
+ok 209 - resource detail preserves canonical redirects, status handling, and checkout hooks
+# Subtest: public catalog and authentication routes retain their query contracts
+ok 210 - public catalog and authentication routes retain their query contracts
+# Subtest: Studio and rich text DOM contracts remain available
+ok 211 - Studio and rich text DOM contracts remain available
+1..211
+# tests 211
+# suites 0
+# pass 211
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43995.95097

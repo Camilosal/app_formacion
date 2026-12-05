@@ -1,0 +1,7 @@
+PASS: sin red externa, bind mounts, volúmenes ni puertos publicados
+PASS: dos PostgreSQL y dos Redis sintéticos responden dentro del laboratorio
+PASS: sostenibilidad_db no enrutable desde el laboratorio (ENETUNREACH)
+PASS: redis_app no enrutable desde el laboratorio (ENETUNREACH)
+PASS: formacion_web no enrutable desde el laboratorio (ENETUNREACH)
+PASS: reservas_web no enrutable desde el laboratorio (ENETUNREACH)
+PASS: ninguna aplicación ni migración de Strapi ejecutada

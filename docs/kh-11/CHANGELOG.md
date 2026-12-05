@@ -1,0 +1,57 @@
+# Historial de KH-11
+
+## 2026-12-05 — KH-11.0-E, reconciliación del entorno
+
+- Se indexaron los tres rectores v0.2.0 preexistentes sin sobrescribirlos ni aprobar el ADR.
+- Se registraron ambos checkouts, contenedores, infraestructura, metadatos de las dos bases y estado de migraciones visibles; se distinguieron revisiones de checkout e imágenes efectivas.
+- Se contrastaron H-01–H-15, se reprodujo sintéticamente la colisión de identidad y se documentaron los nuevos riesgos de inbox, durabilidad, trazabilidad, aislamiento, catálogo y capacidad.
+- Se ejecutaron pruebas aisladas y una carrera en PostgreSQL temporal; se registraron omisiones y estado de los recorridos del piloto.
+- Se prepararon el gate, el plan de migración/rollback y una adenda propuesta. No se implementó KH-11.1, no se modificaron esquemas productivos ni ofertas y no se desplegó a producción.
+- Se registraron volúmenes de staging retenidos, nulabilidad física de identificadores y la dependencia documental del protocolo de operaciones; se validaron enlaces locales y hashes de los rectores.
+
+## 2026-12-05 — Preparación de diseño, regresión y recuperación para GO
+
+- Se prepararon diseño detallado, matriz de decisiones y borrador de acta de solicitud; las aprobaciones y roles personales permanecen pendientes.
+- Tras autorización expresa limitada a bases sintéticas efímeras, se ejecutaron los dos casos pendientes con Strapi/PostgreSQL y un recorrido de Formación con Reservas simulado. Se registraron aislamiento, alcance y límites.
+- Se midieron agregados de integridad sin datos personales; se documentaron riesgos de duplicados, piloto e imágenes.
+- Se creó un respaldo local protegido de ambas bases y archivos y se restauró en laboratorio sin red; se registraron los límites de consistencia, permisos, RPO/RTO y copia externa.
+- Pasó una regresión bilateral sintética con las dos aplicaciones reales, reserva y check-in; SSO, sincronización y revocación fueron disparados por el conductor y no se probó pago.
+- Se compararon lockfiles y metadatos/manifiestos instalados; no se encontraron diferencias en los tres árboles examinados. La integridad real de archivos y una instalación limpia quedan pendientes.
+- Se probó un ciclo acotado del worker en la imagen web disponible, se registró como candidato sin afirmar equivalencia y se preparó el guion de simulacro de recuperación integral.
+- Se consolidó el informe de cierre obligatorio en doce apartados y se enlazó desde el índice, manteniendo NO-GO para implementación y venta.
+- En la comprobación final se detectó que los cinco volúmenes de staging previamente inventariados no aparecen en Docker. Se rectificó su estado en los documentos mediante actualizaciones posteriores y se registró que la causa es desconocida.
+- Se guardó una consulta agregada reproducible del estado editorial y se actualizaron los conteos e infraestructura, sin afirmar equivalencia con fichas históricas.
+
+## 2026-12-05 — Revalidación posterior del GO
+
+- Se reconfirmaron las revisiones locales, la colisión sintética de identificadores, la ausencia de los cinco volúmenes históricos y la imposibilidad de inspeccionar las dos imágenes activas citadas en recuperación.
+- Se amplió la comparación de metadatos al árbol de dependencias de una imagen candidata de Strapi Formación, en un contenedor efímero sin red ni montajes. Su lockfile coincide con el checkout; no se acreditaron integridad del contenido, procedencia completa ni equivalencia con producción.
+- Se documentaron alcance, comandos y pendientes en [11-revalidacion-go-20261205.md](11-revalidacion-go-20261205.md). El NO-GO de implementación y venta no cambia.
+
+## 2026-12-05 — Aclaración del usuario y línea base actual
+
+- El usuario informó que el administrador retiró los volúmenes al compilar main para liberar espacio ocupado por 24 contenedores con avances parciales; indicó que los productos estaban validados.
+- Se registró como referencia el main local y la situación actual de producción. No se condiciona el análisis local a recuperar los volúmenes perdidos ni se crearán automáticamente nuevos entornos parciales. La comunicación del usuario no sustituye la evidencia técnica de los recorridos pendientes.
+- Se inspeccionaron los consumidores principales de `tipo_recurso` y se reprodujo localmente la clasificación, readiness y agenda de un `acompanamiento` hipotético. El resultado y sus límites se consolidaron en el informe de revalidación existente.
+
+## 2026-12-05 — Staging local consolidado
+
+- Se registró la aclaración del usuario: producción y Git contienen la línea final consolidada; la pérdida del staging histórico no implica por sí sola NO-GO.
+- Se preparó un único staging local con datos sintéticos en memoria, red `none`, acceso mediante localhost o túnel SSH y sin volúmenes persistentes. La verificación de salud de Formación y el acceso a Reservas respondieron; un origen externo fue rechazado. Once pruebas focalizadas pasaron con Node 26.14.0.
+- El compilador de Strapi de Formación reportó dos errores TS18047 preexistentes; se usó su salida emitida y se conserva el aviso. El staging no demuestra Wompi Sandbox ni un GO integral.
+
+## 2026-12-05 — GO de desarrollo KH-11.1
+
+- El usuario aprobó el alcance acotado de taxonomía, recurso y gobernanza, con compatibilidad y pruebas sintéticas en staging. La venta, el despliegue y las migraciones de bases existentes no forman parte de esta autorización.
+- Las decisiones comerciales y los mecanismos de compra, derechos consumibles y agenda operativa se difieren a sus respectivos bloques; no se registran como aprobados o terminados.
+
+## 2026-12-05 — Preparación técnica y alcance de la validación
+
+- Se corrigieron los dos diagnósticos de nulabilidad y se comprobó el tipado de Strapi en una copia aislada; el próximo arranque de staging ya no permite excepciones de tipado.
+- Se prepararon reglas de publicación y agenda y una identidad de evento v2 probada de forma aislada; su despacho permanece deshabilitado hasta implementar el receptor y la recuperación durable.
+- Se registró la conexión accidental de una primera prueba al Redis compartido y su posible invalidación de caché de pagos. Las pruebas se corrigieron para usar un doble en memoria y se repitieron sin red: [detalle](11-revalidacion-go-20261205.md#actualización-tipado-identidad-y-ejecución-de-pruebas).
+
+## 2026-12-05 — Preparación para retomar KH-11
+
+- La suite completa de Formación se ejecutó sin red con Node 26: 211 aprobadas, ninguna fallida u omitida. Reservas se ejecutó sin red con Node 22: 153 aprobadas, ninguna fallida y tres omitidas de 156. Esas tres omisiones ya se habían probado separadamente en laboratorio con PostgreSQL/Strapi en la línea base anterior; no se contabilizan como una nueva ejecución de la suite completa sin omisiones.
+- Se mantiene bloqueado el despacho de identidad v2 hasta integrar el receptor y la recuperación durable. La actualización del staging no habilita pagos del nuevo modelo ni acredita Wompi Sandbox.

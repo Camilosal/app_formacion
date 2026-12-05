@@ -1,0 +1,6 @@
+Solo lectura; corte UTC: 2026-12-05T20:08:44Z
+estado=archivado documentos=1
+estado=publicado documentos=34
+estado=retirado documentos=8
+documentos_con_estados_distintos=0
+filas_document_id_nulo=0

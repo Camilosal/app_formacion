@@ -1,0 +1,9 @@
+Corte: 2026-12-05, Colombia. Resultado resumido sin registros personales.
+Copias históricas 16:20 UTC: pg_restore exit 0 en DB temporales; Formación 127 tablas; Reservas 65 tablas.
+Copia nueva: /home/ubuntu/negocio/backups/kh11-go-20261205-HZGAHU/; directorio 0700 y archivos 0600.
+Ventana de captura: 2026-12-05 19:28:47–19:28:52 UTC; secuencial, sin pausar escrituras, consistencia bilateral no demostrada.
+SHA256SUMS: 3/3 OK.
+Restauración de la copia nueva: PostgreSQL 16 sin red, datos tmpfs, sin migraciones de aplicación; Formación 127 tablas; Reservas 65 tablas.
+Archivos: 16 privados y 0 públicos restaurados; huella agregada por ruta y contenido comparada con el archivo: PASS, 16/16.
+Duración de restauración de ambas DB y extracción: 12 s en laboratorio, no equivale a RTO productivo.
+Límites: pg_restore sin propietario/privilegios; extracción sin preservar propietario; no se comprobó coordinación DB–DB–archivos, cifrado ni copia remota.

@@ -1,0 +1,15 @@
+TAP version 13
+# Extracto: nombres, resultados y totales; sin logs de aplicación.
+# Subtest: endpoint de intentos resiste carrera PostgreSQL y recupera una respuesta perdida
+ok 1 - endpoint de intentos resiste carrera PostgreSQL y recupera una respuesta perdida
+# Subtest: endpoint Astro recupera carreras contra Strapi real y normaliza colisiones a 409
+ok 2 - endpoint Astro recupera carreras contra Strapi real y normaliza colisiones a 409 # SKIP
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 11196.071098
