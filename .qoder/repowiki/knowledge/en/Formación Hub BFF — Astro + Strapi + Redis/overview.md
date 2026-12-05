@@ -1,1 +1,0 @@
-Astro Node adapter BFF that wires per-domain API routes under src/pages/api to shared ESM cores in src/lib, backed by Strapi content-types and a Redis session store.

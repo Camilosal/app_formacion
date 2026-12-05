@@ -1,0 +1,1 @@
+Astro-powered admin front-end for the Formación Hub that wires login, the operations dashboard, course studio tabs and global operational pages into a single /operacion/ panel backed by Strapi and app_reservas.

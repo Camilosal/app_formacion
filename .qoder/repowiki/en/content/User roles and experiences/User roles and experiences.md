@@ -5,6 +5,8 @@
 - [auth.ts](file://src/lib/auth.ts)
 - [portal-auth.ts](file://src/lib/portal-auth.ts)
 - [kh-governance-core.mjs](file://src/lib/kh-governance-core.mjs)
+- [roles-reflejo.ts](file://src/lib/roles-reflejo.ts)
+- [sync-reservas.ts](file://src/pages/api/operacion/sync-reservas.ts)
 - [PortalLayout.astro](file://src/components/PortalLayout.astro)
 - [operacion/index.astro](file://src/pages/operacion/index.astro)
 - [OperacionSidebar.astro](file://src/components/OperacionSidebar.astro)
@@ -30,11 +32,14 @@ Four differentiated user experiences are supported:
 
 The product does not treat these roles as separate applications. Instead, one portal renders different navigation, actions, and data visibility depending on whether the visitor is anonymous, authenticated as a student, authenticated as an operator, or authenticated as a partner with limited governance scope.
 
+Partner brands can also receive synchronized role metadata from the Reservas system. The operation panel triggers this synchronization during global Reservas sync, so partner roles remain close to the authoritative source while still being available locally for auditing and filtering.
+
 **Section sources**
 - [PortalLayout.astro:26-38](file://src/components/PortalLayout.astro#L26-L38)
 - [operacion/index.astro:43-96](file://src/pages/operacion/index.astro#L43-L96)
 - [explorar.astro:74-88](file://src/pages/explorar.astro#L74-L88)
 - [mi-aprendizaje/index.astro:19-22](file://src/pages/mi-aprendizaje/index.astro#L19-L22)
+- [sync-reservas.ts:74-77](file://src/pages/api/operacion/sync-reservas.ts#L74-L77)
 
 ## Core Business Flows
 
@@ -133,6 +138,41 @@ Operator-->>Partner : "Operation panel restricted to partner brands"
 **Section sources**
 - [portal-auth.ts:229-347](file://src/lib/portal-auth.ts#L229-L347)
 
+### Partner role synchronization flow
+
+Partner roles are synchronized from the Reservas administration endpoint into local `marca-origen` records. The operation panel calls the global Reservas synchronization endpoint, which then fetches each partner’s roles, normalizes them against allowed values, compares them with existing local roles, and writes only when the set has changed.
+
+```mermaid
+sequenceDiagram
+participant Operator as "Operator"
+participant SyncAPI as "Sync Reservas API"
+participant RolesReflejo as "Role Reflection"
+participant Reservas as "Reservas Admin API"
+participant Strapi as "Strapi Marcas Origen"
+Operator->>SyncAPI : "POST global sync"
+SyncAPI->>RolesReflejo : "Synchronize partner roles"
+RolesReflejo->>Strapi : "Read marcas with aliado id"
+loop For each marca
+RolesReflejo->>Reservas : "GET roles for aliado"
+Reservas-->>RolesReflejo : "Normalized roles"
+RolesReflejo->>RolesReflejo : "Compare with local aliado_roles"
+alt Roles changed
+RolesReflejo->>Strapi : "Write aliado_roles and timestamp"
+else Roles unchanged
+RolesReflejo->>RolesReflejo : "Skip write"
+end
+end
+SyncAPI-->>Operator : "Sync result plus roles summary"
+```
+
+**Diagram sources**
+- [sync-reservas.ts:74-77](file://src/pages/api/operacion/sync-reservas.ts#L74-L77)
+- [roles-reflejo.ts:17-57](file://src/lib/roles-reflejo.ts#L17-L57)
+
+**Section sources**
+- [sync-reservas.ts:15-81](file://src/pages/api/operacion/sync-reservas.ts#L15-L81)
+- [roles-reflejo.ts:5-57](file://src/lib/roles-reflejo.ts#L5-L57)
+
 ### Governance and editorial transition flow
 
 Governance enforces nine editorial roles, a capability matrix, production states, and editorial transitions. Some transitions require technical approval, pedagogical gate criteria, observations, or separation between author and reviewer. Superadmin and director de marca have broad capabilities; other roles receive only the capabilities required for their responsibility.
@@ -195,6 +235,7 @@ Published --> Retired["Retired"]
 | Editions and capacity | Edition and cohort controls | Program dates, seats, locations, and sync with reservations | Sync returns success, skipped, and error counts |
 | Field tracking | Attendance QR, practical submissions, community mediation, AI assistant, and grades | Record presence, evaluate submissions, mediate contributions, and inspect per-course performance | Tools are grouped under “Tracking and Field” |
 | Certification and governance | Enrollments, certificates, editorial governance, partners, HMAC audit, and Strapi CMS | Issue certificates, manage editorial transitions, and inspect integrations | Governance and audit links are part of the final workflow stage |
+| Global Reservas synchronization | Sync endpoint response including partner role synchronization results | Trigger full Formación-to-Reservas sync and receive updated partner role counts | Requires superadmin session or matching sync token; individual resource retries use narrower capability checks |
 
 **Section sources**
 - [operacion/index.astro:8-12](file://src/pages/operacion/index.astro#L8-L12)
@@ -205,6 +246,7 @@ Published --> Retired["Retired"]
 - [operacion/index.astro:178-227](file://src/pages/operacion/index.astro#L178-L227)
 - [OperacionSidebar.astro:38-237](file://src/components/OperacionSidebar.astro#L38-L237)
 - [api/operacion/login.ts:8-33](file://src/pages/api/operacion/login.ts#L8-L33)
+- [sync-reservas.ts:15-81](file://src/pages/api/operacion/sync-reservas.ts#L15-L81)
 
 ### Partners and institutions experience
 
@@ -214,10 +256,12 @@ Published --> Retired["Retired"]
 | Limited operation access | Operation sidebar and pages when requested | View and operate only within resolved partner brands | `aliado_brand_forbidden` blocks access when no brand resolution succeeds |
 | Brand-scoped governance | Governance actions limited to assigned brands | Edit drafts, manage versions, curate relations, operate editions, and approve transitions within scope | `operatorMatchesResourceBrand` rejects cross-brand changes |
 | Institutional access | Grants, licenses, and cohort-related entries visible through operation tools | Activate or manage access for their members | Access is derived from grants, not from unrestricted admin privileges |
+| Localized role metadata | `aliado_roles` and synchronization timestamp stored on the brand record | Use synchronized roles for auditing, filtering, or downstream processes | Roles are normalized, compared before writing, and include a fallback when the Reservas token is missing |
 
 **Section sources**
 - [portal-auth.ts:313-339](file://src/lib/portal-auth.ts#L313-L339)
 - [kh-governance-core.mjs:253-293](file://src/lib/kh-governance-core.mjs#L253-L293)
+- [roles-reflejo.ts:17-57](file://src/lib/roles-reflejo.ts#L17-L57)
 
 ### Governance experience
 
@@ -284,6 +328,37 @@ Published --> Retired["Retired"]
 - [kh-governance-core.mjs:743-780](file://src/lib/kh-governance-core.mjs#L743-L780)
 - [kh-governance-core.mjs:782-800](file://src/lib/kh-governance-core.mjs#L782-L800)
 
+### Partner role reflection state
+
+| Field | Source | Behavior | Boundary |
+|---|---|---|---|
+| `reservas_aliado_id` | Brand record | Identifies the partner in Reservas | Required before fetching roles |
+| `aliado_roles` | Reservas `/api/admin/aliados/roles?aliado={id}` | Normalized, deduplicated, and persisted only when different from existing values | Values are filtered against allowed partner roles |
+| `sincronizado_reservas_roles_at` | Local timestamp | Records when the last successful role reflection was written | Updated together with `aliado_roles` |
+| Sync result | Operation sync endpoint | Returns updated, omitted, configuration-missing, and first-error information | Network failures and HTTP errors increment omit counts instead of aborting the whole batch |
+
+```mermaid
+flowchart TD
+Start["Global Reservas sync"] --> ReadBrands["Read marcas with aliado id"]
+ReadBrands --> FetchRoles["Fetch roles from Reservas admin API"]
+FetchRoles --> Normalize["Normalize and validate roles"]
+Normalize --> Compare{"Roles differ from local aliado_roles?"}
+Compare --> |"Yes"| Write["Write aliado_roles and timestamp"]
+Compare --> |"No"| Skip["Skip write"]
+Write --> CountUpdated["Increment updated counter"]
+Skip --> CountOmitted["Increment omitted counter"]
+FetchRoles --> Error{"Network or HTTP failure?"}
+Error --> |"Yes"| CountOmitted
+Error --> |"No"| Normalize
+```
+
+**Diagram sources**
+- [roles-reflejo.ts:17-57](file://src/lib/roles-reflejo.ts#L17-L57)
+
+**Section sources**
+- [roles-reflejo.ts:5-57](file://src/lib/roles-reflejo.ts#L5-L57)
+- [sync-reservas.ts:74-77](file://src/pages/api/operacion/sync-reservas.ts#L74-L77)
+
 ### Student data boundaries
 
 | Boundary | Rule |
@@ -306,6 +381,7 @@ Published --> Retired["Retired"]
 - Operators use username and password stored as plain or hashed values, with fallback to a default administrator if no operator list is configured.
 - Partner operation access is granted only after brand resolution succeeds.
 - Sessions are stored in Redis with fixed TTLs and cleared on logout.
+- Global partner role synchronization accepts either a valid operator session or a matching `x-sync-token`.
 
 **Section sources**
 - [api/auth/magic-request.ts:7-48](file://src/pages/api/auth/magic-request.ts#L7-L48)
@@ -314,6 +390,7 @@ Published --> Retired["Retired"]
 - [auth.ts:45-102](file://src/lib/auth.ts#L45-L102)
 - [auth.ts:104-145](file://src/lib/auth.ts#L104-L145)
 - [auth.ts:147-193](file://src/lib/auth.ts#L147-L193)
+- [sync-reservas.ts:22-31](file://src/pages/api/operacion/sync-reservas.ts#L22-L31)
 
 ### Authorization boundaries
 
@@ -321,12 +398,15 @@ Published --> Retired["Retired"]
 - Operation pages require a valid operator session.
 - Governance functions validate operator session, brand scope, capability, state validity, observations, technical criteria, and pedagogical gate.
 - Self-approval is blocked when strict author-reviewer separation applies.
+- Global partner role synchronization requires superadmin unless a matching sync token is provided.
+- Individual resource synchronization requires the operator’s brand-scoped offer-management capability.
 
 **Section sources**
 - [PortalLayout.astro:26-38](file://src/components/PortalLayout.astro#L26-L38)
 - [operacion/index.astro:8-12](file://src/pages/operacion/index.astro#L8-L12)
 - [kh-governance-core.mjs:253-293](file://src/lib/kh-governance-core.mjs#L253-L293)
 - [kh-governance-core.mjs:617-737](file://src/lib/kh-governance-core.mjs#L617-L737)
+- [sync-reservas.ts:43-72](file://src/pages/api/operacion/sync-reservas.ts#L43-L72)
 
 ### Integration boundaries
 
@@ -334,6 +414,7 @@ Published --> Retired["Retired"]
 - Partner SSO uses source-specific secrets and nonces to prevent replay.
 - Operation diagnostics report Strapi, Redis, private files, reservations API, sync status, outbox/inbox, Qdrant RAG, SMTP, n8n webhook, Home Assistant, and bridge integrations.
 - Community contributions are moderated and linked to published resources.
+- Partner role reflection reads from Reservas with a four-second network timeout and treats partial failures as omitted records rather than failing the entire batch.
 
 **Section sources**
 - [portal-auth.ts:223-227](file://src/lib/portal-auth.ts#L223-L227)
@@ -341,6 +422,7 @@ Published --> Retired["Retired"]
 - [operacion/index.astro:152-176](file://src/pages/operacion/index.astro#L152-L176)
 - [operacion/index.astro:274-321](file://src/pages/operacion/index.astro#L274-L321)
 - [comunidad/index.astro:17-62](file://src/pages/comunidad/index.astro#L17-L62)
+- [roles-reflejo.ts:17-57](file://src/lib/roles-reflejo.ts#L17-L57)
 
 ### Non-functional constraints
 
@@ -350,9 +432,12 @@ Published --> Retired["Retired"]
 - Catalog loading failures return a service-unavailable response instead of leaking partial data.
 - Magic-link requests include rate limiting by email.
 - SSO requests reject replayed nonces.
+- Partner role synchronization is idempotent: unchanged roles are skipped, preventing unnecessary writes.
+- Partner role synchronization uses a short network timeout and records the first encountered error without stopping subsequent brand processing.
 
 **Section sources**
 - [explorar.astro:23-31](file://src/pages/explorar.astro#L23-L31)
 - [api/auth/magic-request.ts:23-34](file://src/pages/api/auth/magic-request.ts#L23-L34)
 - [portal-auth.ts:250-259](file://src/lib/portal-auth.ts#L250-L259)
 - [mi-aprendizaje/index.astro:476-566](file://src/pages/mi-aprendizaje/index.astro#L476-L566)
+- [roles-reflejo.ts:17-57](file://src/lib/roles-reflejo.ts#L17-L57)

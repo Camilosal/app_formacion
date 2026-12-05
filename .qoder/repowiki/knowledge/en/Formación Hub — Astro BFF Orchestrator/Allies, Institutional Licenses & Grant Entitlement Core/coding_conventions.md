@@ -1,0 +1,6 @@
+- Domain enums are exported as string literal arrays alongside a matching `*_LABELS` map for UI display.
+- Public functions accept a single options object with defaults (`= {}`) and return a result object carrying `ok`/`allowed`/`action` plus typed fields like `status`, `code`, `reason`, `data`, rather than throwing.
+- String inputs are sanitized through an internal `cleanStr` helper that coerces to string, trims, and falls back to empty before any comparison or regex.
+- Validation functions return `{ ok: false, error: ... }` on failure and `{ ok: true, data: {...} }` on success, keeping callers free of try/catch.
+- Date/time comparisons normalize values via `new Date(...).getTime()` and guard with `Number.isFinite` before arithmetic.
+- Allow-lists and route prefixes are exposed as module-level constants (`DEFAULT_IWAGRANJA_INCLUDED_SLUGS`, `IWAGRANJA_ROUTE_PREFIX`) so environment-driven configuration can be parsed once and reused.

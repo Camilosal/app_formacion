@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: allies_licenses
+title: Allies, Institutional Licenses & Grant Entitlement Core
+scope:
+    - src/lib/kh-aliados-core.mjs
+    - src/lib/kh-licencias-core.mjs
+    - src/lib/kh-grant-core.mjs
+source_files: []
+depends_on: []
+related_to: []

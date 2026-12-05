@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: events_agenda
+title: Events Agenda & xAPI Telemetry Core
+scope:
+    - src/pages/api/agenda/
+    - src/lib/kh-events-core.mjs
+    - src/lib/kh-xapi-core.mjs
+source_files: []
+depends_on: []
+related_to: []

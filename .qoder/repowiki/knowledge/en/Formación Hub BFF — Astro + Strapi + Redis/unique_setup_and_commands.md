@@ -1,1 +1,0 @@
-`npm run dev` starts Astro dev server; `npm run build` runs `node scripts/copy-katex.mjs` then `astro build`; `npm start` launches `./dist/server/entry.mjs`; `npm test` executes `node --test tests/*.test.mjs` against all domain test files.

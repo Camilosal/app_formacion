@@ -3,11 +3,11 @@ schema_version: 1
 locale: en-US
 branch: main
 nodes_managed: true
-exported_at: "2026-12-04T05:40:13Z"
+exported_at: "2026-12-05T02:24:40Z"
 modules:
     "":
-        dir_name: Formación Hub BFF — Astro + Strapi + Redis
-        title: Formación Hub BFF — Astro + Strapi + Redis
+        dir_name: Formación Hub — Astro BFF Orchestrator
+        title: Formación Hub — Astro BFF Orchestrator
         scope:
             - .gitignore
             - package.json
@@ -32,8 +32,8 @@ modules:
         depends_on: []
         related_to: []
     allies_licenses:
-        dir_name: Allies, Licenses & Grants Core
-        title: Allies, Licenses & Grants Core
+        dir_name: Allies, Institutional Licenses & Grant Entitlement Core
+        title: Allies, Institutional Licenses & Grant Entitlement Core
         scope:
             - src/lib/kh-aliados-core.mjs
             - src/lib/kh-licencias-core.mjs
@@ -41,12 +41,10 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: enrollment_checkout
-            - path: external_integrations/reservas
+        related_to: []
     catalog_and_classroom:
-        dir_name: Catalog & Classroom Public API Layer
-        title: Catalog & Classroom Public API Layer
+        dir_name: Public Catalog & Classroom API Surface
+        title: Public Catalog & Classroom API Surface
         scope:
             - src/pages/api/public/
             - src/lib/kh-catalog-core.mjs
@@ -64,7 +62,8 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to: []
+        related_to:
+            - path: certification
     certification:
         dir_name: Certificate Issuance & Verification PDF
         title: Certificate Issuance & Verification PDF
@@ -76,7 +75,7 @@ modules:
         children: []
         depends_on: []
         related_to:
-            - path: enrollment_checkout
+            - path: catalog_and_classroom/public_api_endpoints
     community:
         dir_name: Community Contributions & White-Hat Recognition API
         title: Community Contributions & White-Hat Recognition API
@@ -88,7 +87,7 @@ modules:
         children: []
         depends_on: []
         related_to:
-            - path: events_agenda
+            - path: governance_audit
     deliverables_evidence:
         dir_name: Entrega de Evidencias (Archivos de Entregas Prácticas)
         title: Entrega de Evidencias (Archivos de Entregas Prácticas)
@@ -99,8 +98,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: enrollment_checkout
+        related_to: []
     enrollment_checkout:
         dir_name: Enrollment Checkout & Aula Endpoints
         title: Enrollment Checkout & Aula Endpoints
@@ -112,9 +110,7 @@ modules:
         children: []
         depends_on: []
         related_to:
-            - path: allies_licenses
-            - path: certification
-            - path: deliverables_evidence
+            - path: external_integrations/reservas
             - path: governance_audit
     events_agenda:
         dir_name: Events Agenda & xAPI Telemetry Core
@@ -126,11 +122,10 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: community
+        related_to: []
     external_integrations:
-        dir_name: External Integrations & Shared Core
-        title: External Integrations & Shared Core
+        dir_name: External Partner Integrations (Reservas & Ecosistema)
+        title: External Partner Integrations (Reservas & Ecosistema)
         scope:
             - src/pages/api/integrations/
             - src/lib/kh-ha-core.mjs
@@ -139,8 +134,7 @@ modules:
         children:
             - external_integrations/reservas
         depends_on: []
-        related_to:
-            - path: operation_studio_panel/auth_access
+        related_to: []
     external_integrations/reservas:
         dir_name: Reservas External Integration Endpoints
         title: Reservas External Integration Endpoints
@@ -150,7 +144,7 @@ modules:
         children: []
         depends_on: []
         related_to:
-            - path: allies_licenses
+            - path: enrollment_checkout
     governance_audit:
         dir_name: Governance, Editorial Workflow & Audit Outbox
         title: Governance, Editorial Workflow & Audit Outbox
@@ -162,10 +156,11 @@ modules:
         children: []
         depends_on: []
         related_to:
+            - path: community
             - path: enrollment_checkout
     identity_access:
-        dir_name: Operator & Portal Identity Sessions (Auth BFF)
-        title: Operator & Portal Identity Sessions (Auth BFF)
+        dir_name: Formación Identity & Access (Operator, Student Portal, SSO, Magic Link)
+        title: Formación Identity & Access (Operator, Student Portal, SSO, Magic Link)
         scope:
             - src/pages/api/auth/
             - src/lib/auth.ts
@@ -173,11 +168,10 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: operation_studio_panel/auth_access
+        related_to: []
     infrastructure_delivery:
-        dir_name: Staging Infrastructure & Delivery
-        title: Staging Infrastructure & Delivery
+        dir_name: Staging Infrastructure & Delivery (Docker, Nginx, Strapi Build, Scripts)
+        title: Staging Infrastructure & Delivery (Docker, Nginx, Strapi Build, Scripts)
         scope:
             - Dockerfile
             - nginx.conf
@@ -190,8 +184,8 @@ modules:
         depends_on: []
         related_to: []
     operation_studio_panel:
-        dir_name: Operación Panel & Studio — Admin Frontend for Formación Hub
-        title: Operación Panel & Studio — Admin Frontend for Formación Hub
+        dir_name: Operación Panel & Curso Studio
+        title: Operación Panel & Curso Studio
         scope:
             - src/pages/operacion/
             - src/components/operacion/studio/
@@ -204,8 +198,8 @@ modules:
         depends_on: []
         related_to: []
     operation_studio_panel/auth_access:
-        dir_name: Operación Panel — Login, Dashboard & Copiloto RAG
-        title: Operación Panel — Login, Dashboard & Copiloto RAG
+        dir_name: Operación Panel — Auth, Dashboard & KH-09.3 Copiloto
+        title: Operación Panel — Auth, Dashboard & KH-09.3 Copiloto
         scope:
             - src/pages/operacion/login.astro
             - src/pages/operacion/asistente.astro
@@ -213,12 +207,10 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: external_integrations
-            - path: identity_access
+        related_to: []
     operation_studio_panel/cursos_studio:
-        dir_name: Curso Studio — Operación de Programas, Currículo y Lecciones
-        title: Curso Studio — Operación de Programas, Currículo y Lecciones
+        dir_name: Lesson Block Builder Studio
+        title: Lesson Block Builder Studio
         scope:
             - src/pages/operacion/cursos/
         source_files: []
@@ -226,8 +218,8 @@ modules:
         depends_on: []
         related_to: []
     operation_studio_panel/studio_shared:
-        dir_name: Operación Studio — Curso Management UI & Help Metadata
-        title: Operación Studio — Curso Management UI & Help Metadata
+        dir_name: Curso Studio Tabs & Help Metadata
+        title: Curso Studio Tabs & Help Metadata
         scope:
             - src/components/operacion/studio/
             - src/lib/operacion-help.mjs

@@ -1,0 +1,1 @@
+Builds and runs the Astro app, Strapi v5 admin, Nginx reverse proxy, Postgres/Redis sidecars, and a deterministic staging sink that simulates SMTP, n8n webhooks, and the reservas sandbox for end-to-end verification.

@@ -1,0 +1,1 @@
+Astro `.astro` SFCs with Tailwind utility classes, inline `<script is:inline>` for client handlers, and ESM imports from `*.mjs` modules (`kh-governance-core.mjs`, `kh-rag-core.mjs`, `kh-rag-qdrant.mjs`). Session handling lives in `../../lib/auth`; Strapi access goes through `../../lib/strapi`'s `strapiFetch`.

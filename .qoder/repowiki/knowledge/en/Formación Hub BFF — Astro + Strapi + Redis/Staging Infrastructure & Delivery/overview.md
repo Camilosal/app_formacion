@@ -1,1 +1,0 @@
-Docker-based staging deployment for the Astro app, Strapi admin, Nginx reverse proxy, and a local SMTP/HTTP sink that simulates external reservations and webhook integrations.

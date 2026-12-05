@@ -1,6 +1,0 @@
-- Every page starts by calling `getAdminSessionToken(Astro.request.headers.get('cookie'))` followed by `validateAdminSession(token)` and redirects to `/operacion/login` when unauthorized.
-- Strapi reads are done in parallel pairs — one `status: 'published'` and one `status: 'draft'` — and the draft version wins when both exist, with a fallback to published.
-- Data fetching blocks are wrapped in `try { ... } catch { /* graceful fallback */ }` so a Strapi outage degrades to empty arrays rather than crashing the page.
-- Client-side mutation forms POST JSON payloads with an explicit `action` field (e.g. `create`, `ensure_expediente`) to `/api/operacion/cursos/programa` and handle success by redirecting or reloading.
-- Block components are identified by a namespaced `__component` string (`leccion.*`) and dispatched through a `renderBody(b, idx)` switch that returns template strings, keeping the block registry centralized.
-- Help text and enum labels are pulled from shared constants (`VALID_MODALIDADES`, `NIVELES_LABELS`, `FIELD_HELP`, `CATEGORIAS_MARKETPLACE`) instead of being hard-coded in templates.

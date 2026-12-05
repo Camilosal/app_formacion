@@ -1,0 +1,1 @@
+Astro admin page that renders an interactive block editor for a single lección document, letting operators compose rich-text, video, checklist, quiz, downloadable resource, 10-step field card, and external reference blocks.

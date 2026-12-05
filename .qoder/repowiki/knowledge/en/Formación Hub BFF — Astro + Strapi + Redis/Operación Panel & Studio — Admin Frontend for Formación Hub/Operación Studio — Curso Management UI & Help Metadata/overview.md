@@ -1,1 +1,0 @@
-Astro tabbed panels and shared help metadata powering the /operacion/cursos/<slug> studio for editing program ficha, curriculum, cohort editions, student gradebook and certificate emission.

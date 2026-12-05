@@ -1,1 +1,0 @@
-Requires an authenticated admin session cookie validated by `validateAdminSession` (redirects to `/operacion/login`); the course creation flow posts to `/api/operacion/cursos/programa` which must be running; the lesson block builder requires KaTeX available at `/vendor/katex/katex.min.js`.

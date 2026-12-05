@@ -1,0 +1,1 @@
+Astro routes for the internal Formación Hub backoffice: admin login, the operations dashboard with KPIs and superadmin diagnostics, and the KH-09.3 copilot/Qdrant RAG assistant page.

@@ -1,6 +1,0 @@
-- Every endpoint exports a named `GET: APIRoute` handler that reads params/query via destructured `{ request, url, params }` and returns a `new Response(JSON.stringify(...))`.
-- Responses use a uniform envelope `{ ok: true|false, error?, ...data }` so callers can branch on `ok` without inspecting HTTP status codes.
-- Error branches return `{ ok: false, error: err?.message || 'human message' }` with `status 500` (or `400`/`404`/`410`/`409` for specific validation cases) and always set `Content-Type: application/json`.
-- Cross-origin requests are allowed only when the `Origin` header matches one of the `ALLOWED_ORIGINS` regex array, and the same origin is echoed back via `Access-Control-Allow-Origin` plus `Vary: Origin`.
-- Cacheable endpoints key their Redis entries with a `public:` prefix (e.g. `public:programas:...`, `public:programa:${slug}`) and write a TTL of ~300 seconds via `cacheSet` after a successful Strapi fetch.
-- Strapi queries filter on `status: 'published'` and use `pagination: { pageSize: N }` with explicit `populate` trees rather than relying on defaults.

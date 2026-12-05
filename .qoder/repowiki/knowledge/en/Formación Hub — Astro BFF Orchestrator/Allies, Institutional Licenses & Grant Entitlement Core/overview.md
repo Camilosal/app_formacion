@@ -1,0 +1,1 @@
+Pure ESM business-logic cores for allied brand curation, institutional license seat management, and grant/entitlement lifecycle evaluation consumed by BFF API routes and the backoffice.

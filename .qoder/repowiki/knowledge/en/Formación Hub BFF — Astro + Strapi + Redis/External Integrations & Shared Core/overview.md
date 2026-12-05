@@ -1,1 +1,0 @@
-Exposes Astro API routes for the Reservas and Ecosistema partners and provides shared Node.js core modules that sanitize, authorize, and embed content consumed by those endpoints.

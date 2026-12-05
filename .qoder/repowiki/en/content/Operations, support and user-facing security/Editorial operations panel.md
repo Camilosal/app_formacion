@@ -15,6 +15,8 @@
 - [src/lib/kh-governance-audit.ts](file://src/lib/kh-governance-audit.ts)
 - [src/lib/operacion-recursos-auth.ts](file://src/lib/operacion-recursos-auth.ts)
 - [src/pages/api/operacion/recursos/gobernanza.ts](file://src/pages/api/operacion/recursos/gobernanza.ts)
+- [src/lib/ui-navigation.mjs](file://src/lib/ui-navigation.mjs)
+- [tests/ui-navigation.test.mjs](file://tests/ui-navigation.test.mjs)
 </cite>
 
 ## Product Overview
@@ -37,10 +39,13 @@ Target users are:
 
 The panel integrates with the public marketplace, Strapi CMS, private storage, payment and reservation systems, email, event outbox/inbox and Qdrant RAG. These integrations appear as operational actions such as “Sync → Reservas”, certificate emission, inbox inspection and diagnostics, not as developer endpoints.
 
+Navigation rendering is now centralized in `ui-navigation.mjs`. That module builds presentation-only navigation structures from the current path, search parameters, operator session, portal session and active navigation context. Route authorization remains on each server page; the navigation layer only decides which links, groups and shell should be shown.
+
 **Section sources**
 - [src/pages/operacion/index.astro:15-96](file://src/pages/operacion/index.astro#L15-L96)
 - [src/pages/operacion/login.astro:12-43](file://src/pages/operacion/login.astro#L12-L43)
 - [src/components/OperacionSidebar.astro:38-237](file://src/components/OperacionSidebar.astro#L38-L237)
+- [src/lib/ui-navigation.mjs:44-121](file://src/lib/ui-navigation.mjs#L44-L121)
 
 ## Core Business Flows
 
@@ -220,6 +225,74 @@ Role --> Refresh["Reload Moderation Queue"]
 **Section sources**
 - [src/pages/operacion/comunidad.astro:1-39](file://src/pages/operacion/comunidad.astro#L1-L39)
 - [src/pages/operacion/comunidad.astro:47-114](file://src/pages/operacion/comunidad.astro#L47-L114)
+
+## Navigation Contexts and Capability Model
+
+### Presentation-only navigation building
+
+`buildNavigation` is the single source of truth for how the editorial operations panel renders its visible links. It receives the current path, search string, operator session, portal session and optional active navigation flag, then returns a shell identifier, grouped items, current search state and, when applicable, context-switcher entries.
+
+The function distinguishes three top-level contexts:
+
+| Context | Condition | Shell | Purpose |
+|---|---|---|---|
+| Authentication | Path equals `/operacion/login` | `auth` | Minimal login shell without operation links |
+| Operations | Path starts with `/operacion` and `operatorSession` is present | `operations` | Role-scoped editorial and operational tasks |
+| Learning | Path starts with `/mi-aprendizaje` or `/aula`, or `activeNav` is `mi-aprendizaje` | `learning` | Student-facing agenda, projects and licenses |
+| Public | Default fallback | `public` | Explore, portfolio, community and account entry points |
+
+Route authorization is intentionally separate from navigation rendering. The module comment documents that navigation is presentation-only and that route authorization remains in each server page. This keeps UI visibility fast and predictable while preserving strict backend enforcement.
+
+**Section sources**
+- [src/lib/ui-navigation.mjs:44-121](file://src/lib/ui-navigation.mjs#L44-L121)
+
+### Operator capability checks
+
+Operator navigation is derived from editorial roles through `normalizeEditorialRoles` and `hasOperatorCapability`. The module computes local capability helpers for create, edit, review, operate and curate actions, then maps them to navigation groups.
+
+Key capability decisions include:
+
+| Capability | Source | Navigation effect |
+|---|---|---|
+| `CAP.EDIT_RESOURCE_DRAFT` | Editorial role matrix | Enables course creation and curriculum editing |
+| `CAP.EDIT_FICHA_22` | Editorial role matrix | Allows legacy ficha editing when draft creation is unavailable |
+| `CAP.APPROVE_TECHNICAL_REVIEW` | Editorial role matrix | Enables review destinations |
+| `CAP.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH` | Editorial role matrix | Enables review destinations |
+| `CAP.OPERATE_EDITIONS` | Editorial role matrix | Shows attendance, enrollments and certificates |
+| `CAP.CURATE_RELATIONS` or `CAP.MANAGE_OFFERS` | Editorial role matrix | Controls resource visibility and curation group |
+| `CAP.VIEW_GOVERNANCE` | Editorial role matrix | Shows governance and audit navigation |
+| `operatorSession.canReviewEvidencias` | Session flag | Adds `/operacion/entregas` even when `OPERATE_EDITIONS` is absent |
+
+Evidence review is therefore not purely role-based. An operator may have general operating rights but still need explicit `canReviewEvidencias` permission to see the deliveries destination. Tests assert that a superadmin without `canReviewEvidencias` does not receive the deliveries link, while the same session with `canReviewEvidencias: true` does.
+
+**Section sources**
+- [src/lib/ui-navigation.mjs:57-114](file://src/lib/ui-navigation.mjs#L57-L114)
+- [src/lib/kh-governance-core.mjs:43-118](file://src/lib/kh-governance-core.mjs#L43-L118)
+- [tests/ui-navigation.test.mjs:41-65](file://tests/ui-navigation.test.mjs#L41-L65)
+
+### Portal sessions and public navigation
+
+Public navigation adapts to whether a portal session exists. Without a portal session, visitors see explore, portfolio and community links plus login and registration entry points. With a portal session, the visitor sees “Mi aprendizaje” instead of conversion prompts.
+
+When both an operator session and a portal session exist, the operations shell includes a context switcher with “Operación” and “Mi aprendizaje”. This supports dual identities where the same browser session can move between editorial work and learner views without losing either identity.
+
+Learning navigation is returned when the path matches `/mi-aprendizaje` or `/aula`, or when `activeNav` is `mi-aprendizaje`. Anonymous visitors cannot use the learning shell unless the active navigation context forces it.
+
+**Section sources**
+- [src/lib/ui-navigation.mjs:20-42](file://src/lib/ui-navigation.mjs#L20-L42)
+- [src/lib/ui-navigation.mjs:116-121](file://src/lib/ui-navigation.mjs#L116-L121)
+- [tests/ui-navigation.test.mjs:19-39](file://tests/ui-navigation.test.mjs#L19-L39)
+- [tests/ui-navigation.test.mjs:90-100](file://tests/ui-navigation.test.mjs#L90-L100)
+
+### Active route resolution
+
+The `isActive` helper compares rendered hrefs against the current path and search string. It treats `/operacion` specially so both exact and trailing-slash forms match. Query parameters are compared by `tab`, which lets the same base route stay highlighted across curriculum, editions, students and other tabs.
+
+This matters for the operations panel because many routes share `/operacion/cursos/[slug]` and differ only by `?tab=`. Navigation must remain visually correct when an operator switches tabs inside the course studio.
+
+**Section sources**
+- [src/lib/ui-navigation.mjs:9-18](file://src/lib/ui-navigation.mjs#L9-L18)
+- [src/lib/ui-navigation.mjs:69-86](file://src/lib/ui-navigation.mjs#L69-L86)
 
 ## Feature Module List
 
@@ -513,10 +586,13 @@ Authorization follows three layers:
 
 If a user lacks the required capability, the API returns a forbidden response describing the missing capability and the operator’s current role.
 
+Navigation rendering is intentionally decoupled from this enforcement. `buildNavigation` assumes the caller has already decided whether the operator session is valid for the requested route. The module documents that route authorization remains in each server page.
+
 **Section sources**
 - [src/pages/operacion/login.astro:1-8](file://src/pages/operacion/login.astro#L1-L8)
 - [src/pages/operacion/cursos/index.astro:22-25](file://src/pages/operacion/cursos/index.astro#L22-L25)
 - [src/lib/operacion-recursos-auth.ts:40-59](file://src/lib/operacion-recursos-auth.ts#L40-L59)
+- [src/lib/ui-navigation.mjs:44-57](file://src/lib/ui-navigation.mjs#L44-L57)
 
 ### Privacy and security constraints
 
@@ -556,10 +632,13 @@ Governance is enforced through editorial roles, capability matrices, brand scopi
 
 Business constraint: editorial transitions are not free-form edits. They must be valid for the current state, respect the operator’s capability and brand scope, and produce an audit record.
 
+The navigation layer mirrors part of this model by mapping `CAP.VIEW_GOVERNANCE` and administrative roles to the governance group. However, hiding the link is not equivalent to enforcing governance access. Backend controllers and ACL functions remain the authoritative boundary.
+
 **Section sources**
 - [src/lib/kh-governance-core.mjs:265-293](file://src/lib/kh-governance-core.mjs#L265-L293)
 - [src/lib/kh-governance-audit.ts:33-86](file://src/lib/kh-governance-audit.ts#L33-L86)
 - [src/pages/api/operacion/recursos/gobernanza.ts:166-216](file://src/pages/api/operacion/recursos/gobernanza.ts#L166-L216)
+- [src/lib/ui-navigation.mjs:104-106](file://src/lib/ui-navigation.mjs#L104-L106)
 
 ### Performance and usability constraints
 
@@ -567,8 +646,12 @@ The dashboard loads multiple Strapi counts in parallel and falls back to zero if
 
 These choices keep the panel usable when downstream services are slow or unavailable, while still surfacing errors clearly.
 
+Navigation rendering is lightweight and synchronous. It does not perform network requests. Its cost is limited to path parsing, role normalization, capability checks and array construction. This makes it safe to call from server-rendered pages and components without introducing latency.
+
 **Section sources**
 - [src/pages/operacion/index.astro:24-41](file://src/pages/operacion/index.astro#L24-L41)
 - [src/pages/operacion/cursos/index.astro:48-145](file://src/pages/operacion/cursos/index.astro#L48-L145)
 - [src/pages/operacion/recursos/index.astro:219-300](file://src/pages/operacion/recursos/index.astro#L219-L300)
 - [src/components/OperacionSidebar.astro:400-427](file://src/components/OperacionSidebar.astro#L400-L427)
+- [src/lib/ui-navigation.mjs:9-18](file://src/lib/ui-navigation.mjs#L9-L18)
+- [src/lib/ui-navigation.mjs:47-56](file://src/lib/ui-navigation.mjs#L47-L56)

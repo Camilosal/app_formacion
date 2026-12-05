@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: enrollment_checkout
+title: Enrollment Checkout & Aula Endpoints
+scope:
+    - src/pages/api/checkout/
+    - src/pages/api/aula/
+    - src/lib/reservas-grant-handler.ts
+source_files: []
+depends_on: []
+related_to:
+    - path: external_integrations/reservas
+    - path: governance_audit

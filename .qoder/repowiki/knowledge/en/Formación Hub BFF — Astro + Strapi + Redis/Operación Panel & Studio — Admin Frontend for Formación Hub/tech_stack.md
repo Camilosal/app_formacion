@@ -1,1 +1,0 @@
-Astro pages + .mjs ESM helpers (with hand-written `.d.mts` declarations); help metadata is consumed via `data-help-*` attributes rather than a separate runtime library.

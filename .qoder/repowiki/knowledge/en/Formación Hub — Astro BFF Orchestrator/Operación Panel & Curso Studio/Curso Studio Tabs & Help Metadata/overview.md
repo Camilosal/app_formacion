@@ -1,0 +1,1 @@
+Astro tabbed panels for the /operacion/cursos/<slug> studio plus a shared ESM help metadata module that annotates every input with `data-help-*` attributes and renders per-section narrative cards.

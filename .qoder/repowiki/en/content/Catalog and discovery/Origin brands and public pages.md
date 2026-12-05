@@ -6,8 +6,13 @@
 - [src/pages/explorar.astro](file://src/pages/explorar.astro)
 - [src/lib/tema-marca.ts](file://src/lib/tema-marca.ts)
 - [src/lib/kh-aliados-core.mjs](file://src/lib/kh-aliados-core.mjs)
+- [src/lib/biocorral-brand.ts](file://src/lib/biocorral-brand.ts)
+- [src/lib/kh-grant-core.mjs](file://src/lib/kh-grant-core.mjs)
+- [src/lib/portal-auth.ts](file://src/lib/portal-auth.ts)
 - [strapi/src/api/marca-origen/content-types/marca-origen/schema.json](file://strapi/src/api/marca-origen/content-types/marca-origen/schema.json)
 - [strapi/scripts/seed-marcas.mjs](file://strapi/scripts/seed-marcas.mjs)
+- [scripts/renombrar-marca-biocorral.sql](file://scripts/renombrar-marca-biocorral.sql)
+- [scripts/consolidar-rutas-biocorral.sql](file://scripts/consolidar-rutas-biocorral.sql)
 </cite>
 
 ## Table of Contents
@@ -21,13 +26,15 @@
 
 Origin brands are the public identities behind the training portal. Each origin brand represents a project, partner, or institutional program that publishes formation content under its own name, description, visual identity, and trusted status. The portal uses these brands to shape landing pages, catalog filters, course presentation, and trust signals so visitors can discover offerings by brand while keeping the Hub’s overall experience coherent.
 
-The target audience includes students looking for practical programs, editorial and operational teams managing cohorts, allied institutions publishing their own branded learning experiences, and governance users validating or curating brands. The core value is that each brand keeps its identity and curation story visible, while the portal enforces consistent discovery, pricing context, and access rules.
+The current public identity for the field school is **BioCorral**, with `escuela-operacion-biocorral` as the canonical slug. Legacy references such as `escuela-operacion-iwagranja`, `IwaGranja`, and related application names remain supported through bidirectional slug resolution and environment variable fallbacks so existing URLs, integrations, grants, and deployments can continue during transition. Governance, editorial teams, allied institutions, and students all rely on this stable public surface while internal identifiers may still carry legacy values.
 
 Applicable scenarios include:
-- A visitor navigating from `/explorar` into a specific brand landing page.
+- A visitor navigating from `/explorar` into the BioCorral brand landing page.
 - An allied institution publishing resources and programs under its own slug and theme.
 - A student filtering the catalog by brand before enrolling or downloading a resource.
 - Governance reviewing whether a brand should be active, verified, or suspended.
+- Zero-downtime deployment where both new and legacy environment variables resolve the same access rules.
+- Database migration where visible brand names update without breaking relational identifiers or published links.
 
 ## Core Business Flows
 
@@ -91,6 +98,53 @@ Output --> StyleVars["CSS variables for UI"]
 
 **Diagram sources**
 - [src/lib/tema-marca.ts:17-56](file://src/lib/tema-marca.ts#L17-L56)
+
+### Bidirectional slug resolution for BioCorral and legacy IwaGranja slugs
+
+Public-facing slugs must remain stable because they form URLs, bookmarks, QR codes, and integration contracts. The BioCorral school slug is now canonical, but Strapi records, access grants, and `part_of` relations may still use the legacy slug. Two helper functions translate between them:
+
+- `resolveBioCorralSchoolSlug(slug)` converts the public BioCorral slug back to the legacy slug when reading internal identifiers.
+- `toPublicBioCorralSlug(slug)` converts the legacy slug forward to the public BioCorral slug when generating outward links.
+
+This symmetry preserves backward compatibility while allowing new content, catalogs, and public routes to use `escuela-operacion-biocorral`.
+
+```mermaid
+flowchart LR
+Public["Public slug: escuela-operacion-biocorral"] --> Resolve["resolveBioCorralSchoolSlug"]
+Legacy["Legacy slug: escuela-operacion-iwagranja"] --> Resolve
+Resolve --> Internal["Internal Strapi or grant identifier"]
+Internal --> ToPublic["toPublicBioCorralSlug"]
+ToPublic --> Public
+```
+
+**Diagram sources**
+- [src/lib/biocorral-brand.ts:1-13](file://src/lib/biocorral-brand.ts#L1-L13)
+
+### Environment variable fallback for zero-downtime deployment
+
+During the rename, deployment configurations may still reference legacy environment variables. Access control and SSO flows accept new and legacy names so services can rotate configuration without downtime:
+
+- `BIOCORRAL_INCLUDED_SLUGS` falls back to `IWAGRANJA_INCLUDED_SLUGS`.
+- `FORMACION_BIOCORRAL_SSO_SECRET` falls back to `FORMACION_IWAGRANJA_SSO_SECRET`.
+- `BIOCORRAL_PROJECT_HMAC_SECRET` falls back to `IWAGRANJA_PROJECT_HMAC_SECRET`.
+
+The effective slug set is normalized, deduplicated, lowercased, and translated through `resolveBioCorralSchoolSlug` before granting access. This means both `escuela-operacion-biocorral` and `escuela-operacion-iwagranja` can activate the same resource during transition, while future environments should prefer the new variable names.
+
+```mermaid
+flowchart TD
+Env["Environment variables"] --> New["BIOCORRAL_*"]
+Env --> Legacy["IWAGRANJA_*"]
+New --> Fallback["Fallback resolver"]
+Legacy --> Fallback
+Fallback --> Normalize["Lowercase, trim, deduplicate"]
+Normalize --> Translate["resolveBioCorralSchoolSlug"]
+Translate --> Allowed["Allowed slug set for grants"]
+```
+
+**Diagram sources**
+- [src/lib/portal-auth.ts:224-228](file://src/lib/portal-auth.ts#L224-L228)
+- [src/lib/portal-auth.ts:275-284](file://src/lib/portal-auth.ts#L275-L284)
+- [src/lib/kh-grant-core.mjs:103-111](file://src/lib/kh-grant-core.mjs#L103-L111)
 
 ## Feature Module List
 
@@ -163,6 +217,40 @@ Output --> StyleVars["CSS variables for UI"]
 - [src/lib/kh-aliados-core.mjs:61-91](file://src/lib/kh-aliados-core.mjs#L61-L91)
 - [src/lib/kh-aliados-core.mjs:93-139](file://src/lib/kh-aliados-core.mjs#L93-L139)
 
+### Slug translation module
+
+**Responsibility:** Keep public URLs stable while translating between the canonical BioCorral slug and legacy IwaGranja identifiers used internally.
+
+**User value:** Existing links, QR codes, grants, and integrations continue working while new content uses the canonical brand slug.
+
+**Acceptance criteria:**
+- `escuela-operacion-biocorral` translates to `escuela-operacion-iwagranja` when resolving internal identifiers.
+- `escuela-operacion-iwagranja` translates to `escuela-operacion-biocorral` when generating public links.
+- Unknown slugs pass through unchanged.
+- Translation is symmetric and does not mutate original input.
+
+**Section sources**
+- [src/lib/biocorral-brand.ts:1-13](file://src/lib/biocorral-brand.ts#L1-L13)
+
+### Environment fallback and included-slug module
+
+**Responsibility:** Accept new and legacy environment variables, normalize the included slug list, and apply it to subscription-based access control and SSO auto-grants.
+
+**User value:** Environments can rotate configuration without downtime, and BioCorral subscriptions grant access only to configured resources.
+
+**Acceptance criteria:**
+- `BIOCORRAL_INCLUDED_SLUGS` takes precedence over `IWAGRANJA_INCLUDED_SLUGS`.
+- Values are trimmed, lowercased, and deduplicated.
+- Empty or malformed input returns the default legacy slug set.
+- Included slugs are translated through `resolveBioCorralSchoolSlug` before granting access.
+- SSO auto-grant targets match route prefixes or configured slugs.
+
+**Section sources**
+- [src/lib/kh-grant-core.mjs:103-111](file://src/lib/kh-grant-core.mjs#L103-L111)
+- [src/lib/kh-grant-core.mjs:117-140](file://src/lib/kh-grant-core.mjs#L117-L140)
+- [src/lib/portal-auth.ts:224-228](file://src/lib/portal-auth.ts#L224-L228)
+- [src/lib/portal-auth.ts:275-284](file://src/lib/portal-auth.ts#L275-L284)
+
 ### Seed data module
 
 **Responsibility:** Create or update origin brand records idempotently during provisioning. It sets names, slugs, public domains, descriptions, themes, and activation flags for known Hub brands.
@@ -179,6 +267,24 @@ Output --> StyleVars["CSS variables for UI"]
 - [strapi/scripts/seed-marcas.mjs:1-15](file://strapi/scripts/seed-marcas.mjs#L1-L15)
 - [strapi/scripts/seed-marcas.mjs:16-89](file://strapi/scripts/seed-marcas.mjs#L16-L89)
 - [strapi/scripts/seed-marcas.mjs:109-137](file://strapi/scripts/seed-marcas.mjs#L109-L137)
+
+### Brand rename and route consolidation migration modules
+
+**Responsibility:** Update visible brand names and consolidate legacy practice routes into master lessons without breaking relational identifiers, published links, or enrollment history.
+
+**User value:** The public brand becomes BioCorral, duplicate practice cards are removed, and legacy routes are marked retired while their content remains recoverable.
+
+**Acceptance criteria:**
+- Visible text fields in 16 tables replace legacy brand names with `BioCorral`.
+- Relational IDs, slugs, and integration values remain unchanged unless explicitly migrated.
+- Consolidation requires exactly eight published legacy resources and eight draft programs.
+- Grants, enrollments, and cohort editions block consolidation until reviewed.
+- Retired resources are renamed with a `retirado-` prefix and their commercial offers are withdrawn.
+- Published legacy programs are deleted; draft programs stay recoverable.
+
+**Section sources**
+- [scripts/renombrar-marca-biocorral.sql:1-37](file://scripts/renombrar-marca-biocorral.sql#L1-L37)
+- [scripts/consolidar-rutas-biocorral.sql:1-111](file://scripts/consolidar-rutas-biocorral.sql#L1-L111)
 
 ## Data & State
 
@@ -247,6 +353,8 @@ Theme resolution follows a simple precedence rule. First, the brand slug is chec
 - **Producers** belong to producer profiles and are linked to a brand.
 - **Public presentation** is controlled by brand activation, curation state, and trust level.
 - **Theme ownership** is shared between built-in defaults and brand-specific overrides.
+- **Slug identity** is split between public-facing slugs and internal Strapi or grant identifiers during transition.
+- **Environment configuration** supports both new and legacy variable names until deployment rotation completes.
 
 ## Key Constraints & Boundaries
 
@@ -257,6 +365,9 @@ Theme resolution follows a simple precedence rule. First, the brand slug is chec
 - Themes must always resolve to a complete set of values; partial overrides are allowed.
 - Catalog filtering must preserve other active filters when brand selection changes.
 - Empty brand pages must show a friendly message instead of failing silently.
+- Slug translation must be symmetric and never mutate caller input.
+- Environment fallbacks must allow zero-downtime rotation between legacy and new variable names.
+- Database migrations must preserve relational identifiers and published links unless explicitly designed to change them.
 
 ### Dependencies
 
@@ -265,6 +376,10 @@ Theme resolution follows a simple precedence rule. First, the brand slug is chec
 - Theme resolution depends on the brand slug and optional custom theme object.
 - Public visibility depends on brand activation and curation state.
 - Seed data depends on environment variables for the Strapi URL and token.
+- Slug translation depends on the canonical BioCorral slug and legacy IwaGranja slug constants.
+- Included-slug parsing depends on environment variables and normalization logic.
+- SSO auto-granting depends on Redis, Strapi actions, and email notification helpers.
+- Migration scripts depend on exact table and column names in the public schema.
 
 ### Integration boundaries
 
@@ -272,6 +387,10 @@ Theme resolution follows a simple precedence rule. First, the brand slug is chec
 - The catalog page is a discovery boundary: it filters public resources and delegates detail navigation to resource or program pages.
 - Theme resolution is a styling boundary: it returns values consumed by layout and component styles.
 - Validation and normalization are business-rule boundaries: they enforce allowed brand types, curation states, trust levels, and producer states.
+- Slug translation is a compatibility boundary: it maps public slugs to internal identifiers and vice versa.
+- Included-slug evaluation is an access-control boundary: it limits subscription grants to configured resources.
+- SSO secret resolution is a security boundary: it accepts new and legacy secrets without changing nonce or grant keys during transition.
+- Migration scripts are a data-integrity boundary: they validate prerequisites before renaming, consolidating, or retiring content.
 
 ### Business constraints
 
@@ -280,6 +399,10 @@ Theme resolution follows a simple precedence rule. First, the brand slug is chec
 - Trust levels determine the public trust label shown on ally brand pages.
 - Producers are displayed only when their state is active.
 - Program and resource cards use price and modality labels from their source data rather than duplicating business rules in the brand page.
+- BioCorral is the canonical public brand name and slug; legacy names remain supported for compatibility.
+- Subscription-based access grants only to configured slugs or explicit route entitlements.
+- Legacy practice routes are consolidated into master lessons and marked retired after validation.
+- Renaming visible text does not automatically rewrite relational IDs, published URLs, or integration payloads unless the migration script explicitly targets those columns.
 
 **Section sources**
 - [src/lib/kh-aliados-core.mjs:33-38](file://src/lib/kh-aliados-core.mjs#L33-L38)
@@ -287,3 +410,9 @@ Theme resolution follows a simple precedence rule. First, the brand slug is chec
 - [src/pages/marca/[marca].astro:22-48](file://src/pages/marca/[marca].astro#L22-L48)
 - [src/pages/explorar.astro:33-44](file://src/pages/explorar.astro#L33-L44)
 - [src/lib/tema-marca.ts:43-52](file://src/lib/tema-marca.ts#L43-L52)
+- [src/lib/biocorral-brand.ts:1-13](file://src/lib/biocorral-brand.ts#L1-L13)
+- [src/lib/kh-grant-core.mjs:103-140](file://src/lib/kh-grant-core.mjs#L103-L140)
+- [src/lib/portal-auth.ts:224-228](file://src/lib/portal-auth.ts#L224-L228)
+- [src/lib/portal-auth.ts:275-284](file://src/lib/portal-auth.ts#L275-L284)
+- [scripts/renombrar-marca-biocorral.sql:1-37](file://scripts/renombrar-marca-biocorral.sql#L1-L37)
+- [scripts/consolidar-rutas-biocorral.sql:1-111](file://scripts/consolidar-rutas-biocorral.sql#L1-L111)

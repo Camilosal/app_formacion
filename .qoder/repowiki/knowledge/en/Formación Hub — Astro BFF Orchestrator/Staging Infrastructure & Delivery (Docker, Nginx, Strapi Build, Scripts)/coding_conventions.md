@@ -1,0 +1,5 @@
+- Scripts under `scripts/` are written as top-level ESM modules (`.mjs`) using `import` from `node:*` and import shared business logic from `../src/lib/*.mjs` rather than duplicating code.
+- Verification scripts follow a uniform pattern: they load environment variables, call into `src/lib` helpers, and use `node --test` / `assert/strict` to assert outcomes against the running staging services.
+- Nginx location blocks consistently `include` both `security-headers.conf` and `staging-robots.conf`, set `Cache-Control: no-store` for sensitive routes, and forward `X-Real-IP` / `X-Forwarded-For` / `X-Forwarded-Proto` headers to upstreams.
+- Per-route access control in Nginx returns 403 for Strapi admin paths (`users-permissions`, `content-type-builder`) and private file paths (`/uploads/privado`, `/private-files`, `/app/private-files`) instead of proxying them.
+- Compose services declare healthchecks (`pg_isready`, `redis-cli ping`, `wget --spider` on service-specific endpoints) and use `depends_on` with `condition: service_healthy` to enforce startup ordering.

@@ -12,13 +12,15 @@
 - [src/lib/kh-catalog-core.mjs](file://src/lib/kh-catalog-core.mjs)
 - [src/lib/kh-catalog-loader.ts](file://src/lib/kh-catalog-loader.ts)
 - [src/lib/categorias-marketplace.mjs](file://src/lib/categorias-marketplace.mjs)
+- [src/lib/kh-domain-core.mjs](file://src/lib/kh-domain-core.mjs)
 - [src/pages/api/public/recursos/index.ts](file://src/pages/api/public/recursos/index.ts)
 - [src/pages/api/public/programas.ts](file://src/pages/api/public/programas.ts)
+- [strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json](file://strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json)
 </cite>
 
 ## Product Overview
 
-The public catalog is the learner-facing entry point to Iwagé Conocimiento. It presents programs, modules, lessons, downloadable resources, workshops, events, and origin brands as a single searchable marketplace. Learners discover what fits them by topic, brand, resource type, delivery mode, access condition, availability, immediate need, use context, application objective, or free-text search.
+The public catalog is the learner-facing entry point to Iwagé Conocimiento. It presents programs, modules, lessons, downloadable resources, workshops, events, and origin brands as a single searchable marketplace. Learners discover what fits them by topic, brand, resource type, delivery mode, access condition, availability, immediate need, use context, application objective, target actor, site anchor, or free-text search.
 
 The catalog is not only a list. Each item carries:
 
@@ -29,8 +31,9 @@ The catalog is not only a list. Each item carries:
 - Cohort or session editions when relevant.
 - A readiness signal that distinguishes available content, upcoming content, subscription-included content, paid content, and preparation.
 - A canonical link for field QR stations and long-term sharing.
+- Declared target actors and site anchors that connect the resource to specific audience roles and pages of the wider Iwagé app.
 
-The home page introduces the ecosystem, categories, immediate needs, and featured items. The explore page provides full filtering and faceted counts. Brand pages group programs and resources by origin brand. Resource detail pages show description, versions, deliverables, academic structure, related resources, access options, and enrollment or reservation flows. QR station pages provide quick field help while respecting private assets and grants.
+The home page introduces the ecosystem, categories, immediate needs, and featured items. The explore page provides full filtering and faceted counts. Brand pages group programs and resources by origin brand. Resource detail pages show description, versions, deliverables, academic structure, related resources, access options, enrollment or reservation flows, declared target actors, and site anchors. QR station pages provide quick field help while respecting private assets and grants.
 
 Target users are learners, producers, allied institutions, and operators who need to find, compare, and acquire the right practical knowledge for field, workshop, office, or digital contexts.
 
@@ -64,7 +67,7 @@ Detail --> EnrollOrReserve["Enroll, reserve, download, or view library"]
 
 ### Explore and filter flow
 
-A visitor opens the explore page. The loader returns all projected public resources and computed facets. The form submits query parameters for search, brand, category, type, modality, access condition, availability, moment of need, use context, and application objective. The same filter function powers both the UI and the public JSON API.
+A visitor opens the explore page. The loader returns all projected public resources and computed facets. The form submits query parameters for search, brand, category, type, modality, access condition, availability, moment of need, use context, application objective, target actor, and site anchor. The same filter function powers both the UI and the public JSON API.
 
 ```mermaid
 sequenceDiagram
@@ -86,7 +89,7 @@ Filter-->>Explore : Updated results
 
 **Diagram sources**
 - [src/pages/explorar.astro:1-291](file://src/pages/explorar.astro#L1-L291)
-- [src/lib/kh-catalog-core.mjs:409-452](file://src/lib/kh-catalog-core.mjs#L409-L452)
+- [src/lib/kh-catalog-core.mjs:413-460](file://src/lib/kh-catalog-core.mjs#L413-L460)
 
 ### Brand landing flow
 
@@ -173,24 +176,24 @@ Track --> End["End or continue in classroom"]
 
 **Responsibility:** Provide the complete public catalog with faceted filtering and result counts.
 
-**User value:** Learners narrow thousands of items by exact business need, brand, format, modality, access condition, availability, context, and objectives.
+**User value:** Learners narrow thousands of items by exact business need, brand, format, modality, access condition, availability, context, objectives, target actor, and site anchor.
 
 **Acceptance criteria:**
 
-- Search matches title, subtitle, summary, brand name, category name, resource type label, application objectives, and competency tags.
-- Facets show only values present in the current dataset.
+- Search matches title, subtitle, summary, brand name, category name, resource type label, application objectives, competency tags, target actors, and site anchors.
+- Facets show only values present in the current dataset, including `actores` and `anclas`.
 - Filters preserve existing parameters when navigating between categories.
 - Empty states distinguish no catalog data, no matching results, and load errors.
 
 **Section sources**
 - [src/pages/explorar.astro:1-291](file://src/pages/explorar.astro#L1-L291)
-- [src/lib/kh-catalog-core.mjs:371-452](file://src/lib/kh-catalog-core.mjs#L371-L452)
+- [src/lib/kh-catalog-core.mjs:373-407](file://src/lib/kh-catalog-core.mjs#L373-L407)
 
 ### Resource card
 
 **Responsibility:** Present a compact, comparable card for every catalog item.
 
-**User value:** Learners compare type, version, category, modality, title, summary, availability, price, and brand at a glance.
+**User value:** Learners compare type, version, category, modality, title, summary, availability, price, brand, target actor, and site anchor at a glance.
 
 **Acceptance criteria:**
 
@@ -204,7 +207,7 @@ Track --> End["End or continue in classroom"]
 
 ### Resource detail page
 
-**Responsibility:** Present the authoritative public view of a resource, including metadata, versions, deliverables, academic structure, contextual usage, relations, access, and acquisition actions.
+**Responsibility:** Present the authoritative public view of a resource, including metadata, versions, deliverables, academic structure, contextual usage, relations, access, acquisition actions, declared target actors, and site anchors.
 
 **User value:** Learners decide whether the resource fits their situation, understand license and update policy, see cohorts or sessions, and enroll, reserve, download, or save it.
 
@@ -262,12 +265,12 @@ Track --> End["End or continue in classroom"]
 **Acceptance criteria:**
 
 - Only allowed origins receive CORS headers.
-- Query parameters match the UI filters.
+- Query parameters match the UI filters, including `actor` and `ancla`.
 - Response includes total filtered count, total catalog size, items, and facets.
 - Errors return a structured error object.
 
 **Section sources**
-- [src/pages/api/public/recursos/index.ts:1-60](file://src/pages/api/public/recursos/index.ts#L1-L60)
+- [src/pages/api/public/recursos/index.ts:1-65](file://src/pages/api/public/recursos/index.ts#L1-L65)
 
 ### Programs public API
 
@@ -288,7 +291,7 @@ Track --> End["End or continue in classroom"]
 
 ### Core catalog entities
 
-The public catalog projects knowledge resources into a safe, consumer-facing contract. Each projected item contains identification, branding, categorization, presentation type, delivery modality, license, maturity, editorial and production state, provenance, need moments, use contexts, application objectives, competencies, version information, assets, offers, editions, relations, acquisition eligibility, availability state, access condition, price, currency, program linkage, certification hours, and open editions.
+The public catalog projects knowledge resources into a safe, consumer-facing contract. Each projected item contains identification, branding, categorization, presentation type, delivery modality, license, maturity, editorial and production state, provenance, need moments, use contexts, target actors, site anchors, application objectives, competencies, version information, assets, offers, editions, relations, acquisition eligibility, availability state, access condition, price, currency, program linkage, certification hours, and open editions.
 
 | Entity | Purpose | Key public fields | Ownership boundary |
 |---|---|---|---|
@@ -300,12 +303,14 @@ The public catalog projects knowledge resources into a safe, consumer-facing con
 | Relation | Link between resources | Type, direction, destination slug, title, resource type | Curator defines; used for complementary or derived views |
 | Origin brand | Publisher or partner identity | Slug, name, theme, type, curation state, trust level | Governance approves; only public brands appear |
 | Program | Structured learning path | Slug, title, modules, lessons, price, certification, editions | Editorial team owns; modules and lessons gate classroom access |
+| Target actor | Declared audience role | `cliente`, `titular`, `operador`, `anfitrion_guia`, `proveedor` | Content author declares; validated against `ACTORES_OBJETIVO` |
+| Site anchor | Page where the resource solves a need | `marca/seccion` keys such as `cafe/menu` or `tierras/comprar` | Content author declares; validated against `ANCLAS_SITIO` |
 
 ### Projection and filtering rules
 
 The loader groups versions, offers, editions, and relations by resource document identifier. It selects the active version, collects assets, merges resource-level and program-level editions, and projects each resource through the public projector. The projector removes presale offers, computes readiness, derives access condition, normalizes labels, sanitizes assets, sorts versions, and builds a stable public shape.
 
-The filter function applies exact matches for brand, category, type, modality, access condition, and availability. It applies inclusive matches for moments, contexts, and objectives. It performs case-insensitive substring search across title, subtitle, summary, brand name, category name, resource type label, application objectives, and competency tags.
+The filter function applies exact matches for brand, category, type, modality, access condition, and availability. It applies inclusive matches for moments, contexts, target actors, and site anchors. It performs case-insensitive substring search across title, subtitle, summary, brand name, category name, resource type label, application objectives, competency tags, target actors, and site anchors.
 
 ```mermaid
 flowchart TD
@@ -318,7 +323,7 @@ Filter --> Output["UI cards and JSON payload"]
 
 **Diagram sources**
 - [src/lib/kh-catalog-loader.ts:19-125](file://src/lib/kh-catalog-loader.ts#L19-L125)
-- [src/lib/kh-catalog-core.mjs:169-452](file://src/lib/kh-catalog-core.mjs#L169-L452)
+- [src/lib/kh-catalog-core.mjs:169-460](file://src/lib/kh-catalog-core.mjs#L169-L460)
 
 ### Discovery state transitions
 
@@ -329,10 +334,11 @@ Discovery is mostly read-only for learners. The important state transitions happ
 3. **Owned or granted.** Learner has an active grant or matricula; downloads, classroom lessons, and agenda become accessible.
 4. **Unavailable.** Resource is experimental, preliminary, preparing, temporarily unavailable, or not yet eligible for direct acquisition.
 5. **QR limited.** QR page shows quick steps and authorized assets; protected files require login or purchase.
+6. **Actor or anchor constrained.** Resources without declared target actors or site anchors remain visible from the brand vitrina but are excluded when a caller requests a specific actor or page anchor.
 
 ### Data ownership boundaries
 
-- Content editors own resource metadata, versions, assets, and editorial state.
+- Content editors own resource metadata, versions, assets, editorial state, target actors, and site anchors.
 - Commercial teams define offers, prices, currencies, and version scopes.
 - Operators manage cohort editions and schedules.
 - Governance controls brand publication, producer status, and operator permissions.
@@ -340,7 +346,7 @@ Discovery is mostly read-only for learners. The important state transitions happ
 - Private assets and evidence downloads are served through controlled endpoints, not public URLs.
 
 **Section sources**
-- [src/lib/kh-catalog-core.mjs:169-366](file://src/lib/kh-catalog-core.mjs#L169-L366)
+- [src/lib/kh-catalog-core.mjs:169-368](file://src/lib/kh-catalog-core.mjs#L169-L368)
 - [src/lib/kh-catalog-loader.ts:127-301](file://src/lib/kh-catalog-loader.ts#L127-L301)
 - [src/components/recurso/AdaptiveResourceDetail.astro:556-653](file://src/components/recurso/AdaptiveResourceDetail.astro#L556-L653)
 
@@ -349,6 +355,10 @@ Discovery is mostly read-only for learners. The important state transitions happ
 ### Public visibility constraints
 
 Only resources with editorial state `publicado` or `en_actualizacion` are included in the public catalog. Resources whose brand is not a public partner brand are excluded. Offers with commercial availability `preventa` are excluded from the public projection. Draft resources are visible only to operators with brand permission.
+
+### Actor and anchor validation constraints
+
+`recurso-conocimiento.actores_objetivo` accepts a JSON array validated against `ACTORES_OBJETIVO`. `recurso-conocimiento.anclas_sitio` accepts a JSON array validated against `ANCLAS_SITIO`. Both default to empty arrays. An empty array is a legal state meaning the resource has no declared target actor or site anchor. Invalid values fail backend validation rather than being silently ignored.
 
 ### Access and privacy constraints
 
@@ -364,7 +374,7 @@ The public catalog loader batches Strapi queries and groups results by resource 
 
 ### Integration boundaries
 
-- Strapi holds source content types for resources, versions, offers, editions, relations, brands, programs, and licenses.
+- Strapi holds source content types for resources, versions, offers, editions, relations, brands, programs, licenses, target actors, and site anchors.
 - The Astro server renders pages and projects public contracts.
 - The Reservas service provides availability, enrollment, and account redirection.
 - Redis caches program listings.
@@ -380,3 +390,6 @@ Empty or failing catalog loads must not crash the page. The explore page shows r
 - [src/pages/api/public/programas.ts:6-24](file://src/pages/api/public/programas.ts#L6-L24)
 - [src/pages/p/[slug].astro:55-65](file://src/pages/p/[slug].astro#L55-L65)
 - [src/pages/marca/[marca].astro:46-48](file://src/pages/marca/[marca].astro#L46-L48)
+- [src/lib/kh-domain-core.mjs:54-64](file://src/lib/kh-domain-core.mjs#L54-L64)
+- [src/lib/kh-domain-core.mjs:322-332](file://src/lib/kh-domain-core.mjs#L322-L332)
+- [strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json:145-152](file://strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json#L145-L152)

@@ -1,0 +1,13 @@
+schema_version: 1
+module_path: infrastructure_delivery
+title: Staging Infrastructure & Delivery (Docker, Nginx, Strapi Build, Scripts)
+scope:
+    - Dockerfile
+    - nginx.conf
+    - nginx/
+    - docker-compose.staging.yml
+    - scripts/
+    - strapi/Dockerfile
+source_files: []
+depends_on: []
+related_to: []
