@@ -29,7 +29,7 @@ test('sin configuracion de Reservas no hay escritura', async () => {
   }
 });
 
-test('un fallo de red degrada a omitidos y no aborta el lote', async () => {
+test('un fallo de red degrada a omitidos y deja la razon en error', async () => {
   const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
   const original = globalThis.fetch;
   const llamadas = [];
@@ -95,7 +95,7 @@ test('el lote feliz filtra con $notNull, escribe una vez y solo guarda claves de
   };
   try {
     const res = await sincronizarRolesAliado();
-    assert.match(llamadas[0].url, /filters\[reservas_aliado_id\]\[\$notNull\]=true/, 'con $ne:null appendQueryParams (:33) descarta el filtro y vienen TODAS las marcas: las desvinculadas quedarian con aliado_roles []');
+    assert.match(llamadas[0].url, /filters\[reservas_aliado_id\]\[\$notNull\]=true/, 'con $ne:null appendQueryParams (:33) descarta el filtro y vienen TODAS las marcas: la tabla entera se lee y omitidos deja de significar nada (las desvinculadas no se pisan gracias al guard de :38, no gracias al filtro)');
     const escritura = llamadas.find((l) => l.metodo === 'PUT');
     assert.ok(escritura, 'un rol nuevo tiene que escribirse');
     assert.match(escritura.url, /\/api\/marcas-origen\/m1$/, 'la escritura va al documentId de la marca');
@@ -129,6 +129,52 @@ test('un 500 del endpoint de roles se cuenta como omitido y se ve en error', asy
     assert.equal(res.omitidos, 1);
     assert.equal(res.error, 'HTTP 500', 'sin la rama !res.ok el cuerpo no-JSON daria un mensaje de parseo, no el estado real');
     assert.ok(!llamadas.some((l) => l.metodo === 'PUT'), 'un 500 nunca escribe');
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.RESERVAS_API_URL;
+    delete process.env.RESERVAS_SYNC_TOKEN;
+  }
+});
+
+// Prueba 7 (review I2/I3): un solo lote con cinco marcas mata de golpe lo que seis pruebas de una sola
+// marca no pueden ver: el guard de :38 (la linea que REALMENTE protege los datos), `primerFallo ||=`
+// contra `=`, y `continue` contra `break`. El orden del arreglo es parte del diseno: el 404 va antes del
+// 500 para que `=` se delate, y la escritura va DESPUES de los dos fallos para que `break` se delate.
+test('un lote mixto omite la marca sin aliado sin tocarla, sigue tras los fallos y guarda el primer error', async () => {
+  const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
+  const original = globalThis.fetch;
+  const llamadas = [];
+  process.env.RESERVAS_API_URL = 'http://reservas.local';
+  process.env.RESERVAS_SYNC_TOKEN = 't';
+  const marcas = [
+    { documentId: 'm_null', reservas_aliado_id: null, aliado_roles: ['titular'] },
+    { documentId: 'm_sync', reservas_aliado_id: 'a2', aliado_roles: ['titular'] },
+    { documentId: 'm_404', reservas_aliado_id: 'a3', aliado_roles: ['titular'] },
+    { documentId: 'm_500', reservas_aliado_id: 'a4', aliado_roles: [] },
+    { documentId: 'm_write', reservas_aliado_id: 'a5', aliado_roles: [] },
+  ];
+  globalThis.fetch = async (u, o) => {
+    const url = decodeURIComponent(String(u));
+    llamadas.push({ url, metodo: o?.method, cuerpo: o?.body });
+    if (o?.method === 'PUT') return Response.json({ data: {} });
+    if (url.includes('marcas-origen')) return Response.json({ data: marcas });
+    if (url.includes('aliado=null') || url.includes('aliado=undefined')) return Response.json({ ok: true, roles: [] });
+    if (url.includes('aliado=a2')) return Response.json({ ok: true, roles: ['titular'] });
+    if (url.includes('aliado=a3')) return new Response('no', { status: 404 });
+    if (url.includes('aliado=a4')) return new Response('no', { status: 500 });
+    if (url.includes('aliado=a5')) return Response.json({ ok: true, roles: ['operador'] });
+    throw new Error('llamada inesperada: ' + url);
+  };
+  try {
+    const res = await sincronizarRolesAliado();
+    assert.deepEqual(res, { actualizados: 1, omitidos: 4, sinConfig: false, error: 'HTTP 404' },
+      'los cuatro numeros a la vez: sin el guard de :38 m_null se escribe, con `=` en vez de `||=` error dice HTTP 500, y con `break` en vez de `continue` m_write nunca se escribe');
+    const put = llamadas.filter((l) => l.metodo === 'PUT').map((l) => l.url);
+    assert.deepEqual(put.length, 1, 'una sola escritura por lote');
+    assert.match(put[0], /\/api\/marcas-origen\/m_write$/, 'la unica escritura es la marca que cambio');
+    assert.ok(!put.some((p) => p.includes('m_null')), 'la marca desvinculada conserva sus roles: esa es la proteccion real, no el filtro');
+    assert.ok(!llamadas.some((l) => /aliado=(null|undefined)/.test(l.url)), 'sin aliado no se consulta a Reservas');
+    assert.deepEqual(JSON.parse(llamadas.find((l) => l.metodo === 'PUT').cuerpo).data.aliado_roles, ['operador']);
   } finally {
     globalThis.fetch = original;
     delete process.env.RESERVAS_API_URL;
