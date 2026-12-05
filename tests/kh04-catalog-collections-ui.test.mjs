@@ -19,6 +19,15 @@ import {
 
 const appRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
+function archivosDe(dir, acumulado = []) {
+  for (const entrada of fs.readdirSync(join(appRoot, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entrada.name}`;
+    if (entrada.isDirectory()) archivosDe(rel, acumulado);
+    else if (/\.(astro|ts|mjs)$/.test(entrada.name)) acumulado.push(rel);
+  }
+  return acumulado;
+}
+
 test('KH-04.1: projectPublicResource proyecta descargables, filtra preventa, oculta rutas privadas y respeta release_readiness', () => {
   const readyGuide = projectPublicResource({
     recurso: {
@@ -159,11 +168,21 @@ test('KH-04.5: kh-collections-core valida nombres, propiedad por subject_key y n
   assert.equal(coleccionesApiSource.includes("'matriculas'"), false, 'Colecciones no puede crear matrículas');
 });
 
-test('KH-04.2/04.3: vistas adaptativas, retrocompatibilidad /mis-cursos y QR ADR-004 existen y cumplen guardrails', () => {
-  const detailSource = fs.readFileSync(join(appRoot, 'src/components/recurso/AdaptiveResourceDetail.astro'), 'utf8');
-  assert.ok(detailSource.includes('!isDownloadable'), 'Descargables no deben mostrar temario ficticio');
-  assert.ok(detailSource.includes('recurso.adquirible ?'), 'Botón adquirir debe estar condicionado a release_readiness');
-  assert.ok(detailSource.includes('no otorga derechos ni descarga protegida'));
+test('KH-04.2/04.3: los guardrails de la ficha viven en los paneles que se renderizan, y /mis-cursos y QR ADR-004 cumplen', () => {
+  // Un guardrail solo protege si está en el código que llega al navegador. La ficha se compone de los
+  // paneles de /p/[slug], así que aquí se auditan ellos: antes las aserciones apuntaban a un
+  // componente que ninguna página importa y que por tanto no defendía nada.
+  const contents = fs.readFileSync(join(appRoot, 'src/components/recurso/ResourceContents.astro'), 'utf8');
+  assert.ok(contents.includes('!isDownloadable'), 'Descargables no deben mostrar temario ficticio');
+
+  const acceso = fs.readFileSync(join(appRoot, 'src/components/recurso/ResourceAccessPanel.astro'), 'utf8');
+  assert.ok(acceso.includes('recurso.adquirible ?'), 'Botón adquirir debe estar condicionado a release_readiness');
+
+  const colecciones = fs.readFileSync(join(appRoot, 'src/components/recurso/ResourceCollectionsPanel.astro'), 'utf8');
+  assert.ok(colecciones.includes('no otorga derechos ni descarga protegida'));
+
+  const importadores = archivosDe('src').filter((rel) => /AdaptiveResourceDetail/.test(fs.readFileSync(join(appRoot, rel), 'utf8')));
+  assert.deepEqual(importadores, [], 'la ficha no puede volver a apoyarse en un componente muerto');
 
   const librarySource = fs.readFileSync(join(appRoot, 'src/pages/mi-aprendizaje/index.astro'), 'utf8');
   assert.ok(librarySource.includes('actualizacionDisponible'));

@@ -40,3 +40,6 @@ npm-debug.log*
 test-results/
 playwright-report/
 blob-report/
+
+# Volumen de conversión pandoc revisado a mano (MPEC): se regenera al verificar el PDF
+.mpec-pdf-check.*
