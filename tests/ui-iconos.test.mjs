@@ -6,6 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const read = (rel) => readFileSync(join(appRoot, rel), 'utf8');
+const CATEGORIAS = [
+  'agroecologia-meliponicultura',
+  'arquitectura-mobiliario-espacios',
+  'cafe-gastronomia-origen',
+  'turismo-hospitalidad-naturaleza',
+  'tierras-finanzas-gestion-rural',
+  'tecnologia-ia-sistemas',
+];
 
 function archivosAstro(dir, acumulado = []) {
   for (const entrada of readdirSync(join(appRoot, dir), { withFileTypes: true })) {
@@ -45,6 +53,20 @@ test('todo nombre de icono usado en el portal está registrado', () => {
   assert.deepEqual(huerfanos, [], 'ningún encabezado pide un icono que no existe');
 });
 
+test('el registro no acumula trazos que ninguna pantalla pide', () => {
+  // Un glifo sin consumidor no pesa en el bundle (Icon solo pinta el trazo pedido), pero engaña:
+  // quien amplíe la ficha asume que esa forma ya está en uso y puede duplicarla con otro nombre.
+  const pedidos = new Set([...CATEGORIAS, 'sin-categoria'].map(iconoCategoria));
+  for (const archivo of archivosAstro('src')) {
+    for (const coincidencia of read(archivo).matchAll(/<Icon\b[^>]*?\bname=(?:"([a-z0-9_]+)"|\{([^}]*)\})/g)) {
+      if (coincidencia[1]) pedidos.add(coincidencia[1]);
+      for (const literal of (coincidencia[2] || '').matchAll(/'([a-z0-9_]+)'/g)) pedidos.add(literal[1]);
+    }
+  }
+  const sobrantes = Object.keys(ICONOS).filter((nombre) => !pedidos.has(nombre));
+  assert.deepEqual(sobrantes, [], 'todo trazo registrado tiene una pantalla que lo dibuja');
+});
+
 test('las temáticas del catálogo tienen icono propio y caída segura', () => {
   // El mapeo entrega nombres: el que dibuja siempre es Icon, así que un slug nuevo no puede
   // terminar pintando una caja vacía ni un trazo suelto.
@@ -56,7 +78,7 @@ test('las temáticas del catálogo tienen icono propio y caída segura', () => {
   assert.equal(iconoCategoria('tecnologia-ia-sistemas'), 'rayo');
   assert.equal(iconoCategoria('sin-categoria'), 'documento', 'sin categoría cae en el icono genérico');
   assert.equal(iconoCategoria(''), 'documento');
-  for (const slug of ['agroecologia-meliponicultura', 'arquitectura-mobiliario-espacios', 'cafe-gastronomia-origen', 'turismo-hospitalidad-naturaleza', 'tierras-finanzas-gestion-rural', 'tecnologia-ia-sistemas', 'sin-categoria']) {
+  for (const slug of [...CATEGORIAS, 'sin-categoria']) {
     assert.notEqual(icono(iconoCategoria(slug)), '', `${slug} aterriza en un trazo que existe`);
   }
 });
@@ -103,5 +125,24 @@ test('las páginas públicas usan iconos de línea en lugar de emojis en los enc
 
   for (const archivo of ['src/pages/portafolio/index.astro', 'src/pages/comunidad/index.astro', 'src/pages/mi-aprendizaje/index.astro']) {
     assert.match(read(archivo), /<Icon name="/, `${archivo} titula con icono`);
+  }
+});
+
+test('el emoji de categoría se queda en el API y en los select, fuera del HTML público', () => {
+  // `icono` es campo publicado: /api/public/programas y la integración de reservas lo entregan a
+  // consumidores externos, así que no se retira por muy decorativo que parezca dentro del portal.
+  for (const endpoint of ['src/pages/api/public/programas.ts', 'src/pages/api/integrations/reservas/mis-cursos.ts']) {
+    assert.match(read(endpoint), /icono:\s*\w+\.icono/, `${endpoint} dejó de publicar el icono de categoría`);
+  }
+
+  // En el panel el emoji vive dentro de un <option>, donde un svg no se renderiza: ahí es útil.
+  assert.match(read('src/pages/operacion/cursos/index.astro'), /\{cat\.icono\} \{cat\.nombreCorto\}/, 'los select del panel conservan su señal visual');
+
+  const pintaEmoji = (fuente) => /\{(cat|categoria|grupo)\.icono\}/.test(fuente);
+  assert.equal(pintaEmoji('<h2>{cat.icono} Café de origen</h2>'), true, 'el guard tiene dientes: detecta el emoji pintado');
+
+  // Toda página pública pinta su encabezado con nombre de registro, no con el emoji del catálogo.
+  for (const pagina of archivosAstro('src/pages').filter((rel) => !rel.startsWith('src/pages/operacion'))) {
+    assert.equal(pintaEmoji(read(pagina)), false, `${pagina} vuelve a usar el emoji como icono`);
   }
 });
