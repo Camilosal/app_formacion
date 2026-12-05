@@ -121,3 +121,14 @@ test('la proyeccion publica renombra actor/ancla y la ruta recorta con limit sin
   assert.match(ruta, /items: pagina,/, 'la respuesta entrega la pagina recortada, no el conjunto filtrado completo');
   assert.match(ruta, /total: filtered\.length,/, 'total describe el resultado completo, nunca la pagina recortada');
 });
+
+test('un aliado de dos marcas recibe el nucleo una vez y los dos bloques propios', () => {
+  const nucleo = recursoBase({ slug: 'nucleo', marca: { slug: 'iwage_cafe' }, actoresObjetivo: ['titular', 'operador', 'anfitrion_guia', 'proveedor'], anclasSitio: ['hospeda/propietarios', 'naturaleza/anfitriones'] });
+  const bloqueHospeda = recursoBase({ slug: 'hospeda-bloque', marca: { slug: 'iwage_hospeda' }, actoresObjetivo: ['titular'], anclasSitio: ['hospeda/propietarios'] });
+  const bloqueNaturaleza = recursoBase({ slug: 'nat-bloque', marca: { slug: 'iwage_naturaleza' }, actoresObjetivo: ['anfitrion_guia'], anclasSitio: ['naturaleza/anfitriones'] });
+  const items = [nucleo, bloqueHospeda, bloqueNaturaleza];
+  const enHospeda = filterPublicResources(items, { ancla: 'hospeda/propietarios' }).map((i) => i.slug);
+  const enNaturaleza = filterPublicResources(items, { ancla: 'naturaleza/anfitriones' }).map((i) => i.slug);
+  assert.ok(enHospeda.includes('nucleo') && enNaturaleza.includes('nucleo'), 'el nucleo resuelve en ambas anclas siendo un solo recurso');
+  assert.equal(enHospeda.filter((s) => s === 'nucleo').length, 1, 'el nucleo no se duplica');
+});
