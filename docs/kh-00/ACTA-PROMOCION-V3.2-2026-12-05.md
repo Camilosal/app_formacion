@@ -30,7 +30,10 @@ Verificación solo lectura sobre `sostenibilidad_db` / `formacion`:
 ## Rollback disponible
 Restaurar compose/.env desde `$BK` y `docker compose up -d formacion_app` (imagen anterior) ; `pg_restore` de `$BK/formacion.dump` si hiciera falta (no se tocaron datos).
 
+## Corrección de supervisión (follow-up, mismo día)
+- `Dockerfile`: se añade `su-exec` al `apk add` y `/start.sh` cambia de patrón: nginx arranca en background (`nginx -g "daemon off;" &`) y node pasa a ser **PID 1** vía `exec su-exec astro node ./dist/server/entry.mjs`. Así la muerte de node termina el contenedor y `restart: always` lo relanza; ya no queda "Up" con la app muerta dando 502.
+- Prueba de resiliencia (kill del PID 1 de node desde el host, simulando OOM/crash): `RestartCount` pasó **0→1**, contenedor recreado y **`healthy` en ~8 s**, `/api/health` → `200`.
+
 ## Riesgos residuales
-- **Supervisión no corregida**: sigue el patrón node-background + nginx PID1; una muerte de node volvería a quedar enmascarada. Recomendado: que node sea el proceso vigilado o autoheal por healthcheck.
 - **Disco**: `/dev/sda1` en **94% (13G libres)**; vigilar antes del próximo build.
 - `APP_GIT_SHA=unknown` (build sin `--build-arg GIT_SHA`), cosmético.

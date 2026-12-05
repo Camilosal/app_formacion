@@ -17,7 +17,7 @@ ARG GIT_SHA=unknown
 ENV APP_GIT_SHA=${GIT_SHA}
 WORKDIR /app
 
-RUN apk add --no-cache nginx libcap curl
+RUN apk add --no-cache nginx libcap curl su-exec
 RUN mkdir -p /var/cache/nginx && chown -R nginx:nginx /var/cache/nginx
 
 COPY --from=build /app/dist ./dist
@@ -52,9 +52,9 @@ RUN printf '%s\n' \
     'else' \
     '  : > /etc/nginx/snippets/staging-robots.conf' \
     'fi' \
-    'su -s /bin/sh astro -c "HOST=127.0.0.1 PORT=4328 node ./dist/server/entry.mjs &"' \
+    'nginx -g "daemon off;" &' \
     'sleep 2' \
-    'exec nginx -g "daemon off;"' \
+    'exec su-exec astro node ./dist/server/entry.mjs' \
     > /start.sh && chmod +x /start.sh
 
 CMD ["/start.sh"]
