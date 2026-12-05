@@ -1,4 +1,6 @@
 ---
+import { derivarFicha, primeraLeccion, precioFicha, tieneAcceso } from '../../lib/ficha-derivaciones.mjs';
+
 interface Props {
   recurso: Record<string, any>;
   session: Record<string, any> | null;
@@ -8,17 +10,12 @@ interface Props {
   modulos: Array<Record<string, any>>;
 }
 const { recurso, session = null, activeGrantEntry = null, matricula = null, initialSlots = [], modulos = [] } = Astro.props;
-const hasAccess = Boolean(activeGrantEntry?.accesoVigente || matricula);
-const isDownloadable = recurso.presentacion === 'descargable';
-const isEvent = recurso.presentacion === 'evento';
-const isPresencial = recurso.modalidadEntrega === 'presencial' || recurso.modalidadEntrega === 'hibrido' || isEvent;
-const offers = recurso.ofertas || [];
-const primaryOffer = offers.find((offer: any) => offer.codigo === recurso.ofertaPrincipalCodigo) || offers[0] || null;
-const isFreeOffer = Boolean(primaryOffer?.esGratuita || recurso.condicionAcceso === 'gratuito');
-const editions = Array.isArray(recurso.edicionesAbiertas) ? recurso.edicionesAbiertas : [];
-const modules = modulos;
-const firstLesson = modules.flatMap((module: any) => module.lecciones || [])[0] || null;
-const price = recurso.precioCop != null ? `$${Number(recurso.precioCop).toLocaleString('es-CO')} ${recurso.moneda || 'COP'}` : isFreeOffer ? 'Acceso gratuito' : recurso.disponibilidadLabel;
+// El importe y el tipo de experiencia son los mismos del panel de acceso: se leen del core, no se
+// vuelven a calcular aquí.
+const { isDownloadable, isEvent, isPresencial, isFreeOffer, ediciones: editions } = derivarFicha(recurso);
+const hasAccess = tieneAcceso(activeGrantEntry, matricula);
+const firstLesson = primeraLeccion(modulos);
+const price = precioFicha(recurso);
 ---
 
 {recurso.adquirible && !hasAccess && (

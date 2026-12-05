@@ -51,8 +51,11 @@ test('el hero de la ficha muestra estado sin cifra y deja de pintar la versión'
 
 test('la tarjeta de acceso pinta la cifra una sola vez y el badge solo avisa cuando no se puede adquirir', () => {
   const panel = read('src/components/recurso/ResourceAccessPanel.astro');
-  const cifrasDePrecio = panel.match(/Number\(recurso\.precioCop\)\.toLocaleString/g) || [];
-  assert.equal(cifrasDePrecio.length, 1, 'solo la cifra grande de la tarjeta formatea el precio');
+  // El importe se formatea en el core de la ficha; lo que tiene que seguir siendo único es que el
+  // panel lo pinte una sola vez y con ese único formateador.
+  assert.equal((panel.match(/precioFicha\(/g) || []).length, 1, 'la tarjeta usa el único formateador de importe');
+  assert.equal((panel.match(/\{price\}/g) || []).length, 1, 'la cifra aparece solo en la línea grande de la tarjeta');
+  assert.doesNotMatch(panel, /Number\(recurso\.precioCop\)\.toLocaleString/, 'el panel no vuelve a formatear el precio por su cuenta');
   assert.doesNotMatch(panel, /<AvailabilityBadge[^>]*precioCop=/, 'el badge de la tarjeta no lleva precio que repetir');
   assert.match(panel, /!recurso\.adquirible[\s\S]{0,260}<AvailabilityBadge/, 'el badge del encabezado aparece únicamente como aviso');
   assert.match(panel, /<AvailabilityBadge[^>]*soloEstado/, 'el aviso tampoco repite la cifra');

@@ -2,6 +2,7 @@
 import { AYUDA_LABELS, CONTEXTO_LABELS, MOMENTO_LABELS } from '../../lib/kh-catalog-core.mjs';
 import { esPrevisualizable } from '../../lib/private-storage.mjs';
 import { urlEmbebida, urlPreviaActivo } from '../../lib/ui-preview.mjs';
+import { derivarFicha } from '../../lib/ficha-derivaciones.mjs';
 import Icon from '../ui/Icon.astro';
 
 interface Props {
@@ -14,10 +15,7 @@ interface Props {
 
 const { recurso, activosDetalle = [], modulos = [], hasAccess = false, isOperator = false } = Astro.props;
 const proc = recurso.procedencia || {};
-const isDownloadable = recurso.presentacion === 'descargable';
-const isEvent = recurso.presentacion === 'evento';
-const isAcademic = recurso.presentacion === 'academico';
-const ediciones = Array.isArray(recurso.edicionesAbiertas) ? recurso.edicionesAbiertas : [];
+const { isDownloadable, isEvent, isAcademic, ediciones } = derivarFicha(recurso);
 const formatBytes = (bytes?: number | null) => {
   if (!bytes || !Number.isFinite(bytes)) return null;
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

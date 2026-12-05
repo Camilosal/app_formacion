@@ -2,6 +2,7 @@
 import Container from '../ui/Container.astro';
 import Hero from '../ui/Hero.astro';
 import AvailabilityBadge from './AvailabilityBadge.astro';
+import { activoDescargable, derivarFicha, primeraLeccion, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
 interface Props {
   recurso: Record<string, any>;
@@ -17,10 +18,10 @@ interface Props {
 const { recurso, matricula = null, activeGrantEntry = null, modulos = [], isOperator = false, isDraftPreview = false, accesoRequerido = false, reservasPublicUrl } = Astro.props;
 const cat = recurso.categoria || {};
 const proc = recurso.procedencia || {};
-const hasAccess = Boolean(activeGrantEntry?.accesoVigente || matricula);
-const accessibleVersions = Array.isArray(activeGrantEntry?.versionesAccesibles) ? activeGrantEntry.versionesAccesibles : [];
-const primaryAsset = accessibleVersions.flatMap((version: any) => version.activos || []).find((asset: any) => asset.downloadUrl) || null;
-const firstLesson = modulos.flatMap((module: any) => module.lecciones || [])[0] || null;
+const hasAccess = tieneAcceso(activeGrantEntry, matricula);
+const { isEvent } = derivarFicha(recurso);
+const primaryAsset = activoDescargable(versionesAccesibles(activeGrantEntry));
+const firstLesson = primeraLeccion(modulos);
 ---
 
 <div class="border-b border-[var(--color-border)]">
@@ -66,7 +67,7 @@ const firstLesson = modulos.flatMap((module: any) => module.lecciones || [])[0] 
       <div class="mt-6 flex flex-wrap gap-2">
         {primaryAsset && <a href={primaryAsset.downloadUrl} class="ui-button">Descargar archivo autorizado</a>}
         {firstLesson && recurso.programaSlug && <a href={`/aula/${recurso.programaSlug}/${firstLesson.slug}`} class="ui-button">Entrar al aula ({matricula?.progresoPct ?? matricula?.progreso_pct ?? 0}%)</a>}
-        {(recurso.presentacion === 'evento' || activeGrantEntry?.edicion) && <a href="/mi-aprendizaje/agenda" class="ui-button">Ver entrada QR y agenda</a>}
+        {(isEvent || activeGrantEntry?.edicion) && <a href="/mi-aprendizaje/agenda" class="ui-button">Ver entrada QR y agenda</a>}
         <a href="/mi-aprendizaje" class="ui-button-secondary">Abrir en Mi Biblioteca</a>
       </div>
     )}

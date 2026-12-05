@@ -11,6 +11,7 @@ import ResourceCollectionsPanel from '../../components/recurso/ResourceCollectio
 import ResourceEnrollmentDialog from '../../components/recurso/ResourceEnrollmentDialog.astro';
 import ResourcePreviewDialog from '../../components/recurso/ResourcePreviewDialog.astro';
 import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { derivarFicha, tieneAcceso } from '../../lib/ficha-derivaciones.mjs';
 import { FAVORITES_COLLECTION_SLUG, serializeUserCollection } from '../../lib/kh-collections-core.mjs';
 import { loadPublicResourceDetail } from '../../lib/kh-catalog-loader';
 import { resolveEditionAvailabilityRange } from '../../lib/kh-events-core.mjs';
@@ -84,12 +85,9 @@ const { recurso, modulos, activosDetalle, isDraftPreview } = detail || {
   isDraftPreview: false,
 };
 const theme = recurso ? resolveBrandTheme(recurso.marca?.slug, recurso.marca?.tema) : undefined;
-const isPresencial = Boolean(
-  recurso &&
-    (recurso.modalidadEntrega === 'presencial' ||
-      recurso.modalidadEntrega === 'hibrido' ||
-      recurso.presentacion === 'evento'),
-);
+// Presentación, modalidad y oferta manda salen del core de la ficha: los paneles que se renderizan
+// debajo tienen que llegar a la misma conclusión que esta página.
+const { isPresencial, primaryOffer } = derivarFicha(recurso);
 
 let matricula: Record<string, any> | null = null;
 let activeGrantEntry: Record<string, any> | null = null;
@@ -137,7 +135,6 @@ if (session && recurso) {
 }
 
 const reservasApiUrl = (process.env.RESERVAS_API_URL || 'http://reservas_app:4326').replace(/\/+$/, '');
-const primaryOffer = (recurso?.ofertas || []).find((o: any) => o.codigo === recurso?.ofertaPrincipalCodigo) || recurso?.ofertas?.[0] || null;
 const primaryEdition = recurso?.edicionesAbiertas?.[0] || null;
 const primaryReservasSlug =
   primaryEdition?.reservasRecursoSlug ||
@@ -147,7 +144,7 @@ const primaryReservasSlug =
   '';
 
 let initialSlots: any[] = [];
-if (recurso && recurso.adquirible && !activeGrantEntry?.accesoVigente && !matricula && isPresencial && primaryReservasSlug) {
+if (recurso && recurso.adquirible && !tieneAcceso(activeGrantEntry, matricula) && isPresencial && primaryReservasSlug) {
   try {
     const edRange = resolveEditionAvailabilityRange(
       primaryEdition ? { fecha_inicio: primaryEdition.fechaInicio, fecha_fin: primaryEdition.fechaFin } : null,
@@ -254,7 +251,7 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
     <Container class="py-8 sm:py-10">
       <div class="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
-          <ResourceContents recurso={recurso} activosDetalle={activosDetalle} modulos={modulos} hasAccess={Boolean(activeGrantEntry?.accesoVigente || matricula)} isOperator={isOperator} />
+          <ResourceContents recurso={recurso} activosDetalle={activosDetalle} modulos={modulos} hasAccess={tieneAcceso(activeGrantEntry, matricula)} isOperator={isOperator} />
           <ResourceProvenance recurso={recurso} />
         </div>
         <aside class="min-w-0 space-y-4" aria-label="Acceso y recursos del recurso">
@@ -265,6 +262,6 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
       </div>
     </Container>
     <ResourceEnrollmentDialog recurso={recurso} session={session} activeGrantEntry={activeGrantEntry} matricula={matricula} initialSlots={initialSlots} modulos={modulos} />
-    <ResourcePreviewDialog recurso={recurso} mostrarInscripcion={Boolean(recurso.adquirible && !activeGrantEntry?.accesoVigente && !matricula)} />
+    <ResourcePreviewDialog recurso={recurso} mostrarInscripcion={Boolean(recurso.adquirible && !tieneAcceso(activeGrantEntry, matricula))} />
   )}
 </PortalLayout>

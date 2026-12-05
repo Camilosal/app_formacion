@@ -1,9 +1,10 @@
 ---
 import Icon from '../ui/Icon.astro';
+import { versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
 interface Props { recurso: Record<string, any>; activeGrantEntry: Record<string, any> | null; }
 const { recurso, activeGrantEntry = null } = Astro.props;
-const versions = Array.isArray(activeGrantEntry?.versionesAccesibles) ? activeGrantEntry.versionesAccesibles : [];
+const versions = versionesAccesibles(activeGrantEntry);
 const hasNotes = Boolean(recurso.versionVigente?.notasCambio || recurso.versionScopeLabel || versions.length > 0);
 ---
 {hasNotes && (

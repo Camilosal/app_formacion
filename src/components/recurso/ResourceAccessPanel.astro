@@ -2,6 +2,7 @@
 import AvailabilityBadge from './AvailabilityBadge.astro';
 import ResourceSharePanel from './ResourceSharePanel.astro';
 import Icon from '../ui/Icon.astro';
+import { activoDescargable, derivarFicha, precioFicha, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
 interface Props {
   recurso: Record<string, any>;
@@ -10,17 +11,12 @@ interface Props {
   appPublicUrl: string;
 }
 const { recurso, activeGrantEntry = null, matricula = null, appPublicUrl } = Astro.props;
-const hasAccess = Boolean(activeGrantEntry?.accesoVigente || matricula);
-const isDownloadable = recurso.presentacion === 'descargable';
-const isEvent = recurso.presentacion === 'evento';
-const isPresencial = recurso.modalidadEntrega === 'presencial' || recurso.modalidadEntrega === 'hibrido' || isEvent;
-const offers = recurso.ofertas || [];
-const primaryOffer = offers.find((offer: any) => offer.codigo === recurso.ofertaPrincipalCodigo) || offers[0] || null;
-const isFreeOffer = Boolean(primaryOffer?.esGratuita || recurso.condicionAcceso === 'gratuito');
-const versions = Array.isArray(activeGrantEntry?.versionesAccesibles) ? activeGrantEntry.versionesAccesibles : [];
-const primaryAsset = versions.flatMap((version: any) => version.activos || []).find((asset: any) => asset.downloadUrl) || null;
-const editions = Array.isArray(recurso.edicionesAbiertas) ? recurso.edicionesAbiertas : [];
-const price = recurso.precioCop != null ? `$${Number(recurso.precioCop).toLocaleString('es-CO')} ${recurso.moneda || 'COP'}` : isFreeOffer ? 'Acceso gratuito' : recurso.disponibilidadLabel;
+// Qué es el recurso, cuánto cuesta y si ya se tiene: se decide en el core de la ficha para que este
+// panel y el diálogo de inscripción no puedan mostrar importes o llamadas a la acción contradictorios.
+const { isDownloadable, isEvent, isPresencial, isFreeOffer, ediciones: editions } = derivarFicha(recurso);
+const hasAccess = tieneAcceso(activeGrantEntry, matricula);
+const primaryAsset = activoDescargable(versionesAccesibles(activeGrantEntry));
+const price = precioFicha(recurso);
 ---
 
 <div class="space-y-4">
