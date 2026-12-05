@@ -1,6 +1,8 @@
 # ── Build Stage ────────────────────────────────────────────
 FROM node:26-alpine AS build
 WORKDIR /app
+# Astro no necesita navegadores para compilar: evita que @playwright/test los baje en npm ci
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
 COPY package.json package-lock.json* ./
 RUN npm ci --legacy-peer-deps
