@@ -1,0 +1,10 @@
+---
+interface Props { title: string; description?: string; actionHref?: string; actionLabel?: string; class?: string; as?: 'h1' | 'h2'; }
+const { title, description, actionHref, actionLabel = 'Ver catálogo', as: Heading = 'h2', class: className = '' } = Astro.props;
+---
+<div class={`ui-card border-dashed p-8 text-center ${className}`}>
+  <Heading class={Heading === 'h1' ? 'ui-title' : 'ui-card-title'}>{title}</Heading>
+  {description && <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[var(--color-text-muted)]">{description}</p>}
+  {actionHref && <a href={actionHref} class="ui-button mt-5">{actionLabel}</a>}
+  <slot />
+</div>

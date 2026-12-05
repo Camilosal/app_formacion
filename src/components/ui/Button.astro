@@ -1,0 +1,6 @@
+---
+interface Props { variant?: 'primary' | 'secondary' | 'ghost'; type?: 'button' | 'submit' | 'reset'; class?: string; [key: string]: any; }
+const { variant = 'primary', type = 'button', class: className = '', ...attrs } = Astro.props;
+const variants = { primary: 'ui-button', secondary: 'ui-button-secondary', ghost: 'ui-button-ghost' };
+---
+<button type={type} class={`${variants[variant]} ${className}`} {...attrs}><slot /></button>

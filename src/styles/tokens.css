@@ -1,0 +1,74 @@
+/* Primitive and semantic tokens. Components must consume the semantic layer. */
+:root {
+  --forest-950: #10281c;
+  --forest-900: #14532d;
+  --forest-700: #166534;
+  --forest-100: #dcfce7;
+  --clay-600: #b45309;
+  --ink-900: #17211b;
+  --ink-700: #3f4b43;
+  --ink-500: #5f6b63; /* ≥4.5:1 sobre --color-surface-muted (AA texto) */
+  --paper: #f7f8f4;
+  --white: #ffffff;
+  --color-surface: var(--paper);
+  --color-surface-raised: var(--white);
+  --color-surface-muted: #eef1eb;
+  --color-text: var(--ink-900);
+  --color-text-muted: var(--ink-500);
+  --color-border: #dce2da;
+  --color-brand: var(--brand-primary, var(--forest-900));
+  --color-brand-hover: color-mix(in srgb, var(--color-brand) 86%, black);
+  --color-on-brand: var(--brand-on-primary, #ffffff);
+  --color-brand-soft: var(--brand-soft, #eaf3ec);
+  --color-brand-border: var(--brand-border, #c8ddcd);
+  --color-accent: var(--brand-accent, var(--clay-600));
+  --color-focus: var(--focus-ring, #0b6bcb);
+  --color-success: #166534;
+  --color-success-soft: #ecfdf3;
+  --color-warning: #92400e;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #b42318;
+  --color-danger-soft: #fff1f0;
+  --color-info: #075985;
+  --color-info-soft: #f0f9ff;
+  /* Capa de imagen de fondo: el tinte sólido garantiza texto legible aunque la foto no cargue. */
+  --color-image-backdrop: #0c1f16;
+  --color-on-image: #ffffff;
+  --hero-scrim-strong: 0.86;
+  --hero-scrim-soft: 0.34;
+  --font-sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  /* Escala única y monotónica: Tailwind consume estos nombres, así que cualquier hueco deja volver a su valor estático. */
+  --text-lg: clamp(1.05rem, 1rem + 0.35vw, 1.1875rem);
+  --text-xl: clamp(1.15rem, 1.05rem + 0.45vw, 1.375rem);
+  --text-2xl: clamp(1.4rem, 1.25rem + 0.6vw, 1.625rem);
+  --text-3xl: clamp(1.6rem, 1.35rem + 1vw, 2rem);
+  --text-4xl: clamp(1.8rem, 1.5rem + 1.4vw, 2.375rem);
+  --text-5xl: clamp(2rem, 1.7rem + 1.8vw, 2.75rem);
+  --text-6xl: clamp(2.25rem, 1.9rem + 2.2vw, 3rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --container-sm: 40rem;
+  --container-md: 48rem;
+  --container-lg: 64rem;
+  --container-xl: 76rem;
+  --container-page: 76rem; /* ancho de hoja uniforme: todas las páginas usan el de la página de inicio */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.85rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --shadow-sm: 0 1px 2px rgb(16 40 28 / 0.06);
+  --shadow-md: 0 12px 32px -18px rgb(16 40 28 / 0.28);
+  --control-height: 2.75rem;
+  --motion-fast: 140ms;
+  --motion-normal: 220ms;
+}

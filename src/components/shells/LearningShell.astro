@@ -1,0 +1,5 @@
+---
+import ShellFrame from './ShellFrame.astro';
+interface Props { navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; }
+---
+<ShellFrame {...Astro.props} shell="learning"><slot /></ShellFrame>

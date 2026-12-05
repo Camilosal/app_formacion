@@ -1,4 +1,4 @@
-import { CATEGORIA_BY_SLUG, resolveProgramaCategoria, resolveProgramaCover } from './categorias-marketplace.mjs';
+import { CATEGORIA_BY_SLUG, CATEGORIAS_MARKETPLACE, resolveProgramaCategoria, resolveProgramaCover } from './categorias-marketplace.mjs';
 import { compareSemver, evaluateReleaseReadiness } from './kh-domain-core.mjs';
 import { isPartnerBrandPublic, serializeProducerProfile } from './kh-aliados-core.mjs';
 
@@ -72,12 +72,66 @@ export const ACCESS_CONDITION_LABELS = {
   en_preparacion: 'En preparación',
 };
 
+/**
+ * Texto y tono del estado comercial de un recurso.
+ *
+ * `soloEstado` existe porque el importe se pinta una sola vez, en la tarjeta de acceso y compra: el
+ * hero y los encabezados tienen que decir si algo está disponible sin duplicar la cifra.
+ */
+export function etiquetaDisponibilidad({
+  adquirible = false,
+  disponibilidad = '',
+  disponibilidadLabel = '',
+  condicionAcceso = '',
+  precioCop = null,
+  moneda = 'COP',
+  soloEstado = false,
+} = {}) {
+  if (adquirible) {
+    if (condicionAcceso === 'gratuito') return { texto: 'Acceso gratuito', tono: 'success' };
+    if (condicionAcceso === 'suscripcion') {
+      return {
+        texto:
+          !soloEstado && precioCop
+            ? `Suscripción · $${Number(precioCop).toLocaleString('es-CO')}`
+            : 'Incluido en suscripción',
+        tono: 'success',
+      };
+    }
+    if (!soloEstado && precioCop) {
+      return { texto: `$${Number(precioCop).toLocaleString('es-CO')} ${moneda || 'COP'}`, tono: 'success' };
+    }
+    return { texto: AVAILABILITY_LABELS.disponible, tono: 'success' };
+  }
+  if (disponibilidad === 'proximamente') return { texto: 'Próximamente', tono: 'neutral' };
+  if (disponibilidad === 'temporalmente_no_disponible') return { texto: 'No disponible', tono: 'danger' };
+  return { texto: disponibilidadLabel || AVAILABILITY_LABELS.en_preparacion, tono: 'warning' };
+}
+
 export const MOMENTO_LABELS = {
   nuevo: 'Empezar algo nuevo',
   mas: 'Profundizar / escalar',
   aplicar: 'Aplicar paso a paso',
   cambiar: 'Mejorar o transformar',
   resolver: 'Resolver un problema urgente',
+};
+
+// Iconos SVG de línea fina sobre retícula 24x24. Son decorativos: el título de la tarjeta ya nombra
+// la necesidad, así que el icono solo ayuda a escanear la rejilla de un vistazo.
+export const MOMENTO_ICONO = {
+  nuevo: 'M12 21v-8M12 13c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6ZM12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z',
+  aplicar: 'M9 4.5h6v2.5H9zM8 5.5H6.5A1.5 1.5 0 0 0 5 7v12a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V7a1.5 1.5 0 0 0-1.5-1.5H16M8.5 13.5l2 2 5-5',
+  resolver: 'M13 2.5 4.5 14H11l-1 7.5L18.5 10H12l1-7.5Z',
+  cambiar: 'M20 12a8 8 0 1 1-2.4-5.7M20 4.5V8h-3.5',
+  mas: 'M4 19h16M7 16V9.5M12 16v-4M17 16V6.5',
+};
+
+export const MOMENTO_DESCRIPCION = {
+  nuevo: 'Punto de partida con orden: qué mirar, qué decidir y qué hacer primero.',
+  aplicar: 'Checklists y formatos listos para ejecutar hoy mismo en el campo.',
+  resolver: 'Protocolos para destrabar un problema que ya te está costando.',
+  cambiar: 'Rutas para mejorar o transformar lo que ya está operando.',
+  mas: 'Planes, datos y alianzas para profundizar o escalar lo que funciona.',
 };
 
 export const CONTEXTO_LABELS = {
@@ -405,6 +459,63 @@ export function buildCatalogFacets(items = []) {
     objetivos: countMap((i) => i.objetivosAplicacion || [], (v) => v),
     ayudas: countMap((i) => (i.modalidadAyudaInmediata ? [i.modalidadAyudaInmediata] : []), (v) => AYUDA_LABELS[v] || v),
   };
+}
+
+/** Etiqueta de conteo lista para pintar: un solo recurso se lee en singular. */
+export function etiquetaRecursos(count = 0) {
+  return `${count} ${count === 1 ? 'recurso' : 'recursos'}`;
+}
+
+/**
+ * Enriquece la faceta de momentos para la portada (KH-UX): cada necesidad gana su icono y su
+ * descripción corta sin tocar el orden ni el conteo que ya calculan las facetas. Un valor fuera del
+ * catálogo queda sin textos en vez de inventarlos o de romper la página.
+ */
+export function necesidadesDestacadas(facetsMomentos = [], limite = 4) {
+  return facetsMomentos.slice(0, limite).map((momento) => ({
+    ...momento,
+    icono: MOMENTO_ICONO[momento.value],
+    descripcion: MOMENTO_DESCRIPCION[momento.value],
+    conteo: etiquetaRecursos(momento.count),
+  }));
+}
+
+/**
+ * Agrupa recursos ya filtrados por categoría/tema para el listado de /explorar (KH-UX).
+ * El orden lo fija el taxónomo del marketplace; las categorías sin resultados no se crean y lo
+ * que no tiene categoría reconocida queda agrupado al final, nunca repartido a la fuerza.
+ */
+export const SIN_CATEGORIA_SLUG = 'sin-categoria';
+
+export function agruparPorCategoria(items = []) {
+  const buckets = new Map();
+  for (const item of items) {
+    const slug = item?.categoria?.slug || SIN_CATEGORIA_SLUG;
+    if (!buckets.has(slug)) buckets.set(slug, []);
+    buckets.get(slug).push(item);
+  }
+
+  const conocidos = CATEGORIAS_MARKETPLACE.map((categoria) => categoria.slug);
+  const extras = Array.from(buckets.keys())
+    .filter((slug) => slug !== SIN_CATEGORIA_SLUG && !conocidos.includes(slug))
+    .sort((a, b) => String(buckets.get(a)[0]?.categoria?.nombreCorto || a).localeCompare(String(buckets.get(b)[0]?.categoria?.nombreCorto || b), 'es'));
+  const orden = [...conocidos.filter((slug) => buckets.has(slug)), ...extras];
+  if (buckets.has(SIN_CATEGORIA_SLUG)) orden.push(SIN_CATEGORIA_SLUG);
+
+  return orden.map((slug) => {
+    const grupo = buckets.get(slug);
+    const taxonomia = CATEGORIA_BY_SLUG[slug];
+    const nombre = slug === SIN_CATEGORIA_SLUG ? 'Sin categoría' : taxonomia?.nombre || grupo[0]?.categoria?.nombre || slug;
+    return {
+      slug,
+      nombre,
+      nombreCorto: slug === SIN_CATEGORIA_SLUG ? 'Sin categoría' : taxonomia?.nombreCorto || grupo[0]?.categoria?.nombreCorto || nombre,
+      descripcion: slug === SIN_CATEGORIA_SLUG ? 'Recursos todavía sin temática asignada en el catálogo.' : taxonomia?.descripcion || grupo[0]?.categoria?.descripcion || '',
+      icono: taxonomia?.icono || grupo[0]?.categoria?.icono || '',
+      items: grupo,
+      total: grupo.length,
+    };
+  });
 }
 
 /**

@@ -1,0 +1,97 @@
+---
+// Vista previa dentro de la ficha: el visitante ve el contenido real sin perder su lugar en la página.
+// Usa el mismo <dialog> nativo del diálogo de inscripción; no añade librerías ni otra ruta pública.
+interface Props {
+  recurso: Record<string, any>;
+  // El pie ofrece inscribirse solo cuando la inscripción es el siguiente paso real.
+  mostrarInscripcion?: boolean;
+}
+const { recurso, mostrarInscripcion = false } = Astro.props;
+---
+
+<dialog id="preview-modal" data-recurso-titulo={recurso.titulo} aria-labelledby="preview-modal-title" class="m-auto h-[min(46rem,92vh)] w-[min(64rem,94vw)] rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-[var(--shadow-lg)] backdrop:bg-black/60">
+  <div class="flex h-full flex-col">
+    <header class="flex items-start justify-between gap-4 border-b border-[var(--color-border)] p-4 sm:p-5">
+      <div class="min-w-0">
+        <p class="ui-eyebrow">Vista previa</p>
+        <h2 id="preview-modal-title" class="mt-1.5 truncate text-lg font-bold">Vista previa</h2>
+        <p id="preview-modal-subtitle" class="mt-0.5 text-xs text-[var(--color-text-muted)]"></p>
+      </div>
+      <button id="close-preview-modal" type="button" aria-label="Cerrar vista previa" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)]">✕</button>
+    </header>
+
+    <div class="min-h-0 flex-1 bg-[var(--color-surface-muted)]">
+      <iframe id="preview-modal-frame" title="Vista previa del contenido" src="about:blank" loading="lazy" referrerpolicy="same-origin" class="h-full w-full border-0"></iframe>
+    </div>
+
+    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] p-4 sm:p-5">
+      <p id="preview-modal-hint" class="max-w-md text-xs leading-relaxed text-[var(--color-text-muted)]"></p>
+      <div class="flex flex-wrap items-center gap-2">
+        <a id="preview-modal-open" href="#" class="ui-button-secondary">Abrir</a>
+        {mostrarInscripcion && <button id="preview-modal-enroll" type="button" class="ui-button">Inscribirme para continuar</button>}
+      </div>
+    </footer>
+  </div>
+</dialog>
+
+<script is:inline>
+  (function () {
+    const dialog = document.getElementById('preview-modal');
+    const frame = document.getElementById('preview-modal-frame');
+    if (!dialog || !frame) return;
+    const titulo = document.getElementById('preview-modal-title');
+    const subtitulo = document.getElementById('preview-modal-subtitle');
+    const pie = document.getElementById('preview-modal-hint');
+    const abrir = document.getElementById('preview-modal-open');
+    const inscribirse = document.getElementById('preview-modal-enroll');
+    // El <script> de Astro no interpola: el título del recurso viaja como atributo del diálogo.
+    const recursoTitulo = dialog.getAttribute('data-recurso-titulo') || 'este recurso';
+    let previousFocus = null;
+
+    function close() {
+      if (dialog.open) dialog.close();
+    }
+
+    document.querySelectorAll('[data-preview-src]').forEach((gatillo) => {
+      gatillo.addEventListener('click', () => {
+        const src = gatillo.getAttribute('data-preview-src') || '';
+        if (!src) return;
+        // Sin showModal no hay diálogo posible: el botón se comporta como el enlace que sustituía.
+        if (typeof dialog.showModal === 'function') {
+          previousFocus = document.activeElement;
+          const nombre = gatillo.getAttribute('data-preview-title') || 'Vista previa';
+          const tipo = gatillo.getAttribute('data-preview-kind') || 'leccion';
+          frame.setAttribute('title', `Vista previa de ${nombre}`);
+          frame.src = src;
+          titulo.textContent = nombre;
+          subtitulo.textContent = gatillo.getAttribute('data-preview-subtitle') || '';
+          pie.textContent = tipo === 'archivo'
+            ? 'El archivo se muestra dentro del portal y la descarga original sigue disponible.'
+            : `Adelanto gratuito de “${recursoTitulo}”. El progreso y el certificado se desbloquean al inscribirte.`;
+          abrir.textContent = gatillo.getAttribute('data-preview-open-label') || 'Abrir';
+          abrir.href = gatillo.getAttribute('data-preview-open') || src;
+          if (inscribirse) inscribirse.hidden = tipo !== 'leccion';
+          dialog.showModal();
+          document.body.style.overflow = 'hidden';
+          // El foco se queda en el diálogo (nativo cae en el botón de cierre): si saltara al marco, Escape
+          // lo consumiría la página embebida y el lector perdería la salida por teclado.
+        } else {
+          window.location.href = gatillo.getAttribute('data-preview-open') || src;
+        }
+      });
+    });
+
+    // Soltar el marco al cerrar detiene video y telemetría; el foco vuelve a donde estaba el lector.
+    dialog.addEventListener('close', () => {
+      frame.src = 'about:blank';
+      document.body.style.overflow = '';
+      previousFocus?.focus();
+    });
+    document.getElementById('close-preview-modal').addEventListener('click', close);
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
+    inscribirse?.addEventListener('click', () => {
+      close();
+      document.querySelector('[data-open-enroll-modal]')?.click();
+    });
+  })();
+</script>

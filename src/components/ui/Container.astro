@@ -1,0 +1,6 @@
+---
+interface Props { as?: 'div' | 'section' | 'main'; size?: 'page' | 'sm' | 'md' | 'lg' | 'xl'; class?: string; }
+const { as: Tag = 'div', size = 'page', class: className = '' } = Astro.props;
+const sizes = { page: 'var(--container-page)', sm: 'var(--container-sm)', md: 'var(--container-md)', lg: 'var(--container-lg)', xl: 'var(--container-xl)' };
+---
+<Tag class={`ui-container ${className}`} style={`max-width: ${sizes[size]};`}><slot /></Tag>

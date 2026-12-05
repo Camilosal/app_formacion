@@ -1,0 +1,74 @@
+---
+import Container from '../ui/Container.astro';
+import Hero from '../ui/Hero.astro';
+import AvailabilityBadge from './AvailabilityBadge.astro';
+
+interface Props {
+  recurso: Record<string, any>;
+  matricula: Record<string, any> | null;
+  activeGrantEntry: Record<string, any> | null;
+  modulos: Array<Record<string, any>>;
+  isOperator: boolean;
+  isDraftPreview: boolean;
+  accesoRequerido: boolean;
+  reservasPublicUrl: string;
+}
+
+const { recurso, matricula = null, activeGrantEntry = null, modulos = [], isOperator = false, isDraftPreview = false, accesoRequerido = false, reservasPublicUrl } = Astro.props;
+const cat = recurso.categoria || {};
+const proc = recurso.procedencia || {};
+const hasAccess = Boolean(activeGrantEntry?.accesoVigente || matricula);
+const accessibleVersions = Array.isArray(activeGrantEntry?.versionesAccesibles) ? activeGrantEntry.versionesAccesibles : [];
+const primaryAsset = accessibleVersions.flatMap((version: any) => version.activos || []).find((asset: any) => asset.downloadUrl) || null;
+const firstLesson = modulos.flatMap((module: any) => module.lecciones || [])[0] || null;
+---
+
+<div class="border-b border-[var(--color-border)]">
+  {isOperator && (
+    <div class="bg-[var(--color-text)] text-xs text-white">
+      <Container class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+        <span>{isDraftPreview ? 'Vista previa de operador · Este recurso está en borrador y no es público.' : `Vista de operador · Estado editorial: ${recurso.estadoEditorial}`}</span>
+        <div class="flex flex-wrap gap-3">
+          <a href={`/operacion/recursos?slug=${encodeURIComponent(recurso.slug)}`} class="font-semibold underline">Gestionar recurso</a>
+          {recurso.programaSlug && <a href={`/operacion/cursos/${recurso.programaSlug}`} class="font-semibold underline">Studio del curso</a>}
+        </div>
+      </Container>
+    </div>
+  )}
+  {accesoRequerido && !hasAccess && (
+    <div class="border-b border-[var(--color-warning)] bg-[var(--color-warning-soft)] text-[var(--color-warning)]">
+      <Container class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+        <span>Este contenido requiere un derecho vigente. Si ya lo adquiriste, ingresa a tu biblioteca desde Mi Cuenta.</span>
+        <a href={`${reservasPublicUrl}/mi-cuenta/aprendizaje`} class="ui-button-secondary">Ir a Mi Cuenta</a>
+      </Container>
+    </div>
+  )}
+  <Hero
+    size="default"
+    image={recurso.portadaUrl || '/images/cursos/hero-ecosistema.webp'}
+    title={recurso.titulo}
+    description={recurso.subtitulo || proc.propuestaValor || recurso.resumen}
+  >
+    <nav slot="eyebrow" aria-label="Ruta de navegación" class="flex flex-wrap items-center gap-2 opacity-90">
+      <a href="/explorar" class="hover:underline">Explorar</a><span aria-hidden="true">/</span>
+      <a href={`/explorar?categoria=${cat.slug}`} class="font-semibold hover:underline">{cat.nombreCorto}</a><span aria-hidden="true">/</span>
+      <span>{recurso.tipoRecursoLabel} · {recurso.modalidadEntregaLabel}</span>
+    </nav>
+    {recurso.subtitulo && (proc.propuestaValor || recurso.resumen) && (
+      <p class="ui-hero__lede mt-4 max-w-3xl leading-relaxed">{proc.propuestaValor || recurso.resumen}</p>
+    )}
+    <div class="mt-5 flex flex-wrap gap-2">
+      <AvailabilityBadge adquirible={Boolean(recurso.adquirible)} disponibilidad={recurso.estadoDisponibilidadVisible} disponibilidadLabel={recurso.disponibilidadLabel} condicionAcceso={recurso.condicionAcceso} precioCop={recurso.precioCop} moneda={recurso.moneda} soloEstado />
+      {recurso.licenciaLabel && <span class="ui-badge">Licencia: {recurso.licenciaLabel}</span>}
+      {recurso.marca?.slug && <a href={`/marca/${encodeURIComponent(recurso.marca.slug)}`} class="ui-badge hover:underline">Sello: {recurso.marca.nombre}</a>}
+    </div>
+    {hasAccess && (
+      <div class="mt-6 flex flex-wrap gap-2">
+        {primaryAsset && <a href={primaryAsset.downloadUrl} class="ui-button">Descargar archivo autorizado</a>}
+        {firstLesson && recurso.programaSlug && <a href={`/aula/${recurso.programaSlug}/${firstLesson.slug}`} class="ui-button">Entrar al aula ({matricula?.progresoPct ?? matricula?.progreso_pct ?? 0}%)</a>}
+        {(recurso.presentacion === 'evento' || activeGrantEntry?.edicion) && <a href="/mi-aprendizaje/agenda" class="ui-button">Ver entrada QR y agenda</a>}
+        <a href="/mi-aprendizaje" class="ui-button-secondary">Abrir en Mi Biblioteca</a>
+      </div>
+    )}
+  </Hero>
+</div>

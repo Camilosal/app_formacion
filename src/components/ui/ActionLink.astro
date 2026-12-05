@@ -1,0 +1,6 @@
+---
+interface Props { href: string; variant?: 'primary' | 'secondary' | 'ghost'; class?: string; [key: string]: any; }
+const { href, variant = 'primary', class: className = '', ...attrs } = Astro.props;
+const variants = { primary: 'ui-button', secondary: 'ui-button-secondary', ghost: 'ui-button-ghost' };
+---
+<a href={href} class={`${variants[variant]} ${className}`} {...attrs}><slot /></a>

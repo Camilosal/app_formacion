@@ -1,0 +1,5 @@
+---
+interface Props { src: string; alt: string; width?: number; height?: number; sizes?: string; priority?: boolean; class?: string; }
+const { src, alt, width = 800, height = 520, sizes = '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw', priority = false, class: className = '', ...rest } = Astro.props;
+---
+<img src={src} alt={alt} width={width} height={height} sizes={sizes} loading={priority ? 'eager' : 'lazy'} fetchpriority={priority ? 'high' : 'auto'} decoding="async" class={`bg-[var(--color-surface-muted)] object-cover ${className}`} {...rest} />

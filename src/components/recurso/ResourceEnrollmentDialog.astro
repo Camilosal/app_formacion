@@ -1,0 +1,212 @@
+---
+interface Props {
+  recurso: Record<string, any>;
+  session: Record<string, any> | null;
+  activeGrantEntry: Record<string, any> | null;
+  matricula: Record<string, any> | null;
+  initialSlots: Array<Record<string, any>>;
+  modulos: Array<Record<string, any>>;
+}
+const { recurso, session = null, activeGrantEntry = null, matricula = null, initialSlots = [], modulos = [] } = Astro.props;
+const hasAccess = Boolean(activeGrantEntry?.accesoVigente || matricula);
+const isDownloadable = recurso.presentacion === 'descargable';
+const isEvent = recurso.presentacion === 'evento';
+const isPresencial = recurso.modalidadEntrega === 'presencial' || recurso.modalidadEntrega === 'hibrido' || isEvent;
+const offers = recurso.ofertas || [];
+const primaryOffer = offers.find((offer: any) => offer.codigo === recurso.ofertaPrincipalCodigo) || offers[0] || null;
+const isFreeOffer = Boolean(primaryOffer?.esGratuita || recurso.condicionAcceso === 'gratuito');
+const editions = Array.isArray(recurso.edicionesAbiertas) ? recurso.edicionesAbiertas : [];
+const modules = modulos;
+const firstLesson = modules.flatMap((module: any) => module.lecciones || [])[0] || null;
+const price = recurso.precioCop != null ? `$${Number(recurso.precioCop).toLocaleString('es-CO')} ${recurso.moneda || 'COP'}` : isFreeOffer ? 'Acceso gratuito' : recurso.disponibilidadLabel;
+---
+
+{recurso.adquirible && !hasAccess && (
+  <dialog id="enroll-modal" aria-labelledby="enroll-modal-title" class="m-auto w-[min(32rem,92vw)] max-h-[90vh] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-[var(--shadow-lg)] backdrop:bg-black/60">
+    <div class="p-5 sm:p-7">
+      <div class="flex items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+        <div><p class="ui-eyebrow">{recurso.categoria?.nombreCorto}</p><h2 id="enroll-modal-title" class="mt-2 text-xl font-bold">{recurso.titulo}</h2><p class="mt-1 text-sm font-semibold text-[var(--color-text-muted)]">{price}</p></div>
+        <button id="close-enroll-modal" type="button" aria-label="Cerrar ventana" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)]">✕</button>
+      </div>
+
+      {!isFreeOffer ? (
+        <div class="mt-5 space-y-4">
+          <form id="checkout-form" data-recurso-slug={recurso.slug} data-programa-slug={recurso.programaSlug || ''} data-offer-code={recurso.ofertaPrincipalCodigo || ''} data-presencial={isPresencial ? 'true' : 'false'} class="space-y-4">
+            {editions.length > 1 && <div class="ui-field"><label for="checkout-edicion">Edición / cohorte</label><select id="checkout-edicion" name="edicionCodigo" class="ui-control">{editions.map((edition: any) => <option value={edition.codigo} data-recurso-slug={edition.reservasRecursoSlug || recurso.slug}>{edition.titulo || edition.codigo}</option>)}</select></div>}
+            {editions.length === 1 && <input type="hidden" id="checkout-edicion-single" name="edicionCodigo" value={editions[0].codigo} />}
+            {isPresencial && <div class="ui-field"><label for="checkout-slot">Fecha y horario disponible</label><select id="checkout-slot" name="disponibilidadId" required class="ui-control">{initialSlots.length === 0 ? <option value="">Sin franjas disponibles para esta cohorte</option> : initialSlots.map((slot: any) => <option value={slot.documentId}>{slot.fecha} · {String(slot.hora_inicio || '').slice(0, 5)}–{String(slot.hora_fin || '').slice(0, 5)} ({slot.capacidad_disponible} cupos)</option>)}</select></div>}
+            <div class="ui-field"><label for="checkout-nombre">Nombre completo</label><input id="checkout-nombre" name="nombre" type="text" required value={session?.nombre || ''} placeholder="Tu nombre y apellido" class="ui-control" /></div>
+            <div class="ui-field"><label for="checkout-email">Correo electrónico</label><input id="checkout-email" name="email" type="email" required value={session?.email || ''} placeholder="tu@correo.com" class="ui-control" /></div>
+            <div class="ui-field"><label for="checkout-telefono">WhatsApp / teléfono</label><input id="checkout-telefono" name="telefono" type="tel" required placeholder="+57 300 000 0000" class="ui-control" /></div>
+            <button id="checkout-submit-btn" type="submit" disabled={isPresencial && initialSlots.length === 0} class="ui-button w-full disabled:cursor-not-allowed disabled:opacity-50">Inscribirme</button>
+          </form>
+          <p id="checkout-feedback" role="status" class="hidden rounded-[var(--radius-md)] border p-3 text-xs"></p>
+          <div id="checkout-portal-action" class="hidden rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-soft)] p-3 text-xs"><p id="checkout-portal-msg" class="font-semibold"></p><a id="checkout-portal-link" href="#" class="ui-button mt-2 w-full">Ir a Mi Cuenta</a></div>
+        </div>
+      ) : (
+        <div class="mt-5">
+          <form id="free-enroll-form" data-recurso-slug={recurso.slug} data-programa-slug={recurso.programaSlug || ''} data-is-downloadable={isDownloadable ? 'true' : 'false'} data-is-event={isEvent ? 'true' : 'false'} data-first-lesson={firstLesson && recurso.programaSlug ? `/aula/${recurso.programaSlug}/${firstLesson.slug}` : ''} class="space-y-4">
+            {editions.length > 1 && <div class="ui-field"><label for="free-edicion">Edición / fecha</label><select id="free-edicion" name="edicionCodigo" class="ui-control">{editions.map((edition: any) => <option value={edition.codigo} data-recurso-slug={edition.reservasRecursoSlug || recurso.slug}>{edition.titulo || edition.codigo}{edition.horarioTexto ? ` (${edition.horarioTexto})` : ''}</option>)}</select></div>}
+            {editions.length === 1 && <input type="hidden" id="free-edicion-single" name="edicionCodigo" value={editions[0].codigo} />}
+            {isPresencial && initialSlots.length > 0 && <div class="ui-field"><label for="free-slot">Fecha y horario disponible</label><select id="free-slot" name="disponibilidadId" class="ui-control">{initialSlots.map((slot: any) => <option value={slot.documentId}>{slot.fecha} · {String(slot.hora_inicio || '').slice(0, 5)}–{String(slot.hora_fin || '').slice(0, 5)} ({slot.capacidad_disponible} cupos)</option>)}</select></div>}
+            <div class="ui-field"><label for="free-nombre">Nombre completo</label><input id="free-nombre" name="nombre" type="text" required value={session?.nombre || ''} placeholder="Tu nombre y apellido" class="ui-control" /></div>
+            <div class="ui-field"><label for="free-email">Correo electrónico</label><input id="free-email" name="email" type="email" required value={session?.email || ''} placeholder="tu@correo.com" class="ui-control" /></div>
+            <button id="free-submit-btn" type="submit" class="ui-button w-full">{isDownloadable ? 'Solicitar enlace y habilitar descarga' : 'Inscribirme gratis'}</button>
+          </form>
+          <div id="free-enroll-portal-card" class="hidden rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-soft)] p-4 text-xs"><p id="free-portal-title" class="font-bold">¡Acceso habilitado!</p><p id="free-portal-desc" class="mt-1 leading-relaxed"></p><a id="free-portal-primary-link" href="#" class="ui-button mt-3 w-full">Continuar</a></div>
+          <p id="free-enroll-feedback" role="status" class="hidden mt-3 rounded-[var(--radius-md)] border p-3 text-xs"></p>
+        </div>
+      )}
+    </div>
+  </dialog>
+)}
+
+<script is:inline>
+  (function () {
+    const dialog = document.getElementById('enroll-modal');
+    const openButtons = document.querySelectorAll('[data-open-enroll-modal]');
+    let previousFocus = null;
+    function openModal() {
+      if (!dialog || typeof dialog.showModal !== 'function') return;
+      previousFocus = document.activeElement;
+      dialog.showModal();
+      document.body.style.overflow = 'hidden';
+      dialog.querySelector('input:not([type="hidden"]), select')?.focus();
+    }
+    function closeModal() {
+      if (!dialog || !dialog.open) return;
+      dialog.close();
+      document.body.style.overflow = '';
+      previousFocus?.focus();
+    }
+    openButtons.forEach((button) => button.addEventListener('click', openModal));
+    document.getElementById('close-enroll-modal')?.addEventListener('click', closeModal);
+    dialog?.addEventListener('click', (event) => { if (event.target === dialog) closeModal(); });
+    dialog?.addEventListener('close', () => { document.body.style.overflow = ''; });
+
+    const freeForm = document.getElementById('free-enroll-form');
+    const freeSubmit = document.getElementById('free-submit-btn');
+    const freeFeedback = document.getElementById('free-enroll-feedback');
+    const freeCard = document.getElementById('free-enroll-portal-card');
+    function feedback(element, message, isError) {
+      if (!element) return;
+      element.textContent = message;
+      element.className = `mt-3 rounded-[var(--radius-md)] border p-3 text-xs ${isError ? 'border-[var(--color-danger)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]' : 'border-[var(--color-success)] bg-[var(--color-success-soft)] text-[var(--color-success)]'}`;
+      element.classList.remove('hidden');
+    }
+    freeForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const recursoSlug = freeForm.getAttribute('data-recurso-slug') || '';
+      const programaSlug = freeForm.getAttribute('data-programa-slug') || '';
+      const useResourceEndpoint = freeForm.getAttribute('data-is-downloadable') === 'true' || freeForm.getAttribute('data-is-event') === 'true' || !programaSlug;
+      const payload = useResourceEndpoint ? {
+        recursoSlug,
+        nombre: document.getElementById('free-nombre')?.value?.trim() || '',
+        email: document.getElementById('free-email')?.value?.trim() || '',
+        ...(document.getElementById('free-edicion')?.value || document.getElementById('free-edicion-single')?.value ? { edicionCodigo: document.getElementById('free-edicion')?.value || document.getElementById('free-edicion-single')?.value } : {}),
+        ...(document.getElementById('free-slot')?.value ? { disponibilidadId: document.getElementById('free-slot')?.value } : {}),
+      } : {
+        programaSlug,
+        nombre: document.getElementById('free-nombre')?.value?.trim() || '',
+        email: document.getElementById('free-email')?.value?.trim() || '',
+      };
+      freeSubmit?.setAttribute('disabled', 'true');
+      freeFeedback?.classList.add('hidden');
+      try {
+        const response = await fetch(useResourceEndpoint ? '/api/recursos/adquirir-gratis' : '/api/aula/inscribir-gratis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const json = await response.json().catch(() => ({}));
+        if (response.ok && json.ok) {
+          if (useResourceEndpoint) {
+            if (json.hasActiveSession) { window.location.reload(); return; }
+            freeForm.classList.add('hidden');
+            feedback(freeFeedback, json.message || 'Enviamos un enlace seguro a tu correo para acceder y descargar.', false);
+            return;
+          }
+          if (json.hasActiveSession) { window.location.href = freeForm.getAttribute('data-first-lesson') || window.location.href; return; }
+          if (freeCard && (json.requiresPortalAccount || json.requiresPortalLogin)) {
+            freeForm.classList.add('hidden');
+            freeCard.classList.remove('hidden');
+            document.getElementById('free-portal-title').textContent = '¡Inscripción registrada!';
+            document.getElementById('free-portal-desc').textContent = `Vinculamos tu acceso con ${json.email}. Inicia sesión en Mi Cuenta para abrir tus contenidos.`;
+            document.getElementById('free-portal-primary-link').setAttribute('href', json.loginUrl || json.registroUrl || '#');
+            return;
+          }
+          window.location.reload();
+          return;
+        }
+        feedback(freeFeedback, json.error || 'No se pudo completar la solicitud.', true);
+      } catch { feedback(freeFeedback, 'Error de conexión al procesar la solicitud.', true); }
+      freeSubmit?.removeAttribute('disabled');
+    });
+
+    const checkoutForm = document.getElementById('checkout-form');
+    const checkoutEdition = document.getElementById('checkout-edicion');
+    const checkoutSlot = document.getElementById('checkout-slot');
+    const checkoutSubmit = document.getElementById('checkout-submit-btn');
+    async function refreshSlots(editionSelect, slotSelect) {
+      if (!editionSelect || !slotSelect) return;
+      const option = editionSelect.options?.[editionSelect.selectedIndex];
+      const slug = option?.getAttribute('data-recurso-slug') || '';
+      const editionCode = option?.value || '';
+      if (!slug) return;
+      try {
+        const response = await fetch(`/api/checkout/disponibilidad?recurso=${encodeURIComponent(slug)}${editionCode ? `&edicion=${encodeURIComponent(editionCode)}` : ''}`);
+        const json = await response.json().catch(() => ({}));
+        const slots = Array.isArray(json?.slots) ? json.slots : [];
+        slotSelect.innerHTML = '';
+        if (!slots.length) { slotSelect.add(new Option('Sin franjas disponibles para esta cohorte', '')); return; }
+        slots.slice(0, 25).forEach((slot) => slotSelect.add(new Option(`${slot.fecha} · ${String(slot.hora_inicio || '').slice(0, 5)}–${String(slot.hora_fin || '').slice(0, 5)} (${slot.capacidad_disponible} cupos)`, slot.documentId)));
+      } catch { /* keep current options */ }
+    }
+    checkoutEdition?.addEventListener('change', () => refreshSlots(checkoutEdition, checkoutSlot));
+    document.getElementById('free-edicion')?.addEventListener('change', (event) => refreshSlots(event.target, document.getElementById('free-slot')));
+    checkoutForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const isPresencial = checkoutForm.getAttribute('data-presencial') === 'true';
+      const disponibilidadId = isPresencial ? checkoutSlot?.value || '' : '';
+      if (isPresencial && !disponibilidadId) { feedback(document.getElementById('checkout-feedback'), 'Selecciona una fecha y horario disponible.', true); return; }
+      checkoutSubmit?.setAttribute('disabled', 'true');
+      try {
+        const response = await fetch('/api/checkout/iniciar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          recursoSlug: checkoutForm.getAttribute('data-recurso-slug') || '',
+          programaSlug: checkoutForm.getAttribute('data-programa-slug') || undefined,
+          offerCode: checkoutForm.getAttribute('data-offer-code') || undefined,
+          edicionCodigo: checkoutEdition?.value || document.getElementById('checkout-edicion-single')?.value || undefined,
+          disponibilidadId: disponibilidadId || undefined,
+          nombre: document.getElementById('checkout-nombre')?.value?.trim() || '',
+          email: document.getElementById('checkout-email')?.value?.trim() || '',
+          telefono: document.getElementById('checkout-telefono')?.value?.trim() || '',
+        }) });
+        const json = await response.json().catch(() => ({}));
+        if (response.ok && json.ok && json.checkoutUrl) { feedback(document.getElementById('checkout-feedback'), `Orden ${json.codigo || ''} creada. Redirigiendo...`, false); window.location.href = json.checkoutUrl; return; }
+        feedback(document.getElementById('checkout-feedback'), json.error || 'No se pudo iniciar el checkout.', true);
+      } catch { feedback(document.getElementById('checkout-feedback'), 'Error de conexión al iniciar el pago.', true); }
+      checkoutSubmit?.removeAttribute('disabled');
+    });
+
+    const favorite = document.getElementById('toggle-favorite-btn');
+    const favoriteFeedback = document.getElementById('favorite-feedback');
+    favorite?.addEventListener('click', async () => {
+      favorite.setAttribute('disabled', 'true');
+      try {
+        const response = await fetch('/api/mi-biblioteca/colecciones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'toggle_favorite', recursoSlug: favorite.getAttribute('data-slug') || '' }) });
+        const json = await response.json().catch(() => ({}));
+        if (response.ok && json.ok) {
+          const active = Boolean(json.favorited);
+          favorite.setAttribute('data-favorited', active ? 'true' : 'false');
+          favorite.textContent = active ? 'Guardado en Favoritos' : 'Guardar en Favoritos';
+          favorite.className = `ui-button-secondary w-full ${active ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`;
+          if (favoriteFeedback) { favoriteFeedback.textContent = active ? 'Guardado en Favoritos en Mi Biblioteca.' : 'Retirado de Favoritos.'; favoriteFeedback.classList.remove('hidden'); }
+        }
+      } finally { favorite.removeAttribute('disabled'); }
+    });
+    document.getElementById('add-to-collection-btn')?.addEventListener('click', async (event) => {
+      const collectionDocumentId = document.getElementById('add-to-collection-select')?.value || '';
+      if (!collectionDocumentId) return;
+      event.currentTarget.setAttribute('disabled', 'true');
+      const response = await fetch('/api/mi-biblioteca/colecciones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add_resource', collectionDocumentId, recursoSlug: event.currentTarget.getAttribute('data-slug') || '' }) });
+      if (response.ok && favoriteFeedback) { favoriteFeedback.textContent = 'Recurso añadido a la colección seleccionada.'; favoriteFeedback.classList.remove('hidden'); }
+      event.currentTarget.removeAttribute('disabled');
+    });
+  })();
+</script>

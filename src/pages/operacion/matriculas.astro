@@ -1,6 +1,9 @@
 ---
 import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
 import { helpAttrs } from '../../lib/operacion-help.mjs';
 import { strapiFetch } from '../../lib/strapi';
@@ -40,39 +43,39 @@ try {
 ---
 
 <PortalLayout title="Matrículas y Certificados · Operación" activeNav="operacion">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-    <div class="flex items-center justify-between">
-      <div>
-        <a href="/operacion" class="text-xs text-slate-500 hover:underline">← Panel Operativo</a>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">Matrículas, Becas y Certificados</h1>
-      </div>
-    </div>
+  <Container class="py-10 space-y-8">
+    <PageHeader
+      title="Matrículas, Becas y Certificados"
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <a href="/operacion" class="inline-block text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">← Panel Operativo</a>
+    </PageHeader>
 
     <HelpSectionCard sectionKey="matriculas_global" />
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 class="text-base font-bold text-slate-900 mb-3">
+    <div class="ui-card p-6">
+      <h2 class="text-base font-bold text-[var(--color-text)] mb-3">
         Alta manual / Beca <span class="help-badge" tabindex="0" {...helpAttrs('gb_beca_curso')}>?</span>
       </h2>
       <form id="manual-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <input name="nombre" type="text" required placeholder="Nombre completo" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        <input name="email" type="email" required placeholder="correo@ejemplo.com" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        <select name="programaSlug" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <input name="nombre" type="text" required placeholder="Nombre completo" class="ui-control" />
+        <input name="email" type="email" required placeholder="correo@ejemplo.com" class="ui-control" />
+        <select name="programaSlug" required class="ui-control">
           <option value="">Selecciona programa...</option>
           {programas.map((p) => (
             <option value={p.slug}>{p.titulo}</option>
           ))}
         </select>
-        <button type="submit" class="rounded-xl px-4 py-2 text-sm font-semibold text-white cursor-pointer" style="background-color: var(--brand-primary);">
+        <button type="submit" class="ui-button cursor-pointer">
           Activar matrícula
         </button>
       </form>
-      <p id="manual-msg" class="hidden mt-3 text-sm"></p>
+      <p id="manual-msg" class="ui-alert text-sm mt-3 hidden"></p>
     </div>
 
-    <div class="rounded-2xl border border-slate-200 bg-white overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
           <tr>
             <th class="px-4 py-3">Código</th>
             <th class="px-4 py-3">Estudiante</th>
@@ -82,31 +85,31 @@ try {
             <th class="px-4 py-3">Certificado</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100">
+        <tbody>
           {matriculas.map((m) => (
             <tr>
               <td class="px-4 py-3 font-mono text-xs">{m.codigo}</td>
               <td class="px-4 py-3">
-                <p class="font-medium text-slate-900">{m.estudiante?.nombre}</p>
-                <p class="text-xs text-slate-500">{m.estudiante?.email}</p>
+                <p class="font-medium text-[var(--color-text)]">{m.estudiante?.nombre}</p>
+                <p class="text-xs text-[var(--color-text-muted)]">{m.estudiante?.email}</p>
               </td>
-              <td class="px-4 py-3 text-slate-700">{m.programa?.titulo}</td>
+              <td class="px-4 py-3 text-[var(--color-text)]">{m.programa?.titulo}</td>
               <td class="px-4 py-3">
-                <span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700">{m.estado}</span>
+                <StatusBadge tone={m.estado === 'activa' ? 'success' : m.estado === 'revocada' ? 'danger' : 'neutral'}>{m.estado}</StatusBadge>
               </td>
-              <td class="px-4 py-3 text-xs text-slate-600">
+              <td class="px-4 py-3 text-xs text-[var(--color-text-muted)]">
                 {m.asistencia_confirmada_at ? String(m.asistencia_confirmada_at).slice(0, 10) : 'Pendiente'}
               </td>
               <td class="px-4 py-3">
                 {m.certificado ? (
-                  <a href={`/verificar/${m.certificado.codigo_verificacion}`} class="text-xs font-semibold text-emerald-700 underline">
+                  <a href={`/verificar/${m.certificado.codigo_verificacion}`} class="text-xs font-semibold text-[var(--color-success)] underline">
                     {m.certificado.codigo_verificacion}
                   </a>
                 ) : (
                   <button
                     type="button"
                     data-mat-id={m.documentId}
-                    class="emit-cert-btn px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white cursor-pointer"
+                    class="emit-cert-btn ui-button text-xs cursor-pointer"
                   >
                     Emitir
                   </button>
@@ -118,19 +121,19 @@ try {
       </table>
     </div>
 
-    <div id="inbox-hmac" class="rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 class="text-base font-bold text-slate-900 mb-3">Últimos eventos Inbox HMAC ({eventos.length})</h2>
+    <div id="inbox-hmac" class="ui-card p-6">
+      <h2 class="text-base font-bold text-[var(--color-text)] mb-3">Últimos eventos Inbox HMAC ({eventos.length})</h2>
       <div class="space-y-2 text-xs">
         {eventos.map((ev) => (
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <span class="font-mono text-slate-700">{ev.event_id}</span>
-            <span class="text-slate-500">{ev.origen} · {ev.tipo_evento}</span>
-            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">{ev.estado}</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-2">
+            <span class="font-mono text-[var(--color-text)]">{ev.event_id}</span>
+            <span class="text-[var(--color-text-muted)]">{ev.origen} · {ev.tipo_evento}</span>
+            <StatusBadge tone={ev.estado === 'procesado' ? 'success' : ev.estado === 'error' ? 'danger' : 'warning'}>{ev.estado}</StatusBadge>
           </div>
         ))}
       </div>
     </div>
-  </section>
+  </Container>
 
   <script is:inline>
     const mForm = document.getElementById('manual-form');
@@ -149,7 +152,7 @@ try {
       });
       const j = await r.json().catch(() => ({}));
       mMsg.textContent = r.ok ? `Matrícula creada: ${j.matriculaCodigo}` : (j.error || 'Error');
-      mMsg.className = r.ok ? 'mt-3 text-sm text-emerald-700' : 'mt-3 text-sm text-rose-700';
+      mMsg.setAttribute('data-tone', r.ok ? 'success' : 'danger');
       mMsg.classList.remove('hidden');
       if (r.ok) setTimeout(() => window.location.reload(), 800);
     });

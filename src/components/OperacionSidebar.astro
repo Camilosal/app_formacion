@@ -5,422 +5,108 @@ interface Props {
   currentPath: string;
   currentSearch?: string;
   activeCursoSlug?: string | null;
+  navigation?: { groups: Array<{ id: string; label: string; items: Array<{ label: string; href: string; active?: boolean; external?: boolean; compact?: boolean }> }> };
+  operatorName?: string;
 }
-
-const { currentPath, currentSearch = '', activeCursoSlug = null } = Astro.props;
-
-const params = new URLSearchParams(currentSearch.replace(/^\?/, ''));
-const tabParam = params.get('tab') || 'ficha';
-const accionParam = params.get('accion') || '';
-const isLessonBuilder = /^\/operacion\/cursos\/[^/]+\/lecciones\/[^/]+/.test(currentPath);
-const isCourseDetail = /^\/operacion\/cursos\/[^/]+$/.test(currentPath);
-const isCatalog = currentPath === '/operacion/cursos' || currentPath === '/operacion/cursos/';
-
-interface NavItem {
-  label: string;
-  href?: string;
-  action?: 'sync-reservas' | 'logout';
-  icon: string;
-  active?: boolean;
-  external?: boolean;
-  helpKey?: string;
-  hint?: string;
-}
-
-interface NavBlock {
-  id: string;
-  title: string;
-  role: string;
-  badgeColor: string;
-  items: NavItem[];
-}
-
-const blocks: NavBlock[] = [
-  {
-    id: 'resumen',
-    title: 'Resumen y Control',
-    role: 'Rol: Coordinación',
-    badgeColor: 'bg-slate-100 text-slate-700',
-    items: [
-      {
-        label: 'Tablero Operativo',
-        href: '/operacion',
-        icon: '🧭',
-        active: currentPath === '/operacion' || currentPath === '/operacion/',
-        hint: 'KPIs y mapa de flujo',
-      },
-    ],
-  },
-  {
-    id: 'creacion',
-    title: '1. Creación y Estructura',
-    role: 'Rol: Diseño Curricular',
-    badgeColor: 'bg-emerald-50 text-emerald-800',
-    items: [
-      {
-        label: 'Catálogo de Cursos',
-        href: '/operacion/cursos',
-        icon: '📚',
-        active: isCatalog && accionParam !== 'nuevo',
-        helpKey: 'nav_estudio_cursos',
-      },
-      {
-        label: 'Recursos & Misiones',
-        href: '/operacion/recursos',
-        icon: '🧭',
-        active: currentPath.startsWith('/operacion/recursos'),
-        hint: 'Versiones, activos, DAG',
-      },
-      {
-        label: '+ Nuevo Curso',
-        href: '/operacion/cursos?accion=nuevo',
-        icon: '➕',
-        active: isCatalog && accionParam === 'nuevo',
-        helpKey: 'nav_nuevo_curso',
-      },
-      {
-        label: 'Árbol Curricular',
-        href: activeCursoSlug ? `/operacion/cursos/${activeCursoSlug}?tab=curriculo` : '/operacion/cursos',
-        icon: '🧩',
-        active: isCourseDetail && tabParam === 'curriculo' && accionParam !== 'importar-md',
-        hint: activeCursoSlug ? 'Módulos y lecciones' : 'Elige un curso',
-      },
-      {
-        label: 'Importar Markdown',
-        href: activeCursoSlug
-          ? `/operacion/cursos/${activeCursoSlug}?tab=curriculo&accion=importar-md`
-          : '/operacion/cursos',
-        icon: '📝',
-        active: isCourseDetail && accionParam === 'importar-md',
-        hint: '.md a módulos y bloques',
-      },
-    ],
-  },
-  {
-    id: 'edicion',
-    title: '2. Edición Pedagógica',
-    role: 'Rol: Autor / Editor',
-    badgeColor: 'bg-sky-50 text-sky-800',
-    items: [
-      {
-        label: 'Ficha y Categoría',
-        href: activeCursoSlug ? `/operacion/cursos/${activeCursoSlug}?tab=ficha` : '/operacion/cursos',
-        icon: '🗂️',
-        active: isCourseDetail && tabParam === 'ficha',
-        hint: 'Portada, precio y tema',
-      },
-      {
-        label: 'Constructor de Bloques',
-        href: activeCursoSlug ? `/operacion/cursos/${activeCursoSlug}?tab=curriculo` : '/operacion/cursos',
-        icon: '✏️',
-        active: isLessonBuilder,
-        hint: 'Editor visual y fórmulas',
-      },
-      {
-        label: activeCursoSlug ? 'Vista Previa Vitrina' : 'Ver Marketplace',
-        href: activeCursoSlug ? `/p/${activeCursoSlug}` : '/explorar',
-        icon: '👁️',
-        external: true,
-      },
-    ],
-  },
-  {
-    id: 'divulgacion',
-    title: '3. Divulgación y Cupos',
-    role: 'Rol: Marketing / Ventas',
-    badgeColor: 'bg-amber-50 text-amber-800',
-    items: [
-      {
-        label: 'Ediciones y Cohortes',
-        href: activeCursoSlug ? `/operacion/cursos/${activeCursoSlug}?tab=ediciones` : '/operacion/cursos',
-        icon: '📅',
-        active: isCourseDetail && tabParam === 'ediciones',
-        hint: 'Fechas, cupos y sedes',
-      },
-      {
-        label: 'Sync → Reservas',
-        action: 'sync-reservas',
-        icon: '🔄',
-        helpKey: 'sync_reservas_global',
-        hint: 'Actualizar cupos y pago',
-      },
-      {
-        label: 'Catálogo Público',
-        href: '/explorar',
-        icon: '🛍️',
-        external: true,
-      },
-    ],
-  },
-  {
-    id: 'seguimiento',
-    title: '4. Seguimiento y Campo',
-    role: 'Rol: Tutor / Facilitador',
-    badgeColor: 'bg-teal-50 text-teal-800',
-    items: [
-      {
-        label: 'Asistencia QR',
-        href: '/operacion/asistencia',
-        icon: '📷',
-        active: currentPath.startsWith('/operacion/asistencia'),
-        helpKey: 'nav_asistencia_qr',
-      },
-      {
-        label: 'Entregas Prácticas',
-        href: '/operacion/entregas',
-        icon: '📥',
-        active: currentPath.startsWith('/operacion/entregas'),
-        helpKey: 'nav_entregas',
-      },
-      {
-        label: 'Comunidad y Mediación',
-        href: '/operacion/comunidad',
-        icon: '💬',
-        active: currentPath.startsWith('/operacion/comunidad'),
-        hint: 'Aportes curados y Peer Mentors',
-      },
-      {
-        label: 'Asistente Copiloto IA',
-        href: '/operacion/asistente',
-        icon: '🧠',
-        active: currentPath.startsWith('/operacion/asistente'),
-        hint: 'Qdrant RAG seguro y diagnósticos EMT',
-      },
-      {
-        label: 'Calificaciones Curso',
-        href: activeCursoSlug ? `/operacion/cursos/${activeCursoSlug}?tab=estudiantes` : '/operacion/matriculas',
-        icon: '📊',
-        active: isCourseDetail && tabParam === 'estudiantes',
-      },
-    ],
-  },
-  {
-    id: 'certificacion',
-    title: '5. Certificación y Cierre',
-    role: 'Rol: Secretaría / Soporte',
-    badgeColor: 'bg-indigo-50 text-indigo-800',
-    items: [
-      {
-        label: 'Matrículas y Certificados',
-        href: '/operacion/matriculas',
-        icon: '🎓',
-        active: currentPath.startsWith('/operacion/matriculas'),
-        helpKey: 'nav_matriculas',
-      },
-      {
-        label: 'Gobernanza Editorial',
-        href: '/operacion/gobernanza',
-        icon: '🛡️',
-        active: currentPath.startsWith('/operacion/gobernanza'),
-        hint: 'Roles, compuerta y auditoría',
-      },
-      {
-        label: 'Aliados y Licencias',
-        href: '/operacion/aliados',
-        icon: '🤝',
-        active: currentPath.startsWith('/operacion/aliados'),
-        hint: 'Curaduría, SSO y convenios',
-      },
-      {
-        label: 'Auditoría Inbox HMAC',
-        href: '/operacion/matriculas#inbox-hmac',
-        icon: '🔗',
-      },
-      {
-        label: 'CMS Técnico Strapi',
-        href: '/admin',
-        icon: '⚙️',
-        external: true,
-      },
-    ],
-  },
-];
+const { currentPath, currentSearch = '', activeCursoSlug = null, navigation, operatorName } = Astro.props;
 ---
-
-<div
-  id="op-sidebar-backdrop"
-  class="hidden fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs lg:hidden"
-  aria-hidden="true"
-></div>
-
-<aside
-  id="op-sidebar"
-  data-collapsed="false"
-  aria-label="Navegación operativa por flujo y roles"
-  class="op-sidebar fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-20 h-screen lg:h-[calc(100vh-4rem)] w-72 shrink-0 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0"
->
-  <div class="p-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/80">
+<div id="op-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-[#10281c]/50 lg:hidden" aria-hidden="true"></div>
+<aside id="op-sidebar" data-collapsed="false" aria-label="Navegación operativa" class="op-sidebar fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-20 h-screen lg:h-[calc(100vh-4rem)] w-72 shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface-raised)] flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0">
+  <div class="p-4 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
     <div class="op-sb-label min-w-0">
-      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Flujo Operativo</p>
-      {activeCursoSlug ? (
-        <p class="text-xs font-semibold text-emerald-800 truncate" title={activeCursoSlug}>
-          Curso: {activeCursoSlug}
-        </p>
-      ) : (
-        <p class="text-xs font-semibold text-slate-700 truncate">Centro por etapas</p>
-      )}
+      <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Espacio de trabajo</p>
+      <p class="truncate text-sm font-semibold">{activeCursoSlug ? `Curso · ${activeCursoSlug}` : 'Operación Formación'}</p>
+      {operatorName && <p class="truncate text-xs text-[var(--color-text-muted)]">{operatorName}</p>}
     </div>
-
     <div class="flex items-center gap-1 shrink-0">
-      <button
-        id="op-sidebar-collapse-btn"
-        type="button"
-        title="Colapsar o expandir barra lateral"
-        aria-label="Colapsar o expandir barra lateral"
-        class="hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-xs font-bold cursor-pointer"
-        {...helpAttrs('op_sidebar_toggle')}
-      >
-        <span id="op-sidebar-collapse-icon">⟪</span>
-      </button>
-      <button
-        id="op-sidebar-mobile-close"
-        type="button"
-        aria-label="Cerrar menú operativo"
-        class="lg:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-xs font-bold cursor-pointer"
-      >
-        ✕
-      </button>
+      <button id="op-sidebar-collapse-btn" type="button" aria-label="Colapsar o expandir barra lateral" class="hidden lg:inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] hover:bg-[var(--color-surface-muted)]" {...helpAttrs('op_sidebar_toggle')}><span id="op-sidebar-collapse-icon" aria-hidden="true">⟪</span></button>
+      <button id="op-sidebar-mobile-close" type="button" aria-label="Cerrar menú operativo" class="lg:hidden h-11 w-11 inline-flex items-center justify-center rounded-lg border border-[var(--color-border)]">✕</button>
     </div>
   </div>
-
-  <nav class="flex-1 overflow-y-auto p-3 space-y-4">
-    {blocks.map((block) => (
-      <div class="space-y-1.5">
-        <div class="op-sb-label px-2 flex items-center justify-between gap-2">
-          <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 truncate">
-            {block.title}
-          </span>
-          <span class={`op-sb-role text-[9.5px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 ${block.badgeColor}`}>
-            {block.role.replace(/^Rol:\s*/i, '')}
-          </span>
-        </div>
-
+  <nav class="flex-1 overflow-y-auto p-3 space-y-5" aria-label="Tareas operativas">
+    {(navigation?.groups || []).map((group) => (
+      <section class="space-y-1" aria-labelledby={`op-group-${group.id}`}>
+        <h2 id={`op-group-${group.id}`} class="op-sb-label px-2 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">{group.label}</h2>
         <ul class="space-y-0.5">
-          {block.items.map((item) => {
-            const h = item.helpKey ? helpAttrs(item.helpKey) : {};
-            const baseClass = item.active
-              ? 'bg-slate-900 text-white font-semibold shadow-2xs'
-              : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium';
-            return (
-              <li>
-                {item.action === 'sync-reservas' ? (
-                  <button
-                    id="sidebar-sync-reservas-btn"
-                    type="button"
-                    title={item.label}
-                    class={`op-sb-link w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs transition cursor-pointer ${baseClass}`}
-                    {...h}
-                  >
-                    <span class="text-sm leading-none shrink-0">{item.icon}</span>
-                    <span class="op-sb-label flex-1 text-left truncate">{item.label}</span>
-                  </button>
-                ) : (
-                  <a
-                    href={item.href}
-                    target={item.external ? '_blank' : undefined}
-                    rel={item.external ? 'noopener noreferrer' : undefined}
-                    title={item.label}
-                    class={`op-sb-link flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs transition ${baseClass}`}
-                    {...h}
-                  >
-                    <span class="text-sm leading-none shrink-0">{item.icon}</span>
-                    <span class="op-sb-label flex-1 truncate">
-                      {item.label}
-                      {item.external ? ' ↗' : ''}
-                    </span>
-                  </a>
-                )}
-              </li>
-            );
-          })}
+          {group.items.map((link) => (
+            <li>
+              <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined} aria-current={link.active ? 'page' : undefined} title={link.label} class={`op-sb-link flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition ${link.active ? 'bg-[var(--color-brand)] font-semibold text-[var(--color-on-brand)]' : 'text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'} ${link.compact ? 'text-xs' : ''}`}>
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" aria-hidden="true"></span>
+                <span class="op-sb-label flex-1 truncate">{link.label}{link.external ? ' ↗' : ''}</span>
+              </a>
+            </li>
+          ))}
         </ul>
-      </div>
+      </section>
     ))}
-
-    <p id="sidebar-sync-msg" class="hidden op-sb-label rounded-xl px-2.5 py-2 text-[11px] bg-amber-50 border border-amber-200 text-amber-900"></p>
+    <button id="sidebar-sync-reservas-btn" type="button" class="op-sb-link ui-button-secondary w-full text-xs" {...helpAttrs('sync_reservas_global')}>Sincronizar Reservas</button>
+    <p id="sidebar-sync-msg" role="status" class="hidden op-sb-label rounded-xl bg-[var(--color-warning-soft)] p-3 text-xs text-[var(--color-warning)]"></p>
   </nav>
-
-  <div class="p-3 border-t border-slate-200 bg-slate-50/70">
-    <button
-      id="sidebar-logout-btn"
-      type="button"
-      title="Cerrar sesión operativa"
-      class="op-sb-link w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-rose-700 hover:bg-rose-50 transition cursor-pointer"
-    >
-      <span class="text-sm leading-none shrink-0">🚪</span>
-      <span class="op-sb-label flex-1 text-left">Cerrar sesión operativa</span>
-    </button>
+  <div class="p-3 border-t border-[var(--color-border)]">
+    <button id="sidebar-logout-btn" type="button" class="op-sb-link ui-button-ghost w-full text-xs text-[var(--color-danger)]">Cerrar sesión operativa</button>
   </div>
 </aside>
-
 <script is:inline>
   (function () {
     const sidebar = document.getElementById('op-sidebar');
     const backdrop = document.getElementById('op-sidebar-backdrop');
+    const openBtn = document.getElementById('op-sidebar-mobile-open');
+    const closeBtn = document.getElementById('op-sidebar-mobile-close');
     const collapseBtn = document.getElementById('op-sidebar-collapse-btn');
     const collapseIcon = document.getElementById('op-sidebar-collapse-icon');
-    const mobileOpenBtn = document.getElementById('op-sidebar-mobile-open');
-    const mobileCloseBtn = document.getElementById('op-sidebar-mobile-close');
     if (!sidebar) return;
-
-    function applyCollapsed(collapsed) {
-      sidebar.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
-      if (collapseIcon) collapseIcon.textContent = collapsed ? '⟫' : '⟪';
+    const focusable = () => Array.from(sidebar.querySelectorAll('a[href],button:not([disabled])')).filter((el) => el.offsetParent !== null);
+    function setCollapsed(value) {
+      sidebar.setAttribute('data-collapsed', String(value));
+      if (collapseIcon) collapseIcon.textContent = value ? '⟫' : '⟪';
+      collapseBtn?.setAttribute('aria-expanded', String(!value));
     }
-
-    try {
-      const saved = window.localStorage.getItem('hubOpSidebarCollapsed') === 'true';
-      applyCollapsed(saved);
-    } catch {}
-
+    try { setCollapsed(localStorage.getItem('hubOpSidebarCollapsed') === 'true'); } catch {}
+    collapseBtn?.setAttribute('aria-controls', 'op-sidebar');
     collapseBtn?.addEventListener('click', () => {
       const next = sidebar.getAttribute('data-collapsed') !== 'true';
-      applyCollapsed(next);
-      try {
-        window.localStorage.setItem('hubOpSidebarCollapsed', next ? 'true' : 'false');
-      } catch {}
+      setCollapsed(next);
+      try { localStorage.setItem('hubOpSidebarCollapsed', String(next)); } catch {}
     });
-
-    function openMobileDrawer() {
+    function openDrawer() {
       sidebar.classList.remove('-translate-x-full');
       backdrop?.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
+      openBtn?.setAttribute('aria-expanded', 'true');
+      focusable()[0]?.focus();
     }
-
-    function closeMobileDrawer() {
+    function closeDrawer() {
       sidebar.classList.add('-translate-x-full');
       backdrop?.classList.add('hidden');
       document.body.style.overflow = '';
+      openBtn?.setAttribute('aria-expanded', 'false');
+      openBtn?.focus();
     }
-
-    mobileOpenBtn?.addEventListener('click', openMobileDrawer);
-    mobileCloseBtn?.addEventListener('click', closeMobileDrawer);
-    backdrop?.addEventListener('click', closeMobileDrawer);
-
-    const sbSyncBtn = document.getElementById('sidebar-sync-reservas-btn');
-    const sbSyncMsg = document.getElementById('sidebar-sync-msg');
-    sbSyncBtn?.addEventListener('click', async () => {
-      sbSyncBtn.setAttribute('disabled', 'true');
-      const labelEl = sbSyncBtn.querySelector('.op-sb-label');
-      if (labelEl) labelEl.textContent = 'Sincronizando...';
-      try {
-        const r = await fetch('/api/operacion/sync-reservas', { method: 'POST' });
-        const j = await r.json().catch(() => ({}));
-        if (sbSyncMsg) {
-          sbSyncMsg.textContent = `Sync listo · OK: ${(j.synced || []).length}, Omitidos: ${(j.skipped || []).length}, Errores: ${(j.errors || []).length}`;
-          sbSyncMsg.classList.remove('hidden');
-        }
-      } catch {
-        if (sbSyncMsg) {
-          sbSyncMsg.textContent = 'Error de conexión al sincronizar.';
-          sbSyncMsg.classList.remove('hidden');
-        }
-      } finally {
-        sbSyncBtn.removeAttribute('disabled');
-        if (labelEl) labelEl.textContent = 'Sync → Reservas';
-      }
+    openBtn?.setAttribute('aria-controls', 'op-sidebar');
+    openBtn?.addEventListener('click', openDrawer);
+    closeBtn?.addEventListener('click', closeDrawer);
+    backdrop?.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (event) => {
+      if (backdrop?.classList.contains('hidden')) return;
+      if (event.key === 'Escape') closeDrawer();
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     });
-
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => { if (event.matches) closeDrawer(); });
+    const syncBtn = document.getElementById('sidebar-sync-reservas-btn');
+    const syncMsg = document.getElementById('sidebar-sync-msg');
+    syncBtn?.addEventListener('click', async () => {
+      syncBtn.disabled = true;
+      try {
+        const response = await fetch('/api/operacion/sync-reservas', { method: 'POST' });
+        const data = await response.json().catch(() => ({}));
+        if (syncMsg) { syncMsg.textContent = `Sincronización completa · ${(data.synced || []).length} actualizados, ${(data.errors || []).length} errores`; syncMsg.classList.remove('hidden'); }
+      } catch { if (syncMsg) { syncMsg.textContent = 'No fue posible sincronizar con Reservas.'; syncMsg.classList.remove('hidden'); } }
+      finally { syncBtn.disabled = false; }
+    });
     document.getElementById('sidebar-logout-btn')?.addEventListener('click', async () => {
       await fetch('/api/operacion/logout', { method: 'POST' });
       window.location.href = '/operacion/login';

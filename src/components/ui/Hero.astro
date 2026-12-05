@@ -1,0 +1,63 @@
+---
+import Container from './Container.astro';
+import ResourceImage from '../media/ResourceImage.astro';
+
+interface Props {
+  eyebrow?: string;
+  /** Título textual; omitir para componer el título con el slot "title". */
+  title?: string;
+  description?: string;
+  /** Imagen de fondo a sangre completa; decorativa, el nombre accesible lo da el título. */
+  image: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  /** Fondo audiovisual opcional; sin video el hero usa la imagen y con reduced-motion queda el póster. */
+  videoSrc?: string;
+  poster?: string;
+  /** banda = franja baja; default = hero de contenido; editorial = solo el home, con título serif. */
+  size?: 'band' | 'default' | 'editorial';
+  titleId?: string;
+  class?: string;
+}
+const {
+  eyebrow,
+  title,
+  description,
+  image,
+  imageWidth = 1600,
+  imageHeight = 900,
+  videoSrc,
+  poster = image,
+  size = 'default',
+  titleId,
+  class: className = '',
+} = Astro.props;
+const hasActions = Astro.slots.has('actions');
+const hasTitleSlot = Astro.slots.has('title');
+const hasEyebrowSlot = Astro.slots.has('eyebrow');
+const titleClasses = {
+  band: 'ui-title mt-3',
+  default: 'ui-title mt-4',
+  editorial: 'ui-display mt-4',
+};
+---
+
+<section class={`ui-hero ${className}`} data-size={size}>
+  {videoSrc ? (
+    <video class="ui-hero__media ui-hero__video" src={videoSrc} poster={poster} autoplay muted loop playsinline aria-hidden="true"></video>
+  ) : (
+    <ResourceImage src={image} alt="" aria-hidden="true" width={imageWidth} height={imageHeight} sizes="100vw" priority class="ui-hero__media" />
+  )}
+  <div class="ui-hero__scrim" aria-hidden="true"></div>
+  <Container class="ui-hero__content py-10 sm:py-12 lg:py-16">
+    {hasEyebrowSlot && <div class="flex flex-wrap items-center gap-2 text-xs"><slot name="eyebrow" /></div>}
+    {!hasEyebrowSlot && eyebrow && <p class="ui-eyebrow">{eyebrow}</p>}
+    <h1 id={titleId} class={titleClasses[size]}>
+      {hasTitleSlot && <slot name="title" />}
+      {!hasTitleSlot && title}
+    </h1>
+    {description && <p class="ui-hero__lede mt-4 max-w-2xl text-lg leading-relaxed">{description}</p>}
+    {hasActions && <div class="mt-7 flex flex-wrap items-center gap-3"><slot name="actions" /></div>}
+    <slot />
+  </Container>
+</section>

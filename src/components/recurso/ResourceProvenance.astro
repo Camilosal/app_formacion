@@ -1,0 +1,20 @@
+---
+import Icon from '../ui/Icon.astro';
+
+interface Props { recurso: Record<string, any>; }
+const { recurso } = Astro.props;
+const proc = recurso.procedencia || {};
+const productores = Array.isArray(recurso.productores) ? recurso.productores : [];
+---
+
+<article class="ui-card p-5 sm:p-6" aria-labelledby="provenance-title">
+  <p class="ui-eyebrow"><Icon name="confianza" class="h-4 w-4 shrink-0" />Confianza y procedencia</p>
+  <h2 id="provenance-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">Quién respalda este recurso</h2>
+  <dl class="mt-4 space-y-4 text-sm">
+    {recurso.marca?.nombre && <div><dt class="font-semibold text-[var(--color-text)]">Sello editorial</dt><dd class="mt-1 text-[var(--color-text-muted)]"><a href={`/marca/${encodeURIComponent(recurso.marca.slug)}`} class="hover:underline">{recurso.marca.nombre}</a>{recurso.marca.tipoMarca === 'aliado' ? ' · Aliado curado' : ''}</dd></div>}
+    {productores.length > 0 && <div data-testid="productores-atribucion"><dt class="font-semibold text-[var(--color-text)]">Autoría y producción</dt><dd class="mt-1 text-[var(--color-text-muted)]">{productores.map((productor: any) => productor.nombre_publico).join(', ')}</dd></div>}
+    {proc.autor && <div><dt class="font-semibold text-[var(--color-text)]">Autoría original</dt><dd class="mt-1 text-[var(--color-text-muted)]">{proc.autor}</dd></div>}
+    {recurso.madurezLabel && <div data-testid="madurez-badge"><dt class="font-semibold text-[var(--color-text)]">Madurez técnica</dt><dd class="mt-1"><span class="ui-badge" data-tone={['validado', 'consolidado'].includes(recurso.madurezTecnica) ? 'success' : 'warning'}>{recurso.madurezLabel}</span><p class="mt-2 text-xs leading-relaxed text-[var(--color-text-muted)]">Refleja la validación en campo o laboratorio y es independiente del estado de publicación.</p></dd></div>}
+    {recurso.licenciaLabel && <div><dt class="font-semibold text-[var(--color-text)]">Licencia aplicable</dt><dd class="mt-1 text-[var(--color-text-muted)]">{recurso.licenciaLabel}</dd></div>}
+  </dl>
+</article>

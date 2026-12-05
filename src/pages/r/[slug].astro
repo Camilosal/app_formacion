@@ -1,11 +1,18 @@
 ---
 import { BIOCORRAL_SCHOOL_SLUG, LEGACY_BIOCORRAL_SCHOOL_SLUG, resolveBioCorralSchoolSlug, toPublicBioCorralSlug } from '../../lib/biocorral-brand';
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Hero from '../../components/ui/Hero.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
+import Alert from '../../components/ui/Alert.astro';
+import ActionLink from '../../components/ui/ActionLink.astro';
 import { resolveBioCorralStationContext } from '../../lib/biocorral-taxonomy.mjs';
 import { evaluateStationQrAccess } from '../../lib/kh-ecosistema-core.mjs';
 import { resolveStudentIdentity } from '../../lib/kh-projects-loader';
 import { emitLearningEvent } from '../../lib/kh-xapi';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { resolveProgramaCover } from '../../lib/tema-marca';
 import { strapiFetch } from '../../lib/strapi';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -137,47 +144,43 @@ const aulaLessonHref =
 ---
 
 <PortalLayout title={recurso ? `${recurso.titulo} · Estación QR` : 'Estación QR'} activeNav="explorar">
-  <section class="max-w-xl mx-auto px-4 py-8 space-y-5">
+  {recurso && access.ok && (
+    <Hero
+      size="band"
+      image={resolveProgramaCover(recurso)}
+      title={isBioCorralStation && stationContext.lesson ? stationContext.lesson.title : recurso.titulo}
+      description={isBioCorralStation && stationContext.lesson ? stationContext.lesson.fieldQuestion : recurso.resumen}
+    >
+      <StatusBadge slot="eyebrow" tone="success">
+        {isBioCorralStation && stationContext.module
+          ? `Estación de campo · ${stationContext.module.title}`
+          : estacion
+            ? `Estación física: ${estacion}`
+            : 'Ayuda inmediata QR'}
+      </StatusBadge>
+      <span slot="eyebrow" class="opacity-85">{recurso.marca?.nombre || 'Iwagé Conocimiento'}</span>
+    </Hero>
+  )}
+  <Container class="py-8">
+    <div class="mx-auto w-full max-w-[var(--container-sm)] space-y-5">
     {!recurso || !access.ok ? (
-      <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">
-        <p class="text-base font-bold text-slate-900">Guía de estación no disponible</p>
-        <p class="text-sm text-slate-600">Este código QR corresponde a un recurso retirado o no publicado.</p>
-        <a href="/explorar" class="inline-block px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">
-          Ir al catálogo →
-        </a>
-      </div>
+      <EmptyState
+        as="h1"
+        title="Guía de estación no disponible"
+        description="Este código QR corresponde a un recurso retirado o no publicado."
+        actionHref="/explorar"
+        actionLabel="Ir al catálogo"
+      />
     ) : (
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
-        <header class="space-y-2 border-b border-slate-100 pb-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">
-              {isBioCorralStation && stationContext.module
-                ? `Estación de campo · ${stationContext.module.title}`
-                : estacion
-                  ? `Estación física: ${estacion}`
-                  : 'Ayuda inmediata QR'}
-            </span>
-            <span class="text-slate-500">{recurso.marca?.nombre || 'Iwagé Conocimiento'}</span>
-          </div>
-          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">
-            {isBioCorralStation && stationContext.lesson
-              ? stationContext.lesson.title
-              : recurso.titulo}
-          </h1>
-          <p class="text-sm text-slate-700">
-            {isBioCorralStation && stationContext.lesson
-              ? stationContext.lesson.fieldQuestion
-              : recurso.resumen}
-          </p>
-          {isBioCorralStation && stationContext.lesson?.plainExplanation && (
-            <p class="text-xs text-slate-600 leading-relaxed">{stationContext.lesson.plainExplanation}</p>
-          )}
-        </header>
+      <article class="ui-card p-5 sm:p-6 space-y-5">
+        {isBioCorralStation && stationContext.lesson?.plainExplanation && (
+          <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">{stationContext.lesson.plainExplanation}</p>
+        )}
 
         {quickCheckSteps.length > 0 && (
-          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Comprobación rápida en sitio</p>
-            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-slate-800">
+          <div class="rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-4 space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Comprobación rápida en sitio</p>
+            <ol class="list-decimal pl-5 space-y-1.5 text-sm text-[var(--color-text)]">
               {quickCheckSteps.map((step: string) => (
                 <li>{step}</li>
               ))}
@@ -187,12 +190,12 @@ const aulaLessonHref =
 
         {access.assets.length > 0 && (
           <div class="space-y-2">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Material de apoyo autorizado</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Material de apoyo autorizado</p>
             <div class="space-y-2">
               {access.assets.map((act) => (
                 <a
                   href={act.downloadUrl || act.urlExterna || `/p/${toPublicBioCorralSlug(recurso!.slug)}`}
-                  class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 min-h-[44px] text-sm font-semibold text-emerald-950 hover:bg-emerald-100"
+                  class="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-success-soft)] bg-[var(--color-success-soft)] px-4 py-3 min-h-[44px] text-sm font-semibold text-[var(--color-success)] hover:opacity-85"
                 >
                   <span>{act.titulo}</span>
                   <span class="text-xs uppercase font-mono">{act.formato} →</span>
@@ -203,36 +206,30 @@ const aulaLessonHref =
         )}
 
         {access.requiresAuthForProtected && (
-          <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2 text-sm text-amber-950">
-            <p class="font-bold">Este recurso incluye activos privados bajo concesión (AccessGrant)</p>
-            <p class="text-xs">
-              Inicia sesión en Mi Biblioteca o adquiere el acceso en la ficha del recurso para desbloquear los archivos completos.
-            </p>
-            <div class="flex flex-wrap gap-2 pt-1">
-              <a href={`/p/${toPublicBioCorralSlug(recurso.slug)}`} class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold min-h-[44px] inline-flex items-center">
-                Ver ficha completa
-              </a>
-              <a href="/mi-aprendizaje" class="px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-amber-950 text-xs font-semibold min-h-[44px] inline-flex items-center">
-                Iniciar sesión en Mi Biblioteca
-              </a>
+          <Alert tone="warning" title="Este recurso incluye activos privados bajo concesión (AccessGrant)">
+            <p class="text-xs">Inicia sesión en Mi Biblioteca o adquiere el acceso en la ficha del recurso para desbloquear los archivos completos.</p>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <ActionLink href={`/p/${toPublicBioCorralSlug(recurso.slug)}`} variant="secondary">Ver ficha completa</ActionLink>
+              <ActionLink href="/mi-aprendizaje" variant="ghost">Iniciar sesión</ActionLink>
             </div>
-          </div>
+          </Alert>
         )}
 
-        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="flex flex-wrap items-center gap-3">
             {aulaLessonHref && (
-              <a href={aulaLessonHref} class="font-semibold text-emerald-900 underline">
+              <a href={aulaLessonHref} class="font-semibold text-[var(--color-success)] underline">
                 Abrir lección completa →
               </a>
             )}
-            <a href={`/p/${toPublicBioCorralSlug(recurso.slug)}?origen=qr`} class="font-semibold text-emerald-800 underline">
+            <a href={`/p/${toPublicBioCorralSlug(recurso.slug)}?origen=qr`} class="font-semibold text-[var(--color-brand)] underline">
               Abrir ficha completa del recurso →
             </a>
           </div>
-          <span class="text-slate-400">ctx={ctx}</span>
+          <span class="text-[var(--color-text-muted)]">ctx={ctx}</span>
         </div>
       </article>
     )}
-  </section>
+    </div>
+  </Container>
 </PortalLayout>

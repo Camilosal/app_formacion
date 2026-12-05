@@ -1,7 +1,12 @@
 ---
 import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import ActionLink from '../../components/ui/ActionLink.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { GOVERNANCE_CAPABILITIES, hasOperatorCapability, normalizeEditorialRoles } from '../../lib/kh-governance-core.mjs';
 import { helpAttrs } from '../../lib/operacion-help.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
@@ -11,6 +16,13 @@ if (!session) {
   return Astro.redirect('/operacion/login');
 }
 const isSuperadmin = session.role === 'superadmin';
+const roles = normalizeEditorialRoles(session);
+const can = (cap: string) => hasOperatorCapability(session as any, cap);
+const canCreate = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+const canReview = can(GOVERNANCE_CAPABILITIES.APPROVE_TECHNICAL_REVIEW) || can(GOVERNANCE_CAPABILITIES.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH);
+const canOperate = can(GOVERNANCE_CAPABILITIES.OPERATE_EDITIONS);
+const canCurate = can(GOVERNANCE_CAPABILITIES.CURATE_RELATIONS) || can(GOVERNANCE_CAPABILITIES.MANAGE_OFFERS);
+const canGovern = can(GOVERNANCE_CAPABILITIES.VIEW_GOVERNANCE) || isSuperadmin;
 
 const stats = {
   marcas: 0,
@@ -41,10 +53,10 @@ try {
 }
 
 const workflowStages = [
-  {
+  canCreate && {
     step: '1. Creación y Estructura',
-    role: 'Rol: Diseño Curricular',
-    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    role: 'Diseño Curricular',
+    tone: 'success',
     desc: 'Da de alta nuevos programas en el Marketplace, define su categoría temática e importa temarios en Markdown.',
     actions: [
       { label: '+ Crear nuevo curso', href: '/operacion/cursos?accion=nuevo', primary: true },
@@ -52,123 +64,118 @@ const workflowStages = [
       { label: 'Studio Recursos y Misiones', href: '/operacion/recursos', primary: false },
     ],
   },
-  {
+  canCreate && {
     step: '2. Edición Pedagógica',
-    role: 'Rol: Autor / Editor de Contenidos',
-    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+    role: 'Autor / Editor de Contenidos',
+    tone: 'info',
     desc: 'Configura ficha maestra, portada, módulos/lecciones y redacta contenidos con fórmulas, imágenes, checklists y quizzes.',
     actions: [
       { label: 'Abrir Estudio de Cursos', href: '/operacion/cursos', primary: true },
       { label: 'Explorar vitrina pública ↗', href: '/explorar', primary: false, external: true },
     ],
   },
-  {
+  canOperate && {
     step: '3. Divulgación y Cupos',
-    role: 'Rol: Marketing / Comercial',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    role: 'Marketing / Comercial',
+    tone: 'warning',
     desc: 'Programa ediciones/cohortes presenciales, sincroniza cupos con Reservas y verifica el catálogo del Marketplace.',
     actions: [
       { label: 'Sync → Reservas', action: 'sync', primary: true },
       { label: 'Gestionar ediciones', href: '/operacion/cursos', primary: false },
     ],
   },
-  {
+  (canOperate || session.canReviewEvidencias) && {
     step: '4. Seguimiento y Acompañamiento',
-    role: 'Rol: Tutor / Facilitador de Campo',
-    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
+    role: 'Tutor / Facilitador de Campo',
+    tone: 'info',
     desc: 'Registra asistencia presencial mediante código QR, evalúa entregas prácticas y acompaña el avance por estudiante.',
     actions: [
       { label: 'Check-in Asistencia QR', href: '/operacion/asistencia', primary: true },
       { label: 'Revisar entregas', href: '/operacion/entregas', primary: false },
     ],
   },
-  {
+  canGovern && {
     step: '5. Certificación y Gobernanza',
-    role: 'Rol: Secretaría Académica / Soporte',
-    badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    role: 'Secretaría Académica / Soporte',
+    tone: 'neutral',
     desc: 'Otorga becas o matrículas manuales, emite certificados verificables con QR y audita eventos de pago HMAC.',
     actions: [
       { label: 'Gobernanza Editorial KH-07', href: '/operacion/gobernanza', primary: true },
       { label: 'Matrículas y Certificados', href: '/operacion/matriculas', primary: false },
-      { label: 'CMS Técnico Strapi ↗', href: '/admin', primary: false, external: true },
-    ],
+      isSuperadmin ? { label: 'CMS Técnico Strapi ↗', href: '/admin', primary: false, external: true } : null,
+    ].filter(Boolean),
   },
-];
+].filter(Boolean);
 ---
 
 <PortalLayout title="Operación · Formación Hub" activeNav="operacion">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Panel Operativo de Formación</h1>
-        <p class="text-sm text-slate-600 mt-1">
-          Flujo de trabajo organizado por etapas y roles — usa la barra lateral izquierda para navegar entre módulos en cualquier momento.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <a
-          href="/operacion/cursos?accion=nuevo"
-          class="px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-95"
-          style="background-color: var(--brand-primary);"
-          {...helpAttrs('nav_nuevo_curso')}
-        >
-          + Nuevo Curso
-        </a>
-        <button id="op-logout" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer">
+  <Container class="py-10 space-y-6">
+    <PageHeader
+      title="Panel Operativo de Formación"
+      description="Flujo de trabajo organizado por etapas y roles — tu navegación lateral se filtra según tus capacidades editoriales."
+      class="pb-5 border-b border-[var(--color-border)]"
+    >
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        {canCreate && (
+          <ActionLink href="/operacion/cursos?accion=nuevo" {...helpAttrs('nav_nuevo_curso')}>
+            + Nuevo Curso
+          </ActionLink>
+        )}
+        <button id="op-logout" type="button" class="ui-button-secondary cursor-pointer">
           Salir
         </button>
       </div>
-    </div>
+    </PageHeader>
 
     <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
-      <div class="rounded-2xl border border-slate-200 bg-white p-4" {...helpAttrs('kpi_marcas')}>
-        <p class="text-xs text-slate-500">Marcas Hub <span class="help-badge" tabindex="0" {...helpAttrs('kpi_marcas')}>?</span></p>
-        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.marcas}</p>
+      <div class="ui-card p-4" {...helpAttrs('kpi_marcas')}>
+        <p class="text-xs text-[var(--color-text-muted)]">Marcas Hub <span class="help-badge" tabindex="0" {...helpAttrs('kpi_marcas')}>?</span></p>
+        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.marcas}</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4" {...helpAttrs('kpi_programas')}>
-        <p class="text-xs text-slate-500">Programas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_programas')}>?</span></p>
-        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.programas}</p>
+      <div class="ui-card p-4" {...helpAttrs('kpi_programas')}>
+        <p class="text-xs text-[var(--color-text-muted)]">Programas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_programas')}>?</span></p>
+        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.programas}</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <p class="text-xs text-slate-500">Estudiantes</p>
-        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.estudiantes}</p>
+      <div class="ui-card p-4">
+        <p class="text-xs text-[var(--color-text-muted)]">Estudiantes</p>
+        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.estudiantes}</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4" {...helpAttrs('kpi_matriculas')}>
-        <p class="text-xs text-slate-500">Matrículas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_matriculas')}>?</span></p>
-        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.matriculas}</p>
+      <div class="ui-card p-4" {...helpAttrs('kpi_matriculas')}>
+        <p class="text-xs text-[var(--color-text-muted)]">Matrículas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_matriculas')}>?</span></p>
+        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.matriculas}</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <p class="text-xs text-slate-500">Entregas prácticas</p>
-        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.entregas}</p>
+      <div class="ui-card p-4">
+        <p class="text-xs text-[var(--color-text-muted)]">Entregas prácticas</p>
+        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.entregas}</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4">
-        <p class="text-xs text-slate-500">Eventos Inbox</p>
-        <p class="mt-1.5 text-2xl font-bold text-slate-900">{stats.eventos}</p>
+      <div class="ui-card p-4">
+        <p class="text-xs text-[var(--color-text-muted)]">Eventos Inbox</p>
+        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.eventos}</p>
       </div>
     </div>
 
-    <p id="sync-msg" class="hidden rounded-xl px-4 py-2.5 text-sm bg-amber-50 border border-amber-200 text-amber-900"></p>
+    <p id="sync-msg" class="ui-alert text-sm hidden"></p>
 
     {isSuperadmin && (
-      <div id="diag-card" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+      <div id="diag-card" class="ui-card p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Salud Operativa e Integraciones</h2>
-            <p class="text-xs text-slate-600">
+            <h2 class="text-base font-bold text-[var(--color-text)]">Salud Operativa e Integraciones</h2>
+            <p class="text-xs text-[var(--color-text-muted)]">
               Distingue plataforma caída, error de terceros, trabajo pendiente y módulos desactivados por configuración (Ola 2).
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="diag-refresh-btn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <button id="diag-refresh-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
               Actualizar diagnóstico
             </button>
-            <button id="diag-qdrant-btn" type="button" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 cursor-pointer">
+            <button id="diag-qdrant-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
               Reindexar Qdrant
             </button>
           </div>
         </div>
         <div id="diag-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-500 col-span-full">
+          <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 text-[var(--color-text-muted)] col-span-full">
             Cargando diagnóstico operativo...
           </div>
         </div>
@@ -177,30 +184,28 @@ const workflowStages = [
 
     <div class="space-y-3">
       <div>
-        <h2 class="text-lg font-bold text-slate-900">Flujo de Operación por Etapas y Roles</h2>
-        <p class="text-xs text-slate-600 mt-0.5">
+        <h2 class="text-lg font-bold text-[var(--color-text)]">Flujo de Operación por Etapas y Roles</h2>
+        <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
           Cada bloque agrupa las herramientas según el momento del ciclo de vida del programa y el equipo responsable.
         </p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {workflowStages.map((stage) => (
-          <article class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col justify-between gap-4 shadow-2xs">
+          <article class="ui-card p-5 flex flex-col justify-between gap-4">
             <div>
-              <span class={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${stage.badgeClass}`}>
-                {stage.role}
-              </span>
-              <h3 class="mt-2.5 text-base font-bold text-slate-900">{stage.step}</h3>
-              <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">{stage.desc}</p>
+              <StatusBadge tone={stage.tone}>{stage.role}</StatusBadge>
+              <h3 class="mt-2.5 text-base font-bold text-[var(--color-text)]">{stage.step}</h3>
+              <p class="mt-1.5 text-xs text-[var(--color-text-muted)] leading-relaxed">{stage.desc}</p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--color-border)]">
               {stage.actions.map((act) =>
                 act.action === 'sync' ? (
                   <button
                     id="sync-reservas-btn"
                     type="button"
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 cursor-pointer"
+                    class="ui-button-secondary text-xs cursor-pointer"
                     {...helpAttrs('sync_reservas_global')}
                   >
                     {act.label}
@@ -210,12 +215,7 @@ const workflowStages = [
                     href={act.href}
                     target={act.external ? '_blank' : undefined}
                     rel={act.external ? 'noopener noreferrer' : undefined}
-                    class={
-                      act.primary
-                        ? 'px-3.5 py-2 rounded-xl text-xs font-semibold text-white hover:opacity-95'
-                        : 'px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }
-                    style={act.primary ? 'background-color: var(--brand-primary);' : undefined}
+                    class={act.primary ? 'ui-button text-xs' : 'ui-button-secondary text-xs'}
                   >
                     {act.label}
                   </a>
@@ -228,7 +228,7 @@ const workflowStages = [
     </div>
 
     <HelpSectionCard sectionKey="panel_operativo" />
-  </section>
+  </Container>
 
   <script is:inline>
     document.getElementById('op-logout')?.addEventListener('click', async () => {
@@ -257,10 +257,10 @@ const workflowStages = [
     const diagQdrantBtn = document.getElementById('diag-qdrant-btn');
 
     function statusBadgeStyle(status) {
-      if (status === 'ok') return 'border-emerald-200 bg-emerald-50 text-emerald-900';
-      if (status === 'pending_work') return 'border-amber-200 bg-amber-50 text-amber-900';
-      if (status === 'disabled_by_config') return 'border-slate-200 bg-slate-100 text-slate-600';
-      return 'border-rose-200 bg-rose-50 text-rose-900';
+      if (status === 'ok') return 'border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]';
+      if (status === 'pending_work') return 'border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)]';
+      if (status === 'disabled_by_config') return 'border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]';
+      return 'border-[var(--color-border)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]';
     }
 
     function statusLabel(status) {
@@ -277,7 +277,7 @@ const workflowStages = [
         const res = await fetch('/api/operacion/diagnostico');
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data?.subsystems) {
-          diagGrid.innerHTML = `<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800 col-span-full">${data.error || 'No se pudo cargar el diagnóstico.'}</div>`;
+          diagGrid.innerHTML = `<div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-danger-soft)] px-3 py-2 text-[var(--color-danger)] col-span-full">${data.error || 'No se pudo cargar el diagnóstico.'}</div>`;
           return;
         }
         const entries = [
@@ -317,7 +317,7 @@ const workflowStages = [
           })
           .join('');
       } catch {
-        diagGrid.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800 col-span-full">Error de conexión consultando diagnóstico.</div>';
+        diagGrid.innerHTML = '<div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-danger-soft)] px-3 py-2 text-[var(--color-danger)] col-span-full">Error de conexión consultando diagnóstico.</div>';
       }
     }
 

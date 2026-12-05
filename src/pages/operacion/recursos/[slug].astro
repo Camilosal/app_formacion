@@ -1,5 +1,6 @@
 ---
 import PortalLayout from '../../../components/PortalLayout.astro';
+import Container from '../../../components/ui/Container.astro';
 import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
 import {
   EVENT_EDITION_TYPES,
@@ -126,33 +127,33 @@ const RELATION_TYPES = [
 ---
 
 <PortalLayout title={`Recurso: ${rec.titulo} · Studio KH-05`} activeNav="operacion">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+  <Container class="py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
       <div>
-        <div class="text-xs text-slate-500 mb-1 flex flex-wrap gap-1.5">
+        <div class="text-xs text-[var(--color-text-muted)] mb-1 flex flex-wrap gap-1.5">
           <a href="/operacion" class="hover:underline">Operación</a>
           <span>/</span>
           <a href="/operacion/recursos" class="hover:underline">Recursos &amp; Misiones</a>
           <span>/</span>
-          <span class="font-mono text-slate-700">{rec.slug}</span>
+          <span class="font-mono text-[var(--color-text)]">{rec.slug}</span>
         </div>
-        <h1 class="text-2xl font-bold text-slate-900">{rec.titulo}</h1>
-        <p class="text-xs text-slate-600 mt-1">
+        <h1 class="ui-title">{rec.titulo}</h1>
+        <p class="text-xs text-[var(--color-text-muted)] mt-1">
           Readiness actual:{' '}
-          <strong class={readiness.eligible ? 'text-emerald-800' : 'text-amber-800'}>
+          <strong class={readiness.eligible ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]'}>
             {readiness.eligible ? 'Elegible para comercialización' : readiness.blockers.join(', ')}
           </strong>
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <a href="/operacion/gobernanza" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50">
+        <a href="/operacion/gobernanza" class="ui-button-secondary text-xs">
           Tablero Gobernanza KH-07 →
         </a>
-        <a href={`/p/${rec.slug}`} target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50">
+        <a href={`/p/${rec.slug}`} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs">
           Ver Ficha Pública ↗
         </a>
         {bundle.programa?.slug && (
-          <a href={`/operacion/cursos/${bundle.programa.slug}`} class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:opacity-90">
+          <a href={`/operacion/cursos/${bundle.programa.slug}`} class="ui-button text-xs">
             Abrir Estudio Curricular ↗
           </a>
         )}
@@ -160,31 +161,31 @@ const RELATION_TYPES = [
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-        <h2 class="text-base font-bold text-slate-900">1. Identidad, Taxonomía y Competencias (KH-02 / D-PED-02)</h2>
+      <div class="ui-card p-5 space-y-4">
+        <h2 class="text-base font-bold text-[var(--color-text)]">1. Identidad, Taxonomía y Competencias (KH-02 / D-PED-02)</h2>
         <form id="form-recurso-meta" class="space-y-3 text-xs">
           <input type="hidden" name="documentId" value={rec.documentId} />
           <input type="hidden" name="slug" value={rec.slug} />
           <div class="grid grid-cols-2 gap-3">
             <label class="block col-span-2">
-              <span class="font-semibold text-slate-700">Título</span>
-              <input name="titulo" required value={rec.titulo} class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+              <span class="font-semibold text-[var(--color-text)]">Título</span>
+              <input name="titulo" required value={rec.titulo} class="mt-1 w-full ui-control text-sm" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Tipo</span>
-              <select name="tipo_recurso" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Tipo</span>
+              <select name="tipo_recurso" class="mt-1 w-full ui-control">
                 {RESOURCE_TYPES.map((t) => <option value={t} selected={t === rec.tipo_recurso}>{t}</option>)}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Modalidad</span>
-              <select name="modalidad_entrega" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Modalidad</span>
+              <select name="modalidad_entrega" class="mt-1 w-full ui-control">
                 {DELIVERY_MODALITIES.map((m) => <option value={m} selected={m === rec.modalidad_entrega}>{m}</option>)}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Licencia</span>
-              <select name="licencia_tipo" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Licencia</span>
+              <select name="licencia_tipo" class="mt-1 w-full ui-control">
                 <option value="" selected={!rec.licencia_tipo}>Sin licencia asignada</option>
                 <option value="abierta_cc_by_nc_sa" selected={rec.licencia_tipo === 'abierta_cc_by_nc_sa'}>CC BY-NC-SA</option>
                 <option value="abierta_cc_by" selected={rec.licencia_tipo === 'abierta_cc_by'}>CC BY</option>
@@ -194,28 +195,28 @@ const RELATION_TYPES = [
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Estado editorial</span>
-              <select name="estado_editorial" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Estado editorial</span>
+              <select name="estado_editorial" class="mt-1 w-full ui-control">
                 {EDITORIAL_STATES.map((es) => <option value={es} selected={es === rec.estado_editorial}>{es}</option>)}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Madurez técnica</span>
-              <select name="madurez_tecnica" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Madurez técnica</span>
+              <select name="madurez_tecnica" class="mt-1 w-full ui-control">
                 {MATURITY_LEVELS.map((lv) => <option value={lv} selected={lv === rec.madurez_tecnica}>{lv}</option>)}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Marca origen</span>
-              <select name="marcaDocumentId" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Marca origen</span>
+              <select name="marcaDocumentId" class="mt-1 w-full ui-control">
                 {marcas.map((m) => <option value={m.documentId} selected={m.documentId === rec.marca?.documentId}>{m.nombre}</option>)}
               </select>
             </label>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--color-border)]">
             <div>
-              <span class="font-semibold text-slate-700 block mb-1">Momentos de necesidad</span>
+              <span class="font-semibold text-[var(--color-text)] block mb-1">Momentos de necesidad</span>
               <div class="flex flex-wrap gap-2">
                 {MOMENTOS_NECESIDAD.map((m) => (
                   <label class="flex items-center gap-1">
@@ -226,8 +227,8 @@ const RELATION_TYPES = [
               </div>
             </div>
             <div>
-              <span class="font-semibold text-slate-700 block mb-1">Ayuda inmediata</span>
-              <select name="modalidad_ayuda_inmediata" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)] block mb-1">Ayuda inmediata</span>
+              <select name="modalidad_ayuda_inmediata" class="w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
                 {MODALIDADES_AYUDA_INMEDIATA.map((ay) => (
                   <option value={ay} selected={ay === (rec.modalidad_ayuda_inmediata || 'no_aplica')}>{ay}</option>
                 ))}
@@ -236,7 +237,7 @@ const RELATION_TYPES = [
           </div>
 
           <div>
-            <span class="font-semibold text-slate-700 block mb-1">Contextos de uso</span>
+            <span class="font-semibold text-[var(--color-text)] block mb-1">Contextos de uso</span>
             <div class="flex flex-wrap gap-2">
               {CONTEXTOS_USO.map((ctx) => (
                 <label class="flex items-center gap-1">
@@ -247,7 +248,7 @@ const RELATION_TYPES = [
             </div>
           </div>
           <div>
-            <span class="font-semibold text-slate-700 block mb-1">Actores objetivo</span>
+            <span class="font-semibold text-[var(--color-text)] block mb-1">Actores objetivo</span>
             <div class="flex flex-wrap gap-2">
               {ACTORES_OBJETIVO.map((actor) => (
                 <label class="flex items-center gap-1">
@@ -258,7 +259,7 @@ const RELATION_TYPES = [
             </div>
           </div>
           <div>
-            <span class="font-semibold text-slate-700 block mb-1">Anclas de sitio</span>
+            <span class="font-semibold text-[var(--color-text)] block mb-1">Anclas de sitio</span>
             <div class="flex flex-wrap gap-2">
               {ANCLAS_SITIO.map((ancla) => (
                 <label class="flex items-center gap-1">
@@ -270,77 +271,77 @@ const RELATION_TYPES = [
           </div>
 
           <div>
-            <span class="font-semibold text-slate-700 block mb-1">Objetivos de aplicación (JSON)</span>
-            <textarea name="objetivos_aplicacion_json" rows="3" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]">{objetivosJsonStr}</textarea>
+            <span class="font-semibold text-[var(--color-text)] block mb-1">Objetivos de aplicación (JSON)</span>
+            <textarea name="objetivos_aplicacion_json" rows="3" class="w-full ui-control font-mono text-[11px]">{objetivosJsonStr}</textarea>
           </div>
 
           <div>
-            <span class="font-semibold text-slate-700 block mb-1">Competencias asociadas (JSON)</span>
-            <textarea name="competencias_tags_json" rows="3" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]">{competenciasJsonStr}</textarea>
+            <span class="font-semibold text-[var(--color-text)] block mb-1">Competencias asociadas (JSON)</span>
+            <textarea name="competencias_tags_json" rows="3" class="w-full ui-control font-mono text-[11px]">{competenciasJsonStr}</textarea>
           </div>
 
-          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold cursor-pointer hover:opacity-90">
+          <button type="submit" class="ui-button cursor-pointer">
             Guardar metadatos del recurso
           </button>
         </form>
       </div>
 
       <div class="space-y-6">
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-          <h2 class="text-base font-bold text-slate-900">2. Compositor de Misiones Vivas y Relaciones DAG (relacion-recurso)</h2>
-          <p class="text-xs text-slate-600">
+        <div class="ui-card p-5 space-y-4">
+          <h2 class="text-base font-bold text-[var(--color-text)]">2. Compositor de Misiones Vivas y Relaciones DAG (relacion-recurso)</h2>
+          <p class="text-xs text-[var(--color-text-muted)]">
             Conecta recursos canónicos reutilizables (<code class="font-mono">part_of</code>, <code class="font-mono">requires</code>, <code class="font-mono">complements</code>). El backend valida grafo acíclico sin duplicados.
           </p>
 
           <form id="form-relacion-add" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs items-end">
             <label class="block sm:col-span-2">
-              <span class="font-semibold text-slate-700">Recurso destino</span>
-              <select name="destinoSlug" required class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Recurso destino</span>
+              <select name="destinoSlug" required class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
                 {allRecursos.map((item) => (
                   <option value={item.slug}>{item.titulo} ({item.tipo_recurso})</option>
                 ))}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Relación</span>
-              <select name="tipo_relacion" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Relación</span>
+              <select name="tipo_relacion" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
                 {RELATION_TYPES.map((rt) => <option value={rt}>{rt}</option>)}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Orden</span>
-              <input name="orden" type="number" min="1" value="1" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Orden</span>
+              <input name="orden" type="number" min="1" value="1" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5" />
             </label>
             <label class="block sm:col-span-3">
-              <span class="font-semibold text-slate-700">Notas / Propósito de composición</span>
-              <input name="notas" placeholder="Ej. Cápsula o guía reutilizable de la misión" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Notas / Propósito de composición</span>
+              <input name="notas" placeholder="Ej. Cápsula o guía reutilizable de la misión" class="mt-1 w-full ui-control" />
             </label>
-            <button type="submit" class="px-3 py-2 rounded-lg bg-indigo-700 text-white font-semibold cursor-pointer hover:bg-indigo-600">
+            <button type="submit" class="ui-button text-xs cursor-pointer">
               + Vincular
             </button>
           </form>
 
-          <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
             {relaciones.length === 0 ? (
-              <p class="text-xs text-slate-500">Sin relaciones semánticas registradas todavía.</p>
+              <p class="text-xs text-[var(--color-text-muted)]">Sin relaciones semánticas registradas todavía.</p>
             ) : (
               relaciones.map((rel: any) => {
                 const isOutgoing = rel.origen?.documentId === rec.documentId;
                 const peer = isOutgoing ? rel.destino : rel.origen;
                 return (
-                  <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs">
+                  <div class="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-3 py-2 text-xs">
                     <div>
-                      <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-mono text-[11px]">{rel.tipo_relacion}</span>
-                      <span class="mx-1.5 text-slate-400">{isOutgoing ? '→' : '←'}</span>
-                      <a href={`/operacion/recursos/${peer?.slug}`} class="font-semibold text-slate-900 hover:underline">
+                      <span class="px-2 py-0.5 rounded bg-[var(--color-brand-soft)] text-[var(--color-brand)] font-mono text-[11px]">{rel.tipo_relacion}</span>
+                      <span class="mx-1.5 text-[var(--color-text-muted)]">{isOutgoing ? '→' : '←'}</span>
+                      <a href={`/operacion/recursos/${peer?.slug}`} class="font-semibold text-[var(--color-text)] hover:underline">
                         {peer?.titulo || peer?.slug}
                       </a>
-                      {rel.notas && <p class="text-[11px] text-slate-500 mt-0.5">{rel.notas}</p>}
+                      {rel.notas && <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">{rel.notas}</p>}
                     </div>
                     <button
                       type="button"
                       data-rel-id={rel.documentId}
-                      class="del-rel-btn px-2 py-1 rounded border border-rose-200 text-rose-700 bg-white hover:bg-rose-50 cursor-pointer text-[11px]"
+                      class="del-rel-btn px-2 py-1 rounded border border-[var(--color-border)] text-[var(--color-danger)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-danger-soft)] cursor-pointer text-[11px]"
                     >
                       Quitar
                     </button>
@@ -351,18 +352,18 @@ const RELATION_TYPES = [
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 text-xs">
+        <div class="ui-card p-5 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-base font-bold text-slate-900">3. Versiones, Activos Privados y Ofertas</h2>
+            <h2 class="text-base font-bold text-[var(--color-text)]">3. Versiones, Activos Privados y Ofertas</h2>
             <button
               id="btn-retry-sync-recurso"
               type="button"
-              class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-semibold hover:bg-amber-100 cursor-pointer"
+              class="px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)] font-semibold hover:bg-[var(--color-warning-soft)] cursor-pointer"
             >
               Reintentar sync Reservas
             </button>
           </div>
-          <p class="text-slate-600">
+          <p class="text-[var(--color-text-muted)]">
             Versión vigente: <strong>{bundle.versionVigente?.semver || 'Sin versión'}</strong> · Activos vinculados: <strong>{bundle.activos.length}</strong> · Ofertas: <strong>{bundle.ofertas.length}</strong>
           </p>
           <div class="space-y-1.5">
@@ -370,15 +371,15 @@ const RELATION_TYPES = [
               const syncEst = of.sincronizado_reservas_estado || (of.es_gratuita && !of.reservas_recurso_slug ? 'omitida' : 'pendiente');
               const badgeCls =
                 syncEst === 'ok'
-                  ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                  ? 'bg-[var(--color-success-soft)] text-[var(--color-success)] border-[var(--color-border)]'
                   : syncEst === 'error'
-                    ? 'bg-rose-100 text-rose-900 border-rose-200'
+                    ? 'bg-[var(--color-danger-soft)] text-[var(--color-danger)] border-[var(--color-border)]'
                     : syncEst === 'omitida'
-                      ? 'bg-slate-100 text-slate-600 border-slate-200'
-                      : 'bg-amber-100 text-amber-900 border-amber-200';
+                      ? 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                      : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-[var(--color-border)]';
               return (
-                <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-mono text-[11px] text-slate-800">
+                <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono text-[11px] text-[var(--color-text)]">
                     {of.codigo}: {of.es_gratuita ? 'Gratis' : `$${Number(of.precio_cop || 0).toLocaleString('es-CO')} COP`} · {of.disponibilidad_comercial} · {of.version_scope}
                   </span>
                   <span class={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${badgeCls}`} title={of.sincronizado_reservas_error || ''}>
@@ -389,24 +390,24 @@ const RELATION_TYPES = [
             })}
           </div>
           {bundle.ofertas.some((of: any) => of.sincronizado_reservas_estado === 'error' && of.sincronizado_reservas_error) && (
-            <p class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">
+            <p class="text-[11px] text-[var(--color-danger)] bg-[var(--color-danger-soft)] border border-[var(--color-border)] rounded-lg px-3 py-1.5">
               Último error Reservas: {bundle.ofertas.find((of: any) => of.sincronizado_reservas_estado === 'error')?.sincronizado_reservas_error}
             </p>
           )}
-          <p class="text-[11px] text-slate-500">
+          <p class="text-[11px] text-[var(--color-text-muted)]">
             Para publicar versiones semver, subir archivos privados o activar ofertas usa los formularios de <a href="/operacion/recursos" class="underline font-semibold">/operacion/recursos</a> con el slug <code class="font-mono">{rec.slug}</code>.
           </p>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 text-xs">
+        <div class="ui-card p-5 space-y-4 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900">4. Ediciones Directas / EventEdition y Cupos Reservas (KH-06)</h2>
-              <p class="text-slate-600 mt-0.5">
+              <h2 class="text-base font-bold text-[var(--color-text)]">4. Ediciones Directas / EventEdition y Cupos Reservas (KH-06)</h2>
+              <p class="text-[var(--color-text-muted)] mt-0.5">
                 Programa eventos, talleres o jornadas directamente sobre este recurso sin requerir módulos ni curso.
               </p>
             </div>
-            <a href="/operacion/asistencia" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-semibold text-slate-800 hover:bg-slate-100">
+            <a href="/operacion/asistencia" class="ui-button-secondary text-xs">
               Check-in QR →
             </a>
           </div>
@@ -415,102 +416,102 @@ const RELATION_TYPES = [
             <input type="hidden" name="recursoDocumentId" value={rec.documentId} />
             <input type="hidden" name="recursoSlug" value={rec.slug} />
             <label class="block">
-              <span class="font-semibold text-slate-700">Código edición</span>
-              <input name="codigo" required placeholder="EVT-2026-12" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono uppercase" />
+              <span class="font-semibold text-[var(--color-text)]">Código edición</span>
+              <input name="codigo" required placeholder="EVT-2026-12" class="mt-1 w-full ui-control font-mono uppercase" />
             </label>
             <label class="block sm:col-span-2">
-              <span class="font-semibold text-slate-700">Título de la edición</span>
-              <input name="titulo" placeholder="Jornada Práctica de Diciembre" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Título de la edición</span>
+              <input name="titulo" placeholder="Jornada Práctica de Diciembre" class="mt-1 w-full ui-control" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Tipo evento</span>
-              <select name="tipo_evento" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Tipo evento</span>
+              <select name="tipo_evento" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
                 {EVENT_EDITION_TYPES.map((t) => <option value={t} selected={t === (rec.tipo_recurso === 'taller' ? 'taller' : 'evento')}>{t}</option>)}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Modalidad</span>
-              <select name="modalidad" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+              <span class="font-semibold text-[var(--color-text)]">Modalidad</span>
+              <select name="modalidad" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
                 {EVENT_MODALITIES.map((m) => <option value={m}>{m}</option>)}
               </select>
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Cupo máximo</span>
-              <input name="cupo_maximo" type="number" min="1" value="15" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Cupo máximo</span>
+              <input name="cupo_maximo" type="number" min="1" value="15" class="mt-1 w-full ui-control" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Inicio</span>
-              <input name="fecha_inicio" type="datetime-local" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Inicio</span>
+              <input name="fecha_inicio" type="datetime-local" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Fin</span>
-              <input name="fecha_fin" type="datetime-local" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Fin</span>
+              <input name="fecha_fin" type="datetime-local" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Horario texto</span>
-              <input name="horario_texto" placeholder="Sáb 08:30–12:30" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Horario texto</span>
+              <input name="horario_texto" placeholder="Sáb 08:30–12:30" class="mt-1 w-full ui-control" />
             </label>
             <label class="block sm:col-span-2">
-              <span class="font-semibold text-slate-700">Sede física o URL de enlace</span>
-              <input name="ubicacion_o_url" placeholder="Granja Iwagé · Vereda ..." class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Sede física o URL de enlace</span>
+              <input name="ubicacion_o_url" placeholder="Granja Iwagé · Vereda ..." class="mt-1 w-full ui-control" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Instructor / Anfitrión</span>
-              <input name="instructor_nombre" placeholder="Nombre facilitador" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Instructor / Anfitrión</span>
+              <input name="instructor_nombre" placeholder="Nombre facilitador" class="mt-1 w-full ui-control" />
             </label>
             <label class="block sm:col-span-2">
-              <span class="font-semibold text-slate-700">Slug en app_reservas (opcional)</span>
-              <input name="reservas_recurso_slug" placeholder={`evt-${rec.slug}`} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono" />
+              <span class="font-semibold text-[var(--color-text)]">Slug en app_reservas (opcional)</span>
+              <input name="reservas_recurso_slug" placeholder={`evt-${rec.slug}`} class="mt-1 w-full ui-control font-mono" />
             </label>
             <label class="flex items-center gap-2 pb-1.5">
               <input type="checkbox" name="syncReservas" value="true" checked />
-              <span class="font-semibold text-slate-700">Sync cupos Reservas</span>
+              <span class="font-semibold text-[var(--color-text)]">Sync cupos Reservas</span>
             </label>
             <label class="block sm:col-span-3">
-              <span class="font-semibold text-slate-700">Agenda de sesiones JSON (opcional)</span>
-              <textarea name="agenda_sesiones_json" rows="2" placeholder='[{"orden":1,"hora_inicio":"08:30","hora_fin":"10:00","titulo":"Recepción y recorrido"}]' class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-[11px]"></textarea>
+              <span class="font-semibold text-[var(--color-text)]">Agenda de sesiones JSON (opcional)</span>
+              <textarea name="agenda_sesiones_json" rows="2" placeholder='[{"orden":1,"hora_inicio":"08:30","hora_fin":"10:00","titulo":"Recepción y recorrido"}]' class="mt-1 w-full ui-control font-mono text-[11px]"></textarea>
             </label>
-            <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-600 cursor-pointer">
+            <button type="submit" class="sm:col-span-3 ui-button cursor-pointer">
               + Crear y sincronizar EventEdition
             </button>
           </form>
 
-          <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
             {bundle.ediciones.length === 0 ? (
-              <p class="text-slate-500">Sin ediciones directas registradas todavía.</p>
+              <p class="text-[var(--color-text-muted)]">Sin ediciones directas registradas todavía.</p>
             ) : (
               bundle.ediciones.map((ed: any) => (
-                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p class="font-semibold text-slate-900">
-                      <span class="font-mono text-emerald-900">{ed.codigo}</span> · {ed.titulo || ed.codigo}
-                      <span class="ml-1.5 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] uppercase">{ed.tipo_evento || 'evento'} · {ed.modalidad || 'presencial'} · {ed.estado}</span>
+                    <p class="font-semibold text-[var(--color-text)]">
+                      <span class="font-mono text-[var(--color-success)]">{ed.codigo}</span> · {ed.titulo || ed.codigo}
+                      <span class="ui-badge ml-1.5 text-[10px] uppercase">{ed.tipo_evento || 'evento'} · {ed.modalidad || 'presencial'} · {ed.estado}</span>
                     </p>
-                    <p class="text-[11px] text-slate-600 mt-0.5">
+                    <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">
                       {ed.horario_texto || ed.fecha_inicio || 'Horario por definir'}
                       {ed.ubicacion_o_url ? ` · ${ed.ubicacion_o_url}` : ''}
                       {ed.cupo_maximo ? ` · Cupo máx: ${ed.cupo_maximo}` : ''}
                       {ed.sincronizado_reservas_estado ? ` · Sync: ${ed.sincronizado_reservas_estado}` : ''}
                     </p>
                     {ed.sincronizado_reservas_estado === 'error' && ed.sincronizado_reservas_error && (
-                      <p class="text-[11px] text-rose-700 mt-0.5">Error sync: {ed.sincronizado_reservas_error}</p>
+                      <p class="text-[11px] text-[var(--color-danger)] mt-0.5">Error sync: {ed.sincronizado_reservas_error}</p>
                     )}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       data-sync-ed-id={ed.documentId}
-                      class="sync-ed-btn px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-semibold hover:bg-amber-100 cursor-pointer"
+                      class="sync-ed-btn px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)] font-semibold hover:bg-[var(--color-warning-soft)] cursor-pointer"
                     >
                       Sync Reservas
                     </button>
-                    <a href={`/operacion/asistencia?edicion=${encodeURIComponent(ed.codigo)}`} class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-800 font-semibold hover:bg-slate-100">
+                    <a href={`/operacion/asistencia?edicion=${encodeURIComponent(ed.codigo)}`} class="px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] font-semibold hover:bg-[var(--color-surface-muted)]">
                       Asistentes
                     </a>
                     <button
                       type="button"
                       data-del-ed-id={ed.documentId}
-                      class="del-ed-btn px-2.5 py-1 rounded-lg border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 cursor-pointer"
+                      class="del-ed-btn px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] cursor-pointer"
                     >
                       Eliminar
                     </button>
@@ -521,15 +522,15 @@ const RELATION_TYPES = [
           </div>
         </div>
 
-        <pre id="op-res-log" class="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs overflow-auto min-h-[64px]">Listo.</pre>
+        <pre id="op-res-log" class="bg-[var(--color-text)] text-[var(--color-surface-raised)] rounded-xl p-4 text-xs overflow-auto min-h-[64px]">Listo.</pre>
       </div>
     </div>
 
-    <div id="gobernanza-kh07" class="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+    <div id="gobernanza-kh07" class="ui-card p-6 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">5. Gobernanza Editorial, Compuerta Pedagógica (KH-PED-016) y Trazabilidad (KH-07)</h2>
-          <p class="text-xs text-slate-600 mt-1">
+          <h2 class="text-lg font-bold text-[var(--color-text)]">5. Gobernanza Editorial, Compuerta Pedagógica (KH-PED-016) y Trazabilidad (KH-07)</h2>
+          <p class="text-xs text-[var(--color-text-muted)] mt-1">
             Roles activos:{' '}
             <strong>{editorialRoles.map((r) => EDITORIAL_ROLE_LABELS[r] || r).join(' · ')}</strong> ·
             Estado editorial actual: <span class="font-mono font-semibold">{rec.estado_editorial || 'borrador'}</span> ·
@@ -537,15 +538,15 @@ const RELATION_TYPES = [
             Ficha 22 campos: <span class="font-mono font-semibold">{ficha22.filled}/{ficha22.total}</span>
           </p>
         </div>
-        <span class={`px-3 py-1 rounded-full text-xs font-semibold ${pedGate.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
+        <span class={`px-3 py-1 rounded-full text-xs font-semibold ${pedGate.ok ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]' : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'}`}>
           Compuerta Pedagógica: {pedGate.passedCount}/{pedGate.totalCriteria}
         </span>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
         <form id="form-gobernanza-compuerta" class="space-y-4">
-          <h3 class="text-sm font-bold text-slate-900">5.1 Compuerta Pedagógica (8 criterios) y Ficha Estándar (22 campos)</h3>
-          <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <h3 class="text-sm font-bold text-[var(--color-text)]">5.1 Compuerta Pedagógica (8 criterios) y Ficha Estándar (22 campos)</h3>
+          <div class="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3.5">
             {PEDAGOGICAL_GATE_CRITERIA.map((cr) => (
               <label class="flex items-start gap-2.5 cursor-pointer">
                 <input
@@ -556,8 +557,8 @@ const RELATION_TYPES = [
                   class="mt-0.5"
                 />
                 <span>
-                  <strong class="text-slate-900">{cr.label}</strong>
-                  <span class="block text-[11px] text-slate-600">{cr.description}</span>
+                  <strong class="text-[var(--color-text)]">{cr.label}</strong>
+                  <span class="block text-[11px] text-[var(--color-text-muted)]">{cr.description}</span>
                 </span>
               </label>
             ))}
@@ -565,59 +566,59 @@ const RELATION_TYPES = [
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label class="block">
-              <span class="font-semibold text-slate-700">Autor responsable</span>
-              <input name="f22_autor_responsable" value={ficha22.fields.autor_responsable} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Autor responsable</span>
+              <input name="f22_autor_responsable" value={ficha22.fields.autor_responsable} class="mt-1 w-full ui-control" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Fuente original</span>
-              <input name="f22_fuente_original" value={ficha22.fields.fuente_original} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Fuente original</span>
+              <input name="f22_fuente_original" value={ficha22.fields.fuente_original} class="mt-1 w-full ui-control" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Proyecto / Experimento ref.</span>
-              <input name="f22_proyecto_experimento_ref" value={ficha22.fields.proyecto_experimento_ref} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Proyecto / Experimento ref.</span>
+              <input name="f22_proyecto_experimento_ref" value={ficha22.fields.proyecto_experimento_ref} class="mt-1 w-full ui-control" />
             </label>
             <label class="block">
-              <span class="font-semibold text-slate-700">Evidencia validación / SHA</span>
-              <input name="f22_evidencia_validacion" value={ficha22.fields.evidencia_validacion} class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Evidencia validación / SHA</span>
+              <input name="f22_evidencia_validacion" value={ficha22.fields.evidencia_validacion} class="mt-1 w-full ui-control" />
             </label>
             <label class="block sm:col-span-2">
-              <span class="font-semibold text-slate-700">Criterios de revisión técnica</span>
-              <textarea name="criteriosTecnicos" rows="2" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5">{ficha22.fields.criterios_revision_tecnica}</textarea>
+              <span class="font-semibold text-[var(--color-text)]">Criterios de revisión técnica</span>
+              <textarea name="criteriosTecnicos" rows="2" class="mt-1 w-full ui-control">{ficha22.fields.criterios_revision_tecnica}</textarea>
             </label>
             <label class="block sm:col-span-2">
-              <span class="font-semibold text-slate-700">Observaciones de revisión / checklist</span>
-              <input name="observacionesChecklist" placeholder="Notas verificables para el registro de auditoría" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+              <span class="font-semibold text-[var(--color-text)]">Observaciones de revisión / checklist</span>
+              <input name="observacionesChecklist" placeholder="Notas verificables para el registro de auditoría" class="mt-1 w-full ui-control" />
             </label>
           </div>
 
           <button
             type="submit"
             disabled={!canSaveGovernanceChecklist}
-            class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold hover:opacity-90 cursor-pointer disabled:opacity-40"
+            class="ui-button cursor-pointer disabled:opacity-40"
           >
             Guardar Compuerta Pedagógica y Ficha 22
           </button>
         </form>
 
         <div class="space-y-5">
-          <div class="rounded-xl border border-slate-200 p-4 space-y-3">
-            <h3 class="text-sm font-bold text-slate-900">5.2 Transiciones Auditadas del Ciclo Editorial</h3>
-            <p class="text-[11px] text-slate-600">
+          <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
+            <h3 class="text-sm font-bold text-[var(--color-text)]">5.2 Transiciones Auditadas del Ciclo Editorial</h3>
+            <p class="text-[11px] text-[var(--color-text-muted)]">
               Flujo obligatorio: <code class="font-mono">borrador → revision_tecnica → revision_editorial → publicado</code>. No se permiten atajos ni publicar con compuerta pedagógica incompleta.
             </p>
             <label class="block">
-              <span class="font-semibold text-slate-700">Motivo / Observaciones de transición</span>
-              <textarea id="gov-tr-notes" rows="2" placeholder="Obligatorio en devoluciones, archivos o retiros" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea>
+              <span class="font-semibold text-[var(--color-text)]">Motivo / Observaciones de transición</span>
+              <textarea id="gov-tr-notes" rows="2" placeholder="Obligatorio en devoluciones, archivos o retiros" class="mt-1 w-full ui-control"></textarea>
             </label>
             <div class="flex flex-wrap gap-2">
               {allowedTransitions.length === 0 ? (
-                <span class="text-[11px] text-slate-500">Tu rol actual no tiene transiciones habilitadas desde {rec.estado_editorial || 'borrador'}.</span>
+                <span class="text-[11px] text-[var(--color-text-muted)]">Tu rol actual no tiene transiciones habilitadas desde {rec.estado_editorial || 'borrador'}.</span>
               ) : (
                 allowedTransitions.map((tr) => (
                   <button
                     type="button"
                     data-tr-to={tr.to}
-                    class="gov-slug-tr-btn px-3 py-1.5 rounded-lg bg-emerald-800 text-white font-semibold hover:bg-emerald-700 cursor-pointer"
+                    class="gov-slug-tr-btn ui-button text-xs cursor-pointer"
                   >
                     {tr.label}
                   </button>
@@ -626,23 +627,23 @@ const RELATION_TYPES = [
             </div>
           </div>
 
-          <div class="rounded-xl border border-slate-200 p-4 space-y-3">
-            <h3 class="text-sm font-bold text-slate-900">5.3 Madurez Técnica Independiente y Producción</h3>
+          <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
+            <h3 class="text-sm font-bold text-[var(--color-text)]">5.3 Madurez Técnica Independiente y Producción</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <form id="form-gov-maturity" class="space-y-2">
                 <label class="block">
-                  <span class="font-semibold text-slate-700">Madurez técnica (no afecta publicación)</span>
-                  <select name="madurez_tecnica" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                  <span class="font-semibold text-[var(--color-text)]">Madurez técnica (no afecta publicación)</span>
+                  <select name="madurez_tecnica" class="mt-1 w-full ui-control">
                     {MATURITY_LEVELS.map((lv) => (
                       <option value={lv} selected={lv === rec.madurez_tecnica}>{lv}</option>
                     ))}
                   </select>
                 </label>
-                <input name="observaciones" required placeholder="Evidencia técnica del nivel de madurez" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+                <input name="observaciones" required placeholder="Evidencia técnica del nivel de madurez" class="w-full ui-control" />
                 <button
                   type="submit"
                   disabled={!canUpdateMaturity}
-                  class="px-3 py-1.5 rounded-lg bg-amber-700 text-white font-semibold hover:bg-amber-600 cursor-pointer disabled:opacity-40"
+                  class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40"
                 >
                   Certificar Madurez
                 </button>
@@ -650,18 +651,18 @@ const RELATION_TYPES = [
 
               <form id="form-gov-production" class="space-y-2">
                 <label class="block">
-                  <span class="font-semibold text-slate-700">Estado de producción de activos</span>
-                  <select name="estado_produccion" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+                  <span class="font-semibold text-[var(--color-text)]">Estado de producción de activos</span>
+                  <select name="estado_produccion" class="mt-1 w-full ui-control">
                     {PRODUCTION_STATES.map((ps) => (
                       <option value={ps} selected={ps === rec.estado_produccion}>{ps}</option>
                     ))}
                   </select>
                 </label>
-                <input name="observaciones" placeholder="Nota de producción de activos" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" />
+                <input name="observaciones" placeholder="Nota de producción de activos" class="w-full ui-control" />
                 <button
                   type="submit"
                   disabled={!canUpdateProduction}
-                  class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-40"
+                  class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40"
                 >
                   Actualizar Producción
                 </button>
@@ -671,33 +672,33 @@ const RELATION_TYPES = [
         </div>
       </div>
 
-      <div class="pt-3 border-t border-slate-200 space-y-2">
-        <h3 class="text-sm font-bold text-slate-900">5.4 Historial de Trazabilidad del Recurso ({resourceAuditLog.length})</h3>
+      <div class="pt-3 border-t border-[var(--color-border)] space-y-2">
+        <h3 class="text-sm font-bold text-[var(--color-text)]">5.4 Historial de Trazabilidad del Recurso ({resourceAuditLog.length})</h3>
         <div class="space-y-1.5 max-h-64 overflow-y-auto text-xs" data-testid="resource-audit-history">
           {resourceAuditLog.length === 0 ? (
-            <p class="text-slate-500">Sin eventos auditados todavía para este recurso.</p>
+            <p class="text-[var(--color-text-muted)]">Sin eventos auditados todavía para este recurso.</p>
           ) : (
             resourceAuditLog.map((ev: any) => (
-              <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-[10px] mr-1.5">{ev.accion}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[var(--color-border)] text-[var(--color-text)] font-mono text-[10px] mr-1.5">{ev.accion}</span>
                   <strong>{ev.actor_username}</strong> ({ev.editorial_role || ev.actor_role})
                   {ev.estado_editorial_anterior || ev.estado_editorial_nuevo ? (
                     <span class="ml-1.5 font-mono text-[11px]">{ev.estado_editorial_anterior || '—'} → {ev.estado_editorial_nuevo || '—'}</span>
                   ) : null}
                   {ev.madurez_anterior !== ev.madurez_nueva && (ev.madurez_anterior || ev.madurez_nueva) ? (
-                    <span class="ml-1.5 font-mono text-[11px] text-amber-900">madurez: {ev.madurez_anterior || '—'} → {ev.madurez_nueva || '—'}</span>
+                    <span class="ml-1.5 font-mono text-[11px] text-[var(--color-warning)]">madurez: {ev.madurez_anterior || '—'} → {ev.madurez_nueva || '—'}</span>
                   ) : null}
-                  {ev.observaciones ? <span class="ml-2 text-slate-600">— {ev.observaciones}</span> : null}
+                  {ev.observaciones ? <span class="ml-2 text-[var(--color-text-muted)]">— {ev.observaciones}</span> : null}
                 </div>
-                <span class="font-mono text-[10px] text-slate-500">{String(ev.ocurrido_at || '').slice(0, 19).replace('T', ' ')}</span>
+                <span class="font-mono text-[10px] text-[var(--color-text-muted)]">{String(ev.ocurrido_at || '').slice(0, 19).replace('T', ' ')}</span>
               </div>
             ))
           )}
         </div>
       </div>
     </div>
-  </section>
+  </Container>
 
   <script is:inline define:vars={{ recursoSlug: rec.slug }}>
     const logEl = document.getElementById('op-res-log');

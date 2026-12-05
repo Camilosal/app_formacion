@@ -1,183 +1,55 @@
 ---
 import PortalLayout from '../components/PortalLayout.astro';
+import Container from '../components/ui/Container.astro';
+import ActionLink from '../components/ui/ActionLink.astro';
+import EmptyState from '../components/ui/EmptyState.astro';
 import ResourceCard from '../components/recurso/ResourceCard.astro';
+import Hero from '../components/ui/Hero.astro';
+import Icon from '../components/ui/Icon.astro';
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
+import { necesidadesDestacadas, etiquetaRecursos } from '../lib/kh-catalog-core.mjs';
 import { CATEGORIAS_MARKETPLACE } from '../lib/tema-marca';
 
 let items: Array<Record<string, any>> = [];
 let facets: Record<string, Array<{ value: string; label: string; count: number }>> = {};
-
-try {
-  const cat = await loadPublicCatalog();
-  items = cat.items || [];
-  facets = cat.facets || {};
-} catch {
-  // graceful fallback mientras Strapi inicializa
-}
-
+try { const catalog = await loadPublicCatalog(); items = catalog.items || []; facets = catalog.facets || {}; } catch {}
 const countByCategoria = new Map<string, number>();
-for (const item of items) {
-  const cSlug = item.categoria?.slug;
-  if (cSlug) countByCategoria.set(cSlug, (countByCategoria.get(cSlug) || 0) + 1);
-}
-
-const disponiblesCount = items.filter((i) => i.adquirible).length;
-const disponiblesPrimero = [...items].sort((a, b) => Number(Boolean(b.adquirible)) - Number(Boolean(a.adquirible)));
-const destacados = disponiblesPrimero.slice(0, 12);
-const momentosDisponibles = facets.momentos || [];
-const tiposDisponibles = (facets.tipos || []).slice(0, 8);
-const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
-const miBibliotecaUrl = `${reservasPublicUrl}/mi-cuenta/aprendizaje`;
+for (const item of items) { const slug = item.categoria?.slug; if (slug) countByCategoria.set(slug, (countByCategoria.get(slug) || 0) + 1); }
+const disponibles = items.filter((item) => item.adquirible);
+const destacados = [...disponibles, ...items.filter((item) => !item.adquirible)].slice(0, 8);
+const necesidades = necesidadesDestacadas(facets.momentos, 4);
 ---
+<PortalLayout title="Iwagé Conocimiento · Aprender haciendo" activeNav="explorar">
+  <Hero
+    size="editorial"
+    image="/images/cursos/hero-granja.webp"
+    eyebrow="Conocimiento que se aplica"
+    description="Rutas, guías y talleres para aprender haciendo. Elige lo que necesitas hoy y avanza a tu ritmo, con contenidos trazables y acompañamiento real."
+  >
+    <span slot="title">Del saber al campo.<br /><span class="text-[var(--color-brand-soft)]">De la idea a la obra.</span></span>
+    <ActionLink slot="actions" href="/explorar">Encontrar mi próximo paso <span aria-hidden="true">→</span></ActionLink>
+    <ActionLink slot="actions" href="/portafolio" variant="secondary">Ver experiencias y resultados</ActionLink>
+  </Hero>
 
-<PortalLayout title="Iwagé Conocimiento · Marketplace de Recursos, Cursos y Guías" activeNav="explorar">
-  <section class="border-b border-slate-200 bg-white">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-      <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-        Ecosistema Iwagé Conocimiento
-      </span>
-      <h1 class="mt-4 text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 max-w-4xl">
-        Conocimiento práctico para operar, construir y transformar en campo, taller y territorio
-      </h1>
-      <p class="mt-4 text-sm sm:text-lg text-slate-600 max-w-3xl">
-        Guías técnicas, protocolos de campo, planos, cursos aplicados y talleres presenciales reunidos en un solo catálogo con trazabilidad de versiones y licencias.
-      </p>
+  {necesidades.length > 0 && <Container as="section" class="py-10">
+    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p class="ui-eyebrow">Empieza por lo que necesitas</p><h2 class="ui-section-title mt-2">¿Qué quieres resolver hoy?</h2></div><ActionLink href="/explorar" variant="ghost">Ver todo el catálogo →</ActionLink></div>
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{necesidades.map((necesidad) => <a href={`/explorar?momento=${encodeURIComponent(necesidad.value)}`} class="ui-card group flex flex-col gap-2 p-4 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"><span class="flex items-center gap-2 text-sm font-semibold leading-snug"><Icon d={necesidad.icono} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{necesidad.label}</span>{necesidad.descripcion && <span class="text-xs leading-relaxed text-[var(--color-text-muted)]">{necesidad.descripcion}</span>}<span class="flex items-center justify-between pt-1 text-xs text-[var(--color-text-muted)]"><span>{necesidad.conteo}</span><span class="text-[var(--color-brand)] transition group-hover:translate-x-1" aria-hidden="true">→</span></span></a>)}</div>
+  </Container>}
 
-      <div class="mt-6 flex flex-wrap gap-2">
-        {CATEGORIAS_MARKETPLACE.map((cat) => (
-          <a
-            href={`/explorar?categoria=${cat.slug}`}
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 transition"
-          >
-            <span>{cat.icono}</span>
-            <span>{cat.nombreCorto}</span>
-            <span class="text-[11px] text-slate-500">({countByCategoria.get(cat.slug) || 0})</span>
-          </a>
-        ))}
-      </div>
+  <Container as="section" class="pb-12">
+    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p class="ui-eyebrow">Explora por área</p><h2 class="ui-section-title mt-2">Un catálogo conectado con el territorio</h2></div><p class="max-w-md text-sm text-[var(--color-text-muted)]">Cada área reúne conocimientos, experiencias y rutas relacionadas.</p></div>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{CATEGORIAS_MARKETPLACE.map((cat) => <a href={`/explorar?categoria=${cat.slug}`} class="ui-card group relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"><div class="absolute inset-x-0 top-0 h-1" style={`background:${cat.accentHex}`}></div><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{cat.nombreCorto}</span><span class="text-xs text-[var(--color-text-muted)]">{etiquetaRecursos(countByCategoria.get(cat.slug) || 0)}</span></div><h3 class="ui-card-title mt-4 group-hover:text-[var(--color-brand)]">{cat.nombre}</h3><p class="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--color-text-muted)]">{cat.descripcion}</p><span class="mt-5 inline-flex text-sm font-semibold text-[var(--color-brand)]">Explorar área <span class="ml-2 transition group-hover:translate-x-1" aria-hidden="true">→</span></span></a>)}</div>
+  </Container>
 
-      {momentosDisponibles.length > 0 && (
-        <div class="mt-5 flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-semibold text-slate-700">¿Qué necesitas hoy?</span>
-          {momentosDisponibles.map((m) => (
-            <a
-              href={`/explorar?momento=${encodeURIComponent(m.value)}`}
-              class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100"
-            >
-              {m.label} ({m.count})
-            </a>
-          ))}
-        </div>
-      )}
-
-      <div class="mt-7 flex flex-wrap gap-3">
-        <a
-          href="/explorar"
-          class="px-5 py-3 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-95 transition"
-          style="background-color: var(--brand-primary);"
-        >
-          Explorar catálogo completo ({items.length})
-        </a>
-        {disponiblesCount > 0 && (
-          <a
-            href="/explorar?disponibilidad=disponible"
-            class="px-5 py-3 rounded-xl text-sm font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100 transition"
-          >
-            Disponibles ahora ({disponiblesCount})
-          </a>
-        )}
-        <a
-          href={miBibliotecaUrl}
-          class="px-5 py-3 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition"
-        >
-          Mi Biblioteca y Aprendizaje
-        </a>
-      </div>
-    </div>
+  <section class="border-y border-[var(--color-border)] bg-[var(--color-surface-raised)] py-12">
+    <Container>
+      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p class="ui-eyebrow">Selección para empezar</p><h2 class="ui-section-title mt-2">Recursos y programas destacados</h2><p class="mt-2 text-sm text-[var(--color-text-muted)]">Primero lo disponible. También puedes explorar lo que está en preparación.</p></div><ActionLink href="/explorar" variant="secondary">Filtrar todo</ActionLink></div>
+      {destacados.length ? <div class="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{destacados.map((recurso) => <ResourceCard recurso={recurso} />)}</div> : <div class="mt-7"><EmptyState title="El catálogo está tomando forma" description="Los recursos publicados aparecerán aquí automáticamente." /></div>}
+    </Container>
   </section>
-
-  {tiposDisponibles.length > 0 && (
-    <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">Por formato:</span>
-        {tiposDisponibles.map((t) => (
-          <a
-            href={`/explorar?tipo=${encodeURIComponent(t.value)}`}
-            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:border-slate-300"
-          >
-            {t.label} <span class="text-slate-400">({t.count})</span>
-          </a>
-        ))}
-      </div>
-    </section>
-  )}
-
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-    <div class="flex items-end justify-between gap-4 mb-6">
-      <div>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Explora por áreas del Hub</h2>
-        <p class="text-sm text-slate-600 mt-1">
-          Elige un tema práctico para filtrar guías, protocolos, cursos y experiencias.
-        </p>
-      </div>
-      <a href="/explorar" class="text-sm font-medium text-emerald-800 hover:underline shrink-0">Ver todo el catálogo →</a>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {CATEGORIAS_MARKETPLACE.map((cat) => {
-        const count = countByCategoria.get(cat.slug) || 0;
-        return (
-          <a
-            href={`/explorar?categoria=${cat.slug}`}
-            class="group rounded-2xl border border-slate-200 bg-white p-5 hover:border-slate-300 hover:shadow-sm transition flex flex-col justify-between"
-          >
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold"
-                  style={`background-color: ${cat.badgeBg}; color: ${cat.badgeText};`}
-                >
-                  <span>{cat.icono}</span>
-                  <span>{cat.nombreCorto}</span>
-                </span>
-                <span class="text-xs font-medium text-slate-500">
-                  {count} {count === 1 ? 'recurso' : 'recursos'}
-                </span>
-              </div>
-              <h3 class="mt-3 font-semibold text-slate-900 group-hover:underline">{cat.nombre}</h3>
-              <p class="mt-1.5 text-sm text-slate-600 line-clamp-2">{cat.descripcion}</p>
-            </div>
-            <span class="mt-4 text-xs font-semibold" style={`color: ${cat.accentHex};`}>
-              Explorar {cat.nombreCorto} →
-            </span>
-          </a>
-        );
-      })}
-    </div>
-  </section>
-
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-12">
-    <div class="flex items-end justify-between gap-4 mb-4">
-      <div>
-        <h2 class="text-xl font-bold text-slate-900">Recursos y programas destacados</h2>
-        <p class="text-sm text-slate-600 mt-0.5">
-          Diferencia claramente materiales disponibles, accesos gratuitos y contenidos en preparación.
-        </p>
-      </div>
-      <a href="/explorar" class="text-sm font-medium text-emerald-800 hover:underline shrink-0">
-        Filtrar {items.length} recursos →
-      </a>
-    </div>
-    {destacados.length === 0 ? (
-      <div class="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
-        El portal centralizador está operativo. Los recursos publicados aparecerán aquí automáticamente.
-      </div>
-    ) : (
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {destacados.map((recurso) => (
-          <ResourceCard recurso={recurso} />
-        ))}
-      </div>
-    )}
-  </section>
+  <Container as="section" class="grid gap-6 py-12 md:grid-cols-3">
+    <div><p class="ui-eyebrow">Origen visible</p><h2 class="ui-card-title mt-2">Conoce quién produce y respalda</h2><p class="mt-2 text-sm text-[var(--color-text-muted)]">Marcas, autores y perfiles de productores identificados.</p></div>
+    <div><p class="ui-eyebrow">Versiones claras</p><h2 class="ui-card-title mt-2">Sabe qué estás utilizando</h2><p class="mt-2 text-sm text-[var(--color-text-muted)]">Trazabilidad, licencias y actualizaciones junto al recurso.</p></div>
+    <div><p class="ui-eyebrow">Aplicación real</p><h2 class="ui-card-title mt-2">Aprende para ponerlo en práctica</h2><p class="mt-2 text-sm text-[var(--color-text-muted)]">Rutas de campo, talleres y experiencias del ecosistema.</p></div>
+  </Container>
 </PortalLayout>

@@ -1,0 +1,26 @@
+---
+// KH-UX: la barra lateral se reduce a las tres decisiones que de verdad acotan el catálogo
+// (tipo de recurso, necesidad y contexto). Los parámetros KH-04.1 retirados como control siguen
+// viajando como campos ocultos para que un enlace profundo o un chip activo no se pierda al filtrar.
+interface Props { idPrefix: string; facets: Record<string, Array<{ value: string; label: string; count: number }>>; values: Record<string, string>; categoriaParam: string; hasActiveFilters: boolean; }
+const { idPrefix, facets, values, categoriaParam, hasActiveFilters } = Astro.props;
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] || char);
+const ICONO_INFO = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.4"></circle><path d="M8 7.4v3.3"></path><circle cx="8" cy="5.1" r="0.85" fill="currentColor" stroke="none"></circle></svg>';
+// El desplegable vive solo en el CSS (hover + foco de teclado), por eso el disparador es un botón enfocable.
+// La ayuda se despliega dentro del propio campo (flujo normal): una capa flotante en una columna
+// de 16 rem taparía opciones del propio filtro o tarjetas del catálogo, justo lo que hay que leer.
+const disparador = (key: string, label: string) => `<button type="button" class="ui-tooltip-trigger" data-ui-tooltip aria-describedby="${idPrefix}-${key}-tooltip" aria-label="Cómo se clasifica ${label}">${ICONO_INFO}</button>`;
+const panel = (key: string, texto: string) => `<span role="tooltip" id="${idPrefix}-${key}-tooltip" class="ui-tooltip">${texto}</span>`;
+const select = (key: string, label: string, options: Array<{ value: string; label: string; count: number }>, empty: string, help = '') => `<div class="ui-field"><span class="mb-1 flex items-center gap-1.5"><label for="${idPrefix}-${key}" class="block text-xs font-semibold">${label}</label>${help ? disparador(key, label) : ''}</span><select id="${idPrefix}-${key}" name="${key}" class="ui-control"><option value="">${empty}</option>${options.map((option) => `<option value="${escapeHtml(option.value)}" ${values[key] === option.value ? 'selected' : ''}>${escapeHtml(option.label)} (${option.count})</option>`).join('')}</select>${help ? panel(key, help) : ''}</div>`;
+const RETIRADOS = ['q', 'marca', 'modalidad', 'acceso', 'disponibilidad', 'objetivo'];
+const ocultos = RETIRADOS.map((key) => [key, (values[key] || '').trim()] as [string, string]).filter(([, value]) => value);
+const AYUDA_CONTEXTO = 'Dónde ocurre el uso: en campo, en taller, en casa, en oficina, en el aula digital o en una visita presencial. No describe el formato del recurso ni la modalidad de entrega.';
+---
+<form method="get" action="/explorar" class="space-y-5" data-catalog-filters={idPrefix}>
+  <Fragment set:html={select('tipo', 'Tipo de recurso', facets.tipos || [], 'Todos los tipos')} />
+  {(facets.momentos || []).length > 0 && <Fragment set:html={select('momento', 'Necesidad', facets.momentos, 'Cualquier necesidad', 'Qué quieres resolver ahora mismo: empezar algo nuevo, aplicar paso a paso, mejorar, escalar o salir de un apuro.')} />}
+  {(facets.contextos || []).length > 0 && <Fragment set:html={select('contexto', 'Contexto', facets.contextos, 'Todos los contextos', AYUDA_CONTEXTO)} />}
+  {ocultos.map(([key, value]) => <input type="hidden" name={key} value={value} />)}
+  {categoriaParam && <input type="hidden" name="categoria" value={categoriaParam} />}
+  <div class="flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-4"><button type="submit" class="ui-button flex-1">Aplicar filtros</button>{hasActiveFilters && <a href="/explorar" class="ui-button-secondary">Limpiar</a>}</div>
+</form>

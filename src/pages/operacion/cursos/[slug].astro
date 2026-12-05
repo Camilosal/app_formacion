@@ -1,5 +1,7 @@
 ---
 import PortalLayout from '../../../components/PortalLayout.astro';
+import Container from '../../../components/ui/Container.astro';
+import StatusBadge from '../../../components/ui/StatusBadge.astro';
 import StudioCurriculoTab from '../../../components/operacion/studio/StudioCurriculoTab.astro';
 import StudioEdicionesTab from '../../../components/operacion/studio/StudioEdicionesTab.astro';
 import StudioEstudiantesTab from '../../../components/operacion/studio/StudioEstudiantesTab.astro';
@@ -238,23 +240,19 @@ const gradebook = buildGradebookRows({
   brandName={programa.marca?.nombre || 'Formación Hub'}
   activeNav="operacion"
 >
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+  <Container class="py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[var(--color-border)]">
       <div>
-        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <a href="/operacion" class="hover:underline">Panel Operativo</a>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
+          <a href="/operacion" class="hover:text-[var(--color-text)]">Panel Operativo</a>
           <span>/</span>
-          <a href="/operacion/cursos" class="hover:underline">Catálogo de Cursos</a>
+          <a href="/operacion/cursos" class="hover:text-[var(--color-text)]">Catálogo de Cursos</a>
           <span>/</span>
-          <span class="font-mono text-slate-700">{programa.slug}</span>
+          <span class="font-mono text-[var(--color-text)]">{programa.slug}</span>
         </div>
         <div class="mt-2 flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl font-bold text-slate-900">{programa.titulo}</h1>
-          {isPublished ? (
-            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-xs">Publicado</span>
-          ) : (
-            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold text-xs">Borrador</span>
-          )}
+          <h1 class="ui-title">{programa.titulo}</h1>
+          {isPublished ? <StatusBadge tone="success">Publicado</StatusBadge> : <StatusBadge tone="warning">Borrador</StatusBadge>}
         </div>
       </div>
 
@@ -262,7 +260,7 @@ const gradebook = buildGradebookRows({
         {recursoCanonico?.slug ? (
           <a
             href={`/operacion/recursos/${recursoCanonico.slug}`}
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-900 hover:bg-indigo-100"
+            class="ui-button-secondary text-xs"
           >
             Recurso &amp; Misión Viva ↗
           </a>
@@ -271,7 +269,7 @@ const gradebook = buildGradebookRows({
             id="btn-ensure-expediente"
             type="button"
             data-document-id={programa.documentId}
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-950 hover:bg-amber-200 cursor-pointer"
+            class="ui-button text-xs cursor-pointer"
           >
             + Crear expediente de publicación
           </button>
@@ -280,7 +278,7 @@ const gradebook = buildGradebookRows({
           href={`/p/${programa.slug}`}
           target="_blank"
           rel="noopener noreferrer"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+          class="ui-button-secondary text-xs"
         >
           Ver Vitrina ↗
         </a>
@@ -289,7 +287,7 @@ const gradebook = buildGradebookRows({
             href={`/aula/${programa.slug}/${firstLesson.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white hover:opacity-95"
+            class="ui-button text-xs"
             style={`background-color: ${theme.primary};`}
           >
             Vista previa Aula ↗
@@ -298,68 +296,60 @@ const gradebook = buildGradebookRows({
       </div>
     </div>
 
-    <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div class="ui-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="font-semibold text-slate-700">Ruta a publicación:</span>
-        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-medium">1. Programa ✓</span>
-        <span class="text-slate-400">→</span>
-        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.hasRecurso ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
+        <span class="font-semibold text-[var(--color-text)]">Ruta a publicación:</span>
+        <span class="ui-badge" data-tone="success">1. Programa ✓</span>
+        <span class="text-[var(--color-text-muted)]">→</span>
+        <span class="ui-badge" data-tone={recursoReadiness.hasRecurso ? 'success' : 'warning'}>
           2. Recurso {recursoReadiness.hasRecurso ? `(${recursoReadiness.estadoEditorial}) ✓` : 'Pendiente'}
         </span>
-        <span class="text-slate-400">→</span>
-        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.hasVersionVigente ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}`}>
+        <span class="text-[var(--color-text-muted)]">→</span>
+        <span class="ui-badge" data-tone={recursoReadiness.hasVersionVigente ? 'success' : 'neutral'}>
           3. Versión {recursoReadiness.hasVersionVigente ? '✓' : 'Pendiente'}
         </span>
-        <span class="text-slate-400">→</span>
-        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.hasActivos || totalLecciones > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}`}>
+        <span class="text-[var(--color-text-muted)]">→</span>
+        <span class="ui-badge" data-tone={recursoReadiness.hasActivos || totalLecciones > 0 ? 'success' : 'neutral'}>
           4. Entregable {recursoReadiness.hasActivos || totalLecciones > 0 ? '✓' : 'Pendiente'}
         </span>
-        <span class="text-slate-400">→</span>
-        <span class={`px-2 py-0.5 rounded-full font-medium ${recursoReadiness.ofertaDisponible ? 'bg-emerald-100 text-emerald-900' : recursoReadiness.hasOferta ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-600'}`}>
+        <span class="text-[var(--color-text-muted)]">→</span>
+        <span class="ui-badge" data-tone={recursoReadiness.ofertaDisponible ? 'success' : recursoReadiness.hasOferta ? 'info' : 'neutral'}>
           5. Oferta {recursoReadiness.ofertaDisponible ? 'Activa ✓' : recursoReadiness.hasOferta ? 'Pausada' : 'Pendiente'}
         </span>
       </div>
       {!recursoReadiness.hasRecurso && (
-        <span id="ensure-expediente-msg" class="text-amber-800">
+        <span id="ensure-expediente-msg" class="text-[var(--color-warning)]">
           Este programa aún no tiene recurso vinculado en catálogo; créalo para poder publicarlo y comercializarlo.
         </span>
       )}
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+    <div class="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] pb-3">
       <button
         type="button"
         data-tab-target="ficha"
-        class={`studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
-          requestedTab === 'ficha' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-        }`}
+        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'ficha' ? 'ui-button' : 'ui-button-secondary'}`}
       >
         1. Ficha Maestra y Certificación
       </button>
       <button
         type="button"
         data-tab-target="curriculo"
-        class={`studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
-          requestedTab === 'curriculo' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-        }`}
+        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'curriculo' ? 'ui-button' : 'ui-button-secondary'}`}
       >
         2. Estructura Curricular ({modulos.length} mód · {totalLecciones} lecc)
       </button>
       <button
         type="button"
         data-tab-target="ediciones"
-        class={`studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
-          requestedTab === 'ediciones' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-        }`}
+        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'ediciones' ? 'ui-button' : 'ui-button-secondary'}`}
       >
         3. Ediciones y Reservas ({ediciones.length})
       </button>
       <button
         type="button"
         data-tab-target="estudiantes"
-        class={`studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
-          requestedTab === 'estudiantes' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-        }`}
+        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'estudiantes' ? 'ui-button' : 'ui-button-secondary'}`}
       >
         4. Estudiantes y Certificados ({gradebook.stats.totalMatriculas})
       </button>
@@ -405,7 +395,7 @@ const gradebook = buildGradebookRows({
       gradebook={gradebook}
       theme={theme}
     />
-  </section>
+  </Container>
 
   <StudioScripts />
   <script is:inline>

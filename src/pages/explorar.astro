@@ -1,290 +1,86 @@
 ---
 import PortalLayout from '../components/PortalLayout.astro';
+import Container from '../components/ui/Container.astro';
+import Hero from '../components/ui/Hero.astro';
+import Alert from '../components/ui/Alert.astro';
+import EmptyState from '../components/ui/EmptyState.astro';
 import ResourceCard from '../components/recurso/ResourceCard.astro';
-import { filterPublicResources } from '../lib/kh-catalog-core.mjs';
+import CatalogFilterForm from '../components/recurso/CatalogFilterForm.astro';
+import Icon from '../components/ui/Icon.astro';
+import { agruparPorCategoria, filterPublicResources } from '../lib/kh-catalog-core.mjs';
+import { iconoCategoria } from '../lib/ui-iconos.mjs';
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
-import { CATEGORIA_BY_SLUG, CATEGORIAS_MARKETPLACE } from '../lib/tema-marca';
+import { CATEGORIA_BY_SLUG } from '../lib/tema-marca';
 
-const qParam = (Astro.url.searchParams.get('q') || '').trim();
-const marcaParam = (Astro.url.searchParams.get('marca') || '').trim();
-const categoriaParam = (Astro.url.searchParams.get('categoria') || '').trim();
-const tipoParam = (Astro.url.searchParams.get('tipo') || '').trim();
-const modalidadParam = (Astro.url.searchParams.get('modalidad') || '').trim();
-const accesoParam = (Astro.url.searchParams.get('acceso') || '').trim();
-const disponibilidadParam = (Astro.url.searchParams.get('disponibilidad') || '').trim();
-const momentoParam = (Astro.url.searchParams.get('momento') || '').trim();
-const contextoParam = (Astro.url.searchParams.get('contexto') || '').trim();
-const objetivoParam = (Astro.url.searchParams.get('objetivo') || '').trim();
-
+const values = Object.fromEntries(['q', 'marca', 'categoria', 'tipo', 'modalidad', 'acceso', 'disponibilidad', 'momento', 'contexto', 'objetivo'].map((key) => [key, (Astro.url.searchParams.get(key) || '').trim()]));
+const { q: qParam, marca: marcaParam, categoria: categoriaParam, tipo: tipoParam, modalidad: modalidadParam, acceso: accesoParam, disponibilidad: disponibilidadParam, momento: momentoParam, contexto: contextoParam, objetivo: objetivoParam } = values;
 let allItems: Array<Record<string, any>> = [];
 let facets: Record<string, Array<{ value: string; label: string; count: number }>> = {};
 let catalogLoadError = false;
-
-try {
-  const res = await loadPublicCatalog();
-  allItems = res.items || [];
-  facets = res.facets || {};
-} catch {
-  catalogLoadError = true;
-  Astro.response.status = 503;
-  Astro.response.headers.set('Cache-Control', 'no-store');
-}
-
-const filtered = filterPublicResources(allItems, {
-  q: qParam,
-  marca: marcaParam,
-  categoria: categoriaParam,
-  tipo: tipoParam,
-  modalidad: modalidadParam,
-  acceso: accesoParam,
-  disponibilidad: disponibilidadParam,
-  momento: momentoParam,
-  contexto: contextoParam,
-  objetivo: objetivoParam,
-});
-
-const countByCat = new Map<string, number>();
-for (const item of allItems) {
-  const cSlug = item.categoria?.slug;
-  if (cSlug) countByCat.set(cSlug, (countByCat.get(cSlug) || 0) + 1);
-}
-
+try { const result = await loadPublicCatalog(); allItems = result.items || []; facets = result.facets || {}; }
+catch { catalogLoadError = true; Astro.response.status = 503; Astro.response.headers.set('Cache-Control', 'no-store'); }
+const filtered = filterPublicResources(allItems, values);
+const grupos = agruparPorCategoria(filtered);
 const activeCategoria = categoriaParam ? CATEGORIA_BY_SLUG[categoriaParam] || null : null;
-const hasActiveFilters = Boolean(
-  qParam || marcaParam || categoriaParam || tipoParam || modalidadParam || accesoParam || disponibilidadParam || momentoParam || contextoParam || objetivoParam,
-);
-
-function buildCatHref(catSlug?: string) {
-  const params = new URLSearchParams();
-  if (catSlug) params.set('categoria', catSlug);
-  if (marcaParam) params.set('marca', marcaParam);
-  if (tipoParam) params.set('tipo', tipoParam);
-  if (modalidadParam) params.set('modalidad', modalidadParam);
-  if (accesoParam) params.set('acceso', accesoParam);
-  if (disponibilidadParam) params.set('disponibilidad', disponibilidadParam);
-  if (momentoParam) params.set('momento', momentoParam);
-  if (contextoParam) params.set('contexto', contextoParam);
-  if (objetivoParam) params.set('objetivo', objetivoParam);
-  if (qParam) params.set('q', qParam);
-  const qs = params.toString();
-  return qs ? `/explorar?${qs}` : '/explorar';
-}
+const hasActiveFilters = Object.values(values).some(Boolean);
+const filterProps = { facets, values, categoriaParam, hasActiveFilters };
+const filterLabels: Record<string, string> = { q: 'Búsqueda', marca: 'Marca', categoria: 'Categoría', tipo: 'Tipo', modalidad: 'Modalidad', acceso: 'Acceso', disponibilidad: 'Disponibilidad', momento: 'Necesidad', contexto: 'Contexto', objetivo: 'Objetivo' };
+const activeFilters = Object.entries(values).filter(([, value]) => value).map(([key, value]) => {
+  const facet = Object.values(facets).flat().find((option) => option.value === value);
+  const href = new URLSearchParams(Object.entries(values).filter(([other, otherValue]) => other !== key && otherValue));
+  return { key, label: filterLabels[key] || key, value: facet?.label || value, href: href.size ? `/explorar?${href}` : '/explorar' };
+});
+// Buscar no debe reiniciar los filtros activos: todo lo demás viaja como campo oculto.
+const filtrosParaBusqueda = Object.entries(values).filter(([key, value]) => key !== 'q' && value);
 ---
-
-<PortalLayout
-  title={activeCategoria ? `${activeCategoria.nombreCorto} · Explorar Iwagé Conocimiento` : 'Explorar Catálogo · Iwagé Conocimiento'}
-  activeNav="explorar"
->
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-    <div>
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
-        {activeCategoria ? `${activeCategoria.icono} ${activeCategoria.nombre}` : 'Catálogo de Conocimiento Iwagé'}
-      </h1>
-      <p class="mt-2 text-sm text-slate-600">
-        {activeCategoria
-          ? activeCategoria.descripcion
-          : 'Filtra guías técnicas, protocolos, planos, kits, cursos aplicados y talleres por marca, formato, acceso y contexto de uso.'}
-      </p>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2" role="navigation" aria-label="Temáticas del catálogo">
-      <a
-        href={buildCatHref()}
-        class={`px-3.5 py-2 rounded-xl text-xs font-semibold transition border ${
-          !categoriaParam ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-        }`}
-      >
-        Todos ({allItems.length})
-      </a>
-      {CATEGORIAS_MARKETPLACE.map((cat) => {
-        const isActive = categoriaParam === cat.slug;
-        return (
-          <a
-            href={buildCatHref(cat.slug)}
-            class={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition border ${
-              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <span>{cat.icono}</span>
-            <span>{cat.nombreCorto}</span>
-            <span class={isActive ? 'text-slate-300' : 'text-slate-500'}>({countByCat.get(cat.slug) || 0})</span>
-          </a>
-        );
-      })}
-    </div>
-
-    <form method="get" action="/explorar" class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="sm:col-span-2">
-          <label for="filtro-q" class="block text-[11px] font-semibold text-slate-600 mb-1">Buscar</label>
-          <input
-            id="filtro-q"
-            type="search"
-            name="q"
-            value={qParam}
-            placeholder="Título, tema, objetivo o competencia..."
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-          />
-        </div>
-
-        <div>
-          <label for="filtro-marca" class="block text-[11px] font-semibold text-slate-600 mb-1">Marca</label>
-          <select id="filtro-marca" name="marca" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="">Todas las marcas</option>
-            {(facets.marcas || []).map((opt) => (
-              <option value={opt.value} selected={marcaParam === opt.value}>
-                {opt.label} ({opt.count})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label for="filtro-tipo" class="block text-[11px] font-semibold text-slate-600 mb-1">Tipo de recurso</label>
-          <select id="filtro-tipo" name="tipo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="">Todos los tipos</option>
-            {(facets.tipos || []).map((opt) => (
-              <option value={opt.value} selected={tipoParam === opt.value}>
-                {opt.label} ({opt.count})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label for="filtro-modalidad" class="block text-[11px] font-semibold text-slate-600 mb-1">Modalidad</label>
-          <select id="filtro-modalidad" name="modalidad" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="">Todas las modalidades</option>
-            {(facets.modalidades || []).map((opt) => (
-              <option value={opt.value} selected={modalidadParam === opt.value}>
-                {opt.label} ({opt.count})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-        <div>
-          <label for="filtro-acceso" class="block text-[11px] font-semibold text-slate-600 mb-1">Condición de acceso</label>
-          <select id="filtro-acceso" name="acceso" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="">Cualquier acceso</option>
-            {(facets.accesos || []).map((opt) => (
-              <option value={opt.value} selected={accesoParam === opt.value}>
-                {opt.label} ({opt.count})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label for="filtro-disponibilidad" class="block text-[11px] font-semibold text-slate-600 mb-1">Disponibilidad</label>
-          <select id="filtro-disponibilidad" name="disponibilidad" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="">Todo estado</option>
-            {(facets.disponibilidades || []).map((opt) => (
-              <option value={opt.value} selected={disponibilidadParam === opt.value}>
-                {opt.label} ({opt.count})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {(facets.momentos || []).length > 0 && (
-          <div>
-            <label for="filtro-momento" class="block text-[11px] font-semibold text-slate-600 mb-1">Momento de necesidad</label>
-            <select id="filtro-momento" name="momento" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-              <option value="">Todos los momentos</option>
-              {(facets.momentos || []).map((opt) => (
-                <option value={opt.value} selected={momentoParam === opt.value}>
-                  {opt.label} ({opt.count})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {(facets.contextos || []).length > 0 && (
-          <div>
-            <label for="filtro-contexto" class="block text-[11px] font-semibold text-slate-600 mb-1">Contexto de uso</label>
-            <select id="filtro-contexto" name="contexto" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-              <option value="">Todos los contextos</option>
-              {(facets.contextos || []).map((opt) => (
-                <option value={opt.value} selected={contextoParam === opt.value}>
-                  {opt.label} ({opt.count})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {(facets.objetivos || []).length > 0 && (
-          <div>
-            <label for="filtro-objetivo" class="block text-[11px] font-semibold text-slate-600 mb-1">Objetivo de aplicación</label>
-            <select id="filtro-objetivo" name="objetivo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-              <option value="">Todos los objetivos</option>
-              {(facets.objetivos || []).map((opt) => (
-                <option value={opt.value} selected={objetivoParam === opt.value}>
-                  {opt.label} ({opt.count})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {categoriaParam && <input type="hidden" name="categoria" value={categoriaParam} />}
-
-        <div class="flex items-center gap-2 lg:col-start-5">
-          <button
-            type="submit"
-            class="flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-white cursor-pointer hover:opacity-95"
-            style="background-color: var(--brand-primary);"
-          >
-            Filtrar
-          </button>
-          {hasActiveFilters && (
-            <a href="/explorar" class="px-3 py-2 text-sm text-slate-600 hover:underline shrink-0">Limpiar</a>
-          )}
-        </div>
-      </div>
+<PortalLayout title={activeCategoria ? `${activeCategoria.nombreCorto} · Explorar Iwagé Conocimiento` : 'Explorar Catálogo · Iwagé Conocimiento'} activeNav="explorar">
+  <Hero
+    size="band"
+    image="/images/cursos/hero-naturaleza.webp"
+    eyebrow="Catálogo Iwagé"
+    title={activeCategoria ? activeCategoria.nombre : 'Encuentra conocimiento para tu próximo paso'}
+    description={activeCategoria ? activeCategoria.descripcion : 'Busca por necesidad, formato o contexto. Todos los recursos muestran su origen, acceso y disponibilidad antes de que decidas.'}
+  />
+  <Container as="section" class="py-8 sm:py-10">
+    <form method="get" action="/explorar" class="mx-auto flex w-full max-w-3xl flex-col gap-3 sm:flex-row sm:items-center">
+      <label for="catalog-q" class="sr-only">Buscar en el catálogo</label>
+      <input id="catalog-q" type="search" name="q" value={qParam} placeholder="Título, tema u objetivo" class="ui-control flex-1" />
+      {filtrosParaBusqueda.map(([key, value]) => <input type="hidden" name={key} value={value} />)}
+      <button type="submit" class="ui-button shrink-0"><Icon name="buscar" class="h-4 w-4 shrink-0" />Buscar</button>
     </form>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-      <span>
-        Mostrando <strong>{filtered.length}</strong> de {allItems.length} {allItems.length === 1 ? 'recurso' : 'recursos'}
-      </span>
-      <a href="/api/public/recursos" class="font-mono text-[11px] text-slate-500 hover:text-slate-800">
-        API JSON catálogo
-      </a>
+    <div class="mt-7 grid items-start gap-7 lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside class="sticky top-24 hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 lg:block" aria-label="Filtros del catálogo">
+        <div class="mb-5 flex items-center justify-between"><h2 class="flex items-center gap-2 text-sm font-semibold"><Icon name="filtro" class="h-4 w-4 shrink-0" />Filtrar</h2>{hasActiveFilters && <a href="/explorar" class="text-xs text-[var(--color-brand)] underline">Limpiar</a>}</div>
+        <CatalogFilterForm idPrefix="desktop" {...filterProps} />
+      </aside>
+      <div class="min-w-0">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-[var(--color-text-muted)]" role="status"><strong class="text-[var(--color-text)]">{filtered.length}</strong> de {allItems.length} recursos</p>
+          <button id="catalog-filter-open" type="button" aria-controls="catalog-filter-dialog" class="ui-button-secondary lg:hidden">Filtros {activeFilters.length ? `(${activeFilters.length})` : ''}</button>
+          <a href="/api/public/recursos" class="hidden text-xs text-[var(--color-text-muted)] hover:underline sm:block">API JSON</a>
+        </div>
+        {activeFilters.length > 0 && <div class="mb-5 flex flex-wrap gap-2" aria-label="Filtros activos">{activeFilters.map((filter) => <a key={filter.key} href={filter.href} class="inline-flex min-h-9 items-center gap-2 rounded-full bg-[var(--color-brand-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-brand)]" aria-label={`Quitar filtro ${filter.label}: ${filter.value}`}><span>{filter.label}: {filter.value}</span><span aria-hidden="true">×</span></a>)}<a href="/explorar" class="inline-flex min-h-9 items-center px-2 text-xs font-semibold underline">Limpiar todo</a></div>}
+        {catalogLoadError ? <Alert tone="warning" title="Catálogo temporalmente no disponible">No fue posible consultar el catálogo. <a href={Astro.url.pathname + Astro.url.search} class="font-semibold underline">Intenta recargar en unos segundos</a>.</Alert> : allItems.length === 0 ? <EmptyState title="Aún no hay recursos publicados" description="El catálogo se actualizará automáticamente cuando haya nuevos contenidos." actionHref="/" actionLabel="Volver al inicio" /> : filtered.length === 0 ? <EmptyState title="No encontramos coincidencias" description="Prueba con una necesidad más amplia o quita algunos filtros." actionHref="/explorar" actionLabel="Ver todos los recursos" />  : <div class="space-y-10">{grupos.map((grupo) => (
+          <section key={grupo.slug} aria-labelledby={`grupo-${grupo.slug}`}>
+            <header class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[var(--color-border)] pb-2">
+              <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2"><Icon name={iconoCategoria(grupo.slug)} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{grupo.nombreCorto}</h2>
+              <p class="text-xs text-[var(--color-text-muted)]">{grupo.total} {grupo.total === 1 ? 'recurso' : 'recursos'}</p>
+            </header>
+            {grupo.descripcion && <p class="mb-4 max-w-2xl text-sm leading-relaxed text-[var(--color-text-muted)]">{grupo.descripcion}</p>}
+            <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{grupo.items.map((recurso) => <ResourceCard recurso={recurso} />)}</div>
+          </section>
+        ))}</div>}
+      </div>
     </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {catalogLoadError ? (
-        <div class="col-span-full rounded-2xl border border-amber-200 bg-amber-50 p-10 text-center space-y-3">
-          <p class="text-sm font-semibold text-amber-950">Catálogo temporalmente no disponible</p>
-          <p class="text-xs text-amber-900">
-            No fue posible consultar Strapi en este momento. Intenta recargar en unos segundos.
-          </p>
-          <a href={Astro.url.pathname + Astro.url.search} class="inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-amber-900 text-white hover:opacity-90">
-            Reintentar carga
-          </a>
-        </div>
-      ) : allItems.length === 0 ? (
-        <div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
-          <p class="text-sm font-medium text-slate-700">Aún no hay recursos publicados en el catálogo.</p>
-          <a href="/" class="inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200">
-            Volver al inicio
-          </a>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
-          <p class="text-sm font-medium text-slate-700">No encontramos recursos que coincidan con esos filtros.</p>
-          <a href="/explorar" class="inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200">
-            Ver todos los recursos
-          </a>
-        </div>
-      ) : (
-        filtered.map((recurso) => <ResourceCard recurso={recurso} />)
-      )}
-    </div>
-  </section>
+  </Container>
+  <dialog id="catalog-filter-dialog" class="fixed inset-y-0 left-auto right-0 m-0 h-full w-[min(22rem,92vw)] max-w-none overflow-y-auto border-0 bg-[var(--color-surface-raised)] p-5 text-[var(--color-text)] shadow-xl backdrop:bg-[#10281c]/50" aria-label="Filtros del catálogo">
+    <div class="mb-5 flex items-center justify-between"><h2 class="flex items-center gap-2 text-lg font-semibold"><Icon name="filtro" class="h-5 w-5 shrink-0" />Filtrar catálogo</h2><button id="catalog-filter-close" type="button" aria-label="Cerrar filtros" class="h-11 w-11 rounded-xl border border-[var(--color-border)]">✕</button></div>
+    <CatalogFilterForm idPrefix="mobile" {...filterProps} />
+  </dialog>
+  <script is:inline>
+    const dialog = document.getElementById('catalog-filter-dialog');
+    document.getElementById('catalog-filter-open')?.addEventListener('click', () => dialog?.showModal());
+    document.getElementById('catalog-filter-close')?.addEventListener('click', () => dialog?.close());
+    dialog?.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+  </script>
 </PortalLayout>

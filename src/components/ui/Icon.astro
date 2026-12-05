@@ -1,0 +1,11 @@
+---
+// Icono decorativo de trazo fino: acompaña al texto, nunca informa por sí solo.
+// Se pide por nombre registrado (icono) o, en contadas ocasiones, por una traza ya resuelta (d).
+// Sin trazo no se pinta nada: un nombre mal escrito no deja una caja vacía junto al título.
+import { icono } from '../../lib/ui-iconos.mjs';
+
+interface Props { d?: string; name?: string; class?: string; }
+const { d = '', name = '', class: className = 'h-5 w-5' } = Astro.props;
+const trazo = d || icono(name);
+---
+{trazo && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class={className}><path d={trazo} /></svg>}

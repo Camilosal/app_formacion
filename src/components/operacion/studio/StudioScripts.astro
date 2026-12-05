@@ -28,8 +28,8 @@
     tabBtns.forEach((b) => {
       const isCurrent = b.getAttribute('data-tab-target') === tabName;
       b.className = isCurrent
-        ? 'studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition bg-slate-900 text-white'
-        : 'studio-tab-btn px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+        ? `studio-tab-btn text-sm cursor-pointer transition ui-button`
+        : `studio-tab-btn text-sm cursor-pointer transition ui-button-secondary`;
     });
     const url = new URL(window.location.href);
     url.searchParams.set('tab', tabName);
@@ -53,9 +53,8 @@
   function showBanner(el, msg, isError) {
     if (!el) return;
     el.textContent = msg;
-    el.className = isError
-      ? 'text-xs rounded-xl px-4 py-2.5 border border-rose-200 bg-rose-50 text-rose-800'
-      : 'text-xs rounded-xl px-4 py-2.5 border border-emerald-200 bg-emerald-50 text-emerald-900';
+    el.className = 'ui-alert text-xs';
+    el.setAttribute('data-tone', isError ? 'danger' : 'success');
     el.classList.remove('hidden');
   }
 
@@ -389,14 +388,14 @@
         }
         box.innerHTML = '';
         const title = document.createElement('p');
-        title.className = 'font-semibold text-sky-950 mb-1.5';
+        title.className = 'font-semibold text-[var(--color-text)] mb-1.5';
         title.textContent = `Próximas franjas disponibles en "${recurso}" (${slots.length}):`;
         box.appendChild(title);
         const list = document.createElement('div');
         list.className = 'flex flex-wrap gap-1.5';
         slots.slice(0, 12).forEach((s) => {
           const chip = document.createElement('span');
-          chip.className = 'px-2 py-0.5 rounded-md bg-white border border-sky-200 font-mono text-[11px]';
+          chip.className = 'ui-badge font-mono text-[10px]';
           chip.textContent = `${s.fecha} ${String(s.hora_inicio || '').slice(0, 5)} (${s.capacidad_disponible} cupos)`;
           list.appendChild(chip);
         });
@@ -465,12 +464,12 @@
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) {
       importMdPreview.textContent = j.error || 'Error procesando el Markdown.';
-      importMdPreview.className = 'text-xs text-rose-700 font-medium';
+      importMdPreview.className = 'text-xs text-[var(--color-danger)] font-medium';
       return;
     }
     if (dryRun) {
       importMdPreview.textContent = `Vista previa OK: ${j.stats.modulosCount} módulos · ${j.stats.leccionesCount} lecciones · ${j.stats.bloquesCount} bloques listos para importar.`;
-      importMdPreview.className = 'text-xs text-emerald-800 font-semibold';
+      importMdPreview.className = 'text-xs text-[var(--color-success)] font-semibold';
       return;
     }
     window.location.href = `${window.location.pathname}?tab=curriculo`;

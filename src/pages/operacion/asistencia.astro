@@ -1,6 +1,8 @@
 ---
 import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
 import { helpAttrs } from '../../lib/operacion-help.mjs';
 
@@ -11,17 +13,17 @@ if (!(await validateAdminSession(token))) {
 ---
 
 <PortalLayout title="Asistencia QR · Operación Formación" activeNav="operacion">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-    <div class="flex items-center justify-between">
-      <div>
-        <a href="/operacion" class="text-xs text-slate-500 hover:underline">← Panel Operativo</a>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">Check-in de Asistencia Presencial (QR / Eventos)</h1>
-      </div>
-    </div>
+  <Container class="py-10 space-y-6">
+    <PageHeader
+      title="Check-in de Asistencia Presencial (QR / Eventos)"
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <a href="/operacion" class="inline-block text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">← Panel Operativo</a>
+    </PageHeader>
 
     <HelpSectionCard sectionKey="asistencia_qr" />
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+    <div class="ui-card p-6 space-y-4">
       <form id="checkin-form" class="flex flex-col sm:flex-row gap-3">
         <input
           id="qr-input"
@@ -29,40 +31,39 @@ if (!(await validateAdminSession(token))) {
           type="text"
           required
           placeholder="Escanea QR-... o escribe código MAT-2026-... o CON-2026-..."
-          class="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-mono"
+          class="ui-control flex-1 font-mono"
           {...helpAttrs('op_qr_input')}
         />
         <button
           type="submit"
-          class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white cursor-pointer"
-          style="background-color: var(--brand-primary);"
+          class="ui-button cursor-pointer"
         >
           Confirmar asistencia
         </button>
       </form>
 
-      <div id="checkin-result" class="hidden rounded-xl p-4 text-sm"></div>
+      <div id="checkin-result" class="ui-alert text-sm hidden"></div>
     </div>
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+    <div class="ui-card p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold text-slate-900">Lista de asistentes por edición o evento (KH-06)</h2>
-          <p class="text-xs text-slate-600 mt-0.5">
+          <h2 class="text-base font-bold text-[var(--color-text)]">Lista de asistentes por edición o evento (KH-06)</h2>
+          <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
             Incluye inscripciones directas (<code class="font-mono">CON-...</code>) sin curso y matrículas (<code class="font-mono">MAT-...</code>).
           </p>
         </div>
-        <select id="edicion-roster-select" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white min-w-[260px]">
+        <select id="edicion-roster-select" class="ui-control text-xs w-auto min-w-[260px]">
           <option value="">Selecciona una edición / evento...</option>
         </select>
       </div>
 
       <div id="roster-summary" class="hidden grid grid-cols-3 gap-3 text-xs"></div>
-      <div id="roster-list" class="space-y-2 text-xs text-slate-600">
-        <p class="text-slate-500">Elige una edición o evento abierto para cargar la lista de inscritos.</p>
+      <div id="roster-list" class="space-y-2 text-xs text-[var(--color-text-muted)]">
+        <p>Elige una edición o evento abierto para cargar la lista de inscritos.</p>
       </div>
     </div>
-  </section>
+  </Container>
 
   <script is:inline>
     const form = document.getElementById('checkin-form');
@@ -81,14 +82,16 @@ if (!(await validateAdminSession(token))) {
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) {
         const reg = j.registro || j.matricula || {};
-        resEl.className = 'rounded-xl p-4 text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
+        resEl.className = 'ui-alert text-sm';
+        resEl.setAttribute('data-tone', 'success');
         resEl.textContent = `${j.alreadyChecked ? 'Asistencia ya registrada' : 'Asistencia confirmada'} · ${reg.estudiante || ''} (${reg.recurso || reg.programa || ''}) · ${reg.codigo || ''}`;
         if (input) input.value = '';
         if (rosterSelect && rosterSelect.value) {
           await loadRoster(rosterSelect.value);
         }
       } else {
-        resEl.className = 'rounded-xl p-4 text-sm bg-rose-50 border border-rose-200 text-rose-900';
+        resEl.className = 'ui-alert text-sm';
+        resEl.setAttribute('data-tone', 'danger');
         resEl.textContent = j.error || 'No se pudo registrar el check-in.';
       }
       resEl.classList.remove('hidden');
@@ -98,61 +101,61 @@ if (!(await validateAdminSession(token))) {
     async function loadRoster(edicionCodigo) {
       if (!edicionCodigo) {
         rosterSummary.classList.add('hidden');
-        rosterList.innerHTML = '<p class="text-slate-500">Elige una edición o evento abierto para cargar la lista de inscritos.</p>';
+        rosterList.innerHTML = '<p class="text-[var(--color-text-muted)]">Elige una edición o evento abierto para cargar la lista de inscritos.</p>';
         return;
       }
       const r = await fetch(`/api/operacion/asistencia/checkin?edicionCodigo=${encodeURIComponent(edicionCodigo)}`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) {
         rosterSummary.classList.add('hidden');
-        rosterList.innerHTML = `<p class="text-rose-700">${j.error || 'No se pudo cargar la lista.'}</p>`;
+        rosterList.innerHTML = `<p class="text-[var(--color-danger)]">${j.error || 'No se pudo cargar la lista.'}</p>`;
         return;
       }
 
       const s = j.summary || {};
       rosterSummary.innerHTML = `
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-          <span class="text-slate-500 block">Inscritos activos</span>
-          <strong class="text-lg text-slate-900">${s.totalInscritos ?? 0}${s.cupoMaximo ? ` / ${s.cupoMaximo}` : ''}</strong>
+        <div class="ui-card p-3">
+          <span class="text-[var(--color-text-muted)] block">Inscritos activos</span>
+          <strong class="text-lg text-[var(--color-text)]">${s.totalInscritos ?? 0}${s.cupoMaximo ? ` / ${s.cupoMaximo}` : ''}</strong>
         </div>
-        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-          <span class="text-emerald-700 block">Asistencia confirmada</span>
-          <strong class="text-lg text-emerald-950">${s.asistidos ?? 0}</strong>
+        <div class="ui-card p-3" style="background: var(--color-success-soft); border-color: transparent;">
+          <span class="text-[var(--color-success)] block">Asistencia confirmada</span>
+          <strong class="text-lg text-[var(--color-success)]">${s.asistidos ?? 0}</strong>
         </div>
-        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
-          <span class="text-amber-700 block">Pendientes de ingreso</span>
-          <strong class="text-lg text-amber-950">${s.pendientes ?? 0}</strong>
+        <div class="ui-card p-3" style="background: var(--color-warning-soft); border-color: transparent;">
+          <span class="text-[var(--color-warning)] block">Pendientes de ingreso</span>
+          <strong class="text-lg text-[var(--color-warning)]">${s.pendientes ?? 0}</strong>
         </div>
       `;
       rosterSummary.classList.remove('hidden');
 
       const asistentes = Array.isArray(j.asistentes) ? j.asistentes : [];
       if (asistentes.length === 0) {
-        rosterList.innerHTML = '<p class="text-slate-500">Sin participantes inscritos en esta edición todavía.</p>';
+        rosterList.innerHTML = '<p class="text-[var(--color-text-muted)]">Sin participantes inscritos en esta edición todavía.</p>';
         return;
       }
 
       rosterList.innerHTML = '';
       for (const a of asistentes) {
         const row = document.createElement('div');
-        row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5';
+        row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3.5 py-2.5';
         const info = document.createElement('div');
         info.innerHTML = `
-          <p class="font-semibold text-slate-900">${a.estudiante} <span class="font-mono text-[11px] text-slate-500">(${a.codigo})</span></p>
-          <p class="text-[11px] text-slate-500">${a.email || ''} ${a.qrToken ? `· QR: <code class="font-mono">${a.qrToken}</code>` : ''}</p>
+          <p class="font-semibold text-[var(--color-text)]">${a.estudiante} <span class="font-mono text-[11px] text-[var(--color-text-muted)]">(${a.codigo})</span></p>
+          <p class="text-[11px] text-[var(--color-text-muted)]">${a.email || ''} ${a.qrToken ? `· QR: <code class="font-mono">${a.qrToken}</code>` : ''}</p>
         `;
         row.appendChild(info);
 
         if (a.asistenciaConfirmadaAt) {
           const badge = document.createElement('span');
-          badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-semibold';
+          badge.className = 'ui-badge';
+          badge.setAttribute('data-tone', 'success');
           badge.textContent = `Confirmada (${new Date(a.asistenciaConfirmadaAt).toLocaleString('es-CO')})`;
           row.appendChild(badge);
         } else {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer hover:opacity-95';
-          btn.style.backgroundColor = 'var(--brand-primary)';
+          btn.className = 'ui-button text-xs cursor-pointer';
           btn.textContent = 'Check-in 1-clic';
           btn.addEventListener('click', () => runCheckin({ codigo: a.codigo }));
           row.appendChild(btn);

@@ -1,5 +1,11 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Hero from '../../components/ui/Hero.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
+import ActionLink from '../../components/ui/ActionLink.astro';
+import Icon from '../../components/ui/Icon.astro';
 import { projectPublicPortfolioCard } from '../../lib/kh-portfolio-core.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
@@ -23,73 +29,65 @@ try {
 ---
 
 <PortalLayout title="Portafolio Abierto de Evidencias · Iwagé Conocimiento" activeNav="portafolio">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-800">Conocimiento Apropiado V3 · Consentimiento Revocable</p>
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Portafolio Abierto de Aplicaciones Reales</h1>
-        <p class="text-sm text-slate-600 mt-1 max-w-3xl">
-          Ejemplos documentados en campo, finca o taller, aprobados bajo rúbrica de 4 niveles y publicados únicamente con autorización expresa y revocable de cada autor.
-        </p>
-      </div>
-      <a href="/mi-aprendizaje/proyectos" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:opacity-95 shrink-0">
-        Gestionar mi privacidad →
-      </a>
-    </header>
-
+  <Hero
+    size="band"
+    image="/images/cursos/frente-investigacion.webp"
+    eyebrow="Conocimiento Apropiado V3 · Consentimiento Revocable"
+    title="Portafolio Abierto de Aplicaciones Reales"
+    description="Ejemplos documentados en campo, finca o taller, aprobados bajo rúbrica de 4 niveles y publicados únicamente con autorización expresa y revocable de cada autor."
+  >
+    <ActionLink slot="actions" href="/mi-aprendizaje/proyectos" variant="secondary">Gestionar mi privacidad →</ActionLink>
+  </Hero>
+  <Container class="py-10 sm:py-14 space-y-8">
     {portfolioCards.length === 0 ? (
-      <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
-        <p class="text-base font-bold text-slate-900">Aún no hay evidencias compartidas públicamente</p>
-        <p class="text-sm text-slate-600">
-          Por política de privacidad del Hub (Ley 1581), todas las entregas permanecen privadas hasta que su titular autorice mostrarlas aquí.
-        </p>
-      </div>
+      <EmptyState
+        title="Aún no hay evidencias compartidas públicamente"
+        description="Por política de privacidad del Hub (Ley 1581), todas las entregas permanecen privadas hasta que su titular autorice mostrarlas aquí."
+      />
     ) : (
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         {portfolioCards.map((card) => (
-          <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+          <article class="ui-card p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">
-                {card.marcaNombre}
-              </span>
-              <span class="text-slate-500">
-                Autor: <strong class="text-slate-800">{card.autorVisible}</strong>
+              <StatusBadge tone="success">{card.marcaNombre}</StatusBadge>
+              <span class="text-[var(--color-text-muted)]">
+                Autor: <strong class="text-[var(--color-text)]">{card.autorVisible}</strong>
               </span>
             </div>
 
             <div>
-              <h2 class="text-base font-bold text-slate-900">{card.programaTitulo}</h2>
-              {card.leccionTitulo && <p class="text-xs text-slate-500">Misión / Lección: {card.leccionTitulo}</p>}
+              <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]"><Icon name="portafolio" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />{card.programaTitulo}</h2>
+              {card.leccionTitulo && <p class="text-xs text-[var(--color-text-muted)]">Misión / Lección: {card.leccionTitulo}</p>}
             </div>
 
             {card.evidenciaTexto && (
-              <p class="text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-200 whitespace-pre-line">
+              <p class="text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-[var(--radius-md)] p-3 border border-[var(--color-border)] whitespace-pre-line">
                 {card.evidenciaTexto}
               </p>
             )}
 
             {card.errorObservadoEmt && (
-              <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-xs">
-                <p class="font-semibold text-amber-900">Aprendizaje desde el error (EMT):</p>
-                <p class="mt-1 text-slate-700">{card.errorObservadoEmt}</p>
+              <div class="rounded-[var(--radius-md)] bg-[var(--color-warning-soft)] border border-[#f5d89b] p-3 text-xs">
+                <p class="flex items-center gap-2 font-semibold text-[var(--color-warning)]"><Icon name="progreso" class="h-4 w-4 shrink-0" />Aprendizaje desde el error (EMT):</p>
+                <p class="mt-1 text-[var(--color-text-muted)]">{card.errorObservadoEmt}</p>
               </div>
             )}
 
             {card.reflexionMetacognitiva && (
-              <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3 text-xs">
-                <p class="font-semibold text-indigo-900">Reflexión de transferencia:</p>
-                <p class="mt-1 text-slate-700">{card.reflexionMetacognitiva}</p>
+              <div class="rounded-[var(--radius-md)] bg-[var(--color-info-soft)] border border-[#bae6fd] p-3 text-xs">
+                <p class="flex items-center gap-2 font-semibold text-[var(--color-info)]"><Icon name="aprendizaje" class="h-4 w-4 shrink-0" />Reflexión de transferencia:</p>
+                <p class="mt-1 text-[var(--color-text-muted)]">{card.reflexionMetacognitiva}</p>
               </div>
             )}
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
-              <span>
-                Rúbrica Tier 6: <strong>{card.rubricaNivelPromedio ? `${card.rubricaNivelPromedio}/4` : 'Aprobada'}</strong>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
+              <span class="flex items-center gap-2">
+                <Icon name="resultados" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />Rúbrica Tier 6: <strong class="text-[var(--color-text)]">{card.rubricaNivelPromedio ? `${card.rubricaNivelPromedio}/4` : 'Aprobada'}</strong>
                 {card.paresCount > 0 ? ` · ${card.paresCount} eval. pares` : ''}
               </span>
               {card.archivoPublicoUrl && (
-                <a href={card.archivoPublicoUrl} target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-800 underline">
-                  Ver adjunto autorizado ↗
+                <a href={card.archivoPublicoUrl} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 font-semibold text-[var(--color-brand)] underline">
+                  <Icon name="documento" class="h-4 w-4 shrink-0" />Ver adjunto autorizado ↗
                 </a>
               )}
             </div>
@@ -97,5 +95,5 @@ try {
         ))}
       </div>
     )}
-  </section>
+  </Container>
 </PortalLayout>

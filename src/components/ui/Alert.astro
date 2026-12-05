@@ -1,0 +1,8 @@
+---
+interface Props { tone?: 'info' | 'success' | 'warning' | 'danger'; title?: string; class?: string; }
+const { tone = 'info', title, class: className = '' } = Astro.props;
+---
+<div class={`ui-alert ${className}`} data-tone={tone} role={tone === 'danger' ? 'alert' : 'status'}>
+  {title && <p class="font-semibold">{title}</p>}
+  <div class="text-sm leading-relaxed"><slot /></div>
+</div>

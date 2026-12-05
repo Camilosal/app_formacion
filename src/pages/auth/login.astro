@@ -1,5 +1,6 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { buildReservasPortalUrls } from '../../lib/reservas-sync';
 
@@ -32,37 +33,37 @@ const errorNotice = errorCode
 ---
 
 <PortalLayout title="Portal de Usuario · Formación Hub" activeNav="mi-aprendizaje">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-5">
+  <Container as="section" class="py-10 space-y-5">
     {errorNotice && (
-      <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
+      <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-4 py-3 text-xs sm:text-sm text-[var(--color-warning)] flex flex-wrap items-center justify-between gap-3">
         <span>{errorNotice}</span>
-        <a href={loginUrl} class="font-semibold text-amber-900 underline shrink-0">
+        <a href={loginUrl} class="font-semibold text-[var(--color-warning)] underline shrink-0">
           Entrar a Mi Cuenta →
         </a>
       </div>
     )}
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+    <div class="ui-card p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
       <div class="space-y-4">
-        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--color-success-soft)] text-[var(--color-success)] border border-[var(--color-border)]">
           Cuenta única del ecosistema Iwagé
         </span>
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
+        <h1 class="ui-title">
           Tu acceso a cursos, aulas y certificados vive en Mi Cuenta
         </h1>
-        <p class="text-sm text-slate-600 leading-relaxed">
+        <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
           Desde el Portal de Usuarios administrado en Reservas gestionas con una sola cuenta tus cursos inscritos, entregas, certificados PDF, reservas de talleres, compras, predios y alojamientos.
         </p>
 
-        <div class="flex flex-wrap gap-1.5 pt-0.5 text-[11px] font-medium text-slate-600">
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Formación Hub</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Reservas</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Tierras</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Hospeda</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Naturaleza</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Café</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Meliponas</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">Espacios Plus</span>
+        <div class="flex flex-wrap gap-1.5 pt-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Formación Hub</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Reservas</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Tierras</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Hospeda</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Naturaleza</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Café</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Meliponas</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Espacios Plus</span>
         </div>
 
         <div class="flex flex-wrap gap-3 pt-1">
@@ -75,34 +76,34 @@ const errorNotice = errorCode
           </a>
           <a
             href={registroUrl}
-            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-border)]"
           >
             Crear cuenta gratis
           </a>
         </div>
       </div>
 
-      <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 space-y-4">
+      <div class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-5 sm:p-6 space-y-4">
         <div>
-          <h2 class="text-base font-bold text-slate-900">¿Aún no tienes cuenta o quieres continuar con tu correo?</h2>
-          <p class="text-xs text-slate-600 mt-1">
+          <h2 class="text-base font-bold text-[var(--color-text)]">¿Aún no tienes cuenta o quieres continuar con tu correo?</h2>
+          <p class="text-xs text-[var(--color-text-muted)] mt-1">
             Ingresa tu correo: verificaremos si ya existe tu cuenta o crearemos tu perfil de cliente para llevarte directo al registro e inscripción.
           </p>
         </div>
 
         <form id="portal-check-form" data-volver={safeFormacionVolver} class="space-y-3">
           <div>
-            <label for="portal-nombre" class="block text-xs font-medium text-slate-700 mb-1">Nombre completo (si eres nuevo)</label>
+            <label for="portal-nombre" class="block text-xs font-medium text-[var(--color-text)] mb-1">Nombre completo (si eres nuevo)</label>
             <input
               id="portal-nombre"
               name="nombre"
               type="text"
               placeholder="Tu nombre y apellido"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+              class="w-full ui-card px-3.5 py-2 text-sm"
             />
           </div>
           <div>
-            <label for="portal-email" class="block text-xs font-medium text-slate-700 mb-1">Correo electrónico *</label>
+            <label for="portal-email" class="block text-xs font-medium text-[var(--color-text)] mb-1">Correo electrónico *</label>
             <input
               id="portal-email"
               name="email"
@@ -110,7 +111,7 @@ const errorNotice = errorCode
               required
               autocomplete="email"
               placeholder="tu@correo.com"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+              class="w-full ui-card px-3.5 py-2 text-sm"
             />
           </div>
           <button
@@ -126,7 +127,7 @@ const errorNotice = errorCode
         <div id="portal-check-feedback" class="hidden rounded-xl px-4 py-3 text-xs border"></div>
       </div>
     </div>
-  </section>
+  </Container>
 
   <script is:inline>
     const form = document.getElementById('portal-check-form');
@@ -157,13 +158,13 @@ const errorNotice = errorCode
         }
         if (feedback) {
           feedback.textContent = json.error || 'No pudimos verificar tu correo.';
-          feedback.className = 'rounded-xl px-4 py-3 text-xs border bg-rose-50 border-rose-200 text-rose-900';
+          feedback.className = 'rounded-xl px-4 py-3 text-xs border bg-[var(--color-danger-soft)] border-[var(--color-border)] text-[var(--color-danger)]';
           feedback.classList.remove('hidden');
         }
       } catch {
         if (feedback) {
           feedback.textContent = 'Error de conexión. Intenta nuevamente.';
-          feedback.className = 'rounded-xl px-4 py-3 text-xs border bg-rose-50 border-rose-200 text-rose-900';
+          feedback.className = 'rounded-xl px-4 py-3 text-xs border bg-[var(--color-danger-soft)] border-[var(--color-border)] text-[var(--color-danger)]';
           feedback.classList.remove('hidden');
         }
       } finally {

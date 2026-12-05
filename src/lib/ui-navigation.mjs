@@ -6,6 +6,9 @@ import {
 
 const item = (label, href, options = {}) => ({ label, href, ...options });
 
+// Única fuente para nombrar la acción de cerrar la sesión del portal: header y páginas dicen lo mismo.
+export const PORTAL_LOGOUT_LABEL = 'Salir';
+
 function isActive(href, currentPath, currentSearch = '') {
   if (!href) return false;
   const [path, query] = href.split('?');
@@ -23,12 +26,11 @@ function publicNavigation(currentPath, currentSearch, hasPortalSession) {
     item('Portafolio', '/portafolio', { active: isActive('/portafolio', currentPath) }),
     item('Comunidad', '/comunidad', { active: isActive('/comunidad', currentPath) }),
   ];
-  if (hasPortalSession) links.push(item('Mi aprendizaje', '/mi-aprendizaje', { active: isActive('/mi-aprendizaje', currentPath) }));
-  else links.push(
-    item('Ingresar', '/api/portal/login?volver=%2Fmi-aprendizaje'),
-    item('Crear cuenta', '/api/portal/login?volver=%2Fmi-cuenta%2Fregistro', { variant: 'secondary' }),
-  );
-  return { shell: 'public', groups: [{ id: 'public', label: 'Navegación principal', items: links }], currentSearch };
+  // Un único acceso: quien no tiene sesión entra; quien ya la tiene va a su página de usuario.
+  const cta = hasPortalSession
+    ? item('Mi aprendizaje', '/mi-aprendizaje', { variant: 'primary' })
+    : item('Ingresar', '/auth/login?volver=%2Fmi-aprendizaje', { variant: 'primary' });
+  return { shell: 'public', groups: [{ id: 'public', label: 'Navegación principal', items: links }], cta, currentSearch };
 }
 
 function learningNavigation(currentPath, currentSearch) {
@@ -38,7 +40,12 @@ function learningNavigation(currentPath, currentSearch) {
     item('Proyectos', '/mi-aprendizaje/proyectos'),
     item('Licencias', '/mi-aprendizaje/licencias'),
   ].map((link) => ({ ...link, active: isActive(link.href, currentPath) }));
-  return { shell: 'learning', groups: [{ id: 'learning', label: 'Mi aprendizaje', items: links }], currentSearch };
+  return {
+    shell: 'learning',
+    groups: [{ id: 'learning', label: 'Mi aprendizaje', items: links }],
+    cta: { label: PORTAL_LOGOUT_LABEL, action: 'logout', variant: 'ghost' },
+    currentSearch,
+  };
 }
 
 /**
@@ -53,11 +60,11 @@ export function buildNavigation({
 } = {}) {
   const path = currentPath.split('?')[0].replace(/\/+$/, '') || '/';
   if (!currentSearch && currentPath.includes('?')) currentSearch = currentPath.slice(currentPath.indexOf('?'));
-  if (path === '/operacion/login') return { shell: 'auth', groups: [], contextSwitcher: [] };
+  if (path === '/operacion/login') return { shell: 'auth', groups: [], contextSwitcher: [], cta: item('Volver al catálogo', '/explorar', { variant: 'ghost' }) };
   if (path.startsWith('/operacion') && operatorSession) {
     const roles = normalizeEditorialRoles(operatorSession);
     const can = (capability) => hasOperatorCapability(operatorSession, capability);
-    const canCreate = can(CAP.EDIT_RESOURCE_DRAFT);
+    const canCreate = roles.some((role) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(role));
     const canEdit = canCreate || can(CAP.EDIT_FICHA_22);
     const canReview = can(CAP.APPROVE_TECHNICAL_REVIEW) || can(CAP.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH);
     const canOperate = can(CAP.OPERATE_EDITIONS);
@@ -101,12 +108,15 @@ export function buildNavigation({
     if (isAdmin || isAlly) groups.push({
       id: 'aliados', label: 'Aliados y licencias', items: [make('Aliados', '/operacion/aliados')],
     });
-    if (can(CAP.VIEW_GOVERNANCE) || isAdmin) groups.push({
+    const showGovernance = (can(CAP.VIEW_GOVERNANCE) || isAdmin) && !(roles.includes('facilitador_mediador') && !roles.some((role) => role !== 'facilitador_mediador'));
+    if (showGovernance) groups.push({
       id: 'gobernanza', label: 'Gobernanza', items: [make('Gobernanza y auditoría', '/operacion/gobernanza')],
     });
     if (isAdmin) groups.push({ id: 'administracion', label: 'Administración', items: [make('CMS técnico', '/admin', { external: true })] });
     return {
       shell: 'operations', groups, currentSearch, activeCursoSlug: courseSlug, roles,
+      // Solo se ofrece el salto a aprendizaje si el operador también tiene sesión de estudiante.
+      cta: portalSession ? item('Mi aprendizaje', '/mi-aprendizaje', { variant: 'ghost' }) : null,
       contextSwitcher: portalSession ? [
         { label: 'Operación', href: '/operacion', current: true },
         { label: 'Mi aprendizaje', href: '/mi-aprendizaje', current: false },
@@ -116,7 +126,7 @@ export function buildNavigation({
   if (path.startsWith('/mi-aprendizaje') || path.startsWith('/aula') || activeNav === 'mi-aprendizaje') {
     if (portalSession) return learningNavigation(path, currentSearch);
   }
-  if (activeNav === 'operacion' && !operatorSession) return { shell: 'auth', groups: [], contextSwitcher: [] };
+  if (activeNav === 'operacion' && !operatorSession) return { shell: 'auth', groups: [], contextSwitcher: [], cta: item('Volver al catálogo', '/explorar', { variant: 'ghost' }) };
   return publicNavigation(path, currentSearch, Boolean(portalSession));
 }
 

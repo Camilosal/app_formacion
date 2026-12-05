@@ -1,5 +1,8 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import LearningSecondaryNav from '../../components/ui/LearningSecondaryNav.astro';
 import {
   ENTREGA_PRIVACY_LABELS,
   ENTREGA_PRIVACY_LEVELS,
@@ -35,100 +38,94 @@ const libraryItems = workspace.libraryItems || [];
 ---
 
 <PortalLayout title="Laboratorio y Proyectos Aplicados · Iwagé Conocimiento" activeNav="mi-aprendizaje">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Laboratorio Aplicado V3 · KH-08</p>
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Mis Proyectos, Transferencia y Portafolio</h1>
-        <p class="text-sm text-slate-600 mt-1">
-          Lleva lo aprendido a un proyecto real, registra hitos en tus aplicaciones y verifica la transferencia a 30, 60 y 90 días.
-        </p>
+  <Container class="py-8 sm:py-12 space-y-6">
+    <LearningSecondaryNav currentPath="/mi-aprendizaje/proyectos" />
+    <PageHeader
+      eyebrow="Laboratorio Aplicado V3 · KH-08"
+      title="Mis Proyectos, Transferencia y Portafolio"
+      description="Lleva lo aprendido a un proyecto real, registra hitos en tus aplicaciones y verifica la transferencia a 30, 60 y 90 días."
+    >
+      <div class="mt-4 flex flex-wrap gap-2.5">
+        <a href="/mi-aprendizaje" class="ui-button-secondary text-xs">Volver a Mi Aprendizaje</a>
+        <a href="/portafolio" class="ui-button-secondary text-xs">Portafolio Abierto →</a>
       </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <a href="/mi-aprendizaje" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
-          ← Mi Biblioteca
-        </a>
-        <a href="/portafolio" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-900 hover:bg-indigo-100">
-          Portafolio Abierto →
-        </a>
-      </div>
-    </div>
+    </PageHeader>
 
     <!-- 1. Tablero LTEM por capas diferenciadas (sin métricas de vanidad) -->
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+    <section class="ui-card p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-bold text-slate-900">Tablero de Evidencia y Transferencia (LTEM Tiers 1–8)</h2>
-          <p class="text-xs text-slate-600">{ltem.politicaAntiVanidad}</p>
+          <h2 class="text-base font-bold text-[var(--color-text)]">Tablero de Evidencia y Transferencia (LTEM Tiers 1–8)</h2>
+          <p class="text-xs text-[var(--color-text-muted)]">{ltem.politicaAntiVanidad}</p>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--color-surface-muted)] text-[var(--color-text)]">
           Trazas xAPI internas: {workspace.xapiEvents.length}
         </span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
-          <p class="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Capa 1 · Participación</p>
-          <p class="text-lg font-bold text-slate-900">{ltem.participacion.matriculasTotales} mat.</p>
-          <p class="text-slate-600">Asistencia confirmada: {ltem.participacion.asistenciasConfirmadas}</p>
-          <p class="text-[11px] text-amber-800 font-medium">No valida competencia por sí sola</p>
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3.5 space-y-1">
+          <p class="font-bold text-[var(--color-text-muted)] uppercase tracking-wider text-[10px]">Capa 1 · Participación</p>
+          <p class="text-lg font-bold text-[var(--color-text)]">{ltem.participacion.matriculasTotales} mat.</p>
+          <p class="text-[var(--color-text-muted)]">Asistencia confirmada: {ltem.participacion.asistenciasConfirmadas}</p>
+          <p class="text-[11px] text-[var(--color-warning)] font-medium">No valida competencia por sí sola</p>
         </div>
 
-        <div class="rounded-xl border border-sky-200 bg-sky-50/50 p-3.5 space-y-1">
-          <p class="font-bold text-sky-800 uppercase tracking-wider text-[10px]">Capa 2 · Comprensión</p>
-          <p class="text-lg font-bold text-slate-900">
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-info-soft)]/50 p-3.5 space-y-1">
+          <p class="font-bold text-[var(--color-info)] uppercase tracking-wider text-[10px]">Capa 2 · Comprensión</p>
+          <p class="text-lg font-bold text-[var(--color-text)]">
             {ltem.comprension.promedioQuizPct !== null ? `${ltem.comprension.promedioQuizPct}%` : '—'}
           </p>
-          <p class="text-slate-600">Quizzes registrados: {ltem.comprension.quizzesRegistrados}</p>
-          <p class="text-[11px] text-sky-900">Compuerta Pre-Lab / diagnóstico</p>
+          <p class="text-[var(--color-text-muted)]">Quizzes registrados: {ltem.comprension.quizzesRegistrados}</p>
+          <p class="text-[11px] text-[var(--color-info)]">Compuerta Pre-Lab / diagnóstico</p>
         </div>
 
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-1">
-          <p class="font-bold text-emerald-800 uppercase tracking-wider text-[10px]">Capa 4 · Desempeño Tier 6</p>
-          <p class="text-lg font-bold text-emerald-950">
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/60 p-3.5 space-y-1">
+          <p class="font-bold text-[var(--color-success)] uppercase tracking-wider text-[10px]">Capa 4 · Desempeño Tier 6</p>
+          <p class="text-lg font-bold text-[var(--color-success)]">
             {ltem.desempenoObservable.entregasAprobadas} aprobadas
           </p>
-          <p class="text-slate-700">
+          <p class="text-[var(--color-text)]">
             Mejor nivel ejecución: {ltem.desempenoObservable.mejorNivelEjecucion ? `${ltem.desempenoObservable.mejorNivelEjecucion}/4` : 'Pendiente'}
           </p>
-          <p class="text-[11px] text-emerald-900">Certificados: {ltem.desempenoObservable.certificadosEmitidos}</p>
+          <p class="text-[11px] text-[var(--color-success)]">Certificados: {ltem.desempenoObservable.certificadosEmitidos}</p>
         </div>
 
-        <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-1">
-          <p class="font-bold text-indigo-800 uppercase tracking-wider text-[10px]">Capa 5 · Transferencia 30/60/90d</p>
-          <p class="text-lg font-bold text-indigo-950">{ltem.transferencia306090.checkinsRegistrados} chequeos</p>
-          <p class="text-slate-700">
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/60 p-3.5 space-y-1">
+          <p class="font-bold text-[var(--color-brand)] uppercase tracking-wider text-[10px]">Capa 5 · Transferencia 30/60/90d</p>
+          <p class="text-lg font-bold text-[var(--color-brand)]">{ltem.transferencia306090.checkinsRegistrados} chequeos</p>
+          <p class="text-[var(--color-text)]">
             Autónoma: {ltem.transferencia306090.clasificacion.autonoma} · Asistida: {ltem.transferencia306090.clasificacion.asistida}
           </p>
-          <p class="text-[11px] text-indigo-900">Hitos listos: {ltem.transferencia306090.hitosCompletados}/{ltem.transferencia306090.hitosTotales}</p>
+          <p class="text-[11px] text-[var(--color-brand)]">Hitos listos: {ltem.transferencia306090.hitosCompletados}/{ltem.transferencia306090.hitosTotales}</p>
         </div>
 
-        <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-1">
-          <p class="font-bold text-amber-800 uppercase tracking-wider text-[10px]">Capa 6 · Impacto Tier 8</p>
-          <p class="text-lg font-bold text-amber-950">{ltem.impacto.proyectosConImpactoDocumentado}</p>
-          <p class="text-slate-700">Proyectos con resultado medido en campo o taller</p>
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/60 p-3.5 space-y-1">
+          <p class="font-bold text-[var(--color-warning)] uppercase tracking-wider text-[10px]">Capa 6 · Impacto Tier 8</p>
+          <p class="text-lg font-bold text-[var(--color-warning)]">{ltem.impacto.proyectosConImpactoDocumentado}</p>
+          <p class="text-[var(--color-text)]">Proyectos con resultado medido en campo o taller</p>
         </div>
       </div>
     </section>
 
     <!-- 2. Próximos pasos acotados (Regla École 42: máximo 3) -->
     {recomendaciones.length > 0 && (
-      <section class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3" aria-label="Siguientes pasos recomendados">
+      <section class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/40 p-5 space-y-3" aria-label="Siguientes pasos recomendados">
         <div>
-          <h2 class="text-base font-bold text-emerald-950">Próximos pasos recomendados (máximo 3)</h2>
-          <p class="text-xs text-slate-600">
+          <h2 class="text-base font-bold text-[var(--color-success)]">Próximos pasos recomendados (máximo 3)</h2>
+          <p class="text-xs text-[var(--color-text-muted)]">
             Derivados de tus recursos activos y relaciones reales en el catálogo para evitar sobrecarga cognitiva.
           </p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           {recomendaciones.map((rec: any) => (
-            <a href={rec.href} class="rounded-xl border border-emerald-200 bg-white p-4 hover:border-emerald-400 transition block space-y-1.5">
+            <a href={rec.href} class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 hover:border-[var(--color-border)] transition block space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold">{rec.tipoRelacion}</span>
-                <span class="text-slate-500">{rec.marcaNombre}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] font-semibold">{rec.tipoRelacion}</span>
+                <span class="text-[var(--color-text-muted)]">{rec.marcaNombre}</span>
               </div>
-              <h3 class="text-sm font-bold text-slate-900">{rec.titulo}</h3>
-              <p class="text-xs text-slate-600">{rec.razon}</p>
+              <h3 class="text-sm font-bold text-[var(--color-text)]">{rec.titulo}</h3>
+              <p class="text-xs text-[var(--color-text-muted)]">{rec.razon}</p>
             </a>
           ))}
         </div>
@@ -136,17 +133,17 @@ const libraryItems = workspace.libraryItems || [];
     )}
 
     <!-- 3. Crear proyecto personal -->
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-      <h2 class="text-base font-bold text-slate-900">Nuevo Proyecto de Aplicación Personal</h2>
+    <section class="ui-card p-5 space-y-4">
+      <h2 class="text-base font-bold text-[var(--color-text)]">Nuevo Proyecto de Aplicación Personal</h2>
       <form id="create-project-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
         <label class="block space-y-1 sm:col-span-2">
-          <span class="font-semibold text-slate-700">Título del proyecto *</span>
-          <input name="titulo" type="text" required minlength="3" maxlength="140" placeholder="Ej. Manejo térmico y bioseguridad en galpón piloto" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <span class="font-semibold text-[var(--color-text)]">Título del proyecto *</span>
+          <input name="titulo" type="text" required minlength="3" maxlength="140" placeholder="Ej. Manejo térmico y bioseguridad en galpón piloto" class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2" />
         </label>
 
         <label class="block space-y-1">
-          <span class="font-semibold text-slate-700">Dominio operativo</span>
-          <select name="dominio" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+          <span class="font-semibold text-[var(--color-text)]">Dominio operativo</span>
+          <select name="dominio" class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 bg-[var(--color-surface-raised)]">
             {PROJECT_DOMAINS.map((dom) => (
               <option value={dom}>{PROJECT_DOMAIN_LABELS[dom] || dom}</option>
             ))}
@@ -154,8 +151,8 @@ const libraryItems = workspace.libraryItems || [];
         </label>
 
         <label class="block space-y-1">
-          <span class="font-semibold text-slate-700">Ventana configurable de seguimiento</span>
-          <select name="seguimientoPreset" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+          <span class="font-semibold text-[var(--color-text)]">Ventana configurable de seguimiento</span>
+          <select name="seguimientoPreset" class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 bg-[var(--color-surface-raised)]">
             <option value="estandar_30_60_90">Estándar (30 / 60 / 90 días)</option>
             <option value="ciclo_biologico_15_45_90">Ciclo biológico rápido (15 / 45 / 90 días)</option>
             <option value="obra_mobiliario_30_60_120">Obra / mobiliario (30 / 60 / 120 días)</option>
@@ -163,8 +160,8 @@ const libraryItems = workspace.libraryItems || [];
         </label>
 
         <label class="block space-y-1">
-          <span class="font-semibold text-slate-700">Recurso base vinculado (opcional)</span>
-          <select name="recursoSlug" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+          <span class="font-semibold text-[var(--color-text)]">Recurso base vinculado (opcional)</span>
+          <select name="recursoSlug" class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 bg-[var(--color-surface-raised)]">
             <option value="">— Sin vínculo específico —</option>
             {libraryItems.map((it: any) => (
               <option value={it.recursoSlug}>{it.titulo}</option>
@@ -173,70 +170,70 @@ const libraryItems = workspace.libraryItems || [];
         </label>
 
         <label class="block space-y-1">
-          <span class="font-semibold text-slate-700">Hito inicial (opcional)</span>
-          <input name="hitoInicial" type="text" placeholder="Ej. Instalar checklist QR en estación 1" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <span class="font-semibold text-[var(--color-text)]">Hito inicial (opcional)</span>
+          <input name="hitoInicial" type="text" placeholder="Ej. Instalar checklist QR en estación 1" class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2" />
         </label>
 
         <label class="block space-y-1 sm:col-span-2 lg:col-span-3">
-          <span class="font-semibold text-slate-700">Objetivo real en campo, taller o predio</span>
-          <textarea name="descripcion" rows="2" placeholder="Describe qué cambio operativo vas a comprobar fuera del aula." class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+          <span class="font-semibold text-[var(--color-text)]">Objetivo real en campo, taller o predio</span>
+          <textarea name="descripcion" rows="2" placeholder="Describe qué cambio operativo vas a comprobar fuera del aula." class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2"></textarea>
         </label>
 
         <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-3">
           <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95" style="background-color: var(--brand-primary);">
             + Crear proyecto privado
           </button>
-          <span id="create-project-status" class="text-xs text-slate-600"></span>
+          <span id="create-project-status" class="text-xs text-[var(--color-text-muted)]"></span>
         </div>
       </form>
     </section>
 
     <!-- 4. Listado de proyectos activos e hitos -->
     <section class="space-y-4">
-      <h2 class="text-lg font-bold text-slate-900">Mis Proyectos ({proyectos.length})</h2>
+      <h2 class="text-lg font-bold text-[var(--color-text)]">Mis Proyectos ({proyectos.length})</h2>
       {proyectos.length === 0 ? (
-        <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+        <div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-8 text-center text-sm text-[var(--color-text-muted)]">
           Todavía no has registrado proyectos aplicados. Crea el primero arriba para activar tus hitos y chequeos de transferencia.
         </div>
       ) : (
         <div class="space-y-5">
           {proyectos.map((pry: any) => (
-            <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4" data-project-id={pry.documentId}>
+            <article class="ui-card p-5 space-y-4" data-project-id={pry.documentId}>
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">{pry.codigo}</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">{pry.dominioLabel}</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-900 font-semibold">{pry.estado}</span>
+                    <span class="font-mono px-2 py-0.5 rounded bg-[var(--color-surface-muted)] text-[var(--color-text)]">{pry.codigo}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-success-soft)] border border-[var(--color-border)] text-[var(--color-success)] font-semibold">{pry.dominioLabel}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-info-soft)] border border-[var(--color-border)] text-[var(--color-info)] font-semibold">{pry.estado}</span>
                   </div>
-                  <h3 class="text-lg font-bold text-slate-900 mt-1">{pry.titulo}</h3>
-                  {pry.descripcion && <p class="text-sm text-slate-600 mt-1">{pry.descripcion}</p>}
+                  <h3 class="text-lg font-bold text-[var(--color-text)] mt-1">{pry.titulo}</h3>
+                  {pry.descripcion && <p class="text-sm text-[var(--color-text-muted)] mt-1">{pry.descripcion}</p>}
                   {pry.recurso && (
-                    <p class="text-xs text-slate-500 mt-1">
-                      Basado en: <a href={`/p/${pry.recurso.slug}`} class="underline text-emerald-800">{pry.recurso.titulo}</a>
+                    <p class="text-xs text-[var(--color-text-muted)] mt-1">
+                      Basado en: <a href={`/p/${pry.recurso.slug}`} class="underline text-[var(--color-success)]">{pry.recurso.titulo}</a>
                     </p>
                   )}
                 </div>
                 <div class="text-right text-xs">
-                  <p class="font-semibold text-slate-800">Avance hitos: {pry.progresoHitos.pct}%</p>
-                  <p class="text-slate-500">{pry.progresoHitos.completados}/{pry.progresoHitos.total} completados</p>
+                  <p class="font-semibold text-[var(--color-text)]">Avance hitos: {pry.progresoHitos.pct}%</p>
+                  <p class="text-[var(--color-text-muted)]">{pry.progresoHitos.completados}/{pry.progresoHitos.total} completados</p>
                 </div>
               </div>
 
               <!-- Hitos -->
-              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Hitos privados del proyecto</p>
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-4 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Hitos privados del proyecto</p>
                 {pry.hitos.length > 0 && (
                   <ul class="space-y-2 text-xs">
                     {pry.hitos.map((h: any) => (
-                      <li class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-lg border border-slate-200 px-3 py-2">
+                      <li class="flex flex-wrap items-center justify-between gap-2 bg-[var(--color-surface-raised)] rounded-lg border border-[var(--color-border)] px-3 py-2">
                         <div>
-                          <span class="font-semibold text-slate-900">{h.titulo}</span>
-                          {h.externalRef && <span class="ml-2 font-mono text-slate-500">Ref: {h.externalRef}</span>}
-                          <span class="ml-2 text-slate-500">({h.appOrigen})</span>
+                          <span class="font-semibold text-[var(--color-text)]">{h.titulo}</span>
+                          {h.externalRef && <span class="ml-2 font-mono text-[var(--color-text-muted)]">Ref: {h.externalRef}</span>}
+                          <span class="ml-2 text-[var(--color-text-muted)]">({h.appOrigen})</span>
                         </div>
                         <select
-                          class="milestone-state-select rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                          class="milestone-state-select rounded border border-[var(--color-border)] px-2 py-1 text-xs bg-[var(--color-surface-raised)]"
                           data-project-id={pry.documentId}
                           data-milestone-id={h.documentId}
                         >
@@ -249,65 +246,65 @@ const libraryItems = workspace.libraryItems || [];
                   </ul>
                 )}
                 <form class="add-milestone-form flex flex-wrap gap-2 text-xs" data-project-id={pry.documentId}>
-                  <input name="titulo" type="text" required minlength="3" placeholder="Nuevo hito ejecutable..." class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-3 py-1.5" />
-                  <select name="appOrigen" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">
+                  <input name="titulo" type="text" required minlength="3" placeholder="Nuevo hito ejecutable..." class="flex-1 min-w-[200px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5" />
+                  <select name="appOrigen" class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5">
                     <option value="formacion">Portal Formación</option>
                     <option value="iwagranja_app">BioCorral</option>
                     <option value="espacios_plus">Espacios Plus</option>
                     <option value="presencial">Campo / Taller</option>
                   </select>
-                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold cursor-pointer">+ Hito</button>
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-[var(--color-text)] text-white font-semibold cursor-pointer">+ Hito</button>
                 </form>
               </div>
 
               <!-- Ventanas 30/60/90d -->
-              <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
-                <p class="text-xs font-bold uppercase tracking-wider text-indigo-900">
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-4 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand)]">
                   Seguimiento de transferencia ({pry.seguimientoDias.join(' / ')} días)
                 </p>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   {pry.ventanasSeguimiento.map((w: any) => (
-                    <div class="rounded-lg border border-indigo-200 bg-white p-3 space-y-1">
+                    <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 space-y-1">
                       <div class="flex items-center justify-between">
-                        <span class="font-bold text-slate-900">Día {w.dia}</span>
+                        <span class="font-bold text-[var(--color-text)]">Día {w.dia}</span>
                         <span class={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           w.status === 'completado'
-                            ? 'bg-emerald-100 text-emerald-900'
+                            ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
                             : w.status === 'pendiente_vencido'
-                              ? 'bg-amber-100 text-amber-900'
-                              : 'bg-slate-100 text-slate-700'
+                              ? 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
+                              : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
                         }`}>
                           {w.status}
                         </span>
                       </div>
-                      <p class="text-[11px] text-slate-500">Objetivo: {new Date(w.fechaObjetivo).toLocaleDateString('es-CO')}</p>
+                      <p class="text-[11px] text-[var(--color-text-muted)]">Objetivo: {new Date(w.fechaObjetivo).toLocaleDateString('es-CO')}</p>
                       {w.check && (
-                        <div class="pt-1 border-t border-slate-100 space-y-0.5">
-                          <p class="font-semibold text-indigo-900">Tipo: {w.check.clasificacionTransferencia}</p>
-                          <p class="text-slate-700">{w.check.evidenciaTexto}</p>
+                        <div class="pt-1 border-t border-[var(--color-border)] space-y-0.5">
+                          <p class="font-semibold text-[var(--color-brand)]">Tipo: {w.check.clasificacionTransferencia}</p>
+                          <p class="text-[var(--color-text)]">{w.check.evidenciaTexto}</p>
                         </div>
                       )}
                     </div>
                   ))}
                 </div>
                 <form class="record-followup-form grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs" data-project-id={pry.documentId}>
-                  <select name="dia" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">
+                  <select name="dia" class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5">
                     {pry.seguimientoDias.map((d: number) => (
                       <option value={d}>Ventana Día {d}</option>
                     ))}
                   </select>
-                  <select name="clasificacionTransferencia" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">
+                  <select name="clasificacionTransferencia" class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5">
                     {TRANSFER_CLASSIFICATIONS.map((c) => (
                       <option value={c}>{c === 'autonoma' ? 'Autónoma' : c === 'asistida' ? 'Asistida' : 'No transferida'}</option>
                     ))}
                   </select>
-                  <input name="evidenciaTexto" type="text" required minlength="10" placeholder="¿Qué aplicaste en contexto real?" class="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5" />
+                  <input name="evidenciaTexto" type="text" required minlength="10" placeholder="¿Qué aplicaste en contexto real?" class="sm:col-span-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5" />
                   <div class="sm:col-span-4 flex flex-wrap items-center justify-between gap-2">
-                    <label class="flex items-center gap-1.5 text-slate-700 cursor-pointer">
+                    <label class="flex items-center gap-1.5 text-[var(--color-text)] cursor-pointer">
                       <input type="checkbox" name="usoAyudasQr" class="h-3.5 w-3.5" />
                       <span>Usé fichas QR / ayuda inmediata en sitio</span>
                     </label>
-                    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-indigo-900 text-white font-semibold cursor-pointer">
+                    <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[var(--color-brand)] text-white font-semibold cursor-pointer">
                       Registrar chequeo de transferencia
                     </button>
                   </div>
@@ -320,31 +317,31 @@ const libraryItems = workspace.libraryItems || [];
     </section>
 
     <!-- 5. Privacidad y consentimiento revocable de mis evidencias prácticas -->
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+    <section class="ui-card p-5 space-y-4">
       <div>
-        <h2 class="text-base font-bold text-slate-900">Control de Privacidad de Mis Evidencias (Consentimiento Revocable)</h2>
-        <p class="text-xs text-slate-600 mt-1">
+        <h2 class="text-base font-bold text-[var(--color-text)]">Control de Privacidad de Mis Evidencias (Consentimiento Revocable)</h2>
+        <p class="text-xs text-[var(--color-text-muted)] mt-1">
           Toda evidencia nace <strong>privada</strong> (<code>privada_titular</code>). Solo pasa al Portafolio Abierto tras aprobación por rúbrica y tu autorización expresa revocable en cualquier momento.
         </p>
       </div>
 
       {entregasPropias.length === 0 ? (
-        <p class="text-xs text-slate-500">Aún no has enviado evidencias prácticas desde el aula o apps conectadas.</p>
+        <p class="text-xs text-[var(--color-text-muted)]">Aún no has enviado evidencias prácticas desde el aula o apps conectadas.</p>
       ) : (
         <div class="space-y-3 text-xs">
           {entregasPropias.map((ent: any) => (
-            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="space-y-1">
-                <p class="font-semibold text-slate-900">
+                <p class="font-semibold text-[var(--color-text)]">
                   {ent.programaTitulo || 'Programa'} {ent.leccion?.titulo ? `· ${ent.leccion.titulo}` : ''}
                 </p>
-                <p class="text-slate-600">
+                <p class="text-[var(--color-text-muted)]">
                   Estado revisión: <strong>{ent.estado_revision}</strong> · Actual: <code>{ent.privacidad || 'privada_titular'}</code>
                 </p>
-                {ent.evidencia_texto && <p class="text-slate-700 line-clamp-2">{ent.evidencia_texto}</p>}
+                {ent.evidencia_texto && <p class="text-[var(--color-text)] line-clamp-2">{ent.evidencia_texto}</p>}
               </div>
               <form class="consent-form flex flex-wrap items-center gap-2 shrink-0" data-entrega-id={ent.documentId}>
-                <select name="privacidad" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                <select name="privacidad" class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5 text-xs">
                   {ENTREGA_PRIVACY_LEVELS.map((lv) => (
                     <option value={lv} selected={(ent.privacidad || 'privada_titular') === lv}>
                       {ENTREGA_PRIVACY_LABELS[lv] || lv}
@@ -356,9 +353,9 @@ const libraryItems = workspace.libraryItems || [];
                   type="text"
                   value={ent.autor_alias_publico || ''}
                   placeholder="Alias opcional"
-                  class="w-32 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  class="w-32 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5 text-xs"
                 />
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold cursor-pointer">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-[var(--color-text)] text-white font-semibold cursor-pointer">
                   Guardar privacidad
                 </button>
               </form>
@@ -367,7 +364,7 @@ const libraryItems = workspace.libraryItems || [];
         </div>
       )}
     </section>
-  </section>
+  </Container>
 
   <script>
     const createForm = document.getElementById('create-project-form') as HTMLFormElement | null;

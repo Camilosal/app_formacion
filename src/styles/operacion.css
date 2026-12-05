@@ -1,0 +1,62 @@
+.help-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background-color: #e2e8f0;
+  color: #334155;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  vertical-align: middle;
+  margin-left: 0.25rem;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.help-badge:hover,
+.help-badge:focus-visible {
+  background-color: #0f172a;
+  color: #ffffff;
+  outline: 2px solid #94a3b8;
+  outline-offset: 1px;
+}
+
+.help-var-chip {
+  border-bottom: 1px dashed #64748b;
+  cursor: help;
+}
+
+.hub-tooltip {
+  position: fixed;
+  z-index: 60;
+  max-width: 22rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  background-color: #0f172a;
+  color: #f8fafc;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.35), 0 4px 10px -2px rgba(15, 23, 42, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+/* Barra lateral operativa colapsable */
+@media (min-width: 1024px) {
+  .op-sidebar[data-collapsed="true"] {
+    width: 4.25rem;
+  }
+  .op-sidebar[data-collapsed="true"] .op-sb-label,
+  .op-sidebar[data-collapsed="true"] .op-sb-role {
+    display: none;
+  }
+  .op-sidebar[data-collapsed="true"] .op-sb-link {
+    justify-content: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}

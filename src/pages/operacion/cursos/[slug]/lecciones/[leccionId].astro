@@ -1,6 +1,7 @@
 ---
 import HelpSectionCard from '../../../../../components/HelpSectionCard.astro';
 import PortalLayout from '../../../../../components/PortalLayout.astro';
+import Container from '../../../../../components/ui/Container.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../../../lib/auth';
 import {
   VALID_INSIGHT_FAMILIES,
@@ -87,25 +88,25 @@ const serializedPayload = JSON.stringify({
   activeNav="operacion"
   loadKatex={true}
 >
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+  <Container class="py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[var(--color-border)]">
       <div>
-        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
           <a href="/operacion" class="hover:underline">Panel Operativo</a>
           <span>/</span>
           <a href="/operacion/cursos" class="hover:underline">Cursos</a>
           <span>/</span>
           <a href={`/operacion/cursos/${programa.slug}?tab=curriculo`} class="hover:underline">{programa.titulo}</a>
           <span>/</span>
-          <span class="text-slate-700 font-medium">{leccion.modulo?.titulo || 'Módulo'}</span>
+          <span class="text-[var(--color-text)] font-medium">{leccion.modulo?.titulo || 'Módulo'}</span>
         </div>
-        <h1 class="mt-2 text-2xl font-bold text-slate-900">
+        <h1 class="ui-title mt-2">
           Constructor de Bloques · {leccion.titulo}
         </h1>
-        <p class="text-xs text-slate-500 mt-1">
+        <p class="text-xs text-[var(--color-text-muted)] mt-1">
           Agrega, edita y reordena los componentes pedagógicos sin escribir JSON. Total actual:{' '}
           <strong id="bloques-count-label">{initialBloques.length}</strong> bloques.
-          <span id="unsaved-badge" class="hidden ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">
+          <span id="unsaved-badge" class="hidden ml-2 px-2 py-0.5 rounded-full bg-[var(--color-warning-soft)] text-[var(--color-warning)] font-semibold">
             Cambios sin guardar
           </span>
         </p>
@@ -114,7 +115,7 @@ const serializedPayload = JSON.stringify({
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <a
           href={`/operacion/cursos/${programa.slug}?tab=curriculo`}
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]"
         >
           ← Volver al Currículo
         </a>
@@ -122,7 +123,7 @@ const serializedPayload = JSON.stringify({
           href={`/aula/${programa.slug}/${leccion.slug}`}
           target="_blank"
           rel="noopener noreferrer"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-success-soft)] border border-[var(--color-border)] text-[var(--color-success)] hover:bg-[var(--color-success-soft)]"
         >
           Vista previa Aula ↗
         </a>
@@ -141,42 +142,42 @@ const serializedPayload = JSON.stringify({
 
     <HelpSectionCard sectionKey="constructor_bloques" />
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">+ Agregar bloque pedagógico a esta lección</h2>
+    <div class="ui-card p-5 space-y-3">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">+ Agregar bloque pedagógico a esta lección</h2>
       <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-        <button type="button" data-add-block="leccion.texto-enriquecido" class="add-block-btn rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2.5 text-left text-xs cursor-pointer">
-          <div class="font-bold text-slate-900">Texto enriquecido</div>
-          <div class="text-[11px] text-slate-500">Editor visual WYSIWYG</div>
+        <button type="button" data-add-block="leccion.texto-enriquecido" class="add-block-btn rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface-muted)] px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-[var(--color-text)]">Texto enriquecido</div>
+          <div class="text-[11px] text-[var(--color-text-muted)]">Editor visual WYSIWYG</div>
         </button>
-        <button type="button" data-add-block="leccion.video-externo" class="add-block-btn rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2.5 text-left text-xs cursor-pointer">
-          <div class="font-bold text-slate-900">Video</div>
-          <div class="text-[11px] text-slate-500">YT, Vimeo, Bunny</div>
+        <button type="button" data-add-block="leccion.video-externo" class="add-block-btn rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface-muted)] px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-[var(--color-text)]">Video</div>
+          <div class="text-[11px] text-[var(--color-text-muted)]">YT, Vimeo, Bunny</div>
         </button>
-        <button type="button" data-add-block="leccion.checklist" class="add-block-btn rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2.5 text-left text-xs cursor-pointer">
-          <div class="font-bold text-slate-900">Checklist</div>
-          <div class="text-[11px] text-slate-500">Lista interactiva</div>
+        <button type="button" data-add-block="leccion.checklist" class="add-block-btn rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface-muted)] px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-[var(--color-text)]">Checklist</div>
+          <div class="text-[11px] text-[var(--color-text-muted)]">Lista interactiva</div>
         </button>
-        <button type="button" data-add-block="leccion.quiz" class="add-block-btn rounded-xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
-          <div class="font-bold text-indigo-950">Quiz</div>
-          <div class="text-[11px] text-indigo-700">Preguntas y puntaje</div>
+        <button type="button" data-add-block="leccion.quiz" class="add-block-btn rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/50 hover:bg-[var(--color-brand-soft)]/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-[var(--color-brand)]">Quiz</div>
+          <div class="text-[11px] text-[var(--color-brand)]">Preguntas y puntaje</div>
         </button>
-        <button type="button" data-add-block="leccion.recurso-descargable" class="add-block-btn rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
-          <div class="font-bold text-emerald-950">Descargable</div>
-          <div class="text-[11px] text-emerald-700">PDF, DXF, ZIP</div>
+        <button type="button" data-add-block="leccion.recurso-descargable" class="add-block-btn rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/50 hover:bg-[var(--color-success-soft)]/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-[var(--color-success)]">Descargable</div>
+          <div class="text-[11px] text-[var(--color-success)]">PDF, DXF, ZIP</div>
         </button>
-        <button type="button" data-add-block="leccion.campo-10-pasos" class="add-block-btn rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
-          <div class="font-bold text-emerald-950">10 Pasos</div>
-          <div class="text-[11px] text-emerald-700">Ficha campo app</div>
+        <button type="button" data-add-block="leccion.campo-10-pasos" class="add-block-btn rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/50 hover:bg-[var(--color-success-soft)]/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-[var(--color-success)]">10 Pasos</div>
+          <div class="text-[11px] text-[var(--color-success)]">Ficha campo app</div>
         </button>
-        <button type="button" data-add-block="leccion.referencia-externa" class="add-block-btn rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/60 px-3 py-2.5 text-left text-xs cursor-pointer">
-          <div class="font-bold text-amber-950">Referencia</div>
-          <div class="text-[11px] text-amber-800">Enlace externo</div>
+        <button type="button" data-add-block="leccion.referencia-externa" class="add-block-btn rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/50 hover:bg-[var(--color-warning-soft)]/60 px-3 py-2.5 text-left text-xs cursor-pointer">
+          <div class="font-bold text-[var(--color-warning)]">Referencia</div>
+          <div class="text-[11px] text-[var(--color-warning)]">Enlace externo</div>
         </button>
       </div>
     </div>
 
     <div id="bloques-canvas" class="space-y-4"></div>
-  </section>
+  </Container>
 
   <script id="initial-bloques-data" type="application/json" set:html={serializedPayload} />
   <script is:inline src="/vendor/katex/katex.min.js"></script>
@@ -198,7 +199,7 @@ const serializedPayload = JSON.stringify({
         return ` data-help-title="${escAttr(entry.title)}" data-help-text="${escAttr(entry.text)}"${ex}`;
       }
 
-      function lbl(text, key, cls = 'block text-xs font-medium text-slate-700 mb-1') {
+      function lbl(text, key, cls = 'block text-xs font-medium text-[var(--color-text)] mb-1') {
         const badge = helpMap[key]
           ? `<span class="help-badge" tabindex="0"${hAttr(key)}>?</span>`
           : '';
@@ -229,9 +230,8 @@ const serializedPayload = JSON.stringify({
       function showFeedback(msg, isError) {
         if (!fbEl) return;
         fbEl.textContent = msg;
-        fbEl.className = isError
-          ? 'text-xs rounded-xl px-4 py-3 border border-rose-200 bg-rose-50 text-rose-800 font-medium'
-          : 'text-xs rounded-xl px-4 py-3 border border-emerald-200 bg-emerald-50 text-emerald-900 font-medium';
+        fbEl.className = 'ui-alert text-xs';
+        fbEl.setAttribute('data-tone', isError ? 'danger' : 'success');
         fbEl.classList.remove('hidden');
       }
 
@@ -396,11 +396,11 @@ const serializedPayload = JSON.stringify({
             <div class="space-y-3" data-rich-editor="${idx}">
               <div>
                 ${lbl('Título opcional del apartado', 'bloque_texto_titulo')}
-                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Contexto y objetivo técnico" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_texto_titulo')} />
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Contexto y objetivo técnico" class="blk-input w-full ui-control text-sm"${hAttr('bloque_texto_titulo')} />
               </div>
               <div>
                 ${lbl('Contenido visual enriquecido *', 'bloque_texto_contenido')}
-                <div class="rt-editor-shell rounded-xl border border-slate-300 bg-white overflow-hidden">
+                <div class="rt-editor-shell ui-card overflow-hidden">
                   <div class="rt-toolbar">
                     <div class="rt-toolbar-row">
                       <div class="rt-group">
@@ -510,12 +510,12 @@ const serializedPayload = JSON.stringify({
                     </div>
                   </div>
 
-                  <div class="rt-math-panel hidden p-3 bg-indigo-50/70 border-b border-indigo-200 space-y-2.5 text-xs">
+                  <div class="rt-math-panel hidden p-3 bg-[var(--color-brand-soft)]/70 border-b border-[var(--color-border)] space-y-2.5 text-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="font-bold text-indigo-950">Editor visual de fórmula LaTeX (KaTeX)</span>
+                      <span class="font-bold text-[var(--color-brand)]">Editor visual de fórmula LaTeX (KaTeX)</span>
                       <div class="flex items-center gap-2">
-                        <label class="font-medium text-slate-700">Modo:</label>
-                        <select class="rt-math-mode rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">
+                        <label class="font-medium text-[var(--color-text)]">Modo:</label>
+                        <select class="rt-math-mode rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-1 text-xs">
                           <option value="block">Bloque centrado ($$...$$)</option>
                           <option value="inline">En línea dentro del párrafo ($...$)</option>
                         </select>
@@ -525,105 +525,105 @@ const serializedPayload = JSON.stringify({
                       ${mathTemplates
                         .map(
                           (tpl) =>
-                            `<button type="button" data-math-tpl="${escAttr(tpl.tex)}" class="rt-math-tpl px-2 py-1 rounded-md border border-indigo-200 bg-white hover:bg-indigo-100 text-indigo-900 font-medium cursor-pointer">${escAttr(tpl.label)}</button>`,
+                            `<button type="button" data-math-tpl="${escAttr(tpl.tex)}" class="rt-math-tpl ui-button-secondary px-2 py-1 text-xs min-h-0 font-medium cursor-pointer">${escAttr(tpl.label)}</button>`,
                         )
                         .join('')}
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
                       <div>
-                        <label class="block font-medium text-slate-700 mb-1">Código LaTeX</label>
-                        <textarea rows="3" placeholder="Ej. Q = A \\cdot v  o  \\frac{a}{b}" class="rt-math-input w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs"></textarea>
+                        <label class="block font-medium text-[var(--color-text)] mb-1">Código LaTeX</label>
+                        <textarea rows="3" placeholder="Ej. Q = A \\cdot v  o  \\frac{a}{b}" class="rt-math-input w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-2 font-mono text-xs"></textarea>
                       </div>
                       <div>
-                        <label class="block font-medium text-slate-700 mb-1">Vista previa en vivo</label>
-                        <div class="rt-math-preview min-h-[68px] rounded-lg border border-indigo-200 bg-white p-3 flex items-center justify-center overflow-x-auto text-slate-900">
-                          <span class="text-slate-400">Escribe una fórmula para previsualizar...</span>
+                        <label class="block font-medium text-[var(--color-text)] mb-1">Vista previa en vivo</label>
+                        <div class="rt-math-preview min-h-[68px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 flex items-center justify-center overflow-x-auto text-[var(--color-text)]">
+                          <span class="text-[var(--color-text-muted)]">Escribe una fórmula para previsualizar...</span>
                         </div>
                       </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <button type="button" class="rt-math-apply px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-semibold cursor-pointer">Insertar fórmula</button>
-                      <button type="button" class="rt-math-delete hidden px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-800 font-semibold cursor-pointer">Eliminar fórmula</button>
-                      <button type="button" class="rt-math-cancel px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cancelar</button>
+                      <button type="button" class="rt-math-apply ui-button text-xs min-h-0 cursor-pointer">Insertar fórmula</button>
+                      <button type="button" class="rt-math-delete hidden px-3 py-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-danger-soft)] text-[var(--color-danger)] font-semibold cursor-pointer">Eliminar fórmula</button>
+                      <button type="button" class="rt-math-cancel ui-button-secondary text-xs min-h-0 cursor-pointer">Cancelar</button>
                     </div>
                   </div>
 
-                  <div class="rt-symbols-panel hidden p-3 bg-slate-100 border-b border-slate-200 space-y-2 text-xs">
+                  <div class="rt-symbols-panel hidden p-3 bg-[var(--color-surface-muted)] border-b border-[var(--color-border)] space-y-2 text-xs">
                     <div class="flex items-center justify-between">
-                      <span class="font-semibold text-slate-800">Haz clic en un símbolo para insertarlo en el cursor:</span>
-                      <button type="button" class="rt-symbols-cancel px-2 py-0.5 rounded border border-slate-300 bg-white cursor-pointer">Cerrar</button>
+                      <span class="font-semibold text-[var(--color-text)]">Haz clic en un símbolo para insertarlo en el cursor:</span>
+                      <button type="button" class="rt-symbols-cancel px-2 py-0.5 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] cursor-pointer">Cerrar</button>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
                       ${quickSymbols
                         .map(
                           (sym) =>
-                            `<button type="button" data-rt-sym="${escAttr(sym)}" class="rt-sym-btn min-w-[2.1rem] px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-200 font-semibold text-slate-900 cursor-pointer">${escAttr(sym)}</button>`,
+                            `<button type="button" data-rt-sym="${escAttr(sym)}" class="rt-sym-btn ui-button-secondary min-w-[2.1rem] text-xs min-h-0 font-semibold cursor-pointer">${escAttr(sym)}</button>`,
                         )
                         .join('')}
                     </div>
                   </div>
 
-                  <div class="rt-table-panel hidden p-3 bg-amber-50/60 border-b border-amber-200 flex flex-wrap items-end gap-3 text-xs">
+                  <div class="rt-table-panel hidden p-3 bg-[var(--color-warning-soft)]/60 border-b border-[var(--color-border)] flex flex-wrap items-end gap-3 text-xs">
                     <div>
-                      <label class="block font-medium text-slate-700 mb-1">Filas</label>
-                      <input type="number" min="2" max="10" value="3" class="rt-tbl-rows w-16 rounded-lg border border-slate-300 bg-white px-2 py-1" />
+                      <label class="block font-medium text-[var(--color-text)] mb-1">Filas</label>
+                      <input type="number" min="2" max="10" value="3" class="rt-tbl-rows w-16 ui-control text-xs min-h-0" />
                     </div>
                     <div>
-                      <label class="block font-medium text-slate-700 mb-1">Columnas</label>
-                      <input type="number" min="2" max="6" value="3" class="rt-tbl-cols w-16 rounded-lg border border-slate-300 bg-white px-2 py-1" />
+                      <label class="block font-medium text-[var(--color-text)] mb-1">Columnas</label>
+                      <input type="number" min="2" max="6" value="3" class="rt-tbl-cols w-16 ui-control text-xs min-h-0" />
                     </div>
                     <label class="flex items-center gap-1.5 pb-1 cursor-pointer">
-                      <input type="checkbox" checked class="rt-tbl-head h-4 w-4 rounded border-slate-300" />
+                      <input type="checkbox" checked class="rt-tbl-head h-4 w-4 rounded border-[var(--color-border)]" />
                       <span>Con fila de encabezado</span>
                     </label>
-                    <button type="button" class="rt-tbl-insert px-3 py-1.5 rounded-lg bg-amber-700 text-white font-semibold cursor-pointer">Insertar tabla</button>
-                    <span class="hidden sm:inline h-6 w-px bg-amber-300"></span>
+                    <button type="button" class="rt-tbl-insert px-3 py-1.5 rounded-lg bg-[var(--color-warning)] text-white font-semibold cursor-pointer">Insertar tabla</button>
+                    <span class="hidden sm:inline h-6 w-px bg-[var(--color-warning)]"></span>
                     <div class="flex flex-wrap items-center gap-1">
-                      <span class="text-[11px] text-slate-600 mr-1">Tabla activa:</span>
-                      <button type="button" data-rt-tbl-op="addRow" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">+ Fila</button>
-                      <button type="button" data-rt-tbl-op="delRow" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">- Fila</button>
-                      <button type="button" data-rt-tbl-op="addCol" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">+ Col</button>
-                      <button type="button" data-rt-tbl-op="delCol" class="rt-tbl-op px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">- Col</button>
+                      <span class="text-[11px] text-[var(--color-text-muted)] mr-1">Tabla activa:</span>
+                      <button type="button" data-rt-tbl-op="addRow" class="rt-tbl-op px-2 py-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-muted)] cursor-pointer">+ Fila</button>
+                      <button type="button" data-rt-tbl-op="delRow" class="rt-tbl-op px-2 py-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-muted)] cursor-pointer">- Fila</button>
+                      <button type="button" data-rt-tbl-op="addCol" class="rt-tbl-op px-2 py-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-muted)] cursor-pointer">+ Col</button>
+                      <button type="button" data-rt-tbl-op="delCol" class="rt-tbl-op px-2 py-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-muted)] cursor-pointer">- Col</button>
                     </div>
-                    <button type="button" class="rt-tbl-cancel ml-auto px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cerrar</button>
+                    <button type="button" class="rt-tbl-cancel ml-auto ui-button-secondary text-xs min-h-0 cursor-pointer">Cerrar</button>
                   </div>
 
-                  <div class="rt-link-panel hidden p-3 bg-emerald-50/60 border-b border-emerald-200 flex flex-wrap items-end gap-2 text-xs">
+                  <div class="rt-link-panel hidden p-3 bg-[var(--color-success-soft)]/60 border-b border-[var(--color-border)] flex flex-wrap items-end gap-2 text-xs">
                     <div class="flex-1 min-w-[180px]">
-                      <label class="block font-medium text-slate-700 mb-1">URL del enlace *</label>
-                      <input type="text" placeholder="https://... o /p/curso" class="rt-link-url w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono" />
+                      <label class="block font-medium text-[var(--color-text)] mb-1">URL del enlace *</label>
+                      <input type="text" placeholder="https://... o /p/curso" class="rt-link-url w-full ui-control text-xs font-mono" />
                     </div>
                     <div class="flex-1 min-w-[150px]">
-                      <label class="block font-medium text-slate-700 mb-1">Texto visible (si no hay selección)</label>
-                      <input type="text" placeholder="Abrir guía técnica" class="rt-link-text w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                      <label class="block font-medium text-[var(--color-text)] mb-1">Texto visible (si no hay selección)</label>
+                      <input type="text" placeholder="Abrir guía técnica" class="rt-link-text w-full ui-control text-xs" />
                     </div>
                     <label class="flex items-center gap-1.5 pb-1.5 cursor-pointer">
-                      <input type="checkbox" checked class="rt-link-blank h-4 w-4 rounded border-slate-300" />
+                      <input type="checkbox" checked class="rt-link-blank h-4 w-4 rounded border-[var(--color-border)]" />
                       <span>Nueva pestaña</span>
                     </label>
-                    <label class="flex items-center gap-1.5 pb-1.5 cursor-pointer font-semibold text-emerald-900">
-                      <input type="checkbox" class="rt-link-cta h-4 w-4 rounded border-slate-300" />
+                    <label class="flex items-center gap-1.5 pb-1.5 cursor-pointer font-semibold text-[var(--color-success)]">
+                      <input type="checkbox" class="rt-link-cta h-4 w-4 rounded border-[var(--color-border)]" />
                       <span>Botón CTA</span>
                     </label>
-                    <button type="button" class="rt-link-apply px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold cursor-pointer">Insertar enlace</button>
-                    <button type="button" class="rt-link-cancel px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cancelar</button>
+                    <button type="button" class="rt-link-apply ui-button text-xs min-h-0 cursor-pointer">Insertar enlace</button>
+                    <button type="button" class="rt-link-cancel ui-button-secondary text-xs min-h-0 cursor-pointer">Cancelar</button>
                   </div>
 
-                  <div class="rt-imgurl-panel hidden p-3 bg-sky-50/60 border-b border-sky-200 flex flex-wrap items-end gap-2 text-xs">
+                  <div class="rt-imgurl-panel hidden p-3 bg-[var(--color-info-soft)]/60 border-b border-[var(--color-border)] flex flex-wrap items-end gap-2 text-xs">
                     <div class="flex-1 min-w-[200px]">
-                      <label class="block font-medium text-slate-700 mb-1">URL de imagen *</label>
-                      <input type="text" placeholder="https://.../imagen.jpg" class="rt-imgurl-src w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono" />
+                      <label class="block font-medium text-[var(--color-text)] mb-1">URL de imagen *</label>
+                      <input type="text" placeholder="https://.../imagen.jpg" class="rt-imgurl-src w-full ui-control text-xs font-mono" />
                     </div>
                     <div class="flex-1 min-w-[140px]">
-                      <label class="block font-medium text-slate-700 mb-1">Texto alternativo (alt)</label>
-                      <input type="text" placeholder="Descripción de la imagen" class="rt-imgurl-alt w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                      <label class="block font-medium text-[var(--color-text)] mb-1">Texto alternativo (alt)</label>
+                      <input type="text" placeholder="Descripción de la imagen" class="rt-imgurl-alt w-full ui-control text-xs" />
                     </div>
                     <div class="flex-1 min-w-[140px]">
-                      <label class="block font-medium text-slate-700 mb-1">Pie de foto (opcional)</label>
-                      <input type="text" placeholder="Fuente o explicación" class="rt-imgurl-cap w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                      <label class="block font-medium text-[var(--color-text)] mb-1">Pie de foto (opcional)</label>
+                      <input type="text" placeholder="Fuente o explicación" class="rt-imgurl-cap w-full ui-control text-xs" />
                     </div>
-                    <button type="button" class="rt-imgurl-apply px-3 py-1.5 rounded-lg bg-sky-700 text-white font-semibold cursor-pointer">Insertar imagen</button>
-                    <button type="button" class="rt-imgurl-cancel px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer">Cancelar</button>
+                    <button type="button" class="rt-imgurl-apply px-3 py-1.5 rounded-lg bg-[var(--color-info)] text-white font-semibold cursor-pointer">Insertar imagen</button>
+                    <button type="button" class="rt-imgurl-cancel ui-button-secondary text-xs min-h-0 cursor-pointer">Cancelar</button>
                   </div>
 
                   <div
@@ -635,12 +635,12 @@ const serializedPayload = JSON.stringify({
 
                   <textarea
                     rows="10"
-                    class="rt-html-source hidden w-full p-4 text-xs font-mono bg-slate-900 text-slate-100 focus:outline-none"
+                    class="rt-html-source hidden w-full p-4 text-xs font-mono bg-[var(--color-text)] text-[var(--color-surface-raised)] focus:outline-none"
                     placeholder="<p>Código HTML enriquecido...</p>"
                   >${escAttr(b.contenido || '')}</textarea>
 
-                  <div class="rt-statusbar flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500">
-                    <span class="rt-stats-text font-medium text-slate-600">0 palabras · 0 caracteres · ~1 min lectura</span>
+                  <div class="rt-statusbar flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[var(--color-surface-muted)] border-t border-[var(--color-border)] text-[11px] text-[var(--color-text-muted)]">
+                    <span class="rt-stats-text font-medium text-[var(--color-text-muted)]">0 palabras · 0 caracteres · ~1 min lectura</span>
                     <span class="hidden sm:inline">Tip: haz clic sobre una fórmula para editarla · pega imágenes con Ctrl+V</span>
                   </div>
                 </div>
@@ -655,29 +655,29 @@ const serializedPayload = JSON.stringify({
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div class="md:col-span-3">
                 ${lbl('Título del video (opcional)', 'bloque_texto_titulo')}
-                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Recorrido demostrativo en campo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_texto_titulo')} />
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Recorrido demostrativo en campo" class="blk-input w-full ui-control text-sm"${hAttr('bloque_texto_titulo')} />
               </div>
               <div>
                 ${lbl('Proveedor *', 'bloque_video_proveedor')}
-                <select data-bind="proveedor" class="blk-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"${hAttr('bloque_video_proveedor')}>
+                <select data-bind="proveedor" class="blk-select w-full ui-control text-sm"${hAttr('bloque_video_proveedor')}>
                   ${makeOptions(enums.videoProviders, b.proveedor || 'youtube')}
                 </select>
               </div>
               <div>
                 ${lbl('Pega URL completa o ID del video *', 'bloque_video_id')}
-                <input type="text" value="${escAttr(b.video_id || '')}" data-video-url-idx="${idx}" placeholder="https://youtu.be/... o dQw4w9WgXcQ" class="blk-video-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"${hAttr('bloque_video_id')} />
+                <input type="text" value="${escAttr(b.video_id || '')}" data-video-url-idx="${idx}" placeholder="https://youtu.be/... o dQw4w9WgXcQ" class="blk-video-input w-full ui-control text-sm font-mono"${hAttr('bloque_video_id')} />
               </div>
               <div>
                 ${lbl('Duración (segundos)', 'bloque_video_duracion')}
-                <input type="number" min="0" value="${escAttr(b.duracion_seg ?? '')}" data-bind="duracion_seg" placeholder="320" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_video_duracion')} />
+                <input type="number" min="0" value="${escAttr(b.duracion_seg ?? '')}" data-bind="duracion_seg" placeholder="320" class="blk-input w-full ui-control text-sm"${hAttr('bloque_video_duracion')} />
               </div>
               <div class="md:col-span-3">
                 ${lbl('Transcripción o resumen (opcional)', 'bloque_video_transcripcion')}
-                <textarea rows="2" data-bind="transcripcion" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"${hAttr('bloque_video_transcripcion')}>${escAttr(b.transcripcion || '')}</textarea>
+                <textarea rows="2" data-bind="transcripcion" class="blk-input w-full ui-control text-xs"${hAttr('bloque_video_transcripcion')}>${escAttr(b.transcripcion || '')}</textarea>
               </div>
               ${
                 embed
-                  ? `<div class="md:col-span-3 aspect-video max-w-md rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                  ? `<div class="md:col-span-3 aspect-video max-w-md rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-text)]">
                       <iframe src="${escAttr(embed)}" class="w-full h-full" loading="lazy" allowfullscreen></iframe>
                     </div>`
                   : ''
@@ -692,30 +692,30 @@ const serializedPayload = JSON.stringify({
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div class="md:col-span-2">
                 ${lbl('Título del recurso *', 'bloque_recurso_titulo')}
-                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Plantilla de cálculo en Excel / Guía PDF" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_recurso_titulo')} />
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" placeholder="Ej. Plantilla de cálculo en Excel / Guía PDF" class="blk-input w-full ui-control text-sm"${hAttr('bloque_recurso_titulo')} />
               </div>
               <div>
                 ${lbl('Tipo de archivo', 'bloque_recurso_tipo')}
-                <select data-bind="tipo_archivo" class="blk-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"${hAttr('bloque_recurso_tipo')}>
+                <select data-bind="tipo_archivo" class="blk-select w-full ui-control text-sm"${hAttr('bloque_recurso_tipo')}>
                   ${makeOptions(enums.recursoTipos, b.tipo_archivo || 'pdf')}
                 </select>
               </div>
               <div class="md:col-span-3">
                 ${lbl('Descripción breve', 'bloque_recurso_titulo')}
-                <input type="text" value="${escAttr(b.descripcion || '')}" data-bind="descripcion" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"${hAttr('bloque_recurso_titulo')} />
+                <input type="text" value="${escAttr(b.descripcion || '')}" data-bind="descripcion" class="blk-input w-full ui-control text-xs"${hAttr('bloque_recurso_titulo')} />
               </div>
-              <div class="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2">
-                ${lbl('Archivo privado protegido (máx. 15 MB)', 'bloque_recurso_archivo', 'block text-xs font-semibold text-emerald-950')}
+              <div class="md:col-span-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/40 p-3 space-y-2">
+                ${lbl('Archivo privado protegido (máx. 15 MB)', 'bloque_recurso_archivo', 'block text-xs font-semibold text-[var(--color-success)]')}
                 ${
                   b.ruta_privada
-                    ? `<p class="text-xs text-emerald-900">Privado: <strong class="font-mono">${escAttr(b.ruta_privada)}</strong></p>`
+                    ? `<p class="text-xs text-[var(--color-success)]">Privado: <strong class="font-mono">${escAttr(b.ruta_privada)}</strong></p>`
                     : archivo?.id
-                      ? `<p class="text-xs text-amber-800">Legacy Strapi Media: <strong>${escAttr(archivo.name || 'Archivo #' + archivo.id)}</strong> (ID ${escAttr(archivo.id)}). Re-sube aquí para mover a almacenamiento privado.</p>`
-                      : '<p class="text-xs text-slate-500">Sin archivo privado subido todavía.</p>'
+                      ? `<p class="text-xs text-[var(--color-warning)]">Legacy Strapi Media: <strong>${escAttr(archivo.name || 'Archivo #' + archivo.id)}</strong> (ID ${escAttr(archivo.id)}). Re-sube aquí para mover a almacenamiento privado.</p>`
+                      : '<p class="text-xs text-[var(--color-text-muted)]">Sin archivo privado subido todavía.</p>'
                 }
                 <div class="flex flex-wrap items-center gap-2">
                   <input type="file" data-upload-idx="${idx}" class="blk-file-input text-xs flex-1"${hAttr('bloque_recurso_archivo')} />
-                  <button type="button" data-upload-btn="${idx}" class="blk-upload-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white cursor-pointer"${hAttr('bloque_recurso_archivo')}>
+                  <button type="button" data-upload-btn="${idx}" class="blk-upload-btn ui-button text-xs min-h-0 cursor-pointer"${hAttr('bloque_recurso_archivo')}>
                     Subir archivo privado
                   </button>
                 </div>
@@ -723,10 +723,10 @@ const serializedPayload = JSON.stringify({
               <div class="space-y-2">
                 <div>
                   ${lbl('Ruta privada servidor (opcional)', 'bloque_recurso_ruta_privada')}
-                  <input type="text" value="${escAttr(b.ruta_privada || '')}" data-bind="ruta_privada" placeholder="subcarpeta/guia.pdf" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-mono"${hAttr('bloque_recurso_ruta_privada')} />
+                  <input type="text" value="${escAttr(b.ruta_privada || '')}" data-bind="ruta_privada" placeholder="subcarpeta/guia.pdf" class="blk-input w-full rounded-xl border border-[var(--color-border)] px-3 py-1.5 text-xs font-mono"${hAttr('bloque_recurso_ruta_privada')} />
                 </div>
-                <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1"${hAttr('bloque_recurso_matricula')}>
-                  <input type="checkbox" data-bind-bool="requiere_matricula" ${b.requiere_matricula !== false ? 'checked' : ''} class="blk-check h-4 w-4 rounded border-slate-300"${hAttr('bloque_recurso_matricula')} />
+                <label class="flex items-center gap-2 text-xs text-[var(--color-text)] cursor-pointer pt-1"${hAttr('bloque_recurso_matricula')}>
+                  <input type="checkbox" data-bind-bool="requiere_matricula" ${b.requiere_matricula !== false ? 'checked' : ''} class="blk-check h-4 w-4 rounded border-[var(--color-border)]"${hAttr('bloque_recurso_matricula')} />
                   <span>Solo matriculados</span>
                   <span class="help-badge" tabindex="0"${hAttr('bloque_recurso_matricula')}>?</span>
                 </label>
@@ -741,24 +741,24 @@ const serializedPayload = JSON.stringify({
             <div class="space-y-3">
               <div>
                 ${lbl('Título del checklist *', 'bloque_checklist_titulo')}
-                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_checklist_titulo')} />
+                <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full ui-control text-sm"${hAttr('bloque_checklist_titulo')} />
               </div>
               <div class="space-y-2">
-                <p class="text-xs font-medium text-slate-700">Ítems verificables <span class="help-badge" tabindex="0"${hAttr('bloque_checklist_items')}>?</span>:</p>
+                <p class="text-xs font-medium text-[var(--color-text)]">Ítems verificables <span class="help-badge" tabindex="0"${hAttr('bloque_checklist_items')}>?</span>:</p>
                 ${items
                   .map(
                     (it, itemIdx) => `
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-mono text-slate-400 w-5">${itemIdx + 1}.</span>
-                    <input type="text" value="${escAttr(it)}" data-checklist-item="${itemIdx}" class="blk-checklist-input flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"${hAttr('bloque_checklist_items')} />
-                    <button type="button" data-checklist-move="${itemIdx}:up" class="blk-action-btn px-2 py-1 rounded border border-slate-200 text-xs cursor-pointer">↑</button>
-                    <button type="button" data-checklist-move="${itemIdx}:down" class="blk-action-btn px-2 py-1 rounded border border-slate-200 text-xs cursor-pointer">↓</button>
-                    <button type="button" data-checklist-del="${itemIdx}" class="blk-action-btn px-2 py-1 rounded border border-rose-200 text-rose-700 text-xs cursor-pointer">✕</button>
+                    <span class="text-xs font-mono text-[var(--color-text-muted)] w-5">${itemIdx + 1}.</span>
+                    <input type="text" value="${escAttr(it)}" data-checklist-item="${itemIdx}" class="blk-checklist-input flex-1 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-xs"${hAttr('bloque_checklist_items')} />
+                    <button type="button" data-checklist-move="${itemIdx}:up" class="blk-action-btn px-2 py-1 rounded border border-[var(--color-border)] text-xs cursor-pointer">↑</button>
+                    <button type="button" data-checklist-move="${itemIdx}:down" class="blk-action-btn px-2 py-1 rounded border border-[var(--color-border)] text-xs cursor-pointer">↓</button>
+                    <button type="button" data-checklist-del="${itemIdx}" class="blk-action-btn px-2 py-1 rounded border border-[var(--color-border)] text-[var(--color-danger)] text-xs cursor-pointer">✕</button>
                   </div>
                 `,
                   )
                   .join('')}
-                <button type="button" data-checklist-add="1" class="blk-action-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">
+                <button type="button" data-checklist-add="1" class="blk-action-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-surface-muted)] hover:bg-[var(--color-border)] text-[var(--color-text)] cursor-pointer">
                   + Añadir ítem
                 </button>
               </div>
@@ -773,11 +773,11 @@ const serializedPayload = JSON.stringify({
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="sm:col-span-2">
                   ${lbl('Título de la evaluación *', 'bloque_quiz_titulo')}
-                  <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_quiz_titulo')} />
+                  <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full ui-control text-sm"${hAttr('bloque_quiz_titulo')} />
                 </div>
                 <div>
                   ${lbl('Puntaje mínimo (%)', 'bloque_quiz_minimo')}
-                  <input type="number" min="0" max="100" value="${escAttr(b.puntaje_minimo ?? 70)}" data-bind="puntaje_minimo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_quiz_minimo')} />
+                  <input type="number" min="0" max="100" value="${escAttr(b.puntaje_minimo ?? 70)}" data-bind="puntaje_minimo" class="blk-input w-full ui-control text-sm"${hAttr('bloque_quiz_minimo')} />
                 </div>
               </div>
 
@@ -787,35 +787,35 @@ const serializedPayload = JSON.stringify({
                     const opciones = Array.isArray(q.opciones) ? q.opciones : [];
                     const correcta = Number(q.correcta ?? 0);
                     return `
-                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/30 p-4 space-y-2.5">
+                    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/30 p-4 space-y-2.5">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-indigo-950">Pregunta #${qIdx + 1}</span>
-                        <button type="button" data-quiz-del-q="${qIdx}" class="blk-action-btn text-xs text-rose-700 hover:underline cursor-pointer">Eliminar pregunta</button>
+                        <span class="text-xs font-bold text-[var(--color-brand)]">Pregunta #${qIdx + 1}</span>
+                        <button type="button" data-quiz-del-q="${qIdx}" class="blk-action-btn text-xs text-[var(--color-danger)] hover:underline cursor-pointer">Eliminar pregunta</button>
                       </div>
-                      <input type="text" value="${escAttr(q.pregunta || '')}" data-quiz-q-text="${qIdx}" placeholder="Enunciado de la pregunta..." class="blk-quiz-input w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"${hAttr('bloque_quiz_titulo')} />
+                      <input type="text" value="${escAttr(q.pregunta || '')}" data-quiz-q-text="${qIdx}" placeholder="Enunciado de la pregunta..." class="blk-quiz-input w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-sm"${hAttr('bloque_quiz_titulo')} />
                       <div class="space-y-1.5 pl-2">
-                        <p class="text-[11px] text-slate-500">Marca con el círculo la respuesta correcta <span class="help-badge" tabindex="0"${hAttr('bloque_quiz_correcta')}>?</span>:</p>
+                        <p class="text-[11px] text-[var(--color-text-muted)]">Marca con el círculo la respuesta correcta <span class="help-badge" tabindex="0"${hAttr('bloque_quiz_correcta')}>?</span>:</p>
                         ${opciones
                           .map(
                             (op, optIdx) => `
                           <div class="flex items-center gap-2">
-                            <input type="radio" name="quiz-correct-${idx}-${qIdx}" data-quiz-correct="${qIdx}:${optIdx}" ${optIdx === correcta ? 'checked' : ''} class="blk-quiz-radio h-4 w-4 text-indigo-600 cursor-pointer"${hAttr('bloque_quiz_correcta')} />
-                            <input type="text" value="${escAttr(op)}" data-quiz-opt="${qIdx}:${optIdx}" placeholder="Opción ${optIdx + 1}" class="blk-quiz-opt flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs" />
-                            <button type="button" data-quiz-del-opt="${qIdx}:${optIdx}" class="blk-action-btn px-2 py-0.5 rounded border border-rose-200 text-rose-700 text-xs cursor-pointer">✕</button>
+                            <input type="radio" name="quiz-correct-${idx}-${qIdx}" data-quiz-correct="${qIdx}:${optIdx}" ${optIdx === correcta ? 'checked' : ''} class="blk-quiz-radio h-4 w-4 text-[var(--color-brand)] cursor-pointer"${hAttr('bloque_quiz_correcta')} />
+                            <input type="text" value="${escAttr(op)}" data-quiz-opt="${qIdx}:${optIdx}" placeholder="Opción ${optIdx + 1}" class="blk-quiz-opt flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-xs" />
+                            <button type="button" data-quiz-del-opt="${qIdx}:${optIdx}" class="blk-action-btn px-2 py-0.5 rounded border border-[var(--color-border)] text-[var(--color-danger)] text-xs cursor-pointer">✕</button>
                           </div>
                         `,
                           )
                           .join('')}
-                        <button type="button" data-quiz-add-opt="${qIdx}" class="blk-action-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-indigo-200 text-indigo-900 cursor-pointer">
+                        <button type="button" data-quiz-add-opt="${qIdx}" class="blk-action-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-brand)] cursor-pointer">
                           + Añadir opción
                         </button>
                       </div>
-                      <input type="text" value="${escAttr(q.explicacion || '')}" data-quiz-q-exp="${qIdx}" placeholder="Explicación opcional al responder..." class="blk-quiz-exp w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
+                      <input type="text" value="${escAttr(q.explicacion || '')}" data-quiz-q-exp="${qIdx}" placeholder="Explicación opcional al responder..." class="blk-quiz-exp w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs" />
                     </div>
                   `;
                   })
                   .join('')}
-                <button type="button" data-quiz-add-q="1" class="blk-action-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 text-indigo-950 cursor-pointer">
+                <button type="button" data-quiz-add-q="1" class="blk-action-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-brand-soft)] hover:bg-[var(--color-brand-soft)] text-[var(--color-brand)] cursor-pointer">
                   + Añadir pregunta
                 </button>
               </div>
@@ -832,102 +832,102 @@ const serializedPayload = JSON.stringify({
             <div class="space-y-3 text-xs">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  ${lbl('lesson_key *', 'bloque_campo_lesson_key', 'block font-medium text-slate-700 mb-1')}
-                  <input type="text" value="${escAttr(b.lesson_key || '')}" data-bind="lesson_key" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"${hAttr('bloque_campo_lesson_key')} />
+                  ${lbl('lesson_key *', 'bloque_campo_lesson_key', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <input type="text" value="${escAttr(b.lesson_key || '')}" data-bind="lesson_key" class="blk-input w-full ui-control font-mono"${hAttr('bloque_campo_lesson_key')} />
                 </div>
                 <div>
-                  ${lbl('Propósitos (coma)', 'bloque_campo_purposes', 'block font-medium text-slate-700 mb-1')}
-                  <input type="text" value="${escAttr((b.purposes_json || []).join(', '))}" data-bind-csv="purposes_json" class="blk-csv w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_purposes')} />
+                  ${lbl('Propósitos (coma)', 'bloque_campo_purposes', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <input type="text" value="${escAttr((b.purposes_json || []).join(', '))}" data-bind-csv="purposes_json" class="blk-csv w-full ui-control text-xs"${hAttr('bloque_campo_purposes')} />
                 </div>
                 <div>
-                  ${lbl('Especies (coma)', 'bloque_campo_species', 'block font-medium text-slate-700 mb-1')}
-                  <input type="text" value="${escAttr((b.species_json || []).join(', '))}" data-bind-csv="species_json" class="blk-csv w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_species')} />
+                  ${lbl('Especies (coma)', 'bloque_campo_species', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <input type="text" value="${escAttr((b.species_json || []).join(', '))}" data-bind-csv="species_json" class="blk-csv w-full ui-control text-xs"${hAttr('bloque_campo_species')} />
                 </div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  ${lbl('1. Pregunta de campo *', 'bloque_campo_b1', 'block font-medium text-slate-700 mb-1')}
-                  <textarea rows="2" data-bind="block1_field_question" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b1')}>${escAttr(b.block1_field_question || '')}</textarea>
+                  ${lbl('1. Pregunta de campo *', 'bloque_campo_b1', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <textarea rows="2" data-bind="block1_field_question" class="blk-input w-full ui-control text-xs"${hAttr('bloque_campo_b1')}>${escAttr(b.block1_field_question || '')}</textarea>
                 </div>
                 <div>
-                  ${lbl('2. Beneficio operativo *', 'bloque_campo_b2', 'block font-medium text-slate-700 mb-1')}
-                  <textarea rows="2" data-bind="block2_learning_benefit" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b2')}>${escAttr(b.block2_learning_benefit || '')}</textarea>
+                  ${lbl('2. Beneficio operativo *', 'bloque_campo_b2', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <textarea rows="2" data-bind="block2_learning_benefit" class="blk-input w-full ui-control text-xs"${hAttr('bloque_campo_b2')}>${escAttr(b.block2_learning_benefit || '')}</textarea>
                 </div>
                 <div>
-                  ${lbl('3. Explicación directa *', 'bloque_campo_b3', 'block font-medium text-slate-700 mb-1')}
-                  <textarea rows="2" data-bind="block3_plain_explanation" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b3')}>${escAttr(b.block3_plain_explanation || '')}</textarea>
+                  ${lbl('3. Explicación directa *', 'bloque_campo_b3', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <textarea rows="2" data-bind="block3_plain_explanation" class="blk-input w-full ui-control text-xs"${hAttr('bloque_campo_b3')}>${escAttr(b.block3_plain_explanation || '')}</textarea>
                 </div>
                 <div>
-                  ${lbl('4. Ejemplo práctico especie/etapa *', 'bloque_campo_b4', 'block font-medium text-slate-700 mb-1')}
-                  <textarea rows="2" data-bind="block4_species_stage_example" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b4')}>${escAttr(b.block4_species_stage_example || '')}</textarea>
+                  ${lbl('4. Ejemplo práctico especie/etapa *', 'bloque_campo_b4', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <textarea rows="2" data-bind="block4_species_stage_example" class="blk-input w-full ui-control text-xs"${hAttr('bloque_campo_b4')}>${escAttr(b.block4_species_stage_example || '')}</textarea>
                 </div>
               </div>
-              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                <p class="font-medium text-slate-700">5. Comprobaciones en campo * <span class="help-badge" tabindex="0"${hAttr('bloque_campo_b5')}>?</span></p>
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 space-y-2">
+                <p class="font-medium text-[var(--color-text)]">5. Comprobaciones en campo * <span class="help-badge" tabindex="0"${hAttr('bloque_campo_b5')}>?</span></p>
                 ${b5
                   .map(
                     (it, cIdx) => `
                   <div class="flex items-center gap-2">
-                    <input type="text" value="${escAttr(it)}" data-b5-item="${cIdx}" class="blk-b5-input flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1"${hAttr('bloque_campo_b5')} />
-                    <button type="button" data-b5-del="${cIdx}" class="blk-action-btn px-2 py-1 rounded border border-rose-200 text-rose-700 cursor-pointer">✕</button>
+                    <input type="text" value="${escAttr(it)}" data-b5-item="${cIdx}" class="blk-b5-input flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1"${hAttr('bloque_campo_b5')} />
+                    <button type="button" data-b5-del="${cIdx}" class="blk-action-btn px-2 py-1 rounded border border-[var(--color-border)] text-[var(--color-danger)] cursor-pointer">✕</button>
                   </div>
                 `,
                   )
                   .join('')}
-                <button type="button" data-b5-add="1" class="blk-action-btn px-2.5 py-1 rounded bg-white border border-slate-300 font-semibold cursor-pointer">+ Añadir comprobación</button>
+                <button type="button" data-b5-add="1" class="blk-action-btn px-2.5 py-1 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-semibold cursor-pointer">+ Añadir comprobación</button>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  ${lbl('6. Tarea práctica en campo *', 'bloque_campo_b6', 'block font-medium text-slate-700 mb-1')}
-                  <textarea rows="2" data-bind="block6_practice_task" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b6')}>${escAttr(b.block6_practice_task || '')}</textarea>
+                  ${lbl('6. Tarea práctica en campo *', 'bloque_campo_b6', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <textarea rows="2" data-bind="block6_practice_task" class="blk-input w-full ui-control text-xs"${hAttr('bloque_campo_b6')}>${escAttr(b.block6_practice_task || '')}</textarea>
                 </div>
                 <div>
-                  ${lbl('7. Ruta módulo en BioCorral *', 'bloque_campo_b7', 'block font-medium text-slate-700 mb-1')}
-                  <input type="text" value="${escAttr(b.block7_practice_module_href || '')}" data-bind="block7_practice_module_href" class="blk-input w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"${hAttr('bloque_campo_b7')} />
+                  ${lbl('7. Ruta módulo en BioCorral *', 'bloque_campo_b7', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <input type="text" value="${escAttr(b.block7_practice_module_href || '')}" data-bind="block7_practice_module_href" class="blk-input w-full ui-control font-mono"${hAttr('bloque_campo_b7')} />
                 </div>
                 <div>
-                  ${lbl('8. Familia tarjeta seguimiento *', 'bloque_campo_b8', 'block font-medium text-slate-700 mb-1')}
-                  <select data-bind="block8_follow_up_insight_family" class="blk-select w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"${hAttr('bloque_campo_b8')}>
+                  ${lbl('8. Familia tarjeta seguimiento *', 'bloque_campo_b8', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <select data-bind="block8_follow_up_insight_family" class="blk-select w-full ui-control text-xs bg-[var(--color-surface-raised)]"${hAttr('bloque_campo_b8')}>
                     ${makeOptions(enums.insightFamilies, b.block8_follow_up_insight_family || 'sanidad')}
                   </select>
                 </div>
                 <div>
-                  ${lbl('9. Categoría Mi Red *', 'bloque_campo_b9', 'block font-medium text-slate-700 mb-1')}
-                  <select data-bind="block9_network_category" class="blk-select w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"${hAttr('bloque_campo_b9')}>
+                  ${lbl('9. Categoría Mi Red *', 'bloque_campo_b9', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <select data-bind="block9_network_category" class="blk-select w-full ui-control text-xs bg-[var(--color-surface-raised)]"${hAttr('bloque_campo_b9')}>
                     ${makeOptions(enums.networkCategories, b.block9_network_category || 'formacion')}
                   </select>
                 </div>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-[var(--color-border)]">
                 <div>
-                  ${lbl('10a. Versión', 'bloque_campo_b10', 'block font-medium text-slate-700 mb-1')}
-                  <input type="text" value="${escAttr(meta10.version || '1.0.0')}" data-meta10="version" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                  ${lbl('10a. Versión', 'bloque_campo_b10', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <input type="text" value="${escAttr(meta10.version || '1.0.0')}" data-meta10="version" class="blk-meta10 w-full ui-control text-xs"${hAttr('bloque_campo_b10')} />
                 </div>
                 <div>
-                  <label class="block font-medium text-slate-700 mb-1">10b. Código norma</label>
-                  <input type="text" value="${escAttr(meta10.normCode || '')}" data-meta10="normCode" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                  <label class="block font-medium text-[var(--color-text)] mb-1">10b. Código norma</label>
+                  <input type="text" value="${escAttr(meta10.normCode || '')}" data-meta10="normCode" class="blk-meta10 w-full ui-control text-xs"${hAttr('bloque_campo_b10')} />
                 </div>
                 <div>
-                  <label class="block font-medium text-slate-700 mb-1">10c. Slug manual app</label>
-                  <input type="text" value="${escAttr(meta10.appGuideSlug || '')}" data-meta10="appGuideSlug" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                  <label class="block font-medium text-[var(--color-text)] mb-1">10c. Slug manual app</label>
+                  <input type="text" value="${escAttr(meta10.appGuideSlug || '')}" data-meta10="appGuideSlug" class="blk-meta10 w-full ui-control text-xs"${hAttr('bloque_campo_b10')} />
                 </div>
                 <div>
-                  ${lbl('10d. Fuentes (coma)', 'bloque_campo_b10', 'block font-medium text-slate-700 mb-1')}
-                  <input type="text" value="${escAttr((meta10.sources || []).join(', '))}" data-meta10="sources" class="blk-meta10 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"${hAttr('bloque_campo_b10')} />
+                  ${lbl('10d. Fuentes (coma)', 'bloque_campo_b10', 'block font-medium text-[var(--color-text)] mb-1')}
+                  <input type="text" value="${escAttr((meta10.sources || []).join(', '))}" data-meta10="sources" class="blk-meta10 w-full ui-control text-xs"${hAttr('bloque_campo_b10')} />
                 </div>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-emerald-100 bg-emerald-50/30 p-3 rounded-xl">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[var(--color-border)] bg-[var(--color-success-soft)]/30 p-3 rounded-xl">
                 <div>
-                  <label class="block font-medium text-slate-700 mb-1">Marca / contexto operativo (multi-marca)</label>
-                  <input type="text" value="${escAttr(b.marca_contexto || '')}" placeholder="biocorral, espacios_plus, cafe..." data-bind="marca_contexto" class="blk-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                  <label class="block font-medium text-[var(--color-text)] mb-1">Marca / contexto operativo (multi-marca)</label>
+                  <input type="text" value="${escAttr(b.marca_contexto || '')}" placeholder="biocorral, espacios_plus, cafe..." data-bind="marca_contexto" class="blk-input w-full ui-control text-xs" />
                 </div>
                 <div>
-                  <label class="block font-medium text-slate-700 mb-1">Error frecuente y diagnóstico (EMT)</label>
-                  <textarea rows="2" data-bind="error_frecuente_emt" placeholder="Qué falla con frecuencia y cómo detectarlo..." class="blk-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">${escAttr(b.error_frecuente_emt || '')}</textarea>
+                  <label class="block font-medium text-[var(--color-text)] mb-1">Error frecuente y diagnóstico (EMT)</label>
+                  <textarea rows="2" data-bind="error_frecuente_emt" placeholder="Qué falla con frecuencia y cómo detectarlo..." class="blk-input w-full ui-control text-xs">${escAttr(b.error_frecuente_emt || '')}</textarea>
                 </div>
                 <div>
-                  <label class="block font-medium text-slate-700 mb-1">Advertencia de seguridad / EPP / norma</label>
-                  <textarea rows="2" data-bind="advertencia_seguridad" placeholder="Bioseguridad, EPP o límites NSR-10..." class="blk-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">${escAttr(b.advertencia_seguridad || '')}</textarea>
+                  <label class="block font-medium text-[var(--color-text)] mb-1">Advertencia de seguridad / EPP / norma</label>
+                  <textarea rows="2" data-bind="advertencia_seguridad" placeholder="Bioseguridad, EPP o límites NSR-10..." class="blk-input w-full ui-control text-xs">${escAttr(b.advertencia_seguridad || '')}</textarea>
                 </div>
               </div>
             </div>
@@ -939,21 +939,21 @@ const serializedPayload = JSON.stringify({
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
               ${lbl('Fuente *', 'bloque_ref_fuente')}
-              <select data-bind="fuente" class="blk-select w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"${hAttr('bloque_ref_fuente')}>
+              <select data-bind="fuente" class="blk-select w-full ui-control text-sm"${hAttr('bloque_ref_fuente')}>
                 ${makeOptions(enums.referenciaFuentes, b.fuente || 'jardin_digital')}
               </select>
             </div>
             <div class="md:col-span-2">
               ${lbl('Título de referencia *', 'bloque_ref_fuente')}
-              <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"${hAttr('bloque_ref_fuente')} />
+              <input type="text" value="${escAttr(b.titulo || '')}" data-bind="titulo" class="blk-input w-full ui-control text-sm"${hAttr('bloque_ref_fuente')} />
             </div>
             <div class="md:col-span-3">
               ${lbl('URL destino *', 'bloque_ref_url')}
-              <input type="text" value="${escAttr(b.url || '')}" data-bind="url" placeholder="https://..." class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"${hAttr('bloque_ref_url')} />
+              <input type="text" value="${escAttr(b.url || '')}" data-bind="url" placeholder="https://..." class="blk-input w-full ui-control text-sm font-mono"${hAttr('bloque_ref_url')} />
             </div>
             <div class="md:col-span-3">
-              <label class="block text-xs font-medium text-slate-700 mb-1">Resumen (opcional)</label>
-              <textarea rows="2" data-bind="resumen" class="blk-input w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">${escAttr(b.resumen || '')}</textarea>
+              <label class="block text-xs font-medium text-[var(--color-text)] mb-1">Resumen (opcional)</label>
+              <textarea rows="2" data-bind="resumen" class="blk-input w-full ui-control text-xs">${escAttr(b.resumen || '')}</textarea>
             </div>
           </div>
         `;
@@ -965,7 +965,7 @@ const serializedPayload = JSON.stringify({
 
         if (bloques.length === 0) {
           canvas.innerHTML =
-            '<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Esta lección todavía no tiene bloques pedagógicos. Elige un tipo de bloque arriba para empezar.</div>';
+            '<div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-10 text-center text-sm text-[var(--color-text-muted)]">Esta lección todavía no tiene bloques pedagógicos. Elige un tipo de bloque arriba para empezar.</div>';
           return;
         }
 
@@ -973,17 +973,17 @@ const serializedPayload = JSON.stringify({
           .map((b, idx) => {
             const label = COMPONENT_TITLES[b.__component] || b.__component;
             return `
-              <article class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs" data-block-idx="${idx}">
-                <header class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <article class="ui-card overflow-hidden shadow-xs" data-block-idx="${idx}">
+                <header class="bg-[var(--color-surface-muted)] px-5 py-3 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2 text-xs">
-                    <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono font-bold">#${idx + 1}</span>
-                    <span class="font-bold text-slate-900 text-sm">${escAttr(label)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-[var(--color-text)] text-white font-mono font-bold">#${idx + 1}</span>
+                    <span class="font-bold text-[var(--color-text)] text-sm">${escAttr(label)}</span>
                   </div>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" data-move="up" ${idx === 0 ? 'disabled' : ''} class="blk-move-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold disabled:opacity-40 cursor-pointer">↑</button>
-                    <button type="button" data-move="down" ${idx === bloques.length - 1 ? 'disabled' : ''} class="blk-move-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold disabled:opacity-40 cursor-pointer">↓</button>
-                    <button type="button" data-dup="1" class="blk-dup-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 cursor-pointer hover:bg-slate-100">Duplicar</button>
-                    <button type="button" data-del="1" class="blk-del-btn px-2.5 py-1 rounded-lg border border-rose-200 bg-white text-xs font-semibold text-rose-700 cursor-pointer hover:bg-rose-50">Eliminar</button>
+                    <button type="button" data-move="up" ${idx === 0 ? 'disabled' : ''} class="blk-move-btn ui-button-secondary text-xs min-h-0 font-bold disabled:opacity-40 cursor-pointer">↑</button>
+                    <button type="button" data-move="down" ${idx === bloques.length - 1 ? 'disabled' : ''} class="blk-move-btn ui-button-secondary text-xs min-h-0 font-bold disabled:opacity-40 cursor-pointer">↓</button>
+                    <button type="button" data-dup="1" class="blk-dup-btn px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-xs font-medium text-[var(--color-text)] cursor-pointer hover:bg-[var(--color-surface-muted)]">Duplicar</button>
+                    <button type="button" data-del="1" class="blk-del-btn px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-xs font-semibold text-[var(--color-danger)] cursor-pointer hover:bg-[var(--color-danger-soft)]">Eliminar</button>
                   </div>
                 </header>
                 <div class="p-5">${renderBody(b, idx)}</div>
@@ -1366,7 +1366,7 @@ const serializedPayload = JSON.stringify({
               if (!mathPreview || !mathInput) return;
               const tex = mathInput.value.trim();
               if (!tex) {
-                mathPreview.innerHTML = '<span class="text-slate-400">Escribe una fórmula para previsualizar...</span>';
+                mathPreview.innerHTML = '<span class="text-[var(--color-text-muted)]">Escribe una fórmula para previsualizar...</span>';
                 return;
               }
               const displayMode = (mathMode?.value || 'block') === 'block';

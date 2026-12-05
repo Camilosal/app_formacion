@@ -1,5 +1,8 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
 import {
   normalizePartnerBrand,
@@ -76,71 +79,67 @@ const recursosPub = recRes.data || [];
 ---
 
 <PortalLayout title="Red de Aliados Multi-Marca y Licencias · Operación KH-09.1" activeNav="operacion">
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-    <header class="pb-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <div class="text-xs text-slate-500 mb-1 flex flex-wrap gap-1.5">
-          <a href="/operacion" class="hover:underline">Operación</a>
-          <span>/</span>
-          <a href="/operacion/gobernanza" class="hover:underline">Gobernanza</a>
-          <span>/</span>
-          <span class="font-semibold text-slate-700">Aliados y Licencias</span>
-        </div>
-        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
-          KH-09.1 · Ecosistema Multi-Marca
-        </span>
-        <h1 class="mt-2 text-2xl font-bold text-slate-900">Aliados Curados, Productores y Licencias Institucionales</h1>
-        <p class="text-sm text-slate-600">
-          {isSuperadmin
-            ? 'Curaduría de marcas aliadas, confianza progresiva (curado -> verificado autónomo) y convenios institucionales con cupo N.'
-            : 'Gestión acotada de tu marca aliada y perfiles públicos de autoría.'}
-        </p>
-      </div>
-    </header>
+  <Container class="py-8 space-y-8">
+    <PageHeader
+      eyebrow="KH-09.1 · Ecosistema Multi-Marca"
+      title="Aliados Curados, Productores y Licencias Institucionales"
+      description={isSuperadmin
+        ? 'Curaduría de marcas aliadas, confianza progresiva (curado -> verificado autónomo) y convenios institucionales con cupo N.'
+        : 'Gestión acotada de tu marca aliada y perfiles públicos de autoría.'}
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <nav class="text-xs text-[var(--color-text-muted)] flex flex-wrap gap-1.5">
+        <a href="/operacion" class="hover:text-[var(--color-text)]">Operación</a>
+        <span>/</span>
+        <a href="/operacion/gobernanza" class="hover:text-[var(--color-text)]">Gobernanza</a>
+        <span>/</span>
+        <span class="font-semibold text-[var(--color-text)]">Aliados y Licencias</span>
+      </nav>
+    </PageHeader>
 
-    <div id="aliados-feedback" class="hidden rounded-xl px-4 py-3 text-xs border"></div>
+    <div id="aliados-feedback" class="ui-alert text-xs hidden"></div>
 
     {isSuperadmin && (
-      <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-        <h2 class="text-base font-bold text-slate-900">Alta / Actualización de Marca Aliada (`marca-origen`)</h2>
+      <section class="ui-card p-5 space-y-4">
+        <h2 class="text-base font-bold text-[var(--color-text)]">Alta / Actualización de Marca Aliada (`marca-origen`)</h2>
         <form id="form-marca-aliado" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="ma-nombre">Nombre público *</label>
-            <input id="ma-nombre" name="nombre" required placeholder="Ej. Taller Madera Tolima" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-nombre">Nombre público *</label>
+            <input id="ma-nombre" name="nombre" required placeholder="Ej. Taller Madera Tolima" class="ui-control" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="ma-slug">Slug marca *</label>
-            <input id="ma-slug" name="slug" required placeholder="taller-madera-tolima" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-slug">Slug marca *</label>
+            <input id="ma-slug" name="slug" required placeholder="taller-madera-tolima" class="ui-control font-mono" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="ma-reservas-id">ID Aliado en Reservas *</label>
-            <input id="ma-reservas-id" name="reservas_aliado_id" required placeholder="documentId en app_reservas" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-reservas-id">ID Aliado en Reservas *</label>
+            <input id="ma-reservas-id" name="reservas_aliado_id" required placeholder="documentId en app_reservas" class="ui-control font-mono" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="ma-estado">Estado curaduría</label>
-            <select id="ma-estado" name="estado_curaduria" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-estado">Estado curaduría</label>
+            <select id="ma-estado" name="estado_curaduria" class="w-full ui-control">
               <option value="activo">activo</option>
               <option value="pendiente">pendiente</option>
               <option value="suspendido">suspendido</option>
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="ma-confianza">Confianza editorial</label>
-            <select id="ma-confianza" name="nivel_confianza" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-confianza">Confianza editorial</label>
+            <select id="ma-confianza" name="nivel_confianza" class="w-full ui-control">
               <option value="curado">curado (revisión Hub)</option>
               <option value="verificado_autonomo">verificado_autonomo (Compuerta automática)</option>
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="ma-dominio">Sitio web externo</label>
-            <input id="ma-dominio" name="dominio_publico" placeholder="https://..." class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-dominio">Sitio web externo</label>
+            <input id="ma-dominio" name="dominio_publico" placeholder="https://..." class="ui-control" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block font-semibold text-slate-700 mb-1" for="ma-desc">Descripción</label>
-            <input id="ma-desc" name="descripcion" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-desc">Descripción</label>
+            <input id="ma-desc" name="descripcion" class="ui-control" />
           </div>
           <div class="flex items-end">
-            <button type="submit" class="w-full px-4 py-2 rounded-lg font-semibold text-white bg-slate-900 hover:bg-slate-800 cursor-pointer">
+            <button type="submit" class="ui-button w-full cursor-pointer">
               Guardar marca aliada
             </button>
           </div>
@@ -148,12 +147,12 @@ const recursosPub = recRes.data || [];
       </section>
     )}
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-      <h2 class="text-base font-bold text-slate-900">Marcas en tu alcance ({marcas.length})</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+    <section class="ui-card p-5 space-y-4">
+      <h2 class="text-base font-bold text-[var(--color-text)]">Marcas en tu alcance ({marcas.length})</h2>
+      <div class="ui-table-wrap border-0 rounded-none">
+        <table class="ui-table text-xs">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500">
+            <tr>
               <th class="py-2 pr-3">Marca</th>
               <th class="py-2 pr-3">Tipo</th>
               <th class="py-2 pr-3">Aliado Reservas</th>
@@ -162,17 +161,17 @@ const recursosPub = recRes.data || [];
               {isSuperadmin && <th class="py-2 text-right">Promoción / Control</th>}
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100">
+          <tbody>
             {marcas.map((m) => (
               <tr>
                 <td class="py-2.5 pr-3">
-                  <a href={`/marca/${m.slug}`} target="_blank" class="font-semibold text-slate-900 hover:underline">{m.nombre}</a>
-                  <span class="block font-mono text-[11px] text-slate-500">{m.slug}</span>
+                  <a href={`/marca/${m.slug}`} target="_blank" class="font-semibold text-[var(--color-text)] hover:underline">{m.nombre}</a>
+                  <span class="block font-mono text-[11px] text-[var(--color-text-muted)]">{m.slug}</span>
                 </td>
                 <td class="py-2.5 pr-3">{m.tipo_marca}</td>
                 <td class="py-2.5 pr-3 font-mono text-[11px]">{m.reservas_aliado_id || '—'}</td>
-                <td class="py-2.5 pr-3">{m.estado_curaduria}</td>
-                <td class="py-2.5 pr-3">{m.nivel_confianza}</td>
+                <td class="py-2.5 pr-3"><StatusBadge tone={m.estado_curaduria === 'suspendido' ? 'danger' : m.estado_curaduria === 'pendiente' ? 'warning' : 'success'}>{m.estado_curaduria}</StatusBadge></td>
+                <td class="py-2.5 pr-3"><StatusBadge tone={m.nivel_confianza === 'verificado_autonomo' ? 'info' : 'neutral'}>{m.nivel_confianza}</StatusBadge></td>
                 {isSuperadmin && (
                   <td class="py-2.5 text-right space-x-1.5 whitespace-nowrap">
                     {m.tipo_marca === 'aliado' && (
@@ -182,7 +181,7 @@ const recursosPub = recRes.data || [];
                           data-toggle-confianza
                           data-slug={m.slug}
                           data-confianza={m.nivel_confianza === 'curado' ? 'verificado_autonomo' : 'curado'}
-                          class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer"
+                          class="ui-button-secondary text-xs cursor-pointer"
                         >
                           {m.nivel_confianza === 'curado' ? 'Ascender autónomo' : 'Volver a curado'}
                         </button>
@@ -191,7 +190,7 @@ const recursosPub = recRes.data || [];
                           data-toggle-curaduria
                           data-slug={m.slug}
                           data-curaduria={m.estado_curaduria === 'suspendido' ? 'activo' : 'suspendido'}
-                          class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-800 bg-rose-50 hover:bg-rose-100 cursor-pointer"
+                          class="ui-button-secondary text-xs text-[var(--color-danger)] cursor-pointer"
                         >
                           {m.estado_curaduria === 'suspendido' ? 'Reactivar' : 'Suspender'}
                         </button>
@@ -206,43 +205,43 @@ const recursosPub = recRes.data || [];
       </div>
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-      <h2 class="text-base font-bold text-slate-900">Perfiles de Productores y Maestros de Campo ({productores.length})</h2>
-      <form id="form-productor" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-b border-slate-100 pb-4">
+    <section class="ui-card p-5 space-y-4">
+      <h2 class="text-base font-bold text-[var(--color-text)]">Perfiles de Productores y Maestros de Campo ({productores.length})</h2>
+      <form id="form-productor" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-b border-[var(--color-border)] pb-4">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1" for="pr-marca">Marca *</label>
-          <select id="pr-marca" name="marcaSlug" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="pr-marca">Marca *</label>
+          <select id="pr-marca" name="marcaSlug" required class="w-full ui-control">
             {marcas.map((m) => (
               <option value={m.slug}>{m.nombre} ({m.slug})</option>
             ))}
           </select>
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1" for="pr-nombre">Nombre público *</label>
-          <input id="pr-nombre" name="nombre_publico" required placeholder="Ej. Ing. Laura Gómez" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="pr-nombre">Nombre público *</label>
+          <input id="pr-nombre" name="nombre_publico" required placeholder="Ej. Ing. Laura Gómez" class="ui-control" />
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1" for="pr-tipo">Tipo</label>
-          <select id="pr-tipo" name="tipo_productor" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="pr-tipo">Tipo</label>
+          <select id="pr-tipo" name="tipo_productor" class="w-full ui-control">
             {Object.entries(PRODUCER_TYPE_LABELS).map(([k, lbl]) => (
               <option value={k}>{lbl}</option>
             ))}
           </select>
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1" for="pr-esp">Especialidad</label>
-          <input id="pr-esp" name="especialidad" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="pr-esp">Especialidad</label>
+          <input id="pr-esp" name="especialidad" class="ui-control" />
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1" for="pr-terr">Territorio</label>
-          <input id="pr-terr" name="territorio" placeholder="Ibagué / Tolima" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="pr-terr">Territorio</label>
+          <input id="pr-terr" name="territorio" placeholder="Ibagué / Tolima" class="ui-control" />
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1" for="pr-bio">Bio corta</label>
-          <input id="pr-bio" name="bio_corta" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="pr-bio">Bio corta</label>
+          <input id="pr-bio" name="bio_corta" class="ui-control" />
         </div>
         <div class="sm:col-span-3 flex justify-end">
-          <button type="submit" class="px-4 py-2 rounded-lg font-semibold text-white bg-emerald-800 hover:bg-emerald-900 cursor-pointer">
+          <button type="submit" class="ui-button cursor-pointer">
             Registrar perfil productor
           </button>
         </div>
@@ -250,54 +249,54 @@ const recursosPub = recRes.data || [];
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         {productores.map((p) => (
-          <div class="rounded-xl border border-slate-200 p-3 space-y-1">
+          <div class="rounded-xl border border-[var(--color-border)] p-3 space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-sm text-slate-900">{p.nombre_publico}</strong>
-              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px]">{p.marcaSlug}</span>
+              <strong class="text-sm text-[var(--color-text)]">{p.nombre_publico}</strong>
+              <StatusBadge tone="neutral" class="font-mono text-[10px]">{p.marcaSlug}</StatusBadge>
             </div>
-            <p class="text-slate-600">{p.tipoLabel}{p.territorio ? ` · ${p.territorio}` : ''}</p>
-            {p.bio_corta && <p class="text-slate-600">{p.bio_corta}</p>}
+            <p class="text-[var(--color-text-muted)]">{p.tipoLabel}{p.territorio ? ` · ${p.territorio}` : ''}</p>
+            {p.bio_corta && <p class="text-[var(--color-text-muted)]">{p.bio_corta}</p>}
           </div>
         ))}
       </div>
     </section>
 
     {isSuperadmin && (
-      <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-        <h2 class="text-base font-bold text-slate-900">Convenios y Licencias Institucionales (`institucional`)</h2>
-        <form id="form-licencia" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-b border-slate-100 pb-4">
+      <section class="ui-card p-5 space-y-4">
+        <h2 class="text-base font-bold text-[var(--color-text)]">Convenios y Licencias Institucionales (`institucional`)</h2>
+        <form id="form-licencia" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-b border-[var(--color-border)] pb-4">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="lic-org">Organización *</label>
-            <input id="lic-org" name="organizacion_nombre" required placeholder="Tecnoparque SENA Tolima" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="lic-org">Organización *</label>
+            <input id="lic-org" name="organizacion_nombre" required placeholder="Tecnoparque SENA Tolima" class="ui-control" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="lic-tipo">Tipo entidad</label>
-            <select id="lic-tipo" name="tipo_entidad" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="lic-tipo">Tipo entidad</label>
+            <select id="lic-tipo" name="tipo_entidad" class="w-full ui-control">
               {Object.entries(ENTITY_TYPE_LABELS).map(([k, lbl]) => (
                 <option value={k}>{lbl}</option>
               ))}
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="lic-cupo">Cupo máximo N *</label>
-            <input id="lic-cupo" name="cupo_maximo" type="number" min="1" value="25" required class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="lic-cupo">Cupo máximo N *</label>
+            <input id="lic-cupo" name="cupo_maximo" type="number" min="1" value="25" required class="ui-control" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block font-semibold text-slate-700 mb-1" for="lic-rec">Recurso(s) incluidos (slugs separados por coma) *</label>
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="lic-rec">Recurso(s) incluidos (slugs separados por coma) *</label>
             <input
               id="lic-rec"
               name="recursoSlugs"
               required
               placeholder={recursosPub[0]?.slug || 'tierras-protocolo-vap-propietarios'}
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
+              class="ui-control font-mono"
             />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1" for="lic-coord">Coordinador (correo o subject_key)</label>
-            <input id="lic-coord" name="coordinador" placeholder="coord@entidad.co" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+            <label class="block font-semibold text-[var(--color-text)] mb-1" for="lic-coord">Coordinador (correo o subject_key)</label>
+            <input id="lic-coord" name="coordinador" placeholder="coord@entidad.co" class="ui-control" />
           </div>
           <div class="sm:col-span-3 flex justify-end">
-            <button type="submit" class="px-4 py-2 rounded-lg font-semibold text-white bg-indigo-800 hover:bg-indigo-900 cursor-pointer">
+            <button type="submit" class="ui-button cursor-pointer">
               Crear convenio institucional
             </button>
           </div>
@@ -305,29 +304,28 @@ const recursosPub = recRes.data || [];
 
         <div class="space-y-2 text-xs">
           {licencias.map((lic) => (
-            <div class="rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="rounded-xl border border-[var(--color-border)] p-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p class="font-bold text-slate-900">{lic.organizacion_nombre} <span class="font-mono text-slate-500">({lic.codigo})</span></p>
-                <p class="text-slate-600">
+                <p class="font-bold text-[var(--color-text)]">{lic.organizacion_nombre} <span class="font-mono text-[var(--color-text-muted)]">({lic.codigo})</span></p>
+                <p class="text-[var(--color-text-muted)]">
                   {lic.entityLabel} · Cola código: <code class="font-mono">****{lic.codigo_cola}</code> · Cupos: <strong>{lic.summary.cuposUsados}/{lic.summary.cupoMaximo}</strong> · Progreso prom: {lic.summary.progresoPromedioPct}%
                 </p>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 font-semibold">{lic.estado}</span>
+              <StatusBadge tone={lic.estado === 'activa' ? 'success' : 'neutral'}>{lic.estado}</StatusBadge>
             </div>
           ))}
         </div>
       </section>
     )}
-  </section>
+  </Container>
 
   <script is:inline>
     const fb = document.getElementById('aliados-feedback');
     const showFb = (msg, err) => {
       if (!fb) return;
       fb.textContent = msg;
-      fb.className = err
-        ? 'rounded-xl px-4 py-3 text-xs border border-rose-200 bg-rose-50 text-rose-900'
-        : 'rounded-xl px-4 py-3 text-xs border border-emerald-200 bg-emerald-50 text-emerald-900';
+      fb.className = 'ui-alert text-xs';
+      fb.setAttribute('data-tone', err ? 'danger' : 'success');
       fb.classList.remove('hidden');
     };
 

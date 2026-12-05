@@ -1,6 +1,10 @@
 ---
 import QRCode from 'qrcode';
+import Container from '../../components/ui/Container.astro';
+import Hero from '../../components/ui/Hero.astro';
+import ResourceImage from '../../components/media/ResourceImage.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
+import Icon from '../../components/ui/Icon.astro';
 import {
   ACCESS_CONDITION_LABELS,
   GRANT_ORIGIN_LABELS,
@@ -8,10 +12,12 @@ import {
   VERSION_SCOPE_LABELS,
 } from '../../lib/kh-catalog-core.mjs';
 import { serializeUserCollection } from '../../lib/kh-collections-core.mjs';
+import { getLearningHighlights } from '../../lib/learning-dashboard.mjs';
 import { loadPersonalLibraryByIdentity } from '../../lib/mi-biblioteca-loader';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { strapiFetch } from '../../lib/strapi';
 import { MODALIDAD_LABELS, resolveProgramaCover } from '../../lib/tema-marca';
+import { PORTAL_LOGOUT_LABEL } from '../../lib/ui-navigation.mjs';
 
 const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
 const portalAprendizajeUrl = `${reservasPublicUrl}/mi-cuenta/aprendizaje`;
@@ -31,6 +37,8 @@ let legacyExtraMatriculas: Array<Record<string, any>> = [];
 let userCollections: Array<Record<string, any>> = [];
 let qrByMatriculaCode = new Map<string, string>();
 let firstLessonByProgSlug = new Map<string, string>();
+let pendingTasks: Array<Record<string, any>> = [];
+const qrJobs: Array<{ token: string; key: string }> = [];
 
 try {
   const [library, mRes] = await Promise.all([
@@ -54,6 +62,7 @@ try {
         },
         edicion: true,
         certificado: true,
+        entregas: { populate: ['leccion'] },
       },
       sort: ['createdAt:desc'],
       pagination: { pageSize: 50 },
@@ -65,10 +74,7 @@ try {
   for (const item of libraryItems) {
     if (item.programaSlug) coveredProgSlugs.add(item.programaSlug);
     const key = item.matricula?.codigo || item.recursoSlug;
-    if (item.qrToken && key && !qrByMatriculaCode.has(key)) {
-      const dataUrl = await QRCode.toDataURL(item.qrToken, { width: 120, margin: 1 }).catch(() => null);
-      if (dataUrl) qrByMatriculaCode.set(key, dataUrl);
-    }
+    if (item.qrToken && key) qrJobs.push({ token: item.qrToken, key });
   }
 
   for (const m of mRes.data || []) {
@@ -77,17 +83,28 @@ try {
     if (progSlug && firstLesson?.slug) {
       firstLessonByProgSlug.set(progSlug, firstLesson.slug);
     }
-    if (m.qr_token && m.codigo) {
-      const dataUrl = await QRCode.toDataURL(m.qr_token, { width: 120, margin: 1 }).catch(() => null);
-      if (dataUrl) qrByMatriculaCode.set(m.codigo, dataUrl);
-    }
-    if (!progSlug || !coveredProgSlugs.has(progSlug)) {
-      legacyExtraMatriculas.push({
-        ...m,
-        firstLesson,
-        qrDataUrl: m.codigo ? qrByMatriculaCode.get(m.codigo) || null : null,
+    if (m.qr_token && m.codigo) qrJobs.push({ token: m.qr_token, key: m.codigo });
+    for (const entrega of m.entregas || []) {
+      if (!['pendiente', 'ajustes_solicitados'].includes(entrega.estado_revision)) continue;
+      pendingTasks.push({
+        title: entrega.leccion?.titulo || 'Entrega práctica',
+        status: entrega.estado_revision,
+        href: progSlug && entrega.leccion?.slug
+          ? `/aula/${progSlug}/${entrega.leccion.slug}`
+          : '/mi-aprendizaje/proyectos',
       });
     }
+    if (!progSlug || !coveredProgSlugs.has(progSlug)) {
+      legacyExtraMatriculas.push({ ...m, firstLesson, qrDataUrl: null });
+    }
+  }
+
+  await Promise.all(qrJobs.map(async ({ token, key }) => {
+    const dataUrl = await QRCode.toDataURL(token, { width: 120, margin: 1 }).catch(() => null);
+    if (dataUrl) qrByMatriculaCode.set(key, dataUrl);
+  }));
+  for (const matricula of legacyExtraMatriculas) {
+    matricula.qrDataUrl = matricula.codigo ? qrByMatriculaCode.get(matricula.codigo) || null : null;
   }
 
   const effectiveSubjectKey = library.subjectKey || session.subjectKey;
@@ -106,6 +123,7 @@ try {
 
 const activeGrantsItems = libraryItems.filter((item) => item.accesoVigente);
 const historicalItems = libraryItems.filter((item) => !item.accesoVigente);
+const highlights = getLearningHighlights({ items: libraryItems, firstLessonByProgSlug, pendingTasks });
 
 const filterByTipo = (list: Array<Record<string, any>>) => {
   if (!tipoFilter) return list;
@@ -123,109 +141,127 @@ const formatBytes = (bytes?: number | null) => {
 ---
 
 <PortalLayout title="Mi Biblioteca · Iwagé Conocimiento" activeNav="mi-aprendizaje">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Mi Biblioteca y Aprendizaje</p>
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Hola, {session.nombre}</h1>
-        <p class="text-sm text-slate-600 mt-1">{session.email}</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2.5">
-        <a href={portalAprendizajeUrl} class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100">
-          ← Mi Cuenta en Reservas
-        </a>
-        <a href="/explorar" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white border border-slate-200 hover:bg-slate-50">
-          Explorar catálogo
-        </a>
-        <button
-          id="logout-btn"
-          type="button"
-          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
-        >
-          Cerrar sesión
-        </button>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Vistas de Mi Biblioteca">
-        <a
-          href={`/mi-aprendizaje?vista=vigentes${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}`}
-          class={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-            vistaFilter === 'vigentes' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-          }`}
-        >
-          Derechos vigentes ({activeGrantsItems.length + legacyExtraMatriculas.length})
-        </a>
-        <a
-          href={`/mi-aprendizaje?vista=historial${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}`}
-          class={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-            vistaFilter === 'historial' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-          }`}
-        >
-          Historial / revocados / expirados ({historicalItems.length})
-        </a>
-        <a
-          href="/mi-aprendizaje?vista=colecciones"
-          class={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
-            vistaFilter === 'colecciones' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-          }`}
-        >
-          Favoritos y colecciones ({userCollections.length})
-        </a>
-        <a
-          href="/mi-aprendizaje/agenda"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100"
-        >
-          Mi Agenda y Pases QR →
-        </a>
-        <a
-          href="/mi-aprendizaje/proyectos"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100"
-        >
-          Proyectos y LTEM →
-        </a>
-        <a
-          href="/portafolio"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-        >
-          Portafolio Abierto
-        </a>
-        <a
-          href="/mi-aprendizaje/licencias"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-        >
-          Licencias Institucionales
-        </a>
-      </div>
-
-      {vistaFilter !== 'colecciones' && (
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          {[
-            { key: '', label: 'Todo' },
-            { key: 'descargable', label: 'Guías, planos y protocolos' },
-            { key: 'academico', label: 'Cursos y rutas' },
-            { key: 'evento', label: 'Talleres' },
-          ].map((opt) => (
-            <a
-              href={`/mi-aprendizaje?vista=${encodeURIComponent(vistaFilter)}${opt.key ? `&tipo=${opt.key}` : ''}`}
-              class={`px-3 py-1.5 rounded-lg border font-medium ${
-                tipoFilter === opt.key ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {opt.label}
-            </a>
-          ))}
-        </div>
+  <Hero
+    size="band"
+    image="/images/cursos/hero-ecosistema.webp"
+    eyebrow="Mi aprendizaje"
+    title={`Hola, ${session.nombre}`}
+    description="Retoma donde quedaste, revisa tus próximas sesiones y mantén tu progreso y certificados a mano."
+  >
+    <a slot="actions" href={portalAprendizajeUrl} class="ui-button-secondary">Mi cuenta en Reservas</a>
+    <a slot="actions" href="/explorar" class="ui-button">Explorar catálogo</a>
+    <button slot="actions" id="logout-btn" type="button" class="ui-button-ghost">{PORTAL_LOGOUT_LABEL}</button>
+  </Hero>
+  <Container>
+    <div class="space-y-8 py-8 sm:py-10">
+      {highlights.continueLearning ? (
+        <section aria-labelledby="continue-learning-title" class="grid overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-md)] lg:grid-cols-[0.9fr_1.1fr]">
+          <ResourceImage
+            src={highlights.continueLearning.cover || '/images/cursos/hero-ecosistema.webp'}
+            alt=""
+            width={960}
+            height={640}
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            priority
+            class="h-56 w-full sm:h-72 lg:h-full"
+          />
+          <div class="flex flex-col justify-center gap-5 p-6 sm:p-8">
+            <div>
+              <p class="ui-eyebrow"><Icon name="aprendizaje" class="h-4 w-4 shrink-0" />Continúa aprendiendo</p>
+              <h2 id="continue-learning-title" class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-text)]">{highlights.continueLearning.title}</h2>
+              <p class="mt-2 text-sm text-[var(--color-text-muted)]">Tu curso está listo para retomar. Completa la lección y guarda tu avance.</p>
+            </div>
+            <div>
+              <div class="mb-2 flex items-center justify-between text-sm"><span class="text-[var(--color-text-muted)]">Progreso del programa</span><strong>{highlights.continueLearning.progress}%</strong></div>
+              <div role="progressbar" aria-label="Progreso del programa" aria-valuemin="0" aria-valuemax="100" aria-valuenow={highlights.continueLearning.progress} class="h-2.5 overflow-hidden rounded-full bg-[var(--color-surface-muted)]">
+                <div class="h-full rounded-full bg-[var(--color-brand)]" style={`width: ${Math.max(0, Math.min(100, highlights.continueLearning.progress))}%`}></div>
+              </div>
+            </div>
+            <a href={highlights.continueLearning.href} class="ui-button self-start">Retomar lección <span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+      ) : (
+        <section class="ui-card flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+          <div>
+            <p class="ui-eyebrow"><Icon name="brujula" class="h-4 w-4 shrink-0" />Tu próximo paso</p>
+            <h2 class="mt-2 text-xl font-bold text-[var(--color-text)]">Encuentra una ruta para empezar</h2>
+            <p class="mt-2 max-w-2xl text-sm text-[var(--color-text-muted)]">Explora cursos, guías y talleres. Cuando actives un acceso, aparecerá aquí para continuar.</p>
+          </div>
+          <a href="/explorar" class="ui-button shrink-0">Ver catálogo</a>
+        </section>
       )}
-    </div>
+
+      <section aria-label="Resumen de aprendizaje" class="grid gap-3 sm:grid-cols-3">
+        {[
+          { label: 'Accesos vigentes', value: highlights.activeCount, href: '/mi-aprendizaje?vista=vigentes' },
+          { label: 'Programas completados', value: highlights.completedCount, href: '/mi-aprendizaje?vista=vigentes' },
+          { label: 'Certificados', value: highlights.certificateCount, href: '/verificar' },
+        ].map((metric) => (
+          <a href={metric.href} class="ui-card group p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
+            <span class="block text-3xl font-bold tracking-tight text-[var(--color-text)]">{metric.value}</span>
+            <span class="mt-1 flex items-center justify-between text-sm font-medium text-[var(--color-text-muted)]">{metric.label}<span aria-hidden="true" class="transition group-hover:translate-x-0.5">→</span></span>
+          </a>
+        ))}
+      </section>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="ui-card p-5 sm:p-6" aria-labelledby="next-session-title">
+          <p class="ui-eyebrow"><Icon name="agenda" class="h-4 w-4 shrink-0" />Agenda</p>
+          <h2 id="next-session-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">{highlights.nextSession?.title || 'Sin sesiones programadas'}</h2>
+          <p class="mt-2 text-sm text-[var(--color-text-muted)]">{highlights.nextSession?.schedule || 'Cuando tengas una edición activa, encontrarás aquí su horario y ubicación.'}</p>
+          <a href="/mi-aprendizaje/agenda" class="ui-button-secondary mt-4">Ver agenda y pases QR</a>
+        </section>
+        <section class="ui-card p-5 sm:p-6" aria-labelledby="pending-title">
+          <p class="ui-eyebrow"><Icon name="requisitos" class="h-4 w-4 shrink-0" />Pendientes</p>
+          <h2 id="pending-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">{highlights.pendingTasks.length ? 'Evidencias por revisar' : 'No tienes evidencias pendientes'}</h2>
+          {highlights.pendingTasks.length ? (
+            <ul class="mt-3 space-y-2">
+              {highlights.pendingTasks.map((task) => (
+                <li><a href={task.href} class="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text)] hover:underline"><span>{task.title}</span><span class="ui-badge" data-tone={task.status === 'ajustes_solicitados' ? 'warning' : 'info'}>{task.status === 'ajustes_solicitados' ? 'Ajustes' : 'Enviada'}</span></a></li>
+              ))}
+            </ul>
+          ) : <p class="mt-2 text-sm text-[var(--color-text-muted)]">Las entregas enviadas y sus observaciones aparecerán en este espacio.</p>}
+        </section>
+      </div>
+
+      <section aria-labelledby="library-views-title" class="space-y-4">
+        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div><p class="ui-eyebrow"><Icon name="biblioteca" class="h-4 w-4 shrink-0" />Tu biblioteca</p><h2 id="library-views-title" class="mt-1 text-xl font-bold text-[var(--color-text)]">Accesos, historial y colecciones</h2></div>
+          <div class="flex flex-wrap gap-2">
+            <a href="/mi-aprendizaje/proyectos" class="ui-button-secondary">Proyectos y LTEM</a>
+            <a href="/mi-aprendizaje/licencias" class="ui-button-secondary">Licencias</a>
+            <a href="/portafolio" class="ui-button-ghost">Portafolio</a>
+          </div>
+        </div>
+        <nav aria-label="Vistas de Mi Biblioteca" class="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
+          {[
+            { key: 'vigentes', label: `Derechos vigentes (${activeGrantsItems.length + legacyExtraMatriculas.length})`, href: `/mi-aprendizaje?vista=vigentes${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}` },
+            { key: 'historial', label: `Historial (${historicalItems.length})`, href: `/mi-aprendizaje?vista=historial${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}` },
+            { key: 'colecciones', label: `Colecciones (${userCollections.length})`, href: '/mi-aprendizaje?vista=colecciones' },
+          ].map((view) => (
+            <a href={view.href} aria-current={vistaFilter === view.key ? 'page' : undefined} class="ui-nav-link">{view.label}</a>
+          ))}
+        </nav>
+
+        {vistaFilter !== 'colecciones' && (
+          <div class="flex flex-wrap items-center gap-1.5 text-xs" aria-label="Filtrar por tipo">
+            {[
+              { key: '', label: 'Todo' },
+              { key: 'descargable', label: 'Guías, planos y protocolos' },
+              { key: 'academico', label: 'Cursos y rutas' },
+              { key: 'evento', label: 'Talleres' },
+            ].map((opt) => (
+              <a href={`/mi-aprendizaje?vista=${encodeURIComponent(vistaFilter)}${opt.key ? `&tipo=${opt.key}` : ''}`} aria-current={tipoFilter === opt.key ? 'page' : undefined} class="ui-nav-link">{opt.label}</a>
+            ))}
+          </div>
+        )}
 
     {vistaFilter === 'vigentes' && (
       <div class="space-y-6">
         {displayedVigentes.length === 0 && legacyExtraMatriculas.length === 0 ? (
-          <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 sm:p-10 text-center space-y-3">
-            <h2 class="text-base font-bold text-slate-900">Tu biblioteca está vacía para este filtro</h2>
-            <p class="text-sm text-slate-600">
+          <div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-8 sm:p-10 text-center space-y-3">
+            <h2 class="text-base font-bold text-[var(--color-text)]">Tu biblioteca está vacía para este filtro</h2>
+            <p class="text-sm text-[var(--color-text-muted)]">
               Explora guías técnicas, protocolos, cursos y talleres en el catálogo para habilitar tus accesos y descargas.
             </p>
             <a
@@ -248,15 +284,15 @@ const formatBytes = (bytes?: number | null) => {
               const icsRefCode = activeOrigin.grantCodigo || item.matricula?.codigo || null;
 
               return (
-                <article class="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between">
+                <article class="ui-card overflow-hidden flex flex-col justify-between">
                   <div>
-                    <div class="aspect-[16/9] w-full overflow-hidden bg-slate-100 border-b border-slate-100 relative">
-                      <img src={item.portadaUrl || '/images/cursos/hero-ecosistema.webp'} alt={item.titulo} loading="lazy" class="w-full h-full object-cover" />
+                    <div class="aspect-[16/9] w-full overflow-hidden bg-[var(--color-surface-muted)] border-b border-[var(--color-border)] relative">
+                      <ResourceImage src={item.portadaUrl || '/images/cursos/hero-ecosistema.webp'} alt={item.titulo} width={800} height={450} sizes="(min-width: 768px) 50vw, 100vw" class="h-full w-full" />
                       <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-success-soft)] text-[var(--color-success)] border border-[var(--color-border)]">
                           {originLabel}
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/95 text-slate-800 border border-slate-200">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-surface-raised)]/95 text-[var(--color-text)] border border-[var(--color-border)]">
                           {RESOURCE_TYPE_LABELS[item.tipoRecurso] || item.tipoRecurso}
                         </span>
                       </div>
@@ -264,19 +300,19 @@ const formatBytes = (bytes?: number | null) => {
 
                     <div class="p-5 space-y-3">
                       <div>
-                        <p class="text-xs text-slate-500">{item.marcaNombre} · {item.categoriaNombre}</p>
-                        <h2 class="mt-1 text-base font-bold text-slate-900">
+                        <p class="text-xs text-[var(--color-text-muted)]">{item.marcaNombre} · {item.categoriaNombre}</p>
+                        <h2 class="mt-1 text-base font-bold text-[var(--color-text)]">
                           <a href={`/p/${item.recursoSlug}`} class="hover:underline">{item.titulo}</a>
                         </h2>
                       </div>
 
                       {item.actualizacionDisponible && (
-                        <div class="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950">
+                        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-info-soft)] px-3 py-2 text-xs text-[var(--color-text)]">
                           Nueva versión publicada: <strong class="font-mono">v{item.ultimaVersionPublicada}</strong> (tu política actual: {scopeLabel}).
                         </div>
                       )}
 
-                      <div class="text-xs text-slate-600 space-y-1">
+                      <div class="text-xs text-[var(--color-text-muted)] space-y-1">
                         {scopeLabel && <p><strong>Cobertura de versiones:</strong> {scopeLabel}</p>}
                         {activeOrigin.licenciaSnapshot && <p><strong>Licencia:</strong> {activeOrigin.licenciaSnapshot}</p>}
                         {item.edicion && (
@@ -287,7 +323,7 @@ const formatBytes = (bytes?: number | null) => {
                           </p>
                         )}
                         {item.asistenciaConfirmadaAt && (
-                          <p class="text-emerald-800 font-semibold">
+                          <p class="text-[var(--color-success)] font-semibold">
                             ✓ Asistencia confirmada ({new Date(item.asistenciaConfirmadaAt).toLocaleDateString('es-CO')})
                           </p>
                         )}
@@ -298,31 +334,31 @@ const formatBytes = (bytes?: number | null) => {
 
                       {item.matricula && (
                         <div>
-                          <div class="flex items-center justify-between text-xs text-slate-600 mb-1">
+                          <div class="flex items-center justify-between text-xs text-[var(--color-text-muted)] mb-1">
                             <span>Progreso académico ({item.matricula.codigo})</span>
                             <span>{item.matricula.progresoPct ?? 0}%</span>
                           </div>
-                          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                            <div class="h-full bg-emerald-600" style={`width: ${item.matricula.progresoPct ?? 0}%`} />
+                          <div class="w-full h-2 rounded-full bg-[var(--color-surface-muted)] overflow-hidden">
+                            <div class="h-full bg-[var(--color-success)]" style={`width: ${item.matricula.progresoPct ?? 0}%`} />
                           </div>
                         </div>
                       )}
 
                       {(item.versionesAccesibles || []).length > 0 && (
-                        <div class="pt-2 border-t border-slate-100 space-y-2">
-                          <p class="text-xs font-semibold text-slate-800">Versiones y archivos autorizados</p>
+                        <div class="pt-2 border-t border-[var(--color-border)] space-y-2">
+                          <p class="text-xs font-semibold text-[var(--color-text)]">Versiones y archivos autorizados</p>
                           <div class="space-y-2">
                             {item.versionesAccesibles.map((ver: any) => (
-                              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-xs space-y-1.5">
+                              <div class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-2.5 text-xs space-y-1.5">
                                 <div class="flex items-center justify-between">
-                                  <span class="font-mono font-semibold text-slate-900">v{ver.semver}</span>
+                                  <span class="font-mono font-semibold text-[var(--color-text)]">v{ver.semver}</span>
                                   {ver.esVigente && (
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Vigente</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] text-[10px] font-semibold">Vigente</span>
                                   )}
                                 </div>
                                 {(ver.activos || []).map((act: any) => (
                                   <div class="flex items-center justify-between gap-2">
-                                    <span class="text-slate-700 truncate">
+                                    <span class="text-[var(--color-text)] truncate">
                                       {act.titulo} {formatBytes(act.tamanoBytes) ? `(${formatBytes(act.tamanoBytes)})` : ''}
                                     </span>
                                     {act.downloadUrl ? (
@@ -334,7 +370,7 @@ const formatBytes = (bytes?: number | null) => {
                                         Descargar
                                       </a>
                                     ) : act.urlExterna ? (
-                                      <a href={act.urlExterna} target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-800 shrink-0">
+                                      <a href={act.urlExterna} target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] shrink-0">
                                         Abrir
                                       </a>
                                     ) : null}
@@ -348,7 +384,7 @@ const formatBytes = (bytes?: number | null) => {
                     </div>
                   </div>
 
-                  <div class="px-5 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div class="px-5 py-3.5 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-2">
                       {firstLessonSlug && item.programaSlug && (
                         <a
@@ -359,13 +395,13 @@ const formatBytes = (bytes?: number | null) => {
                           Entrar al aula →
                         </a>
                       )}
-                      <a href={`/p/${item.recursoSlug}`} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200">
+                      <a href={`/p/${item.recursoSlug}`} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-border)]">
                         Ver ficha
                       </a>
                       {item.edicion && icsRefCode && (
                         <a
                           href={`/api/agenda/${encodeURIComponent(icsRefCode)}.ics`}
-                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900 hover:bg-emerald-100"
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-success-soft)] border border-[var(--color-border)] text-[var(--color-success)] hover:bg-[var(--color-success-soft)]"
                         >
                           Calendario .ics
                         </a>
@@ -374,15 +410,15 @@ const formatBytes = (bytes?: number | null) => {
                         <a
                           href={`/api/certificados/${item.matricula.certificadoCodigo}/pdf`}
                           target="_blank"
-                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900"
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-warning-soft)] border border-[var(--color-border)] text-[var(--color-warning)]"
                         >
                           Certificado PDF
                         </a>
                       )}
                     </div>
                     {qrDataUrl && (
-                      <div class="flex items-center gap-2 text-[11px] text-slate-500">
-                        <img src={qrDataUrl} alt={`QR ${item.matricula?.codigo || activeOrigin.grantCodigo || item.recursoSlug}`} class="h-10 w-10 rounded border border-slate-200" />
+                      <div class="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)]">
+                        <ResourceImage src={qrDataUrl} alt={`QR ${item.matricula?.codigo || activeOrigin.grantCodigo || item.recursoSlug}`} width={120} height={120} class="h-10 w-10 rounded border border-[var(--color-border)]" />
                       </div>
                     )}
                   </div>
@@ -391,23 +427,23 @@ const formatBytes = (bytes?: number | null) => {
             })}
 
             {!tipoFilter && legacyExtraMatriculas.map((m) => (
-              <article class="rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between">
+              <article class="ui-card overflow-hidden flex flex-col justify-between">
                 <div>
-                  <div class="aspect-[16/9] w-full overflow-hidden bg-slate-100 border-b border-slate-100">
-                    <img src={resolveProgramaCover(m.programa)} alt={m.programa?.titulo || 'Programa'} loading="lazy" class="w-full h-full object-cover" />
+                  <div class="aspect-[16/9] w-full overflow-hidden bg-[var(--color-surface-muted)] border-b border-[var(--color-border)]">
+                    <ResourceImage src={resolveProgramaCover(m.programa)} alt={m.programa?.titulo || 'Programa'} width={800} height={450} sizes="(min-width: 768px) 50vw, 100vw" class="h-full w-full" />
                   </div>
                   <div class="p-5 pb-0">
                     <div class="flex items-center justify-between text-xs">
-                      <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-semibold uppercase">{m.estado}</span>
-                      <span class="text-slate-500 font-mono">{m.codigo}</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] font-semibold uppercase">{m.estado}</span>
+                      <span class="text-[var(--color-text-muted)] font-mono">{m.codigo}</span>
                     </div>
-                    <h3 class="mt-3 font-semibold text-slate-900">{m.programa?.titulo || 'Programa'}</h3>
-                    <p class="mt-1 text-xs text-slate-500">
+                    <h3 class="mt-3 font-semibold text-[var(--color-text)]">{m.programa?.titulo || 'Programa'}</h3>
+                    <p class="mt-1 text-xs text-[var(--color-text-muted)]">
                       {m.programa?.marca?.nombre || 'Hub'} · {MODALIDAD_LABELS[m.programa?.modalidad] || m.programa?.modalidad}
                     </p>
                   </div>
                 </div>
-                <div class="mx-5 mb-5 mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                <div class="mx-5 mb-5 mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--color-border)]">
                   {m.firstLesson ? (
                     <a href={`/aula/${m.programa.slug}/${m.firstLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white" style="background-color: var(--brand-primary);">
                       Entrar al aula →
@@ -418,7 +454,7 @@ const formatBytes = (bytes?: number | null) => {
                     </a>
                   )}
                   {m.certificado && (
-                    <a href={`/api/certificados/${m.certificado.codigo_verificacion}/pdf`} target="_blank" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900">
+                    <a href={`/api/certificados/${m.certificado.codigo_verificacion}/pdf`} target="_blank" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-warning-soft)] border border-[var(--color-border)] text-[var(--color-warning)]">
                       Certificado PDF
                     </a>
                   )}
@@ -432,34 +468,35 @@ const formatBytes = (bytes?: number | null) => {
 
     {vistaFilter === 'historial' && (
       <div class="space-y-4">
-        <p class="text-xs text-slate-600">
+        <h2 class="text-base font-bold text-[var(--color-text)]">Historial / revocados / expirados</h2>
+        <p class="text-xs text-[var(--color-text-muted)]">
           Registro histórico de derechos revocados (p. ej. reembolso D-04) o expirados. El historial comercial, progreso académico y certificaciones obtenidas se conservan.
         </p>
         {displayedHistorial.length === 0 ? (
-          <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+          <div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-8 text-center text-sm text-[var(--color-text-muted)]">
             No tienes derechos revocados ni expirados registrados.
           </div>
         ) : (
           <div class="space-y-3">
             {displayedHistorial.map((item) => (
-              <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-2">
+              <article class="ui-card p-5 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="text-sm font-bold text-slate-900">
+                  <h2 class="text-sm font-bold text-[var(--color-text)]">
                     <a href={`/p/${item.recursoSlug}`} class="hover:underline">{item.titulo}</a>
                   </h2>
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--color-danger-soft)] text-[var(--color-danger)] border border-[var(--color-border)]">
                     Sin acceso vigente
                   </span>
                 </div>
-                <ul class="space-y-1.5 text-xs text-slate-600">
+                <ul class="space-y-1.5 text-xs text-[var(--color-text-muted)]">
                   {(item.origenes || []).map((orig: any) => (
-                    <li class="flex flex-wrap items-center justify-between gap-2 py-1 border-t border-slate-100">
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-1 border-t border-[var(--color-border)]">
                       <span>
                         <strong>{ORIGIN_LABELS[orig.origenActivacion] || orig.origenActivacion}</strong>
                         {orig.referenciaExterna ? ` · Ref: ${orig.referenciaExterna}` : ''}
                         {orig.licenciaSnapshot ? ` · Licencia: ${orig.licenciaSnapshot}` : ''}
                       </span>
-                      <span class="uppercase font-mono text-[11px] text-slate-500">
+                      <span class="uppercase font-mono text-[11px] text-[var(--color-text-muted)]">
                         {orig.estado}
                         {orig.revocadoAt ? ` (${new Date(orig.revocadoAt).toLocaleDateString('es-CO')})` : ''}
                       </span>
@@ -475,13 +512,13 @@ const formatBytes = (bytes?: number | null) => {
 
     {vistaFilter === 'colecciones' && (
       <div class="space-y-6">
-        <div class="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+        <div class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/70 px-4 py-3 text-xs text-[var(--color-warning)]">
           <strong>Importante:</strong> Guardar un recurso en Favoritos o en tus colecciones privadas organiza tu lectura, pero <strong>no otorga acceso ni descarga protegida</strong> sobre materiales de pago o restringidos.
         </div>
 
-        <form id="create-collection-form" class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+        <form id="create-collection-form" class="ui-card p-5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
           <div class="flex-1">
-            <label for="new-collection-name" class="block text-xs font-semibold text-slate-700 mb-1">Nueva colección privada</label>
+            <label for="new-collection-name" class="block text-xs font-semibold text-[var(--color-text)] mb-1">Nueva colección privada</label>
             <input
               id="new-collection-name"
               type="text"
@@ -489,17 +526,17 @@ const formatBytes = (bytes?: number | null) => {
               minlength="2"
               maxlength="60"
               placeholder="Ej: Protocolos finca 2026"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm"
             />
           </div>
           <div class="flex-1">
-            <label for="new-collection-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descripción (opcional)</label>
+            <label for="new-collection-desc" class="block text-xs font-semibold text-[var(--color-text)] mb-1">Descripción (opcional)</label>
             <input
               id="new-collection-desc"
               type="text"
               maxlength="200"
               placeholder="Para consulta del equipo en campo"
-              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm"
             />
           </div>
           <button
@@ -513,44 +550,44 @@ const formatBytes = (bytes?: number | null) => {
         <p id="collection-feedback" class="hidden text-xs rounded-xl px-3.5 py-2.5 border"></p>
 
         {userCollections.length === 0 ? (
-          <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+          <div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-8 text-center text-sm text-[var(--color-text-muted)]">
             Aún no has guardado favoritos ni creado colecciones. Usa el botón <strong>☆ Guardar en Favoritos</strong> en cualquier ficha o crea una colección arriba.
           </div>
         ) : (
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             {userCollections.map((col) => (
-              <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+              <article class="ui-card p-5 space-y-3">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <h2 class="text-base font-bold text-slate-900">
+                    <h2 class="text-base font-bold text-[var(--color-text)]">
                       {col.esFavoritos ? `★ ${col.nombre}` : col.nombre}
                     </h2>
-                    {col.descripcion && <p class="text-xs text-slate-600 mt-0.5">{col.descripcion}</p>}
+                    {col.descripcion && <p class="text-xs text-[var(--color-text-muted)] mt-0.5">{col.descripcion}</p>}
                   </div>
                   {!col.esFavoritos && (
                     <button
                       type="button"
                       data-delete-collection={col.documentId}
-                      class="text-xs text-rose-700 hover:underline cursor-pointer"
+                      class="text-xs text-[var(--color-danger)] hover:underline cursor-pointer"
                     >
                       Eliminar
                     </button>
                   )}
                 </div>
                 {(col.recursos || []).length === 0 ? (
-                  <p class="text-xs text-slate-500">Sin recursos guardados todavía.</p>
+                  <p class="text-xs text-[var(--color-text-muted)]">Sin recursos guardados todavía.</p>
                 ) : (
                   <ul class="space-y-2 text-xs">
                     {col.recursos.map((rec: any) => (
-                      <li class="flex items-center justify-between gap-2 py-1.5 border-t border-slate-100">
-                        <a href={`/p/${rec.slug}`} class="font-semibold text-slate-800 hover:underline">
+                      <li class="flex items-center justify-between gap-2 py-1.5 border-t border-[var(--color-border)]">
+                        <a href={`/p/${rec.slug}`} class="font-semibold text-[var(--color-text)] hover:underline">
                           {rec.titulo}
                         </a>
                         <button
                           type="button"
                           data-remove-from-col={col.documentId}
                           data-recurso-slug={rec.slug}
-                          class="text-slate-500 hover:text-rose-700 cursor-pointer"
+                          class="text-[var(--color-text-muted)] hover:text-[var(--color-danger)] cursor-pointer"
                         >
                           Quitar
                         </button>
@@ -564,7 +601,9 @@ const formatBytes = (bytes?: number | null) => {
         )}
       </div>
     )}
-  </section>
+      </section>
+    </div>
+  </Container>
 
   <script is:inline>
     document.getElementById('logout-btn')?.addEventListener('click', async () => {
@@ -578,8 +617,8 @@ const formatBytes = (bytes?: number | null) => {
       if (!colFb) return;
       colFb.textContent = msg;
       colFb.className = err
-        ? 'text-xs rounded-xl px-3.5 py-2.5 border border-rose-200 bg-rose-50 text-rose-800'
-        : 'text-xs rounded-xl px-3.5 py-2.5 border border-emerald-200 bg-emerald-50 text-emerald-900';
+        ? 'text-xs rounded-xl px-3.5 py-2.5 border border-[var(--color-border)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]'
+        : 'text-xs rounded-xl px-3.5 py-2.5 border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]';
       colFb.classList.remove('hidden');
     };
 

@@ -77,21 +77,21 @@ const precioLabel =
       : recurso.disponibilidadLabel;
 ---
 
-<section class="border-b border-slate-200" style={`background-color: ${theme.surface};`}>
+<section class="border-b border-[var(--color-border)]" style={`background-color: ${theme.surface};`}>
   {isOperator && (
-    <div class="bg-slate-900 text-white text-xs py-2 px-4 sm:px-6">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+    <div class="bg-[var(--color-text)] text-white text-xs py-2 px-4 sm:px-6">
+      <div class="ui-container flex flex-wrap items-center justify-between gap-2">
         <span>
           {isDraftPreview
             ? 'Vista Previa Operador · Este recurso está en Borrador (oculto para el público).'
             : `Vista de Operador · Estado editorial: ${recurso.estadoEditorial}`}
         </span>
         <div class="flex items-center gap-3">
-          <a href={`/operacion/recursos?slug=${encodeURIComponent(recurso.slug)}`} class="font-semibold text-emerald-300 hover:underline">
+          <a href={`/operacion/recursos?slug=${encodeURIComponent(recurso.slug)}`} class="font-semibold text-[var(--color-success)] hover:underline">
             Gestionar recurso
           </a>
           {recurso.programaSlug && (
-            <a href={`/operacion/cursos/${recurso.programaSlug}`} class="font-semibold text-amber-300 hover:underline">
+            <a href={`/operacion/cursos/${recurso.programaSlug}`} class="font-semibold text-[var(--color-warning)] hover:underline">
               Estudio del curso →
             </a>
           )}
@@ -101,14 +101,14 @@ const precioLabel =
   )}
 
   {accesoRequerido && !hasAccess && (
-    <div class="bg-amber-50 border-b border-amber-200 text-amber-950 text-xs py-3 px-4 sm:px-6">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-[var(--color-warning-soft)] border-b border-[var(--color-border)] text-[var(--color-warning)] text-xs py-3 px-4 sm:px-6">
+      <div class="ui-container flex flex-wrap items-center justify-between gap-3">
         <span>
           Este contenido requiere un derecho vigente. Si ya lo adquiriste, ingresa a tu biblioteca desde Mi Cuenta.
         </span>
         <a
           href={`${reservasPublicUrl}/mi-cuenta/aprendizaje`}
-          class="px-3 py-1.5 rounded-lg border border-amber-300 bg-white font-semibold text-amber-900 hover:bg-amber-100"
+          class="px-3 py-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] font-semibold text-[var(--color-warning)] hover:bg-[var(--color-warning-soft)]"
         >
           Ir a Mi Cuenta →
         </a>
@@ -116,10 +116,10 @@ const precioLabel =
     </div>
   )}
 
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-11">
+  <div class="ui-container py-8 sm:py-11">
     <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center gap-2 text-xs">
-      <a href="/explorar" class="text-slate-600 hover:text-slate-900">Explorar</a>
-      <span class="text-slate-400">/</span>
+      <a href="/explorar" class="text-[var(--color-text-muted)] hover:text-[var(--color-text)]">Explorar</a>
+      <span class="text-[var(--color-text-muted)]">/</span>
       <a
         href={`/explorar?categoria=${cat.slug}`}
         class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold hover:opacity-90"
@@ -128,18 +128,18 @@ const precioLabel =
         <span>{cat.icono}</span>
         <span>{cat.nombreCorto}</span>
       </a>
-      <span class="text-slate-400">/</span>
-      <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 font-medium text-slate-700">
+      <span class="text-[var(--color-text-muted)]">/</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-medium text-[var(--color-text)]">
         {recurso.tipoRecursoLabel} · {recurso.modalidadEntregaLabel}
       </span>
     </nav>
 
     <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-8">
-        <h1 class="text-2xl sm:text-4xl font-bold text-slate-900 leading-tight">{recurso.titulo}</h1>
-        {recurso.subtitulo && <p class="mt-2 text-base sm:text-lg text-slate-700">{recurso.subtitulo}</p>}
+        <h1 class="ui-title">{recurso.titulo}</h1>
+        {recurso.subtitulo && <p class="mt-2 text-base sm:text-lg text-[var(--color-text)]">{recurso.subtitulo}</p>}
         {(proc.propuestaValor || recurso.resumen) && (
-          <p class="mt-3 text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
+          <p class="mt-3 text-sm sm:text-base text-[var(--color-text-muted)] max-w-3xl leading-relaxed">
             {proc.propuestaValor || recurso.resumen}
           </p>
         )}
@@ -154,12 +154,12 @@ const precioLabel =
             moneda={recurso.moneda}
           />
           {recurso.versionVigente?.semver && (
-            <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 font-mono text-slate-700">
+            <span class="px-2.5 py-1 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] font-mono text-[var(--color-text)]">
               Versión v{recurso.versionVigente.semver}
             </span>
           )}
           {recurso.licenciaLabel && (
-            <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">
+            <span class="px-2.5 py-1 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)]">
               Licencia: {recurso.licenciaLabel}
             </span>
           )}
@@ -168,10 +168,10 @@ const precioLabel =
               data-testid="madurez-badge"
               class={`px-2.5 py-1 rounded-full border ${
                 recurso.madurezTecnica === 'experimental' || recurso.madurezTecnica === 'preliminar'
-                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  ? 'bg-[var(--color-warning-soft)] border-[var(--color-border)] text-[var(--color-warning)]'
                   : recurso.madurezTecnica === 'validado' || recurso.madurezTecnica === 'consolidado'
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                    : 'bg-white border-slate-200 text-slate-600'
+                    ? 'bg-[var(--color-success-soft)] border-[var(--color-border)] text-[var(--color-success)]'
+                    : 'bg-[var(--color-surface-raised)] border-[var(--color-border)] text-[var(--color-text-muted)]'
               }`}
               title="La madurez técnica refleja el nivel de validación en campo/laboratorio y es independiente de la publicación."
             >
@@ -181,7 +181,7 @@ const precioLabel =
           {recurso.marca?.slug && (
             <a
               href={`/marca/${encodeURIComponent(recurso.marca.slug)}`}
-              class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-slate-300"
+              class="px-2.5 py-1 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-border)]"
             >
               Sello: <strong>{recurso.marca.nombre}</strong>
               {recurso.marca.tipoMarca === 'aliado' ? ' · Aliado curado' : ''}
@@ -191,7 +191,7 @@ const precioLabel =
           {Array.isArray(recurso.productores) && recurso.productores.length > 0 && (
             <span
               data-testid="productores-atribucion"
-              class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900"
+              class="px-2.5 py-1 rounded-full bg-[var(--color-success-soft)] border border-[var(--color-border)] text-[var(--color-success)]"
             >
               Autoría:{' '}
               <strong>{recurso.productores.map((p: any) => p.nombre_publico).join(', ')}</strong>
@@ -230,7 +230,7 @@ const precioLabel =
             )}
             <a
               href="/mi-aprendizaje"
-              class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]"
             >
               Abrir en Mi Biblioteca
             </a>
@@ -239,8 +239,8 @@ const precioLabel =
       </div>
 
       <div class="lg:col-span-4">
-        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-          <div class="aspect-[16/9] bg-slate-100">
+        <div class="ui-card overflow-hidden shadow-xs">
+          <div class="aspect-[16/9] bg-[var(--color-surface-muted)]">
             <img
               src={recurso.portadaUrl || '/images/cursos/hero-ecosistema.webp'}
               alt={recurso.titulo}
@@ -253,29 +253,29 @@ const precioLabel =
   </div>
 </section>
 
-<section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-3 gap-7">
+<section class="ui-container py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-3 gap-7">
   <div class="lg:col-span-2 space-y-6">
     {recurso.descripcion && (
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-        <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-3">
+      <article class="ui-card p-5 sm:p-6">
+        <h2 class="text-base sm:text-lg font-bold text-[var(--color-text)] mb-3">
           {isDownloadable ? 'Sobre este material técnico' : isEvent ? 'Sobre esta experiencia práctica' : 'Sobre este programa'}
         </h2>
-        <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{recurso.descripcion}</p>
+        <p class="text-sm text-[var(--color-text)] whitespace-pre-line leading-relaxed">{recurso.descripcion}</p>
       </article>
     )}
 
     {(proc.publicoObjetivo || (proc.resultadosEsperados || []).length > 0 || (proc.requisitosLimitaciones || []).length > 0) && (
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <article class="ui-card p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
         {proc.publicoObjetivo && (
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Público objetivo</h2>
-            <p class="mt-2 text-sm text-slate-700 leading-relaxed">{proc.publicoObjetivo}</p>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Público objetivo</h2>
+            <p class="mt-2 text-sm text-[var(--color-text)] leading-relaxed">{proc.publicoObjetivo}</p>
           </div>
         )}
         {(proc.resultadosEsperados || []).length > 0 && (
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Resultados esperados</h2>
-            <ul class="mt-2 space-y-1.5 text-sm text-slate-700 list-disc pl-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Resultados esperados</h2>
+            <ul class="mt-2 space-y-1.5 text-sm text-[var(--color-text)] list-disc pl-4">
               {proc.resultadosEsperados.map((item: string) => (
                 <li>{item}</li>
               ))}
@@ -283,9 +283,9 @@ const precioLabel =
           </div>
         )}
         {(proc.requisitosLimitaciones || []).length > 0 && (
-          <div class="sm:col-span-2 pt-3 border-t border-slate-100">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Requisitos y alcance de uso</h2>
-            <ul class="mt-2 space-y-1 text-xs sm:text-sm text-slate-600 list-disc pl-4">
+          <div class="sm:col-span-2 pt-3 border-t border-[var(--color-border)]">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Requisitos y alcance de uso</h2>
+            <ul class="mt-2 space-y-1 text-xs sm:text-sm text-[var(--color-text-muted)] list-disc pl-4">
               {proc.requisitosLimitaciones.map((item: string) => (
                 <li>{item}</li>
               ))}
@@ -296,18 +296,18 @@ const precioLabel =
     )}
 
     {(isDownloadable || activosDetalle.length > 0) && (
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <article class="ui-card p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Contenido y entregables</h2>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--color-text)]">Contenido y entregables</h2>
           {recurso.versionVigente?.semver && (
-            <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] text-[var(--color-text)]">
               v{recurso.versionVigente.semver}
             </span>
           )}
         </div>
 
         {activosDetalle.length === 0 ? (
-          <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+          <p class="text-sm text-[var(--color-warning)] bg-[var(--color-warning-soft)] border border-[var(--color-border)] rounded-xl px-4 py-3">
             Los archivos técnicos de este recurso se encuentran en preparación editorial y verificación técnica antes de habilitarse al público.
           </p>
         ) : (
@@ -316,10 +316,10 @@ const precioLabel =
               const sizeStr = formatBytes(activo.tamanoBytes);
               const canDownload = Boolean(hasAccess && activo.downloadUrl);
               return (
-                <li class="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <li class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p class="text-sm font-semibold text-slate-900">{activo.titulo}</p>
-                    <p class="text-xs text-slate-500 mt-0.5">
+                    <p class="text-sm font-semibold text-[var(--color-text)]">{activo.titulo}</p>
+                    <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
                       Formato: <span class="uppercase font-medium">{activo.formato}</span>
                       {sizeStr ? ` · ${sizeStr}` : ''}
                       {activo.rolEntregable ? ` · ${activo.rolEntregable}` : ''}
@@ -334,7 +334,7 @@ const precioLabel =
                       Descargar {String(activo.formato || 'archivo').toUpperCase()} →
                     </a>
                   ) : (
-                    <span class="text-xs font-medium text-slate-500">
+                    <span class="text-xs font-medium text-[var(--color-text-muted)]">
                       {recurso.adquirible ? 'Disponible tras adquirir' : 'En preparación'}
                     </span>
                   )}
@@ -345,22 +345,22 @@ const precioLabel =
         )}
 
         {(recurso.versionVigente?.notasCambio || recurso.versionScopeLabel || recurso.licenciaLabel) && (
-          <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-600">
+          <div class="mt-4 pt-4 border-t border-[var(--color-border)] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[var(--color-text-muted)]">
             {recurso.licenciaLabel && (
               <div>
-                <span class="font-semibold text-slate-800 block">Licencia aplicable</span>
+                <span class="font-semibold text-[var(--color-text)] block">Licencia aplicable</span>
                 <span>{recurso.licenciaLabel}</span>
               </div>
             )}
             {recurso.versionScopeLabel && (
               <div>
-                <span class="font-semibold text-slate-800 block">Política de actualizaciones</span>
+                <span class="font-semibold text-[var(--color-text)] block">Política de actualizaciones</span>
                 <span>{recurso.versionScopeLabel}</span>
               </div>
             )}
             {recurso.versionVigente?.notasCambio && (
               <div class="sm:col-span-2">
-                <span class="font-semibold text-slate-800 block">Notas de esta versión</span>
+                <span class="font-semibold text-[var(--color-text)] block">Notas de esta versión</span>
                 <span>{recurso.versionVigente.notasCambio}</span>
               </div>
             )}
@@ -370,40 +370,40 @@ const precioLabel =
     )}
 
     {((isAcademic || isEvent) || modulos.length > 0) && !isDownloadable && (
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-        <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-4">
+      <article class="ui-card p-5 sm:p-6">
+        <h2 class="text-base sm:text-lg font-bold text-[var(--color-text)] mb-4">
           {isEvent ? 'Agenda de sesiones y contenidos' : 'Temario y estructura académica'}
         </h2>
         {modulos.length === 0 ? (
           isEvent && ediciones.length > 0 ? (
             <div class="space-y-4">
               {ediciones.map((ed: any) => (
-                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+                <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-4 space-y-2.5">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h3 class="font-semibold text-slate-900 text-sm">
+                    <h3 class="font-semibold text-[var(--color-text)] text-sm">
                       {ed.titulo || ed.codigo}
-                      <span class="ml-2 font-mono text-xs text-slate-500">({ed.codigo})</span>
+                      <span class="ml-2 font-mono text-xs text-[var(--color-text-muted)]">({ed.codigo})</span>
                     </h3>
-                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[11px] font-semibold text-[var(--color-text)]">
                       {ed.tipoEvento || 'evento'} · {ed.modalidad || 'presencial'}
                     </span>
                   </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[var(--color-text-muted)]">
                     {ed.horarioTexto && <p><strong>Horario:</strong> {ed.horarioTexto}</p>}
                     {ed.ubicacion && <p><strong>Lugar / Enlace:</strong> {ed.ubicacion}</p>}
                     {ed.instructor && <p><strong>Facilitador:</strong> {ed.instructor}</p>}
                     {ed.cupoMaximo && <p><strong>Cupo máximo:</strong> {ed.cupoMaximo} asistentes</p>}
                   </div>
                   {Array.isArray(ed.agendaSesiones) && ed.agendaSesiones.length > 0 && (
-                    <ul class="pt-2 border-t border-slate-200/80 space-y-1.5 text-xs">
+                    <ul class="pt-2 border-t border-[var(--color-border)]/80 space-y-1.5 text-xs">
                       {ed.agendaSesiones.map((ses: any) => (
-                        <li class="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 border border-slate-200/70">
+                        <li class="flex items-center justify-between gap-2 rounded-lg bg-[var(--color-surface-raised)] px-3 py-2 border border-[var(--color-border)]/70">
                           <div>
-                            <span class="font-semibold text-slate-900">{ses.orden}. {ses.titulo}</span>
-                            {ses.facilitador && <span class="text-slate-500"> · {ses.facilitador}</span>}
+                            <span class="font-semibold text-[var(--color-text)]">{ses.orden}. {ses.titulo}</span>
+                            {ses.facilitador && <span class="text-[var(--color-text-muted)]"> · {ses.facilitador}</span>}
                           </div>
                           {(ses.hora_inicio || ses.hora_fin) && (
-                            <span class="font-mono text-[11px] text-slate-600 shrink-0">
+                            <span class="font-mono text-[11px] text-[var(--color-text-muted)] shrink-0">
                               {ses.hora_inicio || ''}{ses.hora_fin ? `–${ses.hora_fin}` : ''}
                             </span>
                           )}
@@ -415,35 +415,35 @@ const precioLabel =
               ))}
             </div>
           ) : (
-            <p class="text-sm text-slate-500">La estructura de sesiones se publicará en la programación de esta edición.</p>
+            <p class="text-sm text-[var(--color-text-muted)]">La estructura de sesiones se publicará en la programación de esta edición.</p>
           )
         ) : (
           <div class="space-y-4">
             {modulos.map((mod: any) => (
-              <div class="rounded-xl border border-slate-200 p-4">
-                <h3 class="font-semibold text-slate-900 text-sm">{mod.orden}. {mod.titulo}</h3>
-                {mod.descripcion && <p class="mt-1 text-xs text-slate-600">{mod.descripcion}</p>}
+              <div class="rounded-xl border border-[var(--color-border)] p-4">
+                <h3 class="font-semibold text-[var(--color-text)] text-sm">{mod.orden}. {mod.titulo}</h3>
+                {mod.descripcion && <p class="mt-1 text-xs text-[var(--color-text-muted)]">{mod.descripcion}</p>}
                 <ul class="mt-3 space-y-2">
                   {(mod.lecciones || []).map((lec: any) => {
                     const canOpen = Boolean(hasAccess || lec.es_preview_gratis || isOperator);
                     return (
-                      <li class="flex items-center justify-between gap-2 text-sm py-1.5 border-t border-slate-100 first:border-t-0">
+                      <li class="flex items-center justify-between gap-2 text-sm py-1.5 border-t border-[var(--color-border)] first:border-t-0">
                         <div class="flex items-center gap-2">
-                          <span class="text-xs text-slate-400 font-mono">{lec.orden}.</span>
+                          <span class="text-xs text-[var(--color-text-muted)] font-mono">{lec.orden}.</span>
                           {canOpen && recurso.programaSlug ? (
-                            <a href={`/aula/${recurso.programaSlug}/${lec.slug}`} class="text-slate-800 font-medium hover:underline">
+                            <a href={`/aula/${recurso.programaSlug}/${lec.slug}`} class="text-[var(--color-text)] font-medium hover:underline">
                               {lec.titulo}
                             </a>
                           ) : (
-                            <span class="text-slate-700">{lec.titulo}</span>
+                            <span class="text-[var(--color-text)]">{lec.titulo}</span>
                           )}
                           {lec.es_preview_gratis && (
-                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-medium">
+                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] font-medium">
                               Vista previa
                             </span>
                           )}
                         </div>
-                        {lec.duracion_minutos && <span class="text-xs text-slate-400">{lec.duracion_minutos} min</span>}
+                        {lec.duracion_minutos && <span class="text-xs text-[var(--color-text-muted)]">{lec.duracion_minutos} min</span>}
                       </li>
                     );
                   })}
@@ -459,17 +459,17 @@ const precioLabel =
       (recurso.contextosUso || []).length > 0 ||
       (recurso.objetivosAplicacion || []).length > 0 ||
       recurso.modalidadAyudaInmediata) && (
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Uso aplicado en contexto</h2>
+      <article class="ui-card p-5 sm:p-6 space-y-4">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Uso aplicado en contexto</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           {(recurso.momentosNecesidad || []).length > 0 && (
             <div>
-              <p class="font-semibold text-slate-800 mb-1.5">Momentos de necesidad</p>
+              <p class="font-semibold text-[var(--color-text)] mb-1.5">Momentos de necesidad</p>
               <div class="flex flex-wrap gap-1.5">
                 {recurso.momentosNecesidad.map((m: string) => (
                   <a
                     href={`/explorar?momento=${encodeURIComponent(m)}`}
-                    class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100"
+                    class="px-2.5 py-1 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] border border-[var(--color-border)] hover:bg-[var(--color-success-soft)]"
                   >
                     {MOMENTO_LABELS[m] || m}
                   </a>
@@ -479,12 +479,12 @@ const precioLabel =
           )}
           {(recurso.contextosUso || []).length > 0 && (
             <div>
-              <p class="font-semibold text-slate-800 mb-1.5">Contextos de utilización</p>
+              <p class="font-semibold text-[var(--color-text)] mb-1.5">Contextos de utilización</p>
               <div class="flex flex-wrap gap-1.5">
                 {recurso.contextosUso.map((c: string) => (
                   <a
                     href={`/explorar?contexto=${encodeURIComponent(c)}`}
-                    class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200"
+                    class="px-2.5 py-1 rounded-full bg-[var(--color-surface-muted)] text-[var(--color-text)] border border-[var(--color-border)] hover:bg-[var(--color-border)]"
                   >
                     {CONTEXTO_LABELS[c] || c}
                   </a>
@@ -494,16 +494,16 @@ const precioLabel =
           )}
           {(recurso.objetivosAplicacion || []).length > 0 && (
             <div class="sm:col-span-2">
-              <p class="font-semibold text-slate-800 mb-1.5">Objetivos de aplicación</p>
+              <p class="font-semibold text-[var(--color-text)] mb-1.5">Objetivos de aplicación</p>
               <ul class="flex flex-wrap gap-1.5">
                 {recurso.objetivosAplicacion.map((obj: string) => (
-                  <li class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">{obj}</li>
+                  <li class="px-2.5 py-1 rounded-lg bg-[var(--color-warning-soft)] text-[var(--color-warning)] border border-[var(--color-border)]">{obj}</li>
                 ))}
               </ul>
             </div>
           )}
           {recurso.modalidadAyudaInmediata && (
-            <div class="sm:col-span-2 pt-2 border-t border-slate-100 text-slate-700">
+            <div class="sm:col-span-2 pt-2 border-t border-[var(--color-border)] text-[var(--color-text)]">
               <span class="font-semibold">Ayuda inmediata recomendada: </span>
               <span>{AYUDA_LABELS[recurso.modalidadAyudaInmediata] || recurso.modalidadAyudaLabel || recurso.modalidadAyudaInmediata}</span>
             </div>
@@ -513,18 +513,18 @@ const precioLabel =
     )}
 
     {(recurso.relaciones || []).length > 0 && (
-      <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-        <h2 class="text-base font-bold text-slate-900 mb-3">Recursos relacionados en el Hub</h2>
+      <article class="ui-card p-5 sm:p-6">
+        <h2 class="text-base font-bold text-[var(--color-text)] mb-3">Recursos relacionados en el Hub</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {recurso.relaciones.map((rel: any) => (
             <a
               href={`/p/${rel.recursoSlug}`}
-              class="rounded-xl border border-slate-200 p-3.5 hover:border-slate-300 hover:bg-slate-50 transition block"
+              class="rounded-xl border border-[var(--color-border)] p-3.5 hover:border-[var(--color-border)] hover:bg-[var(--color-surface-muted)] transition block"
             >
-              <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)]">
                 {rel.tipo === 'derived_from' ? 'Edición vinculada' : 'Complementario'} · {rel.tipoRecurso}
               </span>
-              <p class="mt-1 text-sm font-semibold text-slate-900">{rel.titulo}</p>
+              <p class="mt-1 text-sm font-semibold text-[var(--color-text)]">{rel.titulo}</p>
             </a>
           ))}
         </div>
@@ -533,9 +533,9 @@ const precioLabel =
   </div>
 
   <aside class="space-y-5">
-    <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+    <div class="ui-card p-5 space-y-4">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Acceso y oferta</span>
+        <span class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Acceso y oferta</span>
         <AvailabilityBadge
           adquirible={Boolean(recurso.adquirible)}
           disponibilidad={recurso.estadoDisponibilidadVisible}
@@ -547,14 +547,14 @@ const precioLabel =
       </div>
 
       <div>
-        <p class="text-2xl font-bold text-slate-900">{precioLabel}</p>
+        <p class="text-2xl font-bold text-[var(--color-text)]">{precioLabel}</p>
         {recurso.versionScopeLabel && (
-          <p class="mt-1 text-xs text-slate-600">{recurso.versionScopeLabel}</p>
+          <p class="mt-1 text-xs text-[var(--color-text-muted)]">{recurso.versionScopeLabel}</p>
         )}
       </div>
 
       {hasAccess ? (
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950 space-y-2">
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)] p-3.5 text-xs text-[var(--color-success)] space-y-2">
           <p class="font-semibold">Tienes derecho vigente sobre este recurso.</p>
           {primaryAssetToDownload && (
             <a
@@ -567,7 +567,7 @@ const precioLabel =
           )}
           <a
             href="/mi-aprendizaje"
-            class="block w-full text-center px-4 py-2 rounded-xl font-semibold bg-white border border-emerald-300 text-emerald-900"
+            class="block w-full text-center px-4 py-2 rounded-xl font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-success)]"
           >
             Ver versiones y licencia en Mi Biblioteca →
           </a>
@@ -590,7 +590,7 @@ const precioLabel =
       ) : (
         <div
           id="unavailable-notice"
-          class="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-950 space-y-1"
+          class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/80 p-3.5 text-xs text-[var(--color-warning)] space-y-1"
         >
           <p class="font-semibold">{recurso.disponibilidadLabel}</p>
           <p>
@@ -599,7 +599,7 @@ const precioLabel =
         </div>
       )}
 
-      <div class="pt-3 border-t border-slate-100 space-y-2">
+      <div class="pt-3 border-t border-[var(--color-border)] space-y-2">
         {session ? (
           <button
             id="toggle-favorite-btn"
@@ -608,8 +608,8 @@ const precioLabel =
             data-favorited={isFavorited ? 'true' : 'false'}
             class={`w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
               isFavorited
-                ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                ? 'bg-[var(--color-warning-soft)] border-[var(--color-border)] text-[var(--color-warning)] hover:bg-[var(--color-warning-soft)]'
+                : 'bg-[var(--color-surface-raised)] border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'
             }`}
           >
             {isFavorited ? '★ Guardado en Favoritos' : '☆ Guardar en Favoritos'}
@@ -617,7 +617,7 @@ const precioLabel =
         ) : (
           <a
             href={`${reservasPublicUrl}/mi-cuenta/login?volver=${encodeURIComponent(`/p/${recurso.slug}`)}`}
-            class="block w-full text-center px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+            class="block w-full text-center px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]"
           >
             ☆ Inicia sesión para guardar en Favoritos
           </a>
@@ -627,7 +627,7 @@ const precioLabel =
             <select
               id="add-to-collection-select"
               aria-label="Agregar a colección privada"
-              class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+              class="flex-1 rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-xs bg-[var(--color-surface-raised)]"
             >
               <option value="">Agregar a colección...</option>
               {userCollections
@@ -640,36 +640,36 @@ const precioLabel =
               id="add-to-collection-btn"
               type="button"
               data-slug={recurso.slug}
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-surface-muted)] hover:bg-[var(--color-border)] text-[var(--color-text)] cursor-pointer"
             >
               Añadir
             </button>
           </div>
         )}
-        <p id="favorite-feedback" class="hidden text-[11px] text-slate-600"></p>
-        <p class="text-[11px] text-slate-500 leading-snug">
+        <p id="favorite-feedback" class="hidden text-[11px] text-[var(--color-text-muted)]"></p>
+        <p class="text-[11px] text-[var(--color-text-muted)] leading-snug">
           Guardar en favoritos o colecciones organiza tu biblioteca personal; no otorga derechos ni descarga protegida.
         </p>
       </div>
     </div>
 
     {(ediciones.length > 0 || isEvent) && (
-      <div class="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Ediciones y fechas abiertas</h2>
+      <div class="ui-card p-5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Ediciones y fechas abiertas</h2>
         {ediciones.length === 0 ? (
-          <p class="mt-3 text-xs text-slate-600">No hay fechas abiertas en este momento.</p>
+          <p class="mt-3 text-xs text-[var(--color-text-muted)]">No hay fechas abiertas en este momento.</p>
         ) : (
           <ul class="mt-3 space-y-2.5">
             {ediciones.map((ed: any) => (
-              <li class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-0.5">
-                <p class="font-semibold text-slate-900">{ed.titulo || ed.codigo}</p>
+              <li class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-3 text-xs space-y-0.5">
+                <p class="font-semibold text-[var(--color-text)]">{ed.titulo || ed.codigo}</p>
                 {ed.horarioTexto ? (
-                  <p class="text-slate-600">{ed.horarioTexto}</p>
+                  <p class="text-[var(--color-text-muted)]">{ed.horarioTexto}</p>
                 ) : ed.fechaInicio ? (
-                  <p class="text-slate-600">Inicio: {new Date(ed.fechaInicio).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                  <p class="text-[var(--color-text-muted)]">Inicio: {new Date(ed.fechaInicio).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</p>
                 ) : null}
-                {ed.ubicacion && <p class="text-slate-600">{ed.ubicacion}</p>}
-                {ed.cupoMaximo && <p class="text-slate-500">Cupo: {ed.cupoMaximo}</p>}
+                {ed.ubicacion && <p class="text-[var(--color-text-muted)]">{ed.ubicacion}</p>}
+                {ed.cupoMaximo && <p class="text-[var(--color-text-muted)]">Cupo: {ed.cupoMaximo}</p>}
               </li>
             ))}
           </ul>
@@ -678,12 +678,12 @@ const precioLabel =
     )}
 
     {qrImageDataUrl && (
-      <div class="rounded-2xl border border-slate-200 bg-white p-5 flex items-center gap-3.5">
-        <img src={qrImageDataUrl} alt={`QR acceso directo a ${recurso.titulo}`} class="w-16 h-16 rounded-lg border border-slate-200 shrink-0" />
+      <div class="ui-card p-5 flex items-center gap-3.5">
+        <img src={qrImageDataUrl} alt={`QR acceso directo a ${recurso.titulo}`} class="w-16 h-16 rounded-lg border border-[var(--color-border)] shrink-0" />
         <div class="text-xs">
-          <p class="font-semibold text-slate-900">Acceso directo QR / campo</p>
-          <p class="text-slate-600 mt-0.5">Ruta canónica compatible con campo y estaciones del Hub.</p>
-          <a href={`/go/${encodeURIComponent(recurso.slug)}`} class="inline-block mt-1 font-mono text-[11px] text-emerald-800 hover:underline">
+          <p class="font-semibold text-[var(--color-text)]">Acceso directo QR / campo</p>
+          <p class="text-[var(--color-text-muted)] mt-0.5">Ruta canónica compatible con campo y estaciones del Hub.</p>
+          <a href={`/go/${encodeURIComponent(recurso.slug)}`} class="inline-block mt-1 font-mono text-[11px] text-[var(--color-success)] hover:underline">
             /go/{recurso.slug}
           </a>
         </div>
@@ -698,10 +698,10 @@ const precioLabel =
     role="dialog"
     aria-modal="true"
     aria-labelledby="enroll-modal-title"
-    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--color-text)]/60 backdrop-blur-xs"
   >
-    <div class="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-      <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+    <div class="relative w-full max-w-lg max-h-[90vh] overflow-y-auto ui-card p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
         <div>
           <span
             class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
@@ -709,14 +709,14 @@ const precioLabel =
           >
             {cat.icono} {cat.nombreCorto}
           </span>
-          <h2 id="enroll-modal-title" class="mt-2 text-lg font-bold text-slate-900">{recurso.titulo}</h2>
-          <p class="mt-0.5 text-sm font-semibold text-slate-700">{precioLabel}</p>
+          <h2 id="enroll-modal-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">{recurso.titulo}</h2>
+          <p class="mt-0.5 text-sm font-semibold text-[var(--color-text)]">{precioLabel}</p>
         </div>
         <button
           id="close-enroll-modal"
           type="button"
           aria-label="Cerrar ventana"
-          class="h-8 w-8 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 flex items-center justify-center cursor-pointer shrink-0"
+          class="h-8 w-8 rounded-lg border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] flex items-center justify-center cursor-pointer shrink-0"
         >
           ✕
         </button>
@@ -734,8 +734,8 @@ const precioLabel =
           >
             {ediciones.length > 1 && (
               <div>
-                <label for="checkout-edicion" class="block text-xs font-medium text-slate-700 mb-1">Edición / Cohorte</label>
-                <select id="checkout-edicion" name="edicionCodigo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <label for="checkout-edicion" class="block text-xs font-medium text-[var(--color-text)] mb-1">Edición / Cohorte</label>
+                <select id="checkout-edicion" name="edicionCodigo" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]">
                   {ediciones.map((ed: any) => (
                     <option value={ed.codigo} data-recurso-slug={ed.reservasRecursoSlug || recurso.slug}>
                       {ed.titulo || ed.codigo}
@@ -748,8 +748,8 @@ const precioLabel =
 
             {isPresencial && (
               <div>
-                <label for="checkout-slot" class="block text-xs font-medium text-slate-700 mb-1">Fecha y horario disponible</label>
-                <select id="checkout-slot" name="disponibilidadId" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <label for="checkout-slot" class="block text-xs font-medium text-[var(--color-text)] mb-1">Fecha y horario disponible</label>
+                <select id="checkout-slot" name="disponibilidadId" required class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]">
                   {initialSlots.length === 0 ? (
                     <option value="">Sin franjas disponibles para esta cohorte</option>
                   ) : (
@@ -764,16 +764,16 @@ const precioLabel =
             )}
 
             <div>
-              <label for="checkout-nombre" class="block text-xs font-medium text-slate-700 mb-1">Nombre completo</label>
-              <input id="checkout-nombre" name="nombre" type="text" required value={session?.nombre || ''} placeholder="Tu nombre y apellido" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="checkout-nombre" class="block text-xs font-medium text-[var(--color-text)] mb-1">Nombre completo</label>
+              <input id="checkout-nombre" name="nombre" type="text" required value={session?.nombre || ''} placeholder="Tu nombre y apellido" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm" />
             </div>
             <div>
-              <label for="checkout-email" class="block text-xs font-medium text-slate-700 mb-1">Correo electrónico</label>
-              <input id="checkout-email" name="email" type="email" required value={session?.email || ''} placeholder="tu@correo.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="checkout-email" class="block text-xs font-medium text-[var(--color-text)] mb-1">Correo electrónico</label>
+              <input id="checkout-email" name="email" type="email" required value={session?.email || ''} placeholder="tu@correo.com" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm" />
             </div>
             <div>
-              <label for="checkout-telefono" class="block text-xs font-medium text-slate-700 mb-1">WhatsApp / Teléfono</label>
-              <input id="checkout-telefono" name="telefono" type="tel" required placeholder="+57 300 000 0000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="checkout-telefono" class="block text-xs font-medium text-[var(--color-text)] mb-1">WhatsApp / Teléfono</label>
+              <input id="checkout-telefono" name="telefono" type="tel" required placeholder="+57 300 000 0000" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm" />
             </div>
             <button
               id="checkout-submit-btn"
@@ -786,8 +786,8 @@ const precioLabel =
             </button>
           </form>
           <p id="checkout-feedback" class="hidden mt-3 text-xs rounded-xl px-3 py-2.5 border"></p>
-          <div id="checkout-portal-action" class="hidden mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-2 text-xs">
-            <p id="checkout-portal-msg" class="text-emerald-950 font-semibold"></p>
+          <div id="checkout-portal-action" class="hidden mt-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/70 p-3.5 space-y-2 text-xs">
+            <p id="checkout-portal-msg" class="text-[var(--color-success)] font-semibold"></p>
             <a id="checkout-portal-link" href="#" class="block w-full text-center px-4 py-2.5 rounded-xl text-xs font-semibold text-white" style={`background-color: ${theme.primary};`}>
               Ir a Mi Cuenta →
             </a>
@@ -806,8 +806,8 @@ const precioLabel =
           >
             {ediciones.length > 1 && (
               <div>
-                <label for="free-edicion" class="block text-xs font-medium text-slate-700 mb-1">Edición / Fecha</label>
-                <select id="free-edicion" name="edicionCodigo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <label for="free-edicion" class="block text-xs font-medium text-[var(--color-text)] mb-1">Edición / Fecha</label>
+                <select id="free-edicion" name="edicionCodigo" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]">
                   {ediciones.map((ed: any) => (
                     <option value={ed.codigo} data-recurso-slug={ed.reservasRecursoSlug || recurso.slug}>
                       {ed.titulo || ed.codigo}{ed.horarioTexto ? ` (${ed.horarioTexto})` : ''}
@@ -819,8 +819,8 @@ const precioLabel =
             {ediciones.length === 1 && <input type="hidden" id="free-edicion-single" name="edicionCodigo" value={ediciones[0].codigo} />}
             {isPresencial && initialSlots.length > 0 && (
               <div>
-                <label for="free-slot" class="block text-xs font-medium text-slate-700 mb-1">Fecha y horario disponible</label>
-                <select id="free-slot" name="disponibilidadId" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <label for="free-slot" class="block text-xs font-medium text-[var(--color-text)] mb-1">Fecha y horario disponible</label>
+                <select id="free-slot" name="disponibilidadId" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]">
                   {initialSlots.map((slot: any) => (
                     <option value={slot.documentId}>
                       {slot.fecha} · {String(slot.hora_inicio || '').slice(0, 5)}–{String(slot.hora_fin || '').slice(0, 5)} ({slot.capacidad_disponible} cupos)
@@ -830,12 +830,12 @@ const precioLabel =
               </div>
             )}
             <div>
-              <label for="free-nombre" class="block text-xs font-medium text-slate-700 mb-1">Nombre completo</label>
-              <input id="free-nombre" name="nombre" type="text" required value={session?.nombre || ''} placeholder="Tu nombre y apellido" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="free-nombre" class="block text-xs font-medium text-[var(--color-text)] mb-1">Nombre completo</label>
+              <input id="free-nombre" name="nombre" type="text" required value={session?.nombre || ''} placeholder="Tu nombre y apellido" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm" />
             </div>
             <div>
-              <label for="free-email" class="block text-xs font-medium text-slate-700 mb-1">Correo electrónico</label>
-              <input id="free-email" name="email" type="email" required value={session?.email || ''} placeholder="tu@correo.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="free-email" class="block text-xs font-medium text-[var(--color-text)] mb-1">Correo electrónico</label>
+              <input id="free-email" name="email" type="email" required value={session?.email || ''} placeholder="tu@correo.com" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm" />
             </div>
             <button
               id="free-submit-btn"
@@ -846,9 +846,9 @@ const precioLabel =
               {isDownloadable ? 'Solicitar enlace y habilitar descarga' : 'Inscribirme gratis'}
             </button>
           </form>
-          <div id="free-enroll-portal-card" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-3 text-xs">
-            <p id="free-portal-title" class="text-sm font-bold text-emerald-950">¡Acceso habilitado!</p>
-            <p id="free-portal-desc" class="text-emerald-900 leading-relaxed"></p>
+          <div id="free-enroll-portal-card" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/70 p-4 space-y-3 text-xs">
+            <p id="free-portal-title" class="text-sm font-bold text-[var(--color-success)]">¡Acceso habilitado!</p>
+            <p id="free-portal-desc" class="text-[var(--color-success)] leading-relaxed"></p>
             <a id="free-portal-primary-link" href="#" class="block w-full text-center px-4 py-2.5 rounded-xl text-xs font-semibold text-white" style={`background-color: ${theme.primary};`}>
               Continuar →
             </a>
@@ -899,8 +899,8 @@ const precioLabel =
       if (!freeFb) return;
       freeFb.textContent = msg;
       freeFb.className = isError
-        ? 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-rose-200 bg-rose-50 text-rose-800'
-        : 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-emerald-200 bg-emerald-50 text-emerald-900';
+        ? 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-[var(--color-border)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]'
+        : 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]';
       freeFb.classList.remove('hidden');
     }
 
@@ -1016,8 +1016,8 @@ const precioLabel =
       if (!checkoutFb) return;
       checkoutFb.textContent = msg;
       checkoutFb.className = isError
-        ? 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-rose-200 bg-rose-50 text-rose-800'
-        : 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-emerald-200 bg-emerald-50 text-emerald-900';
+        ? 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-[var(--color-border)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]'
+        : 'mt-3 text-xs rounded-xl px-3 py-2.5 border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]';
       checkoutFb.classList.remove('hidden');
     }
 
@@ -1088,8 +1088,8 @@ const precioLabel =
           favBtn.setAttribute('data-favorited', fav ? 'true' : 'false');
           favBtn.textContent = fav ? '★ Guardado en Favoritos' : '☆ Guardar en Favoritos';
           favBtn.className = fav
-            ? 'w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
-            : 'w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-white border-slate-300 text-slate-700 hover:bg-slate-50';
+            ? 'w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-[var(--color-warning-soft)] border-[var(--color-border)] text-[var(--color-warning)] hover:bg-[var(--color-warning-soft)]'
+            : 'w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-[var(--color-surface-raised)] border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]';
           if (favFb) {
             favFb.textContent = fav ? 'Guardado en Favoritos en Mi Biblioteca.' : 'Retirado de Favoritos.';
             favFb.classList.remove('hidden');

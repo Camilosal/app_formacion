@@ -1,0 +1,5 @@
+---
+interface Props { tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info'; class?: string; }
+const { tone = 'neutral', class: className = '' } = Astro.props;
+---
+<span class={`ui-badge ${className}`} data-tone={tone}><slot /></span>

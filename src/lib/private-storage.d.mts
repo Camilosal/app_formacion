@@ -4,6 +4,13 @@ export declare function detectMimeType(filename: string): string;
 export declare function sanitizeSegment(value: string, fallback?: string): string;
 export declare function sanitizeFilename(filename: string, fallback?: string): string;
 
+export declare function contentDispositionHeader(input: {
+  filename?: string;
+  mimeType?: string;
+  disposicion?: string;
+}): string;
+export declare function esPrevisualizable(formato?: string): boolean;
+
 export declare function resolvePrivateFilePath(
   baseDir: string,
   relativePath: string,

@@ -1,5 +1,8 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import LearningSecondaryNav from '../../components/ui/LearningSecondaryNav.astro';
 import {
   isInstitutionalCoordinator,
   normalizeInstitutionalSeats,
@@ -60,19 +63,17 @@ for (const lic of licRes.data || []) {
 ---
 
 <PortalLayout title="Licencias Institucionales · Mi Aprendizaje" activeNav="mi-aprendizaje">
-  <section class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-    <header class="space-y-2 border-b border-slate-200 pb-4">
-      <a href="/mi-aprendizaje" class="text-xs font-medium text-slate-500 hover:underline">← Volver a Mi Biblioteca</a>
-      <h1 class="text-2xl font-bold text-slate-900">Convenios y Licencias Institucionales</h1>
-      <p class="text-sm text-slate-600">
-        Activa tu acceso mediante código institucional o consulta los convenios asignados a tu entidad.
-      </p>
-    </header>
+  <Container class="py-8 space-y-6">
+    <LearningSecondaryNav currentPath="/mi-aprendizaje/licencias" />
+    <PageHeader
+      title="Convenios y Licencias Institucionales"
+      description="Activa tu acceso mediante código institucional o consulta los convenios asignados a tu entidad."
+    />
 
     <div id="lic-feedback" class="hidden rounded-xl px-4 py-3 text-xs border"></div>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-      <h2 class="text-base font-bold text-slate-900">Canjear código institucional</h2>
+    <section class="ui-card p-5 space-y-4">
+      <h2 class="text-base font-bold text-[var(--color-text)]">Canjear código institucional</h2>
       <form id="form-redeem-lic" class="flex flex-col sm:flex-row gap-3">
         <input
           id="lic-code-input"
@@ -80,7 +81,7 @@ for (const lic of licRes.data || []) {
           required
           value={prefilledCode}
           placeholder="Ej. INST-XXXX-XXXX-XXXX"
-          class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono uppercase"
+          class="flex-1 rounded-xl border border-[var(--color-border)] px-3.5 py-2.5 text-sm font-mono uppercase"
         />
         <button
           type="submit"
@@ -93,25 +94,25 @@ for (const lic of licRes.data || []) {
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-base font-bold text-slate-900">Tus licencias institucionales activas ({asignadas.length})</h2>
+      <h2 class="text-base font-bold text-[var(--color-text)]">Tus licencias institucionales activas ({asignadas.length})</h2>
       {asignadas.length === 0 ? (
-        <p class="text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center">
+        <p class="text-xs text-[var(--color-text-muted)] rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-6 text-center">
           No tienes licencias institucionales asignadas todavía.
         </p>
       ) : (
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           {asignadas.map((lic) => (
-            <article class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 text-xs">
+            <article class="ui-card p-4 space-y-2 text-xs">
               <div class="flex items-center justify-between gap-2">
-                <strong class="text-sm text-slate-900">{lic.organizacion_nombre}</strong>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold">
+                <strong class="text-sm text-[var(--color-text)]">{lic.organizacion_nombre}</strong>
+                <span class="px-2 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] border border-[var(--color-border)] font-semibold">
                   {lic.estado}
                 </span>
               </div>
-              <p class="font-mono text-slate-500">{lic.codigo} · Vía: {lic.mySeat?.via}</p>
+              <p class="font-mono text-[var(--color-text-muted)]">{lic.codigo} · Vía: {lic.mySeat?.via}</p>
               <div class="flex flex-wrap gap-1.5 pt-1">
                 {(lic.recursos || []).map((r: any) => (
-                  <a href={`/p/${r.slug}`} class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium">
+                  <a href={`/p/${r.slug}`} class="px-2.5 py-1 rounded-lg bg-[var(--color-surface-muted)] hover:bg-[var(--color-border)] text-[var(--color-text)] font-medium">
                     {r.titulo} →
                   </a>
                 ))}
@@ -124,22 +125,22 @@ for (const lic of licRes.data || []) {
 
     {coordinadas.length > 0 && (
       <section class="space-y-4">
-        <h2 class="text-lg font-bold text-slate-900">Panel de Coordinador Institucional (Métricas Agregadas)</h2>
+        <h2 class="text-lg font-bold text-[var(--color-text)]">Panel de Coordinador Institucional (Métricas Agregadas)</h2>
         {coordinadas.map(({ lic, summary, asientosActivos }) => (
-          <article class="rounded-2xl border border-indigo-200 bg-white p-5 space-y-4 text-xs">
+          <article class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 space-y-4 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-bold text-slate-900">{summary.organizacion_nombre}</h3>
-                <p class="font-mono text-slate-500">{summary.codigo}</p>
+                <h3 class="text-base font-bold text-[var(--color-text)]">{summary.organizacion_nombre}</h3>
+                <p class="font-mono text-[var(--color-text-muted)]">{summary.codigo}</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 font-semibold">
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--color-brand-soft)] text-[var(--color-brand)] font-semibold">
                   Cupos: {summary.cuposUsados} / {summary.cupoMaximo}
                 </span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-semibold">
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--color-surface-muted)] text-[var(--color-text)] font-semibold">
                   Progreso promedio: {summary.progresoPromedioPct}%
                 </span>
-                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 font-semibold">
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--color-success-soft)] text-[var(--color-success)] font-semibold">
                   Certificados: {summary.certificadosEmitidos}
                 </span>
               </div>
@@ -152,27 +153,27 @@ for (const lic of licRes.data || []) {
               <ul data-coord-evidence-result aria-live="polite" class="space-y-1"></ul>
             </div>
 
-            <form class="form-coord-assign grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100" data-codigo={summary.codigo}>
-              <input name="email" type="email" required placeholder="correo@beneficiario.com" class="rounded-lg border border-slate-300 px-3 py-2" />
-              <input name="nombre" type="text" placeholder="Nombre (opcional)" class="rounded-lg border border-slate-300 px-3 py-2" />
-              <button type="submit" class="px-4 py-2 rounded-lg font-semibold text-white bg-indigo-800 hover:bg-indigo-900 cursor-pointer">
+            <form class="form-coord-assign grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[var(--color-border)]" data-codigo={summary.codigo}>
+              <input name="email" type="email" required placeholder="correo@beneficiario.com" class="rounded-lg border border-[var(--color-border)] px-3 py-2" />
+              <input name="nombre" type="text" placeholder="Nombre (opcional)" class="rounded-lg border border-[var(--color-border)] px-3 py-2" />
+              <button type="submit" class="px-4 py-2 rounded-lg font-semibold text-white bg-[var(--color-brand)] hover:bg-[var(--color-brand)] cursor-pointer">
                 Asignar asiento
               </button>
             </form>
 
             {asientosActivos.length > 0 && (
-              <ul class="divide-y divide-slate-100">
+              <ul class="divide-y divide-[var(--color-border)]">
                 {asientosActivos.map((s: any) => (
                   <li class="py-1.5 flex items-center justify-between gap-2">
                     <span>
-                      <strong>{s.nombre || s.email}</strong> <span class="text-slate-500">({s.email}) · {s.via}</span>
+                      <strong>{s.nombre || s.email}</strong> <span class="text-[var(--color-text-muted)]">({s.email}) · {s.via}</span>
                     </span>
                     <button
                       type="button"
                       data-coord-revoke
                       data-codigo={summary.codigo}
                       data-email={s.email}
-                      class="text-rose-700 hover:underline cursor-pointer"
+                      class="text-[var(--color-danger)] hover:underline cursor-pointer"
                     >
                       Revocar
                     </button>
@@ -184,7 +185,7 @@ for (const lic of licRes.data || []) {
         ))}
       </section>
     )}
-  </section>
+  </Container>
 
   <script is:inline>
     const licFb = document.getElementById('lic-feedback');
@@ -192,8 +193,8 @@ for (const lic of licRes.data || []) {
       if (!licFb) return;
       licFb.textContent = msg;
       licFb.className = err
-        ? 'rounded-xl px-4 py-3 text-xs border border-rose-200 bg-rose-50 text-rose-900'
-        : 'rounded-xl px-4 py-3 text-xs border border-emerald-200 bg-emerald-50 text-emerald-900';
+        ? 'rounded-xl px-4 py-3 text-xs border border-[var(--color-border)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]'
+        : 'rounded-xl px-4 py-3 text-xs border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]';
       licFb.classList.remove('hidden');
     };
 

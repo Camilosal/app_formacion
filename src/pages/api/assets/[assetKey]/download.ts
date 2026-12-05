@@ -4,7 +4,7 @@ import path from 'node:path';
 import { getAdminSession, getAdminSessionToken } from '../../../../lib/auth';
 import { canOperatorAccessRecurso, evaluateAssetDownloadAccess } from '../../../../lib/kh-grant-core.mjs';
 import { getPortalSession, getPortalSessionToken } from '../../../../lib/portal-auth';
-import { DEFAULT_PRIVATE_DIR, detectMimeType, readPrivateFileSafe, sanitizeFilename } from '../../../../lib/private-storage.mjs';
+import { DEFAULT_PRIVATE_DIR, contentDispositionHeader, detectMimeType, readPrivateFileSafe, sanitizeFilename } from '../../../../lib/private-storage.mjs';
 import { strapiFetch } from '../../../../lib/strapi';
 
 export const GET: APIRoute = async ({ params, request }) => {
@@ -19,6 +19,9 @@ export const GET: APIRoute = async ({ params, request }) => {
     });
 
   const assetKey = (params.assetKey || '').trim();
+  // La vista previa de la ficha pide el mismo archivo inline. Solo cambia la cabecera de la respuesta:
+  // la autenticación, la concesión vigente y la verificación de integridad se evalúan igual.
+  const disposicion = new URL(request.url).searchParams.get('disposicion') || '';
   if (!assetKey || !/^[a-z0-9._-]+$/i.test(assetKey)) {
     return jsonErr(400, 'assetKey inválido', 'invalid_asset_key');
   }
@@ -116,11 +119,12 @@ export const GET: APIRoute = async ({ params, request }) => {
         ? sanitizeFilename(`${activo.titulo}${path.extname(fileRes.filename)}`, fileRes.filename)
         : fileRes.filename;
 
+    const mimeType = activo.mime_type || fileRes.mimeType || detectMimeType(downloadName);
     return new Response(new Uint8Array(fileRes.buffer), {
       status: 200,
       headers: {
-        'Content-Type': activo.mime_type || fileRes.mimeType || detectMimeType(downloadName),
-        'Content-Disposition': `attachment; filename="${downloadName}"`,
+        'Content-Type': mimeType,
+        'Content-Disposition': contentDispositionHeader({ filename: downloadName, mimeType, disposicion }),
         'Cache-Control': 'private, no-store',
         'X-Content-Type-Options': 'nosniff',
         ETag: `"${actualSha256}"`,

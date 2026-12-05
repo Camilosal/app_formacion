@@ -3,7 +3,12 @@ import '../styles/global.css';
 import { getAdminSessionToken, validateAdminSession } from '../lib/auth';
 import { getPortalSession, getPortalSessionToken } from '../lib/portal-auth';
 import { DEFAULT_HUB_THEME, themeStyleVars, type MarcaTheme } from '../lib/tema-marca';
-import OperacionSidebar from './OperacionSidebar.astro';
+import PublicShell from './shells/PublicShell.astro';
+import LearningShell from './shells/LearningShell.astro';
+import OperationsShell from './shells/OperationsShell.astro';
+import AuthShell from './shells/AuthShell.astro';
+import InlineHelp from './InlineHelp.astro';
+import { buildNavigation } from '../lib/ui-navigation.mjs';
 
 interface Props {
   title?: string;
@@ -13,32 +18,27 @@ interface Props {
   activeNav?: 'explorar' | 'portafolio' | 'comunidad' | 'mi-aprendizaje' | 'operacion';
   loadKatex?: boolean;
 }
-
 const {
   title = 'Formación Hub Iwagé — Cursos, Talleres y Rutas Aplicadas',
-  description = 'Portal centralizador de formación del Hub: talleres presenciales, rutas de campo BioCorral, carpintería consciente y guías técnicas.',
+  description = 'Portal centralizador de formación del Hub: talleres presenciales, rutas de campo IwaGranja, carpintería consciente y guías técnicas.',
   theme = DEFAULT_HUB_THEME,
   brandName = 'Formación Hub',
   activeNav = 'explorar',
   loadKatex = false,
 } = Astro.props;
-
 const currentPath = Astro.url.pathname;
+// ?embed=1 pide solo el contenido: así la ficha puede mostrar una lección dentro de su modal sin menús duplicados.
+const isEmbed = Astro.url.searchParams.get('embed') === '1';
 const cookieHeader = Astro.request.headers.get('cookie');
-const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
-const [isOperator, portalSession] = await Promise.all([
+const [operatorSession, portalSession] = await Promise.all([
   validateAdminSession(getAdminSessionToken(cookieHeader)),
   getPortalSession(getPortalSessionToken(cookieHeader)),
 ]);
-const miAprendizajeUrl = '/mi-aprendizaje';
-const safeCurrentForVolver = currentPath.startsWith('/p/') ? `/api/portal/sso-formacion?redirect=${encodeURIComponent(currentPath)}` : '/mi-cuenta/aprendizaje';
 const isStagingNoindex = process.env.APP_ENV === 'staging' || process.env.STAGING_NOINDEX === '1';
-const showOperacionNav = isOperator || activeNav === 'operacion';
-const showOperacionSidebar = activeNav === 'operacion' && !currentPath.startsWith('/operacion/login');
-const activeCursoMatch = currentPath.match(/^\/operacion\/cursos\/([^/]+)/);
-const activeCursoSlug = activeCursoMatch?.[1] || null;
+const navigation = buildNavigation({ currentPath, currentSearch: Astro.url.search, operatorSession, portalSession, activeNav });
+const showOperacionNav = navigation.shell === 'operations';
+const Shell = { public: PublicShell, learning: LearningShell, operations: OperationsShell, auth: AuthShell }[navigation.shell] || PublicShell;
 ---
-
 <!doctype html>
 <html lang="es">
   <head>
@@ -50,289 +50,10 @@ const activeCursoSlug = activeCursoMatch?.[1] || null;
     <meta name="description" content={description} />
     {loadKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
   </head>
-  <body
-    class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased"
-    style={themeStyleVars(theme)}
-  >
-    <header class="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-2.5">
-          {showOperacionSidebar && (
-            <button
-              id="op-sidebar-mobile-open"
-              type="button"
-              aria-label="Abrir flujo operativo"
-              class="lg:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-100"
-            >
-              ☰ Flujo
-            </button>
-          )}
-          <a href="/" class="flex items-center gap-2.5 font-semibold text-slate-900 hover:opacity-90">
-            <span
-              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white text-sm font-bold"
-              style="background-color: var(--brand-primary);"
-            >
-              F
-            </span>
-            <span class="tracking-tight">{brandName}</span>
-            <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
-              Hub Iwagé
-            </span>
-          </a>
-        </div>
-
-        <nav class="flex items-center gap-1.5 sm:gap-4 text-sm font-medium">
-          <a
-            href="/explorar"
-            class={`px-2.5 sm:px-3 py-1.5 rounded-lg transition ${activeNav === 'explorar' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            Explorar
-          </a>
-          <a
-            href="/portafolio"
-            class={`hidden sm:inline-block px-3 py-1.5 rounded-lg transition ${activeNav === 'portafolio' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            Portafolio
-          </a>
-          <a
-            href="/comunidad"
-            class={`hidden md:inline-block px-3 py-1.5 rounded-lg transition ${activeNav === 'comunidad' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            Comunidad
-          </a>
-          <a
-            href={miAprendizajeUrl}
-            class={`px-2.5 sm:px-3 py-1.5 rounded-lg transition ${activeNav === 'mi-aprendizaje' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            Mi Biblioteca
-          </a>
-          {showOperacionNav && (
-            <a
-              href="/operacion"
-              class={`hidden sm:inline-block px-3 py-1.5 rounded-lg transition ${activeNav === 'operacion' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-            >
-              Operación
-            </a>
-          )}
-          {activeNav === 'operacion' && (
-            <button
-              id="toggle-inline-help-btn"
-              type="button"
-              class="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-900 text-xs font-semibold cursor-pointer hover:bg-sky-100"
-              title="Activar o pausar los tooltips al pararse en campos"
-            >
-              Ayuda inline: ON
-            </button>
-          )}
-          <button
-            id="mobile-portal-menu-btn"
-            type="button"
-            aria-expanded="false"
-            aria-controls="mobile-portal-menu"
-            aria-label="Abrir menú de navegación"
-            class="md:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-100"
-          >
-            ☰
-          </button>
-        </nav>
-      </div>
-      <div id="mobile-portal-menu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 text-sm font-medium">
-        <a href="/explorar" class={`block px-3 py-2 rounded-lg ${activeNav === 'explorar' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Explorar catálogo</a>
-        <a href="/portafolio" class={`block px-3 py-2 rounded-lg ${activeNav === 'portafolio' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Portafolio de proyectos</a>
-        <a href="/comunidad" class={`block px-3 py-2 rounded-lg ${activeNav === 'comunidad' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Comunidad y aportes</a>
-        <a href={miAprendizajeUrl} class={`block px-3 py-2 rounded-lg ${activeNav === 'mi-aprendizaje' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Mi Biblioteca</a>
-        {showOperacionNav && (
-          <a href="/operacion" class={`block px-3 py-2 rounded-lg ${activeNav === 'operacion' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>Operación</a>
-        )}
-      </div>
-    </header>
-
-    {showOperacionSidebar ? (
-      <div class="flex-1 flex relative">
-        <OperacionSidebar
-          currentPath={currentPath}
-          currentSearch={Astro.url.search}
-          activeCursoSlug={activeCursoSlug}
-        />
-        <main class="flex-1 min-w-0">
-          <slot />
-        </main>
-      </div>
-    ) : (
-      <main class="flex-1">
-        <slot />
-      </main>
-    )}
-
-    <footer class="border-t border-slate-200 bg-white mt-16">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-        <div>
-          <p class="font-medium text-slate-700">Portal Centralizador de Formación · formacion.iwage.co</p>
-          <p class="mt-1">Ecosistema Iwagé · Espacios Plus · BioCorral · Portal Camilo Saldarriaga</p>
-        </div>
-        <div class="flex flex-wrap gap-4">
-          <a href="/explorar" class="hover:text-slate-800">Explorar</a>
-          <a href="/portafolio" class="hover:text-slate-800">Portafolio</a>
-          <a href="/comunidad" class="hover:text-slate-800">Comunidad</a>
-          <a href={miAprendizajeUrl} class="hover:text-slate-800">Mi Biblioteca</a>
-          <a href={`${reservasPublicUrl}/mi-cuenta/registro?volver=${encodeURIComponent(safeCurrentForVolver)}`} class="hover:text-slate-800">Crear cuenta</a>
-        </div>
-      </div>
-    </footer>
-
-    <div id="hub-inline-tooltip" role="tooltip" aria-hidden="true" class="hub-tooltip hidden"></div>
-
-    <script is:inline>
-      (function () {
-        const tooltipEl = document.getElementById('hub-inline-tooltip');
-        const toggleBtn = document.getElementById('toggle-inline-help-btn');
-        if (!tooltipEl) return;
-
-        let helpEnabled = true;
-        try {
-          helpEnabled = window.localStorage.getItem('hubHelpTooltips') !== 'off';
-        } catch {}
-
-        function syncToggleLabel() {
-          if (!toggleBtn) return;
-          toggleBtn.textContent = helpEnabled ? 'Ayuda inline: ON' : 'Ayuda inline: OFF';
-          toggleBtn.className = helpEnabled
-            ? 'px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-900 text-xs font-semibold cursor-pointer hover:bg-sky-100'
-            : 'px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-100 text-slate-600 text-xs font-medium cursor-pointer hover:bg-slate-200';
-        }
-        syncToggleLabel();
-
-        toggleBtn?.addEventListener('click', () => {
-          helpEnabled = !helpEnabled;
-          try {
-            window.localStorage.setItem('hubHelpTooltips', helpEnabled ? 'on' : 'off');
-          } catch {}
-          syncToggleLabel();
-          if (!helpEnabled) hideTooltip();
-        });
-
-        let activeTarget = null;
-        let activeViaFocus = false;
-
-        function positionTooltip(target) {
-          if (!target) return;
-          const rect = target.getBoundingClientRect();
-          const tipRect = tooltipEl.getBoundingClientRect();
-          const margin = 10;
-
-          let top = rect.top - tipRect.height - margin;
-          if (top < 8) {
-            top = rect.bottom + margin;
-          }
-          if (top + tipRect.height > window.innerHeight - 8) {
-            top = Math.max(8, window.innerHeight - tipRect.height - 8);
-          }
-
-          let left = rect.left;
-          if (left + tipRect.width > window.innerWidth - 12) {
-            left = Math.max(12, window.innerWidth - tipRect.width - 12);
-          }
-          if (left < 12) left = 12;
-
-          tooltipEl.style.top = `${Math.round(top)}px`;
-          tooltipEl.style.left = `${Math.round(left)}px`;
-        }
-
-        function showTooltip(target, viaFocus) {
-          if (!helpEnabled && viaFocus && !target.classList?.contains('help-badge') && !target.classList?.contains('help-var-chip')) {
-            return;
-          }
-          const text = target.getAttribute('data-help-text');
-          if (!text) return;
-          const title = target.getAttribute('data-help-title') || '';
-          const example = target.getAttribute('data-help-example') || '';
-
-          activeTarget = target;
-          activeViaFocus = Boolean(viaFocus);
-
-          tooltipEl.innerHTML = '';
-          if (title) {
-            const tEl = document.createElement('p');
-            tEl.className = 'font-bold text-white text-xs mb-1';
-            tEl.textContent = title;
-            tooltipEl.appendChild(tEl);
-          }
-          const pEl = document.createElement('p');
-          pEl.className = 'text-slate-200 text-[11px] leading-snug';
-          pEl.textContent = text;
-          tooltipEl.appendChild(pEl);
-
-          if (example) {
-            const exEl = document.createElement('p');
-            exEl.className = 'mt-1.5 pt-1.5 border-t border-slate-700 text-emerald-300 font-mono text-[10.5px]';
-            exEl.textContent = `Ej: ${example}`;
-            tooltipEl.appendChild(exEl);
-          }
-
-          tooltipEl.classList.remove('hidden');
-          tooltipEl.setAttribute('aria-hidden', 'false');
-          positionTooltip(target);
-        }
-
-        function hideTooltip() {
-          activeTarget = null;
-          activeViaFocus = false;
-          tooltipEl.classList.add('hidden');
-          tooltipEl.setAttribute('aria-hidden', 'true');
-        }
-
-        document.addEventListener('mouseover', (ev) => {
-          const target = ev.target?.closest?.('[data-help-text]');
-          if (!target) return;
-          if (!helpEnabled && !target.classList?.contains('help-badge') && !target.classList?.contains('help-var-chip')) return;
-          showTooltip(target, false);
-        });
-
-        document.addEventListener('mouseout', (ev) => {
-          const target = ev.target?.closest?.('[data-help-text]');
-          if (!target || target !== activeTarget || activeViaFocus) return;
-          const related = ev.relatedTarget?.closest?.('[data-help-text]');
-          if (related === target) return;
-          hideTooltip();
-        });
-
-        document.addEventListener('focusin', (ev) => {
-          const target = ev.target?.closest?.('[data-help-text]');
-          if (!target) return;
-          showTooltip(target, true);
-        });
-
-        document.addEventListener('focusout', (ev) => {
-          const target = ev.target?.closest?.('[data-help-text]');
-          if (!target || target !== activeTarget) return;
-          hideTooltip();
-        });
-
-        document.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Escape' && activeTarget) {
-            hideTooltip();
-          }
-        });
-
-        window.addEventListener('scroll', () => {
-          if (activeTarget && !tooltipEl.classList.contains('hidden')) {
-            positionTooltip(activeTarget);
-          }
-        }, true);
-
-        window.addEventListener('resize', () => {
-          if (activeTarget && !tooltipEl.classList.contains('hidden')) {
-            positionTooltip(activeTarget);
-          }
-        });
-
-        const mobBtn = document.getElementById('mobile-portal-menu-btn');
-        const mobMenu = document.getElementById('mobile-portal-menu');
-        mobBtn?.addEventListener('click', () => {
-          const isHidden = mobMenu?.classList.toggle('hidden');
-          mobBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
-        });
-      })();
-    </script>
+  <body data-embed={isEmbed ? '1' : undefined} class="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)] antialiased" style={themeStyleVars(theme)}>
+    <Shell navigation={navigation} currentPath={currentPath} currentSearch={Astro.url.search} activeCursoSlug={navigation.activeCursoSlug} operatorName={operatorSession?.username} activeNav={activeNav} brandName={brandName}>
+      <slot />
+    </Shell>
+    <InlineHelp show={showOperacionNav && activeNav === 'operacion'} />
   </body>
 </html>

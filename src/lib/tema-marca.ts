@@ -1,3 +1,4 @@
+import { accessibleBrandTokens } from './tema-contraste.mjs';
 import {
   CATEGORIA_BY_SLUG,
   CATEGORIAS_MARKETPLACE,
@@ -52,7 +53,8 @@ export function resolveBrandTheme(slug?: string | null, customTema?: Partial<Mar
 }
 
 export function themeStyleVars(theme: MarcaTheme): string {
-  return `--brand-primary: ${theme.primary}; --brand-accent: ${theme.accent}; --brand-surface: ${theme.surface}; --brand-badge-text: ${theme.badgeText};`;
+  const derived = accessibleBrandTokens(theme);
+  return `--brand-primary: ${theme.primary}; --brand-accent: ${theme.accent}; --brand-surface: ${theme.surface}; --brand-badge-text: ${theme.badgeText}; ${Object.entries(derived).map(([key, value]) => `${key}: ${value};`).join(' ')}`;
 }
 
 export const MODALIDAD_LABELS: Record<string, string> = {

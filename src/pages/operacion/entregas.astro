@@ -1,6 +1,10 @@
 ---
 import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
 import { canAccessEvidencia } from '../../lib/evidencias-acl.mjs';
 import { RUBRIC_DIMENSIONS, RUBRIC_LEVELS } from '../../lib/kh-competencias-rubrica.mjs';
@@ -31,57 +35,47 @@ try {
 ---
 
 <PortalLayout title="Entregas Prácticas · Operación" activeNav="operacion">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-    <div>
-      <a href="/operacion" class="text-xs text-slate-500 hover:underline">← Panel Operativo</a>
-      <h1 class="text-2xl font-bold text-slate-900 mt-1">Revisión de Entregas Prácticas · Rúbrica 4 Niveles ({entregas.length})</h1>
-      <p class="text-sm text-slate-600 mt-1">
-        Evalúa evidencias de desempeño (LTEM Tier 6) bajo rúbrica de 4 dimensiones (1–4) y valida reflexión individual + diagnóstico EMT para habilitar certificados.
-      </p>
-    </div>
+  <Container class="py-10 space-y-6">
+    <PageHeader
+      title={`Revisión de Entregas Prácticas · Rúbrica 4 Niveles (${entregas.length})`}
+      description="Evalúa evidencias de desempeño (LTEM Tier 6) bajo rúbrica de 4 dimensiones (1–4) y valida reflexión individual + diagnóstico EMT para habilitar certificados."
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <a href="/operacion" class="inline-block text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">← Panel Operativo</a>
+    </PageHeader>
 
     <HelpSectionCard sectionKey="entregas_global" />
 
     {entregas.length === 0 ? (
-      <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-        Aún no hay entregas prácticas registradas en el aula.
-      </div>
+      <EmptyState title="Sin entregas registradas" description="Aún no hay entregas prácticas registradas en el aula." />
     ) : (
       <div class="space-y-4">
         {entregas.map((ent) => {
           const prevScores = ent.rubrica_evaluacion_json?.scores || {};
           return (
-            <article class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+            <article class="ui-card p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div>
-                  <span class="font-semibold text-slate-900 text-sm">
+                  <span class="font-semibold text-[var(--color-text)] text-sm">
                     {ent.matricula?.estudiante?.nombre || 'Estudiante'}
                   </span>
-                  <span class="text-slate-500 ml-2">{ent.matricula?.estudiante?.email}</span>
+                  <span class="text-[var(--color-text-muted)] ml-2">{ent.matricula?.estudiante?.email}</span>
                   {ent.matricula?.codigo && (
-                    <span class="ml-2 font-mono text-slate-500">({ent.matricula.codigo})</span>
+                    <span class="ml-2 font-mono text-[var(--color-text-muted)]">({ent.matricula.codigo})</span>
                   )}
                 </div>
-                <span
-                  class={`px-2.5 py-0.5 rounded-full font-semibold ${
-                    ent.estado_revision === 'aprobada'
-                      ? 'bg-emerald-100 text-emerald-900'
-                      : ent.estado_revision === 'ajustes_solicitados'
-                        ? 'bg-amber-100 text-amber-900'
-                        : 'bg-sky-100 text-sky-900'
-                  }`}
-                >
+                <StatusBadge tone={ent.estado_revision === 'aprobada' ? 'success' : ent.estado_revision === 'ajustes_solicitados' ? 'warning' : 'info'}>
                   {ent.estado_revision}
-                </span>
+                </StatusBadge>
               </div>
 
-              <p class="text-xs text-slate-600">
-                <span class="font-semibold">{ent.matricula?.programa?.titulo || 'Programa'}</span>
+              <p class="text-xs text-[var(--color-text-muted)]">
+                <span class="font-semibold text-[var(--color-text)]">{ent.matricula?.programa?.titulo || 'Programa'}</span>
                 {ent.leccion?.titulo ? ` · Lección: ${ent.leccion.titulo}` : ''}
               </p>
 
               {ent.evidencia_texto && (
-                <p class="text-sm text-slate-800 bg-slate-50 rounded-xl p-3 border border-slate-200 whitespace-pre-line">
+                <p class="text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-xl p-3 border border-[var(--color-border)] whitespace-pre-line">
                   {ent.evidencia_texto}
                 </p>
               )}
@@ -89,15 +83,15 @@ try {
               {(ent.error_observado_emt || ent.reflexion_metacognitiva) && (
                 <div class="grid sm:grid-cols-2 gap-3 text-xs">
                   {ent.error_observado_emt && (
-                    <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3">
-                      <p class="font-semibold text-amber-900">Error observado / corrección (EMT):</p>
-                      <p class="mt-1 text-slate-700 whitespace-pre-line">{ent.error_observado_emt}</p>
+                    <div class="rounded-xl p-3" style="background: var(--color-warning-soft);">
+                      <p class="font-semibold text-[var(--color-warning)]">Error observado / corrección (EMT):</p>
+                      <p class="mt-1 text-[var(--color-text)] whitespace-pre-line">{ent.error_observado_emt}</p>
                     </div>
                   )}
                   {ent.reflexion_metacognitiva && (
-                    <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3">
-                      <p class="font-semibold text-indigo-900">Reflexión metacognitiva individual:</p>
-                      <p class="mt-1 text-slate-700 whitespace-pre-line">{ent.reflexion_metacognitiva}</p>
+                    <div class="rounded-xl p-3" style="background: var(--color-info-soft);">
+                      <p class="font-semibold text-[var(--color-info)]">Reflexión metacognitiva individual:</p>
+                      <p class="mt-1 text-[var(--color-text)] whitespace-pre-line">{ent.reflexion_metacognitiva}</p>
                     </div>
                   )}
                 </div>
@@ -105,22 +99,22 @@ try {
 
               <div class="flex flex-wrap items-center gap-4 text-xs">
                 {(ent.archivo_privado_ruta || ent.archivo?.url) && (
-                  <a href={`/api/evidencias/${ent.documentId}/archivo`} target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-800 underline">
+                  <a href={`/api/evidencias/${ent.documentId}/archivo`} target="_blank" rel="noopener noreferrer" class="font-semibold text-[var(--color-success)] underline">
                     Archivo protegido: {ent.archivo_privado_nombre || ent.archivo?.name || 'Descargar'} ↗
                   </a>
                 )}
                 {ent.external_practice_ref && (
-                  <span class="font-mono text-slate-600">Ref: {ent.external_practice_ref}</span>
+                  <span class="font-mono text-[var(--color-text-muted)]">Ref: {ent.external_practice_ref}</span>
                 )}
               </div>
 
-              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span class="font-bold text-slate-800">Rúbrica 4 Niveles (D-PED-04 · mínimo B ≥ 3, A/C/D ≥ 2)</span>
-                  <label class="flex items-center gap-1.5 text-rose-800 font-medium cursor-pointer">
+                  <span class="font-bold text-[var(--color-text)]">Rúbrica 4 Niveles (D-PED-04 · mínimo B ≥ 3, A/C/D ≥ 2)</span>
+                  <label class="flex items-center gap-1.5 text-[var(--color-danger)] font-medium cursor-pointer">
                     <input
                       type="checkbox"
-                      class="rubric-safety-flag h-3.5 w-3.5 rounded border-rose-300"
+                      class="rubric-safety-flag h-3.5 w-3.5 rounded border-[var(--color-border)]"
                       data-entrega-id={ent.documentId}
                       checked={Boolean(ent.rubrica_evaluacion_json?.faltaSeguridadCritica)}
                     />
@@ -131,10 +125,10 @@ try {
                   {RUBRIC_DIMENSIONS.map((dim) => {
                     const currentVal = Number(prevScores[dim.key] || (dim.key === 'B_ejecucion' ? 3 : 3));
                     return (
-                      <label class="block bg-white rounded-lg border border-slate-200 p-2">
-                        <span class="font-semibold text-slate-700 block mb-1">{dim.shortLabel}</span>
+                      <label class="block bg-[var(--color-surface-raised)] rounded-lg border border-[var(--color-border)] p-2">
+                        <span class="font-semibold text-[var(--color-text)] block mb-1">{dim.shortLabel}</span>
                         <select
-                          class="rubric-score-select w-full rounded border border-slate-300 px-2 py-1 text-xs bg-white"
+                          class="rubric-score-select w-full rounded border border-[var(--color-border)] px-2 py-1 text-xs bg-[var(--color-surface-raised)] text-[var(--color-text)]"
                           data-entrega-id={ent.documentId}
                           data-dim={dim.key}
                         >
@@ -150,12 +144,12 @@ try {
                 </div>
               </div>
 
-              <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+              <div class="pt-2 border-t border-[var(--color-border)] flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                 <input
                   type="text"
                   value={ent.feedback_instructor || ''}
                   placeholder="Retroalimentación accionable para el estudiante..."
-                  class="feedback-input flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  class="feedback-input ui-control text-xs flex-1"
                   data-entrega-id={ent.documentId}
                   {...helpAttrs('op_feedback_entrega')}
                 />
@@ -164,7 +158,7 @@ try {
                     type="button"
                     data-entrega-id={ent.documentId}
                     data-decision="aprobada"
-                    class="review-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-700 text-white cursor-pointer hover:opacity-95"
+                    class="review-btn ui-button text-xs cursor-pointer"
                     {...helpAttrs('gb_entrega_review')}
                   >
                     Aprobar con rúbrica
@@ -173,7 +167,7 @@ try {
                     type="button"
                     data-entrega-id={ent.documentId}
                     data-decision="ajustes_solicitados"
-                    class="review-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-900 cursor-pointer hover:bg-amber-200"
+                    class="review-btn ui-button-secondary text-xs cursor-pointer"
                     {...helpAttrs('gb_entrega_review')}
                   >
                     Solicitar ajustes
@@ -185,7 +179,7 @@ try {
         })}
       </div>
     )}
-  </section>
+  </Container>
 
   <script is:inline>
     document.querySelectorAll('.review-btn').forEach((btn) => {

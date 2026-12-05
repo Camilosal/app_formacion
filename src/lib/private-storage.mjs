@@ -25,6 +25,39 @@ export function detectMimeType(filename) {
   return MIME_BY_EXT[ext] || 'application/octet-stream';
 }
 
+// Tipos que un navegador muestra dentro de la página sin ejecutar nada. Un SVG o un HTML servidos
+// inline desde nuestro propio origen correrían script con las cookies del portal, así que quedan fuera.
+const PREVIEW_INLINE_MIMES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+  'text/plain',
+  'text/csv',
+]);
+
+/**
+ * Cabecera Content-Disposition para un activo del storage privado.
+ *
+ * La previsualización de la ficha pide `disposicion=inline`; si el tipo no es de los que el navegador
+ * renderiza de forma segura, la respuesta vuelve a ser descarga sin importar lo que pidió el cliente.
+ */
+export function contentDispositionHeader({ filename, mimeType, disposicion = '' } = {}) {
+  const baseMime = String(mimeType || '').split(';')[0].trim().toLowerCase();
+  const pideInline = String(disposicion || '').trim().toLowerCase() === 'inline';
+  const tipo = pideInline && PREVIEW_INLINE_MIMES.has(baseMime) ? 'inline' : 'attachment';
+  return `${tipo}; filename="${sanitizeFilename(filename)}"`;
+}
+
+/** Si el formato declarado de un activo admite vista previa dentro del portal. */
+export function esPrevisualizable(formato) {
+  const ext = String(formato || '').trim().toLowerCase().replace(/^\./, '');
+  if (!ext) return false;
+  return PREVIEW_INLINE_MIMES.has(detectMimeType(`a.${ext}`).split(';')[0].trim().toLowerCase());
+}
+
 export function sanitizeSegment(value, fallback = 'item') {
   const cleaned = String(value || '')
     .trim()

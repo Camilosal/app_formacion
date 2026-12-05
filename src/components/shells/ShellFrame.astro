@@ -1,0 +1,73 @@
+---
+import OperacionSidebar from '../OperacionSidebar.astro';
+interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; }
+const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav } = Astro.props;
+const links = navigation.groups.flatMap((group) => group.items);
+const cta = navigation.cta || null;
+const isApp = shell === 'operations' || shell === 'learning';
+---
+<a href="#main-content" class="skip-link">Saltar al contenido</a>
+<header class="ui-shell-chrome sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-surface-raised)]/95 backdrop-blur">
+  <div class="ui-container flex h-16 items-center justify-between gap-3">
+    <div class="flex min-w-0 items-center gap-2">
+      {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-sidebar" aria-label="Abrir menú operativo" class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border)]" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
+      <a href="/" class="flex min-h-11 min-w-0 items-center gap-2 font-semibold tracking-tight">
+        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand)] font-bold text-[var(--color-on-brand)]" aria-hidden="true">F</span>
+        <span class="truncate">Formación <span class="hidden font-normal text-[var(--color-text-muted)] sm:inline">Hub</span></span>
+      </a>
+      {shell === 'operations' && <span class="hidden rounded-full bg-[var(--color-surface-muted)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)] sm:inline">Operación</span>}
+    </div>
+    {shell !== 'auth' && shell !== 'learning' && <nav class="hidden items-center gap-1 lg:flex" aria-label="Navegación principal">
+      {links.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class={`ui-nav-link ${link.variant === 'secondary' ? 'ml-2 border border-[var(--color-border)]' : ''}`}>{link.label}</a>)}
+    </nav>}
+    <div class="flex items-center gap-2">
+      {shell === 'operations' && <button id="toggle-inline-help-btn" type="button" aria-pressed="true" class="ui-button-secondary hidden text-xs xl:inline-flex">Ayuda inline: ON</button>}
+      {cta?.href && <a href={cta.href} class={cta.variant === 'ghost' ? 'ui-button-ghost hidden text-xs sm:inline-flex' : 'ui-button hidden sm:inline-flex'}>{cta.label}</a>}
+      {cta?.action === 'logout' && <button id="shell-logout-btn" type="button" class="ui-button-ghost hidden text-xs sm:inline-flex">{cta.label}</button>}
+      {(shell === 'public' || shell === 'learning') && <button id="shell-menu-open" type="button" aria-expanded="false" aria-controls="shell-mobile-menu" aria-label="Abrir menú de navegación" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border)] lg:hidden"><span aria-hidden="true">☰</span></button>}
+    </div>
+  </div>
+  {shell === 'learning' && <nav class="border-t border-[var(--color-border)] bg-[var(--color-surface)]" aria-label="Secciones de aprendizaje"><div class="ui-container flex gap-1 overflow-x-auto py-2">{links.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class="ui-nav-link shrink-0">{link.label}</a>)}</div></nav>}
+</header>
+{(shell === 'public' || shell === 'learning') && <div id="shell-menu-backdrop" class="fixed inset-0 z-40 hidden bg-[#10281c]/50 lg:hidden" aria-hidden="true"></div>}
+{(shell === 'public' || shell === 'learning') && <div id="shell-mobile-menu" role="dialog" aria-modal="true" aria-label="Menú de navegación" class="ui-drawer hidden lg:hidden">
+  <div class="mb-6 flex items-center justify-between"><p class="font-semibold">Navegación</p><button id="shell-menu-close" type="button" aria-label="Cerrar menú" class="h-11 w-11 rounded-xl border border-[var(--color-border)]">✕</button></div>
+  <nav aria-label="Navegación móvil" class="space-y-1">{links.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class="ui-nav-link w-full justify-between">{link.label}<span aria-hidden="true">→</span></a>)}{cta?.href && <a href={cta.href} class="ui-nav-link w-full justify-between">{cta.label}<span aria-hidden="true">→</span></a>}</nav>
+</div>}
+<div class={`flex-1 ${shell === 'operations' ? 'flex' : ''}`}>
+  {shell === 'operations' && <OperacionSidebar currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} navigation={navigation} operatorName={operatorName} />}
+  <main id="main-content" tabindex="-1" class="min-w-0 flex-1"><slot /></main>
+</div>
+{shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-16 border-t border-[var(--color-border)] bg-[var(--color-surface-raised)]">
+  <div class="ui-container flex flex-col justify-between gap-5 py-8 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center">
+    <div><p class="font-semibold text-[var(--color-text)]">Conocimiento abierto, aplicación real.</p><p class="mt-1">Ecosistema Iwagé · Formación para campo, taller y territorio.</p></div>
+    <nav class="flex flex-wrap gap-1" aria-label="Enlaces del pie"><a href="/explorar" class="inline-flex min-h-11 items-center px-2 hover:underline">Explorar</a><a href="/portafolio" class="inline-flex min-h-11 items-center px-2 hover:underline">Portafolio</a><a href="/comunidad" class="inline-flex min-h-11 items-center px-2 hover:underline">Comunidad</a>{links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a>}</nav>
+  </div>
+</footer>}
+<script is:inline>
+  (function () {
+    const panel = document.getElementById('shell-mobile-menu');
+    const backdrop = document.getElementById('shell-menu-backdrop');
+    const openBtn = document.getElementById('shell-menu-open');
+    const closeBtn = document.getElementById('shell-menu-close');
+    if (!panel || !openBtn) return;
+    const focusable = () => Array.from(panel.querySelectorAll('a[href],button:not([disabled])'));
+    function close() { panel.classList.add('hidden'); backdrop?.classList.add('hidden'); document.body.style.overflow = ''; openBtn.setAttribute('aria-expanded', 'false'); openBtn.focus(); }
+    openBtn.addEventListener('click', () => { panel.classList.remove('hidden'); backdrop?.classList.remove('hidden'); document.body.style.overflow = 'hidden'; openBtn.setAttribute('aria-expanded', 'true'); focusable()[0]?.focus(); });
+    closeBtn?.addEventListener('click', close);
+    backdrop?.addEventListener('click', close);
+    document.addEventListener('keydown', (event) => {
+      if (panel.classList.contains('hidden')) return;
+      if (event.key === 'Escape') close();
+      if (event.key !== 'Tab') return;
+      const items = focusable(), first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    });
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => { if (event.matches) close(); });
+    document.getElementById('shell-logout-btn')?.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/auth/login';
+    });
+  })();
+</script>

@@ -1,0 +1,140 @@
+---
+import { AYUDA_LABELS, CONTEXTO_LABELS, MOMENTO_LABELS } from '../../lib/kh-catalog-core.mjs';
+import { esPrevisualizable } from '../../lib/private-storage.mjs';
+import { urlEmbebida, urlPreviaActivo } from '../../lib/ui-preview.mjs';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  recurso: Record<string, any>;
+  activosDetalle: Array<Record<string, any>>;
+  modulos: Array<Record<string, any>>;
+  hasAccess: boolean;
+  isOperator: boolean;
+}
+
+const { recurso, activosDetalle = [], modulos = [], hasAccess = false, isOperator = false } = Astro.props;
+const proc = recurso.procedencia || {};
+const isDownloadable = recurso.presentacion === 'descargable';
+const isEvent = recurso.presentacion === 'evento';
+const isAcademic = recurso.presentacion === 'academico';
+const ediciones = Array.isArray(recurso.edicionesAbiertas) ? recurso.edicionesAbiertas : [];
+const formatBytes = (bytes?: number | null) => {
+  if (!bytes || !Number.isFinite(bytes)) return null;
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+};
+---
+
+{recurso.descripcion && (
+  <article class="ui-card p-5 sm:p-7">
+    <p class="ui-eyebrow"><Icon name="descripcion" class="h-4 w-4 shrink-0" />Descripción</p>
+    <h2 class="mt-2 text-xl font-bold text-[var(--color-text)]">{isDownloadable ? 'Sobre este material técnico' : isEvent ? 'Sobre esta experiencia práctica' : 'Sobre este programa'}</h2>
+    <p class="mt-3 whitespace-pre-line leading-relaxed text-[var(--color-text-muted)]">{recurso.descripcion}</p>
+  </article>
+)}
+
+{(proc.publicoObjetivo || (proc.resultadosEsperados || []).length > 0 || (proc.requisitosLimitaciones || []).length > 0) && (
+  <article class="ui-card grid gap-6 p-5 sm:grid-cols-2 sm:p-7">
+    {proc.publicoObjetivo && <div><h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="personas" class="h-4 w-4 shrink-0" />Público objetivo</h2><p class="mt-2 leading-relaxed text-[var(--color-text)]">{proc.publicoObjetivo}</p></div>}
+    {(proc.resultadosEsperados || []).length > 0 && (
+      <div><h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="resultados" class="h-4 w-4 shrink-0" />Resultados esperados</h2><ul class="mt-2 list-disc space-y-1.5 pl-5 text-[var(--color-text)]">{proc.resultadosEsperados.map((item: string) => <li>{item}</li>)}</ul></div>
+    )}
+    {(proc.requisitosLimitaciones || []).length > 0 && (
+      <div class="border-t border-[var(--color-border)] pt-4 sm:col-span-2"><h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="requisitos" class="h-4 w-4 shrink-0" />Requisitos y alcance de uso</h2><ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--color-text-muted)]">{proc.requisitosLimitaciones.map((item: string) => <li>{item}</li>)}</ul></div>
+    )}
+  </article>
+)}
+
+{(isDownloadable || activosDetalle.length > 0) && (
+  <article class="ui-card p-5 sm:p-7">
+    <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]"><Icon name="entregables" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Contenido y entregables</h2>
+    {activosDetalle.length === 0 ? (
+      <p class="ui-alert mt-4" data-tone="warning">Los archivos técnicos se encuentran en preparación editorial y verificación técnica antes de habilitarse al público.</p>
+    ) : (
+      <ul class="mt-5 space-y-3">
+        {activosDetalle.map((activo: any) => {
+          const formatoLabel = String(activo.formato || 'archivo').toUpperCase();
+          // La descarga sigue siendo la acción original; la vista previa solo cambia la cabecera de la respuesta.
+          const puedePrevia = Boolean(hasAccess && activo.downloadUrl && esPrevisualizable(activo.formato));
+          return (
+            <li class="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+              <div class="flex items-start gap-2"><Icon name="documento" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-text-muted)]" /><span><p class="font-semibold text-[var(--color-text)]">{activo.titulo}</p><p class="mt-1 text-xs text-[var(--color-text-muted)]">Formato: {formatoLabel}{formatBytes(activo.tamanoBytes) ? ` · ${formatBytes(activo.tamanoBytes)}` : ''}{activo.rolEntregable ? ` · ${activo.rolEntregable}` : ''}</p></span></div>
+              {puedePrevia ? (
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" class="ui-button-secondary" data-preview-kind="archivo" data-preview-src={urlPreviaActivo(activo.downloadUrl)} data-preview-open={activo.downloadUrl} data-preview-open-label={`Descargar ${formatoLabel}`} data-preview-title={activo.titulo} data-preview-subtitle={`Archivo ${formatoLabel} · ${recurso.titulo}`}>Vista previa</button>
+                  <a href={activo.downloadUrl} class="ui-button-ghost"><Icon name="descargas" class="h-4 w-4 shrink-0" />Descargar {formatoLabel}</a>
+                </div>
+              ) : hasAccess && activo.downloadUrl ? (
+                <a href={activo.downloadUrl} class="ui-button-secondary"><Icon name="descargas" class="h-4 w-4 shrink-0" />Descargar {formatoLabel}</a>
+              ) : (
+                <span class="text-xs font-medium text-[var(--color-text-muted)]">{recurso.adquirible ? 'Disponible tras adquirir' : 'En preparación'}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </article>
+)}
+
+{((isAcademic || isEvent) || modulos.length > 0) && !isDownloadable && (
+  <article class="ui-card p-5 sm:p-7">
+    <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]"><Icon name={isEvent ? 'agenda' : 'temario'} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{isEvent ? 'Agenda de sesiones y contenidos' : 'Temario y estructura académica'}</h2>
+    {modulos.length === 0 ? (
+      isEvent && ediciones.length > 0 ? (
+        <div class="mt-5 space-y-4">
+          {ediciones.map((edicion: any) => (
+            <div class="rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-semibold text-[var(--color-text)]">{edicion.titulo || edicion.codigo}</h3><span class="ui-badge">{edicion.tipoEvento || 'evento'} · {edicion.modalidad || 'presencial'}</span></div>
+              <div class="mt-3 grid gap-2 text-sm text-[var(--color-text-muted)] sm:grid-cols-2">
+                {edicion.horarioTexto && <p><strong>Horario:</strong> {edicion.horarioTexto}</p>}
+                {edicion.ubicacion && <p><strong>Lugar / enlace:</strong> {edicion.ubicacion}</p>}
+                {edicion.instructor && <p><strong>Facilitador:</strong> {edicion.instructor}</p>}
+                {edicion.cupoMaximo && <p><strong>Cupo máximo:</strong> {edicion.cupoMaximo}</p>}
+              </div>
+              {Array.isArray(edicion.agendaSesiones) && edicion.agendaSesiones.length > 0 && <ul class="mt-3 space-y-2 border-t border-[var(--color-border)] pt-3">{edicion.agendaSesiones.map((sesion: any) => <li class="flex justify-between gap-3 text-sm"><span>{sesion.orden}. {sesion.titulo}{sesion.facilitador ? ` · ${sesion.facilitador}` : ''}</span><span class="font-mono text-xs text-[var(--color-text-muted)]">{sesion.hora_inicio || ''}{sesion.hora_fin ? `–${sesion.hora_fin}` : ''}</span></li>)}</ul>}
+            </div>
+          ))}
+        </div>
+      ) : <p class="mt-3 text-[var(--color-text-muted)]">La estructura de sesiones se publicará en la programación de esta edición.</p>
+    ) : (
+      <div class="mt-5 space-y-3">
+        {modulos.map((modulo: any, index: number) => (
+          <details class="rounded-[var(--radius-lg)] border border-[var(--color-border)]" open={index === 0}>
+            <summary class="cursor-pointer p-4 font-semibold text-[var(--color-text)]">{modulo.orden}. {modulo.titulo}</summary>
+            <div class="border-t border-[var(--color-border)] p-4">
+              {modulo.descripcion && <p class="text-sm text-[var(--color-text-muted)]">{modulo.descripcion}</p>}
+              <ul class="mt-3 space-y-2">
+                {(modulo.lecciones || []).map((leccion: any) => {
+                  const canOpen = Boolean(hasAccess || leccion.es_preview_gratis || isOperator);
+                  const aulaUrl = recurso.programaSlug ? `/aula/${recurso.programaSlug}/${leccion.slug}` : '';
+                  // El adelanto gratuito se muestra sobre la ficha; quien ya tiene derecho navega al aula completa.
+                  const abrenModal = Boolean(leccion.es_preview_gratis && aulaUrl && !isOperator && !hasAccess);
+                  return <li class="flex items-center justify-between gap-3 border-t border-[var(--color-border)] py-2 text-sm first:border-0"><span><span class="mr-2 font-mono text-xs text-[var(--color-text-muted)]">{leccion.orden}.</span>{abrenModal ? <button type="button" class="text-left font-medium underline-offset-2 hover:underline" data-preview-kind="leccion" data-preview-src={urlEmbebida(aulaUrl)} data-preview-open={aulaUrl} data-preview-open-label="Abrir en el aula" data-preview-title={leccion.titulo} data-preview-subtitle={recurso.titulo}>{leccion.titulo}</button> : canOpen && aulaUrl ? <a href={aulaUrl} class="font-medium hover:underline">{leccion.titulo}</a> : leccion.titulo}{leccion.es_preview_gratis && <span class="ui-badge ml-2" data-tone="success">Vista previa</span>}</span>{leccion.duracion_minutos && <span class="shrink-0 text-xs text-[var(--color-text-muted)]">{leccion.duracion_minutos} min</span>}</li>;
+                })}
+              </ul>
+            </div>
+          </details>
+        ))}
+      </div>
+    )}
+  </article>
+)}
+
+{((recurso.momentosNecesidad || []).length > 0 || (recurso.contextosUso || []).length > 0 || (recurso.objetivosAplicacion || []).length > 0 || recurso.modalidadAyudaInmediata) && (
+  <article class="ui-card p-5 sm:p-7">
+    <h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="contexto" class="h-4 w-4 shrink-0" />Uso aplicado en contexto</h2>
+    <div class="mt-4 grid gap-5 sm:grid-cols-2">
+      {(recurso.momentosNecesidad || []).length > 0 && <div><p class="mb-2 flex items-center gap-2 font-semibold"><Icon name="aprendizaje" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />Momentos de necesidad</p><div class="flex flex-wrap gap-2">{recurso.momentosNecesidad.map((momento: string) => <a href={`/explorar?momento=${encodeURIComponent(momento)}`} class="ui-badge hover:underline">{MOMENTO_LABELS[momento] || momento}</a>)}</div></div>}
+      {(recurso.contextosUso || []).length > 0 && <div><p class="mb-2 flex items-center gap-2 font-semibold"><Icon name="brujula" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />Contextos de utilización</p><div class="flex flex-wrap gap-2">{recurso.contextosUso.map((contexto: string) => <a href={`/explorar?contexto=${encodeURIComponent(contexto)}`} class="ui-badge hover:underline">{CONTEXTO_LABELS[contexto] || contexto}</a>)}</div></div>}
+      {(recurso.objetivosAplicacion || []).length > 0 && <div class="sm:col-span-2"><p class="mb-2 flex items-center gap-2 font-semibold"><Icon name="resultados" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />Objetivos de aplicación</p><ul class="flex flex-wrap gap-2">{recurso.objetivosAplicacion.map((objetivo: string) => <li class="ui-badge" data-tone="warning">{objetivo}</li>)}</ul></div>}
+      {recurso.modalidadAyudaInmediata && <p class="border-t border-[var(--color-border)] pt-3 text-sm text-[var(--color-text-muted)] sm:col-span-2"><strong>Ayuda inmediata recomendada:</strong> {AYUDA_LABELS[recurso.modalidadAyudaInmediata] || recurso.modalidadAyudaLabel || recurso.modalidadAyudaInmediata}</p>}
+    </div>
+  </article>
+)}
+
+{(recurso.relaciones || []).length > 0 && (
+  <article class="ui-card p-5 sm:p-7">
+    <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]"><Icon name="relacionados" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Recursos relacionados</h2>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">{recurso.relaciones.map((relacion: any) => <a href={`/p/${relacion.recursoSlug}`} class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 transition hover:bg-[var(--color-surface-muted)]"><span class="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{relacion.tipo === 'derived_from' ? 'Edición vinculada' : 'Complementario'} · {relacion.tipoRecurso}</span><p class="mt-1 font-semibold">{relacion.titulo}</p></a>)}</div>
+  </article>
+)}

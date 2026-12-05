@@ -16,14 +16,17 @@ const operator = (editorialRoles, extra = {}) => ({
 });
 const hrefs = (nav) => nav.groups.flatMap((group) => group.items.map((item) => item.href));
 
-test('anonymous visitors only see public destinations and account entry points', () => {
+test('anonymous visitors see public destinations and one single account entry point', () => {
   const nav = buildNavigation({ currentPath: '/' });
-  assert.deepEqual(hrefs(nav), [
-    '/explorar', '/portafolio', '/comunidad',
-    '/api/portal/login?volver=%2Fmi-aprendizaje',
-    '/api/portal/login?volver=%2Fmi-cuenta%2Fregistro',
-  ]);
+  assert.deepEqual(hrefs(nav), ['/explorar', '/portafolio', '/comunidad']);
   assert.equal(nav.shell, 'public');
+  assert.deepEqual(nav.cta, { label: 'Ingresar', href: '/auth/login?volver=%2Fmi-aprendizaje', variant: 'primary' });
+});
+
+test('signed-in visitors swap the entry point for their own user page', () => {
+  const nav = buildNavigation({ currentPath: '/', portalSession: { nombre: 'Ana', entitlements: [] } });
+  assert.deepEqual(hrefs(nav), ['/explorar', '/portafolio', '/comunidad']);
+  assert.deepEqual(nav.cta, { label: 'Mi aprendizaje', href: '/mi-aprendizaje', variant: 'primary' });
 });
 
 test('students get learning destinations instead of public conversion prompts', () => {
@@ -42,8 +45,8 @@ test('operators get task groups filtered by their editorial capabilities', () =>
   const cases = [
     [['autor_productor'], ['/operacion/cursos', '/operacion/recursos', '/operacion/gobernanza'], ['/operacion/asistencia', '/operacion/matriculas', '/operacion/aliados', '/admin']],
     [['revisor_tecnico'], ['/operacion/recursos', '/operacion/gobernanza'], ['/operacion/cursos?accion=nuevo', '/operacion/asistencia', '/admin']],
-    [['revisor_editorial'], ['/operacion/recursos', '/operacion/gobernanza', '/operacion/cursos?accion=nuevo'], ['/operacion/entregas', '/admin']],
-    [['facilitador_mediador'], ['/operacion/asistencia', '/operacion/matriculas', '/operacion/gobernanza'], ['/operacion/entregas', '/operacion/recursos', '/admin']],
+    [['revisor_editorial'], ['/operacion/recursos', '/operacion/gobernanza'], ['/operacion/cursos?accion=nuevo', '/operacion/entregas', '/admin']],
+    [['facilitador_mediador'], ['/operacion/asistencia', '/operacion/matriculas'], ['/operacion/entregas', '/operacion/recursos', '/operacion/gobernanza', '/admin']],
     [['curador_catalogo'], ['/operacion/recursos'], ['/operacion/asistencia', '/operacion/matriculas', '/admin']],
     [['auditor_lectura'], ['/operacion', '/operacion/gobernanza'], ['/operacion/recursos', '/operacion/asistencia', '/admin']],
   ];
