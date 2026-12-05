@@ -34,3 +34,9 @@ strapi/public/uploads/
 *.log
 npm-debug.log*
 .DS_Store
+
+# Verificación E2E / previsualización local (artefatos generados, no versionar)
+.tmp-ux/
+test-results/
+playwright-report/
+blob-report/
