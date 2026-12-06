@@ -1,0 +1,2 @@
+- Controllers, routes, and services are implemented as single-line factory delegates (`factories.createCoreController`, `createCoreRouter`, `createCoreService`) rather than custom implementations.
+- Content types use `draftAndPublish: false` and rely on explicit `required`, `unique`, `min`, and `default` attribute constraints instead of application-level validation.

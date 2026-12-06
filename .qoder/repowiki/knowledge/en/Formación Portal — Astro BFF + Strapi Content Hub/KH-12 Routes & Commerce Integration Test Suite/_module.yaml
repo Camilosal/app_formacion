@@ -1,0 +1,14 @@
+schema_version: 1
+module_path: tests_kh12
+title: KH-12 Routes & Commerce Integration Test Suite
+scope:
+    - tests/kh12-phase2b-commerce.test.mjs
+    - tests/kh12-phase2c-store-integration.test.mjs
+    - tests/kh12-routes-core.test.mjs
+    - tests/kh12-routes-endpoints.test.mjs
+    - tests/kh12-routes-playwright.test.mjs
+source_files: []
+depends_on: []
+related_to:
+    - path: src_pages_api
+    - path: strapi_api_ruta_conocimiento

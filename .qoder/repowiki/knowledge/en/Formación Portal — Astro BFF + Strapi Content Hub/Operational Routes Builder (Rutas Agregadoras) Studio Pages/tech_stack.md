@@ -1,0 +1,1 @@
+Astro SSR pages with Tailwind utility classes; ESM imports of `.mjs` governance/commerce loaders; inline client scripts via `<script is:inline>` with `define:vars`; Strapi content types `rutas-conocimiento`, `marcas-origen`, `recursos-conocimiento` accessed through `strapiFetch`; external reservations catalog fetched via `fetchReservasEcosystemCatalog`.

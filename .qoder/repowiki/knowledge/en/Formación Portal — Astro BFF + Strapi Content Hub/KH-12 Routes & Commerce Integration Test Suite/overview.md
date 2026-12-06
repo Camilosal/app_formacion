@@ -1,0 +1,1 @@
+Node test suite validating the KH-12 knowledge-route lifecycle, incremental route checkout, store-sync webhook, and Playwright end-to-end flow for the Formación platform's routes and commerce subsystems.

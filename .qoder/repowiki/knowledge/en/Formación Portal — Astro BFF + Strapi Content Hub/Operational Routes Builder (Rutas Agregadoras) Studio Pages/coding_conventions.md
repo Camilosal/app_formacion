@@ -1,0 +1,6 @@
+- Server-side auth gating: each page calls `getAdminSession(getAdminSessionToken(...))` at the top of its frontmatter and returns `Astro.redirect('/operacion/login')` when missing.
+- Role/capability checks combine `normalizeEditorialRoles(session)` with `hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.XXX)` before rendering privileged sections.
+- Data fetching uses `Promise.all` with `strapiFetch<T>(content-type, { status, populate, sort, pagination })` and falls back to empty arrays on error.
+- Client interactivity is implemented as `<script is:inline>` blocks that read/write DOM via `data-*` attributes (`data-et-field`, `data-node-field`, `data-add-nodo`, `data-del-nodo`, `data-del-etapa`) and mutate a single `etapas[]` state array re-rendered by a `render()` function.
+- Form submissions go to BFF endpoints under `/api/operacion/rutas*` with `Content-Type: application/json`, display errors in a `#msg-*` element, and redirect or reload on success.
+- Stages and nodes are serialized to JSON strings (`initialEtapasJson`) and passed to the client via `define:vars`, keeping the ASTRO template free of nested component logic.

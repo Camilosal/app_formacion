@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: src_pages_rutas
+title: Rutas de Conocimiento Aplicado — Public & Personalized Route Detail
+scope:
+    - src/pages/rutas/[slug].astro
+    - src/pages/rutas/index.astro
+source_files: []
+depends_on: []
+related_to:
+    - path: src_pages_api

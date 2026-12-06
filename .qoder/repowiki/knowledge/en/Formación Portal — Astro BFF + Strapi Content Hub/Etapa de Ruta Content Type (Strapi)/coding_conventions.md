@@ -1,0 +1,2 @@
+- Controllers, services, and routes are kept as single-line factory delegates (`createCoreController`, `createCoreService`, `createCoreRouter`) rather than hand-written implementations.
+- Content types use kebab-case singular/plural names in `info` and camelCase collection names (e.g., `etapas_ruta`) while relation targets reference other APIs via the `api::<uid>.<uid>` dotted notation.

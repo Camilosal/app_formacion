@@ -1,0 +1,1 @@
+No build or test script lives in this scope; the pages rely on Astro's built-in routing for `/rutas` and `/rutas/[slug]` and on the running BFF endpoints `/api/mi-aprendizaje/rutas` and `/api/checkout/ruta` for client-side mutations.

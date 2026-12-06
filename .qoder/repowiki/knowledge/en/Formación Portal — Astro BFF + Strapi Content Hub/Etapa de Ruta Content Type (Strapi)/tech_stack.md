@@ -1,0 +1,1 @@
+Strapi v4 content-type scaffolding using `@strapi/strapi` factory helpers for controller, service, and router generation.

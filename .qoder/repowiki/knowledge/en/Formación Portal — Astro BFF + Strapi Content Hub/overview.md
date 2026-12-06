@@ -1,0 +1,1 @@
+Astro/Tailwind portal that renders Formación pages and API routes, orchestrating a Strapi content hub, Redis cache, external Reservas/Ecosistema integrations, and role-based shells for students, operators, allies, and administrators.

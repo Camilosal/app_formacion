@@ -1,0 +1,1 @@
+Strapi v4 core factories for auto-generated CRUD controller/router/service; PostgreSQL-backed collection with draft/publish enabled.

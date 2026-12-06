@@ -1,0 +1,1 @@
+Strapi content type modeling applied-knowledge learning routes with editorial workflow, category/level metadata, and relations to stages, brands, and user projects.

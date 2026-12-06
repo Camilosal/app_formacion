@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: src_pages_operacion_rutas
+title: Operational Routes Builder (Rutas Agregadoras) Studio Pages
+scope:
+    - src/pages/operacion/rutas/[slug].astro
+    - src/pages/operacion/rutas/index.astro
+source_files: []
+depends_on: []
+related_to:
+    - path: strapi_api_ruta_conocimiento

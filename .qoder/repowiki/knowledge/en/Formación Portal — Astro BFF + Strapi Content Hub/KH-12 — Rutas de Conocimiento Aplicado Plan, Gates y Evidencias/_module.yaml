@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: docs_kh12
+title: 'KH-12 — Rutas de Conocimiento Aplicado: Plan, Gates y Evidencias'
+scope:
+    - docs/kh-12/
+source_files: []
+depends_on: []
+related_to: []

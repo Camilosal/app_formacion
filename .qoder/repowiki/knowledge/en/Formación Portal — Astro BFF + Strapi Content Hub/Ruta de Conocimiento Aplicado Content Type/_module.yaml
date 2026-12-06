@@ -1,0 +1,15 @@
+schema_version: 1
+module_path: strapi_api_ruta_conocimiento
+title: Ruta de Conocimiento Aplicado Content Type
+scope:
+    - strapi/src/api/ruta-conocimiento/content-types/ruta-conocimiento/schema.json
+    - strapi/src/api/ruta-conocimiento/controllers/ruta-conocimiento.ts
+    - strapi/src/api/ruta-conocimiento/routes/ruta-conocimiento.ts
+    - strapi/src/api/ruta-conocimiento/services/ruta-conocimiento.ts
+source_files: []
+depends_on: []
+related_to:
+    - path: src_lib_kh12
+    - path: src_pages_operacion_rutas
+    - path: strapi_api_etapa_ruta
+    - path: tests_kh12

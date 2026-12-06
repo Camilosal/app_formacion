@@ -1,0 +1,1 @@
+Astro SSG/SSR pages with Tailwind CSS utilities, inline client scripts (`is:inline`), and ESM loader modules (`*.mjs`) under `src/lib` for route/catalog, commerce quoting, and personalization hydration.

@@ -1,0 +1,1 @@
+Strapi content type defining a path step node that links an ordered, typed learning or operational milestone to its parent stage and optional knowledge resource.

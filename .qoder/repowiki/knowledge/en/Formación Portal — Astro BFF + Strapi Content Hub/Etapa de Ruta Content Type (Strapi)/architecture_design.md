@@ -1,0 +1,5 @@
+Single Strapi API module under `strapi/src/api/etapa-ruta/` following the framework's default layout:
+- `content-types/etapa-ruta/schema.json` declares a `collectionType` named `etapas_ruta` with attributes `codigo` (unique string), `titulo`, `orden` (integer, min 1, default 1), `objetivo_etapa`, `criterio_cierre`, `requiere_etapa_previa`, plus two relations: `manyToOne` to `api::ruta-conocimiento.ruta-conocimiento` (`inversedBy: etapas`) and `oneToMany` from `api::nodo-ruta.nodo-ruta` (`mappedBy: etapa`). Draft-and-publish is disabled.
+- `controllers/etapa-ruta.ts` and `services/etapa-ruta.ts` are thin wrappers that delegate to `factories.createCoreController` / `createCoreService('api::etapa-ruta.etapa-ruta')`, so all business logic lives in Strapi core unless overridden.
+- `routes/etapa-ruta.ts` uses `factories.createCoreRouter(...)` to expose the default REST endpoints (`GET /api/etapas-ruta`, `POST`, `PUT`, `DELETE`, etc.) without custom routing.
+Dependency direction is one-way: schema defines data model; controller/service/router are auto-generated factories bound to that UID. No custom lifecycles or policy overrides are present in this scope.

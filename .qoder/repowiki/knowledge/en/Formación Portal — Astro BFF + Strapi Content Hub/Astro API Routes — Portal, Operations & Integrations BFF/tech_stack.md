@@ -1,0 +1,1 @@
+Astro `APIRoute` handlers (serverless functions), Strapi REST client (`strapiFetch`/`strapiCreate`/`strapiUpdate`), Redis for rate-limiting and deduplication, HMAC canonical-request verification (`lib/hmac.mjs`), and feature-flag gating via `isKh11FlagEnabled`.

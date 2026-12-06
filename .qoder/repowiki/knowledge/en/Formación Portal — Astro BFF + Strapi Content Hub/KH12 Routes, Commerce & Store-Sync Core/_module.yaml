@@ -1,0 +1,16 @@
+schema_version: 1
+module_path: src_lib_kh12
+title: KH12 Routes, Commerce & Store-Sync Core
+scope:
+    - src/lib/kh12-commerce-core.d.mts
+    - src/lib/kh12-commerce-core.mjs
+    - src/lib/kh12-personal-routes.ts
+    - src/lib/kh12-routes-core.d.mts
+    - src/lib/kh12-routes-core.mjs
+    - src/lib/kh12-routes-loader.ts
+    - src/lib/kh12-store-sync-core.d.mts
+    - src/lib/kh12-store-sync-core.mjs
+source_files: []
+depends_on: []
+related_to:
+    - path: strapi_api_ruta_conocimiento

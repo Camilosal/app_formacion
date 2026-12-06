@@ -1,0 +1,2 @@
+- Each content-type directory ships three boilerplate files (`controllers/*.ts`, `routes/*.ts`, `services/*.ts`) that simply re-export `factories.createCore*('api::ruta-conocimiento.ruta-conocimiento')` without overriding behavior.
+- Editorial lifecycle and quality gates are modeled as `enumeration` attributes (`estado_editorial`, `madurez_tecnica`) rather than boolean flags, with explicit default values set in the schema.
