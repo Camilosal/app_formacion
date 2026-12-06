@@ -110,6 +110,9 @@ test('Etapa 1: Mi Hub usa divulgación progresiva y cero jerga técnica en pági
     assert.equal(match, null, `${rel} aún expone jerga técnica visible/textual: ${match?.[0]}`);
   }
 
+  const comunidadCore = read('src/lib/kh-comunidad-core.mjs');
+  assert.doesNotMatch(comunidadCore, /\bEMT\b/);
+
   const asistenteApi = read('src/pages/api/aula/asistente.ts');
   assert.doesNotMatch(asistenteApi, /\(AccessGrant\)|fragmentos en RAG/);
 });

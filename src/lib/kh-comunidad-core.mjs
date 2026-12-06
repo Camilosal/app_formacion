@@ -5,7 +5,7 @@ export const PARTICIPANT_ROLES = ['aprendiz', 'peer_mentor', 'mediador', 'aliado
 export const CONTRIBUTION_TYPE_LABELS = {
   pregunta: 'Pregunta técnica',
   aporte: 'Aporte / Solución aplicada',
-  reporte_campo: 'Reporte de fallo / EMT en campo',
+  reporte_campo: 'Hallazgo técnico en campo',
   respuesta: 'Respuesta / Mentoría',
 };
 
