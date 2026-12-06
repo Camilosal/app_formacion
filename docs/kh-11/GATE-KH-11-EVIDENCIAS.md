@@ -103,3 +103,11 @@ Los cinco nombres listados en E-09 y [02](02-reconciliacion-entorno-efectivo.md#
 ## E-15 — Conteo editorial de contraste
 
 [Consulta de solo lectura](evidencias/preflight-catalogo.sql) y [agregados](evidencias/preflight-catalogo.txt): 34 documentos con estado editorial `publicado`, ocho `retirado`, uno `archivado` y cero con estados distintos entre filas del mismo documento. No se imprimieron identificadores y no se estableció correspondencia con los recuentos históricos de fichas.
+
+
+## E-16 — Revalidación posterior al despliegue (`KH-11.10-R1`, `2026-12-06`)
+
+- **Trazabilidad bilateral:** Formación evaluado sobre `4727fa0b5ba2079eeb8b804c27811285b433ee55` / `5a762f1b1876267c53a6ea9e7af8f968c760a57e` (`main...origin/main`); Reservas sincronizado desde `663a82d` hasta `e376a07d55853572879eca042421606b5a2d6d37` y endurecido en `e4164a4e44f09941de23d4823041fcd34a680ce1` (`main...origin/main`). Detalle completo en [18-auditoria-independiente-kh11.md](18-auditoria-independiente-kh11.md), [19-correcciones-kh11-10-r1.md](19-correcciones-kh11-10-r1.md) y [20-acta-revalidacion-bilateral.md](20-acta-revalidacion-bilateral.md).
+- **Reservas (`e4164a4`):** `npm run build` exitoso (`14.20s`); suite KH-11 (`tests/kh11*.test.mjs`): `13/13` aprobadas (incluye [`kh11-r1-reservas-auth.test.mjs`](../../../app_reservas/tests/kh11-r1-reservas-auth.test.mjs) sobre HMAC y controlador real); suite completa `tests/*.test.mjs`: `166` aprobadas, `0` fallos, `3` omitidas (`payment-intents-api-postgres.test.mjs` sin PostgreSQL activo).
+- **Formación:** `npm run build` exitoso (`9.13s`); pruebas HTTP reales [`tests/kh11-r1-hardening-endpoints.test.mjs`](../../tests/kh11-r1-hardening-endpoints.test.mjs) sobre `dist/server/entry.mjs`: `4/4` aprobadas; suite completa `--test-concurrency=2 tests/*.test.mjs`: `323/323` aprobadas, `0` fallos, `0` omitidas (incluye Playwright de Studio y Portal UX y regresión comercial/pedagógica).
+- **Estado productivo:** sin cambios aplicados en contenedores en ejecución ni en `.env`/`docker-compose.yml`; recomendación **`GO CONDICIONADO`** sujeto a autorización separada para reconstrucción en producción.

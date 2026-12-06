@@ -21,9 +21,40 @@ export declare function computeOperationPayloadHash(input: {
   motivo?: string;
 }): string;
 
+export declare function resolveBaseOperacionId(
+  operacionId?: string,
+  metadataJson?: Record<string, any> | null,
+): string;
+
+export declare function validateMovementCorrelation(
+  movimientos?: Array<Record<string, any>>,
+  options?: {
+    operacionId?: string;
+    tipoMovimiento?: string;
+    cantidad?: number;
+    reservaRef?: string;
+    metadataJson?: Record<string, any> | null;
+  },
+): {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  baseOperacionId?: string;
+  reservaRef?: string | null;
+  restoreFrom?: string | null;
+};
+
 export declare function applyEntitlementTransition(
   derecho: Record<string, any> | null | undefined,
-  options?: { tipoMovimiento?: string; cantidad?: number; now?: Date | string | number },
+  options?: {
+    tipoMovimiento?: string;
+    cantidad?: number;
+    now?: Date | string | number;
+    movimientos?: Array<Record<string, any>> | null;
+    operacionId?: string;
+    reservaRef?: string;
+    metadataJson?: Record<string, any> | null;
+  },
 ): {
   ok: boolean;
   code?: string;

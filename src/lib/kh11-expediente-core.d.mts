@@ -2,7 +2,10 @@ export declare const EXPEDIENTE_PRESTACION_STATES: string[];
 export declare const EXPEDIENTE_NOTE_CHANNELS: string[];
 export declare const DEFAULT_RETENTION_DAYS: number;
 
-export declare function validateExpedientePayload(raw: Record<string, any>): {
+export declare function validateExpedientePayload(
+  raw: Record<string, any>,
+  options?: { recordingEnabled?: boolean },
+): {
   ok: boolean;
   code: string | null;
   errors: string[];

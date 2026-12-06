@@ -104,11 +104,165 @@ function deriveNextState(counts: {
   return 'activo';
 }
 
+function resolveBaseOperacionId(operacionId: string, metadataJson: Record<string, any> | null | undefined): string {
+  const metaHold = cleanStr(metadataJson?.holdOperacionId || metadataJson?.hold_operacion_id);
+  if (metaHold) return metaHold.replace(/:hold$/, '');
+  const metaBase = cleanStr(metadataJson?.baseOperacionId || metadataJson?.base_operacion_id);
+  if (metaBase) return metaBase;
+  return cleanStr(operacionId).replace(/:(hold|commit|release)$/, '');
+}
+
+function validateMovementCorrelation(
+  movimientos: Array<Record<string, any>>,
+  input: {
+    operacionId: string;
+    tipoMovimiento: string;
+    cantidad: number;
+    reservaRef: string;
+    metadataJson?: Record<string, any> | null;
+  },
+): { ok: true; baseOperacionId: string; restoreFrom: string | null } | { ok: false; code: string; error: string } {
+  const mov = cleanStr(input.tipoMovimiento);
+  const qty = Number(input.cantidad);
+  const baseOperacionId = resolveBaseOperacionId(input.operacionId, input.metadataJson);
+  const cleanRef = cleanStr(input.reservaRef);
+
+  if (mov === 'comprometer' || mov === 'liberar') {
+    const holdOpId =
+      cleanStr(input.metadataJson?.holdOperacionId || input.metadataJson?.hold_operacion_id) ||
+      (baseOperacionId ? `${baseOperacionId}:hold` : '');
+    let heldQty = 0;
+    let settledQty = 0;
+    for (const m of movimientos) {
+      const mTipo = cleanStr(m?.tipo_movimiento);
+      const mQty = Number(m?.cantidad ?? 0);
+      const mOpId = cleanStr(m?.operacion_id);
+      const mBase = resolveBaseOperacionId(mOpId, m?.metadata_json);
+      if (mTipo === 'retener' && (mOpId === holdOpId || (baseOperacionId && mBase === baseOperacionId))) {
+        heldQty += mQty;
+      } else if ((mTipo === 'comprometer' || mTipo === 'liberar') && baseOperacionId && mBase === baseOperacionId) {
+        settledQty += mQty;
+      }
+    }
+    if (heldQty === 0) {
+      return {
+        ok: false,
+        code: 'hold_reference_not_found',
+        error: 'No existe una retención activa asociada a esta operación en este derecho.',
+      };
+    }
+    if (heldQty - settledQty < qty) {
+      return {
+        ok: false,
+        code: 'hold_already_settled',
+        error: 'La retención específica de esta operación ya fue comprometida o liberada.',
+      };
+    }
+    return { ok: true, baseOperacionId, restoreFrom: null };
+  }
+
+  if (mov === 'consumir' || mov === 'penalizar' || mov === 'restituir') {
+    if (input.metadataJson?.administrativeOverride === true) {
+      return {
+        ok: true,
+        baseOperacionId,
+        restoreFrom: cleanStr(input.metadataJson?.restoreSource) || 'administrativa',
+      };
+    }
+    if (!cleanRef) {
+      return {
+        ok: false,
+        code: 'commitment_reference_required',
+        error: `El movimiento ${mov} requiere reservaRef vinculada a un compromiso específico.`,
+      };
+    }
+
+    let committedTotal = 0;
+    let openCommitted = 0;
+    let openPenalized = 0;
+    let openConsumed = 0;
+    for (const m of movimientos) {
+      if (cleanStr(m?.reserva_ref) !== cleanRef) continue;
+      const mTipo = cleanStr(m?.tipo_movimiento);
+      const mQty = Number(m?.cantidad ?? 0);
+      if (mTipo === 'comprometer') {
+        committedTotal += mQty;
+        openCommitted += mQty;
+      } else if (mTipo === 'consumir') {
+        openCommitted -= mQty;
+        openConsumed += mQty;
+      } else if (mTipo === 'penalizar') {
+        openCommitted -= mQty;
+        openPenalized += mQty;
+      } else if (mTipo === 'restituir') {
+        const rs = cleanStr(m?.metadata_json?.restoreSource);
+        if (rs === 'penalizada') openPenalized -= mQty;
+        else if (rs === 'consumida') openConsumed -= mQty;
+        else if (openCommitted >= mQty) openCommitted -= mQty;
+        else if (openPenalized >= mQty) openPenalized -= mQty;
+        else openConsumed -= mQty;
+      }
+    }
+
+    if (committedTotal === 0) {
+      return {
+        ok: false,
+        code: 'commitment_reference_not_found',
+        error: 'La referencia de reserva no corresponde a ningún compromiso de este derecho.',
+      };
+    }
+
+    if (mov === 'consumir' || mov === 'penalizar') {
+      if (openCommitted < qty) {
+        return {
+          ok: false,
+          code: 'commitment_already_settled',
+          error: 'El compromiso asociado a esta reserva ya fue liquidado o restituido.',
+        };
+      }
+      return { ok: true, baseOperacionId, restoreFrom: 'comprometida' };
+    }
+
+    const requestedRestoreSource = cleanStr(input.metadataJson?.restoreSource);
+    if (requestedRestoreSource === 'penalizada') {
+      if (openPenalized < qty) {
+        return {
+          ok: false,
+          code: 'commitment_already_settled',
+          error: 'No existe saldo penalizado pendiente de restitución para esta reserva.',
+        };
+      }
+      return { ok: true, baseOperacionId, restoreFrom: 'penalizada' };
+    }
+    if (requestedRestoreSource === 'consumida') {
+      if (openConsumed < qty) {
+        return {
+          ok: false,
+          code: 'commitment_already_settled',
+          error: 'No existe saldo consumido restituible para esta reserva.',
+        };
+      }
+      return { ok: true, baseOperacionId, restoreFrom: 'consumida' };
+    }
+    if (openCommitted < qty) {
+      return {
+        ok: false,
+        code: 'commitment_already_settled',
+        error: 'El compromiso asociado a esta reserva ya fue consumido, penalizado o restituido.',
+      };
+    }
+    return { ok: true, baseOperacionId, restoreFrom: 'comprometida' };
+  }
+
+  return { ok: true, baseOperacionId, restoreFrom: null };
+}
+
 function applyTransition(
   derecho: Record<string, any>,
   tipoMovimiento: string,
   cantidad: number,
   nowMs: number,
+  options: { administrativeOverride?: boolean; restoreFrom?: string | null } = {},
 ): { ok: true; patch: Record<string, any> } | { ok: false; code: string; error: string } {
   let otorgadas = Number(derecho.unidades_otorgadas || 0);
   let disponibles = Number(derecho.unidades_disponibles || 0);
@@ -164,25 +318,49 @@ function applyTransition(
     comprometidas -= cantidad;
     consumidas += cantidad;
   } else if (tipoMovimiento === 'penalizar') {
-    if (comprometidas >= cantidad) {
-      comprometidas -= cantidad;
-    } else if (retenidas >= cantidad) {
-      retenidas -= cantidad;
-    } else if (disponibles >= cantidad) {
-      disponibles -= cantidad;
+    if (options.administrativeOverride) {
+      if (comprometidas >= cantidad) {
+        comprometidas -= cantidad;
+      } else if (retenidas >= cantidad) {
+        retenidas -= cantidad;
+      } else if (disponibles >= cantidad) {
+        disponibles -= cantidad;
+      } else {
+        return { ok: false, code: 'insufficient_balance', error: 'Saldo insuficiente para penalizar.' };
+      }
     } else {
-      return { ok: false, code: 'insufficient_balance', error: 'Saldo insuficiente para penalizar.' };
+      if (comprometidas < cantidad) {
+        return { ok: false, code: 'insufficient_committed_balance', error: 'Unidades comprometidas insuficientes para penalizar.' };
+      }
+      comprometidas -= cantidad;
     }
     penalizadas += cantidad;
   } else if (tipoMovimiento === 'restituir') {
-    if (comprometidas >= cantidad) {
-      comprometidas -= cantidad;
-    } else if (penalizadas >= cantidad) {
+    if (options.administrativeOverride) {
+      if (comprometidas >= cantidad) {
+        comprometidas -= cantidad;
+      } else if (penalizadas >= cantidad) {
+        penalizadas -= cantidad;
+      } else if (consumidas >= cantidad) {
+        consumidas -= cantidad;
+      } else {
+        return { ok: false, code: 'insufficient_restorable_balance', error: 'No hay unidades comprometidas/consumidas/penalizadas para restituir.' };
+      }
+    } else if (options.restoreFrom === 'penalizada') {
+      if (penalizadas < cantidad) {
+        return { ok: false, code: 'insufficient_restorable_balance', error: 'No hay unidades penalizadas para restituir.' };
+      }
       penalizadas -= cantidad;
-    } else if (consumidas >= cantidad) {
+    } else if (options.restoreFrom === 'consumida') {
+      if (consumidas < cantidad) {
+        return { ok: false, code: 'insufficient_restorable_balance', error: 'No hay unidades consumidas para restituir.' };
+      }
       consumidas -= cantidad;
     } else {
-      return { ok: false, code: 'insufficient_restorable_balance', error: 'No hay unidades comprometidas/consumidas/penalizadas para restituir.' };
+      if (comprometidas < cantidad) {
+        return { ok: false, code: 'insufficient_committed_balance', error: 'Unidades comprometidas insuficientes para restituir.' };
+      }
+      comprometidas -= cantidad;
     }
     disponibles += cantidad;
   } else if (tipoMovimiento === 'expirar') {
@@ -433,7 +611,29 @@ export default factories.createCoreController(DERECHO_UID, ({ strapi }) => ({
         return { ok: false, status: 404, code: 'entitlement_not_found', error: 'Derecho no encontrado.' };
       }
 
-      const trans = applyTransition(currentDerecho, tipoMovimiento, cantidad, Date.now());
+      const prevMovs = (await strapi.documents(MOVIMIENTO_UID).findMany({
+        filters: { derecho: { documentId: { $eq: targetDocId } } },
+        sort: ['createdAt:asc'],
+        limit: 1000,
+      })) as Array<Record<string, any>>;
+
+      const metadataJson =
+        body.metadataJson && typeof body.metadataJson === 'object' ? (body.metadataJson as Record<string, any>) : null;
+      const correlation = validateMovementCorrelation(prevMovs, {
+        operacionId,
+        tipoMovimiento,
+        cantidad,
+        reservaRef,
+        metadataJson,
+      });
+      if (!correlation.ok) {
+        return { ok: false, status: 409, code: correlation.code, error: correlation.error };
+      }
+
+      const trans = applyTransition(currentDerecho, tipoMovimiento, cantidad, Date.now(), {
+        administrativeOverride: metadataJson?.administrativeOverride === true,
+        restoreFrom: correlation.restoreFrom,
+      });
       if (!trans.ok) {
         return { ok: false, status: 409, code: trans.code, error: trans.error };
       }
@@ -455,7 +655,10 @@ export default factories.createCoreController(DERECHO_UID, ({ strapi }) => ({
           estado_resultado: trans.patch.estado,
           actor,
           motivo: motivo || null,
-          metadata_json: body.metadataJson || null,
+          metadata_json: {
+            ...(metadataJson || {}),
+            baseOperacionId: correlation.baseOperacionId,
+          },
         } as any,
       });
 

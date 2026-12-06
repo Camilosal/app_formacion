@@ -121,6 +121,17 @@ export function validateAppliedRouteCompositionContract(routeSpec) {
         setErr('missing_entity_reference', `Nodo [${eIdx}][${nIdx}] requiere recursoSlug, recursoId o acompanamientoRef.`);
       }
 
+      const reqRaw = nodo.unidadesRequeridas ?? nodo.unidades_requeridas;
+      const unidadesRequeridas =
+        reqRaw === undefined || reqRaw === null
+          ? 1
+          : Number.isInteger(Number(reqRaw)) && Number(reqRaw) >= 1
+            ? Number(reqRaw)
+            : 1;
+      if (reqRaw !== undefined && reqRaw !== null && (!Number.isInteger(Number(reqRaw)) || Number(reqRaw) < 1)) {
+        setErr('invalid_required_units', `Nodo [${eIdx}][${nIdx}] unidadesRequeridas debe ser un entero >= 1.`);
+      }
+
       referencedNodes.push({
         etapaId,
         tipoNodo,
@@ -128,6 +139,7 @@ export function validateAppliedRouteCompositionContract(routeSpec) {
         recursoSlug: recursoSlug || null,
         requiereDerecho: tipoNodo === 'acompanamiento' || nodo.requiereDerecho === true,
         obligatorio: nodo.obligatorio !== false,
+        unidadesRequeridas,
       });
     }
   }
@@ -210,6 +222,18 @@ export function evaluatePriorRightsRecognition({
   const concesionesList = Array.isArray(concesionesPrevias) ? concesionesPrevias : [];
   const derechosList = Array.isArray(derechosPrevios) ? derechosPrevios : [];
 
+  const remainingUnitsByRight = new Map();
+  for (let idx = 0; idx < derechosList.length; idx += 1) {
+    const d = derechosList[idx];
+    if (!d || typeof d !== 'object') continue;
+    const isActive = cleanStr(d.estado || 'activo') === 'activo';
+    const isValidTime = isFutureOrNoExpiry(d.vigencia_hasta, safeNowMs);
+    const units = Number(d.unidades_disponibles ?? 0);
+    if (isActive && isValidTime && Number.isFinite(units) && units > 0) {
+      remainingUnitsByRight.set(d, units);
+    }
+  }
+
   const reconocidos = [];
   const complementosRecomendados = [];
   const itemsExcluidosDeCobro = [];
@@ -226,11 +250,11 @@ export function evaluatePriorRightsRecognition({
 
     if (node.tipoNodo === 'recurso' && !node.requiereDerecho) {
       const concesiones = concesionesList.filter(matchNode);
-      const activeGrant = concesiones.find(
-        (c) =>
-          cleanStr(c.estado || 'activa') === 'activa' &&
-          isFutureOrNoExpiry(c.vigencia_hasta ?? c.expira_en, safeNowMs),
-      );
+      const activeGrant = concesiones.find((c) => {
+        const estado = cleanStr(c.estado || 'activo');
+        const activeState = estado === 'activo' || estado === 'activa';
+        return activeState && isFutureOrNoExpiry(c.expira_at ?? c.vigencia_hasta ?? c.expira_en, safeNowMs);
+      });
       if (activeGrant) {
         reconocidos.push({
           ...node,
@@ -247,31 +271,65 @@ export function evaluatePriorRightsRecognition({
       continue;
     }
 
+    const unidadesRequeridas = Math.max(1, Number(node.unidadesRequeridas || 1));
     const matchingRights = derechosList.filter(matchNode);
-    const activeRight = matchingRights.find(
-      (d) =>
-        cleanStr(d.estado || 'activo') === 'activo' &&
-        Number(d.unidades_disponibles ?? 0) > 0 &&
-        isFutureOrNoExpiry(d.vigencia_hasta, safeNowMs),
-    );
 
-    if (activeRight) {
+    let needed = unidadesRequeridas;
+    const asignaciones = [];
+    for (const right of matchingRights) {
+      if (needed <= 0) break;
+      const avail = remainingUnitsByRight.get(right) || 0;
+      if (avail <= 0) continue;
+      const allocated = Math.min(needed, avail);
+      remainingUnitsByRight.set(right, avail - allocated);
+      needed -= allocated;
+      asignaciones.push({
+        derechoRef: cleanStr(right.documentId || right.codigo) || null,
+        unidadesAsignadas: allocated,
+        unidadesRemanentes: avail - allocated,
+      });
+    }
+
+    const unidadesReconocidas = unidadesRequeridas - needed;
+    if (unidadesReconocidas > 0) {
       reconocidos.push({
         ...node,
-        motivo: 'derecho_acompanamiento_vigente',
-        derechoRef: cleanStr(activeRight.documentId || activeRight.codigo) || null,
-        unidadesDisponibles: Number(activeRight.unidades_disponibles ?? 0),
+        motivo:
+          unidadesReconocidas === unidadesRequeridas
+            ? 'derecho_acompanamiento_vigente'
+            : 'derecho_acompanamiento_parcial',
+        derechoRef: asignaciones[0]?.derechoRef || null,
+        unidadesDisponibles: asignaciones.reduce((sum, a) => sum + a.unidadesAsignadas + a.unidadesRemanentes, 0),
+        unidadesRequeridas,
+        unidadesReconocidas,
+        asignacionesPorDerecho: asignaciones,
       });
+    }
+
+    if (unidadesReconocidas === unidadesRequeridas) {
       itemsExcluidosDeCobro.push(node.recursoSlug || node.recursoId);
     } else {
       let motivo = 'no_adquirido';
-      if (matchingRights.length > 0) {
-        const hasExpired = matchingRights.some((d) => !isFutureOrNoExpiry(d.vigencia_hasta, safeNowMs) || cleanStr(d.estado) === 'expirado');
-        motivo = hasExpired ? 'derecho_expirado' : 'unidades_agotadas';
+      if (unidadesReconocidas > 0) {
+        motivo = 'unidades_insuficientes';
+      } else if (matchingRights.length > 0) {
+        const hasExpired = matchingRights.some(
+          (d) => !isFutureOrNoExpiry(d.vigencia_hasta, safeNowMs) || cleanStr(d.estado) === 'expirado',
+        );
+        const hasZeroRemaining = matchingRights.some(
+          (d) =>
+            cleanStr(d.estado || 'activo') === 'activo' &&
+            isFutureOrNoExpiry(d.vigencia_hasta, safeNowMs) &&
+            (remainingUnitsByRight.get(d) || 0) === 0,
+        );
+        motivo = hasExpired && !hasZeroRemaining ? 'derecho_expirado' : 'unidades_agotadas';
       }
       complementosRecomendados.push({
         ...node,
         motivo,
+        unidadesRequeridas,
+        unidadesReconocidas,
+        unidadesFaltantes: needed,
       });
     }
   }

@@ -32,7 +32,7 @@ function normalizeText(val) {
  * Garantiza referencia a reserva sin duplicar agenda, exclusión de RAG, grabación deshabilitada sin consentimiento,
  * evidencias autorizadas y ausencia de rutas públicas /uploads/.
  */
-export function validateExpedientePayload(raw) {
+export function validateExpedientePayload(raw, options = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       ok: false,
@@ -80,6 +80,8 @@ export function validateExpedientePayload(raw) {
     );
   }
 
+  const recordingEnabled =
+    options?.recordingEnabled ?? process.env.KH11_RECORDING_PILOT_ENABLED === 'true';
   const grabacionHabilitada = Boolean(raw.grabacion_habilitada ?? raw.grabacionHabilitada ?? false);
   let consentimientoNorm = null;
   const rawConsent = raw.consentimiento_grabacion_json ?? raw.consentimientoGrabacionJson;
@@ -100,12 +102,33 @@ export function validateExpedientePayload(raw) {
         'recording_consent_required',
         'Habilitar grabación requiere consentimiento explícito del beneficiario (otorgado, fechaIso, finalidad).',
       );
+    } else if (!recordingEnabled) {
+      setErr(
+        'recording_disabled_in_pilot',
+        'Las grabaciones de acompañamiento están deshabilitadas durante el piloto.',
+      );
+    } else if (
+      !cleanStr(rawConsent?.consentimientoVerificadoId || rawConsent?.consentimiento_verificado_id) &&
+      rawConsent?.verificadoPorBeneficiario !== true
+    ) {
+      setErr(
+        'recording_consent_verification_required',
+        'La grabación requiere consentimiento verificable confirmado por el beneficiario.',
+      );
     } else {
       consentimientoNorm = {
         otorgado: true,
         beneficiarioSubjectKey: cBenef,
         fechaIso: new Date(cFecha).toISOString(),
         finalidad: cFin,
+        ...(cleanStr(rawConsent?.consentimientoVerificadoId || rawConsent?.consentimiento_verificado_id)
+          ? {
+              consentimientoVerificadoId: cleanStr(
+                rawConsent.consentimientoVerificadoId || rawConsent.consentimiento_verificado_id,
+              ),
+            }
+          : {}),
+        ...(rawConsent?.verificadoPorBeneficiario === true ? { verificadoPorBeneficiario: true } : {}),
       };
     }
   } else if (rawConsent && typeof rawConsent === 'object') {
@@ -120,10 +143,16 @@ export function validateExpedientePayload(raw) {
     } else {
       for (let i = 0; i < rawEvidencias.length; i += 1) {
         const ev = rawEvidencias[i];
+        const evBenef = cleanStr(ev?.beneficiarioSubjectKey || ev?.beneficiario_subject_key);
         if (!ev || typeof ev !== 'object' || ev.autorizada !== true) {
           setErr(
             'unauthorized_evidence_reference',
             `Evidencia en índice ${i} requiere autorización explícita (autorizada: true).`,
+          );
+        } else if (evBenef && beneficiarioKey && evBenef !== beneficiarioKey) {
+          setErr(
+            'unauthorized_evidence_reference',
+            `Evidencia en índice ${i} pertenece a otro beneficiario y no está autorizada para este expediente.`,
           );
         }
       }

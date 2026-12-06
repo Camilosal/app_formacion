@@ -46,11 +46,29 @@ export async function executePrepaidBookingSaga({
   }
 
   if (res?.status === 'confirmed') {
-    const commit = await commitUnitFn({
-      derechoId,
-      operacionId: `${operacionId}:commit`,
-      reservaRef: res?.reservation?.codigo || null,
-    });
+    let commit;
+    try {
+      commit = await commitUnitFn({
+        derechoId,
+        operacionId: `${operacionId}:commit`,
+        reservaRef: res?.reservation?.codigo || null,
+      });
+    } catch (err) {
+      commit = { ok: false, code: 'commit_exception_after_reservation', error: err?.message || 'Error comprometiendo unidad.' };
+    }
+    if (!commit?.ok) {
+      return {
+        ok: false,
+        state: 'pending_reconciliation',
+        requiresReconciliation: true,
+        code: commit?.code || 'commit_failed_after_reservation',
+        error:
+          commit?.error ||
+          'Reserva confirmada en Reservas pero falló el compromiso en el ledger; pendiente de reconciliación.',
+        reservation: res.reservation || null,
+        commit,
+      };
+    }
     return {
       ok: true,
       state: 'confirmed',
@@ -61,10 +79,27 @@ export async function executePrepaidBookingSaga({
   }
 
   if (res?.status === 'rejected_definitive') {
-    const release = await releaseUnitFn({
-      derechoId,
-      operacionId: `${operacionId}:release`,
-    });
+    let release;
+    try {
+      release = await releaseUnitFn({
+        derechoId,
+        operacionId: `${operacionId}:release`,
+      });
+    } catch (err) {
+      release = { ok: false, code: 'release_exception_after_rejection', error: err?.message || 'Error liberando unidad.' };
+    }
+    if (!release?.ok) {
+      return {
+        ok: false,
+        state: 'pending_reconciliation',
+        requiresReconciliation: true,
+        code: release?.code || 'release_failed_after_rejection',
+        error:
+          release?.error ||
+          'Reserva rechazada definitivamente pero falló la liberación de la unidad; pendiente de reconciliación.',
+        release,
+      };
+    }
     return {
       ok: false,
       state: 'released_after_rejection',
@@ -107,11 +142,27 @@ export async function reconcileUncertainBooking({
   }
 
   if (query?.status === 'confirmed') {
-    const commit = await commitUnitFn({
-      derechoId,
-      operacionId: `${operacionId}:commit`,
-      reservaRef: query?.reservation?.codigo || null,
-    });
+    let commit;
+    try {
+      commit = await commitUnitFn({
+        derechoId,
+        operacionId: `${operacionId}:commit`,
+        reservaRef: query?.reservation?.codigo || null,
+      });
+    } catch (err) {
+      commit = { ok: false, code: 'commit_exception_in_reconciliation', error: err?.message || 'Error comprometiendo unidad.' };
+    }
+    if (!commit?.ok) {
+      return {
+        ok: false,
+        resolvedState: 'pending_reconciliation',
+        requiresReconciliation: true,
+        code: commit?.code || 'commit_failed_in_reconciliation',
+        error: commit?.error || 'Error comprometiendo unidad en reconciliación.',
+        reservation: query.reservation || null,
+        commit,
+      };
+    }
     return {
       ok: true,
       resolvedState: 'committed',
@@ -122,10 +173,26 @@ export async function reconcileUncertainBooking({
   }
 
   if (query?.status === 'closed_absent') {
-    const release = await releaseUnitFn({
-      derechoId,
-      operacionId: `${operacionId}:release`,
-    });
+    let release;
+    try {
+      release = await releaseUnitFn({
+        derechoId,
+        operacionId: `${operacionId}:release`,
+      });
+    } catch (err) {
+      release = { ok: false, code: 'release_exception_in_reconciliation', error: err?.message || 'Error liberando unidad.' };
+    }
+    if (!release?.ok) {
+      return {
+        ok: false,
+        resolvedState: 'pending_reconciliation',
+        requiresReconciliation: true,
+        code: release?.code || 'release_failed_in_reconciliation',
+        error: release?.error || 'Error liberando unidad en reconciliación.',
+        reservation: query.reservation || null,
+        release,
+      };
+    }
     return {
       ok: true,
       resolvedState: 'released',

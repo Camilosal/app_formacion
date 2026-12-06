@@ -62,11 +62,13 @@ test('Punto 3: extractEligibleSpecialistsForEntitlement filtra solo habilitacion
 
 test('Punto 3: POST /api/mi-aprendizaje/acompanamiento cablea Saga, reconciliación, reprogramación y cancelación tras flag', () => {
   const apiSrc = read('src/pages/api/mi-aprendizaje/acompanamiento.ts');
+  const reservasClientSrc = read('src/lib/kh11-reservas-client.ts');
   assert.match(apiSrc, /executePrepaidBookingSaga/);
   assert.match(apiSrc, /reconcileUncertainBooking/);
   assert.match(apiSrc, /evaluateCancellationPolicy/);
-  assert.match(apiSrc, /signCanonicalRequest/);
-  assert.match(apiSrc, /\/api\/integrations\/formacion\/reservas-prepagadas/);
+  assert.match(apiSrc, /callReservasPrepaidBooking/);
+  assert.match(reservasClientSrc, /signCanonicalRequest/);
+  assert.match(reservasClientSrc, /\/api\/integrations\/formacion\/reservas-prepagadas/);
   assert.match(apiSrc, /derechos-acompanamiento\/operar/);
   assert.match(apiSrc, /kh11_booking_disabled/);
   assert.match(apiSrc, /pending_reconciliation/);

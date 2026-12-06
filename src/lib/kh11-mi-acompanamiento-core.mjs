@@ -119,12 +119,20 @@ export function groupEntitlementsByAcquisition(derechos, { subjectKey, now = new
         : null;
 
     const concesionIndependiente = concesionRaw
-      ? {
-          documentId: cleanStr(concesionRaw.documentId) || null,
-          estado: cleanStr(concesionRaw.estado || 'activa'),
-          preservada: cleanStr(concesionRaw.estado || 'activa') === 'activa',
-          rutaContenido: recursoSlug ? `/p/${recursoSlug}` : '/mi-aprendizaje',
-        }
+      ? (() => {
+          const concEstado = cleanStr(concesionRaw.estado || 'activo');
+          const concExpira = normalizeIso(
+            concesionRaw.expira_at ?? concesionRaw.vigencia_hasta ?? concesionRaw.expira_en,
+          );
+          const concActiveState = concEstado === 'activo' || concEstado === 'activa';
+          const concNotExpired = !concExpira || Date.parse(concExpira) > safeNowMs;
+          return {
+            documentId: cleanStr(concesionRaw.documentId) || null,
+            estado: concEstado,
+            preservada: concActiveState && concNotExpired,
+            rutaContenido: recursoSlug ? `/p/${recursoSlug}` : '/mi-aprendizaje',
+          };
+        })()
       : null;
 
     const ordenId = cleanStr(derecho.orden_id || derecho.ordenId);

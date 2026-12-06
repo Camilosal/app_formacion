@@ -8,9 +8,11 @@ import {
   projectExpedienteForActor,
   validateExpedientePayload,
 } from '../../../../lib/kh11-expediente-core.mjs';
+import { callReservasPrepaidBooking } from '../../../../lib/kh11-reservas-client';
+import { evaluateHabilitacionEligibility } from '../../../../lib/kh11-specialists-core.mjs';
 import { opJson } from '../../../../lib/operacion-recursos-auth';
 import { getPortalSession, getPortalSessionToken, type PortalSession } from '../../../../lib/portal-auth';
-import { strapiCreate, strapiFetch, strapiUpdate } from '../../../../lib/strapi';
+import { strapiCreate, strapiFetch, strapiFetchOne, strapiUpdate } from '../../../../lib/strapi';
 
 function buildExpedienteCode() {
   return `EXP-${new Date().getUTCFullYear()}-${randomBytes(4).toString('hex').toUpperCase()}`;
@@ -55,6 +57,143 @@ function resolveActor(
   }
 
   return null;
+}
+
+async function validateProjectAndMilestoneOwnership(input: {
+  proyectoDocId: string;
+  hitoDocId: string;
+  beneficiarioSubjectKey: string;
+}): Promise<{ ok: true } | { ok: false; status: number; code: string; error: string }> {
+  const benef = input.beneficiarioSubjectKey.trim();
+
+  if (input.proyectoDocId) {
+    try {
+      const proyRes = await strapiFetchOne<Record<string, any>>('proyectos-usuario', input.proyectoDocId);
+      const proy = proyRes?.data;
+      if (!proy || String(proy.subject_key || '').trim() !== benef) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'unauthorized_project_reference',
+          error: 'El proyecto referido no existe o no pertenece al beneficiario de este expediente.',
+        };
+      }
+    } catch {
+      return {
+        ok: false,
+        status: 403,
+        code: 'unauthorized_project_reference',
+        error: 'El proyecto referido no pudo verificarse o no pertenece al beneficiario.',
+      };
+    }
+  }
+
+  if (input.hitoDocId) {
+    try {
+      const hitoRes = await strapiFetchOne<Record<string, any>>('hitos-proyecto', input.hitoDocId, {
+        populate: ['proyecto'],
+      });
+      const hito = hitoRes?.data;
+      const hitoOwner = String(hito?.subject_key || hito?.proyecto?.subject_key || '').trim();
+      const parentProyId = String(hito?.proyecto?.documentId || '').trim();
+      if (!hito || hitoOwner !== benef || (input.proyectoDocId && parentProyId && parentProyId !== input.proyectoDocId)) {
+        return {
+          ok: false,
+          status: 403,
+          code: 'unauthorized_milestone_reference',
+          error: 'El hito referido no pertenece al beneficiario o al proyecto indicado.',
+        };
+      }
+    } catch {
+      return {
+        ok: false,
+        status: 403,
+        code: 'unauthorized_milestone_reference',
+        error: 'El hito referido no pudo verificarse o no pertenece al beneficiario.',
+      };
+    }
+  }
+
+  return { ok: true };
+}
+
+async function validateReferencedEvidencesOwnership(
+  evidenciasRaw: unknown,
+  beneficiarioSubjectKey: string,
+): Promise<{ ok: true } | { ok: false; status: number; code: string; error: string }> {
+  if (!Array.isArray(evidenciasRaw)) return { ok: true };
+  const benef = beneficiarioSubjectKey.trim();
+
+  for (let i = 0; i < evidenciasRaw.length; i += 1) {
+    const ev = evidenciasRaw[i];
+    if (!ev || typeof ev !== 'object') continue;
+    const entregaDocId = String(ev.entregaDocumentId || ev.entrega_document_id || '').trim();
+    const contribDocId = String(ev.contribucionDocumentId || ev.contribucion_document_id || '').trim();
+
+    if (entregaDocId) {
+      try {
+        const entRes = await strapiFetchOne<Record<string, any>>('entregas-practicas', entregaDocId, {
+          populate: ['proyecto_usuario', 'matricula', 'matricula.estudiante'],
+        });
+        const ent = entRes?.data;
+        const owner = String(
+          ent?.subject_key ||
+            ent?.actor_subject_key ||
+            ent?.proyecto_usuario?.subject_key ||
+            ent?.matricula?.subject_key ||
+            ent?.matricula?.estudiante?.subject_key ||
+            '',
+        ).trim();
+        if (!ent || !owner || owner !== benef) {
+          return {
+            ok: false,
+            status: 403,
+            code: 'unauthorized_evidence_reference',
+            error: `La entrega práctica ${entregaDocId} no pertenece al beneficiario del expediente.`,
+          };
+        }
+      } catch {
+        return {
+          ok: false,
+          status: 403,
+          code: 'unauthorized_evidence_reference',
+          error: `No se pudo verificar titularidad de la entrega ${entregaDocId}.`,
+        };
+      }
+    }
+
+    if (contribDocId) {
+      try {
+        const contribRes = await strapiFetchOne<Record<string, any>>('contribuciones-comunidad', contribDocId, {
+          populate: ['proyecto_usuario'],
+        });
+        const contrib = contribRes?.data;
+        const owner = String(
+          contrib?.actor_subject_key ||
+            contrib?.subject_key ||
+            contrib?.proyecto_usuario?.subject_key ||
+            '',
+        ).trim();
+        if (!contrib || !owner || owner !== benef) {
+          return {
+            ok: false,
+            status: 403,
+            code: 'unauthorized_evidence_reference',
+            error: `La contribución ${contribDocId} no pertenece al beneficiario del expediente.`,
+          };
+        }
+      } catch {
+        return {
+          ok: false,
+          status: 403,
+          code: 'unauthorized_evidence_reference',
+          error: `No se pudo verificar titularidad de la contribución ${contribDocId}.`,
+        };
+      }
+    }
+  }
+
+  return { ok: true };
 }
 
 export const GET: APIRoute = async ({ request, url }) => {
@@ -193,33 +332,263 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     if (action === 'preparar') {
-      const validation = validateExpedientePayload(body);
+      const reservaRef = String(body.reserva_ref ?? body.reservaRef ?? '').trim();
+      if (!reservaRef) {
+        return opJson(
+          {
+            ok: false,
+            code: 'missing_reserva_ref',
+            errors: ['reserva_ref es obligatorio para resolver fuentes autorizadas del expediente.'],
+          },
+          422,
+        );
+      }
+
+      // 1. Resolver reserva efectiva autorizada en Reservas
+      const resQuery = await callReservasPrepaidBooking({
+        action: 'consultar',
+        codigo: reservaRef,
+        cerrarSiAusente: false,
+      });
+      const reservation = resQuery.data?.reservation;
+      if (
+        resQuery.httpStatus < 200 ||
+        resQuery.httpStatus >= 300 ||
+        !resQuery.data?.ok ||
+        !reservation ||
+        resQuery.data?.status === 'not_found' ||
+        resQuery.data?.status === 'closed_absent'
+      ) {
+        return opJson(
+          {
+            ok: false,
+            code: 'reservation_not_found',
+            error: 'La reserva referenciada no existe o no está vigente en Reservas.',
+          },
+          404,
+        );
+      }
+
+      const reservationDerechoId = String(reservation.derecho_id || '').trim();
+      const reservationBeneficiary = String(reservation.beneficiario_subject_key || '').trim();
+      const reservationProvider = String(reservation.prestador_operativo_id || '').trim();
+      if (!reservationDerechoId || !reservationBeneficiary || !reservationProvider) {
+        return opJson(
+          {
+            ok: false,
+            code: 'reservation_incomplete_authority',
+            error: 'La reserva no contiene derecho, beneficiario o prestador autorizados.',
+          },
+          409,
+        );
+      }
+
+      // 2. Resolver derecho y servicio autorizados en Strapi
+      let derecho: Record<string, any> | undefined;
+      try {
+        const derechoRes = await strapiFetchOne<Record<string, any>>(
+          'derechos-acompanamiento',
+          reservationDerechoId,
+          { populate: ['recurso'] },
+        );
+        derecho = derechoRes?.data;
+      } catch {
+        derecho = undefined;
+      }
+      if (!derecho) {
+        return opJson(
+          {
+            ok: false,
+            code: 'entitlement_not_found',
+            error: 'El derecho de acompañamiento de esta reserva no existe.',
+          },
+          404,
+        );
+      }
+
+      const authoritativeBeneficiaryKey = String(derecho.beneficiario_subject_key || '').trim();
+      if (!authoritativeBeneficiaryKey || authoritativeBeneficiaryKey !== reservationBeneficiary) {
+        return opJson(
+          {
+            ok: false,
+            code: 'entitlement_reservation_mismatch',
+            error: 'Inconsistencia entre el titular del derecho y el beneficiario de la reserva.',
+          },
+          409,
+        );
+      }
+
+      const authoritativeDerechoId = String(derecho.documentId || reservationDerechoId).trim();
+      const authoritativeRecursoId = String(derecho.recurso?.documentId || '').trim() || null;
+
+      // 3. Resolver especialista habilitado autorizado para el prestador de la reserva
+      const habRes = await strapiFetch<Record<string, any>>('habilitaciones-especialistas', {
+        filters: {
+          prestador_operativo_id: { $eq: reservationProvider },
+          estado: { $eq: 'activa' },
+        },
+        populate: ['recurso'],
+        pagination: { pageSize: 20 },
+      });
+      const subtipo =
+        derecho.recurso?.acompanamiento_json?.subtipo || derecho.recurso?.subtipo || null;
+      const eligibleHab = (habRes.data || []).find((h) => {
+        const check = evaluateHabilitacionEligibility(h, {
+          recursoId: authoritativeRecursoId,
+          subtipo,
+          modalidad: reservation.modalidad || null,
+          now: new Date(),
+        });
+        return check.eligible;
+      });
+      if (!eligibleHab?.especialista_subject_key) {
+        return opJson(
+          {
+            ok: false,
+            code: 'specialist_not_enabled',
+            error: 'El prestador de la reserva no cuenta con habilitación activa para preparar este expediente.',
+          },
+          403,
+        );
+      }
+      const authoritativeSpecialistKey = String(eligibleHab.especialista_subject_key).trim();
+
+      // 4. Rechazar manipulaciones o reasignaciones declaradas por el cliente
+      const declaredBenef = String(body.beneficiario_subject_key ?? body.beneficiarioSubjectKey ?? '').trim();
+      if (declaredBenef && declaredBenef !== authoritativeBeneficiaryKey) {
+        return opJson(
+          {
+            ok: false,
+            code: 'expediente_beneficiary_mismatch',
+            error: 'El beneficiario declarado no coincide con el titular autorizado de la reserva.',
+          },
+          403,
+        );
+      }
+      const declaredSpecialist = String(
+        body.especialista_asignado_subject_key ?? body.especialistaAsignadoSubjectKey ?? '',
+      ).trim();
+      if (declaredSpecialist && declaredSpecialist !== authoritativeSpecialistKey) {
+        return opJson(
+          {
+            ok: false,
+            code: 'expediente_reassignment_forbidden',
+            error: 'No se permite reasignar implícitamente el especialista autorizado por la reserva.',
+          },
+          403,
+        );
+      }
+      const declaredDerecho = String(body.derechoDocumentId ?? body.derecho_document_id ?? '').trim();
+      if (declaredDerecho && declaredDerecho !== authoritativeDerechoId) {
+        return opJson(
+          {
+            ok: false,
+            code: 'expediente_entitlement_mismatch',
+            error: 'El derecho declarado no coincide con el derecho de la reserva.',
+          },
+          403,
+        );
+      }
+      const declaredRecurso = String(body.recursoDocumentId ?? body.recurso_document_id ?? '').trim();
+      if (declaredRecurso && authoritativeRecursoId && declaredRecurso !== authoritativeRecursoId) {
+        return opJson(
+          {
+            ok: false,
+            code: 'expediente_resource_mismatch',
+            error: 'El servicio declarado no coincide con el recurso del derecho autorizado.',
+          },
+          403,
+        );
+      }
+
+      // 5. Verificar autorización de acceso/creación sobre el expediente existente o nuevo
+      const existingRes = await strapiFetch<Record<string, any>>('expedientes-acompanamiento', {
+        filters: { reserva_ref: { $eq: reservaRef } },
+        pagination: { pageSize: 1 },
+      });
+      const existing = existingRes.data?.[0];
+
+      if (existing) {
+        const accessCheck = projectExpedienteForActor({
+          expediente: existing,
+          actor: resolved.actor,
+        });
+        if (!accessCheck.allowed || accessCheck.scope === 'beneficiario') {
+          return opJson(
+            {
+              ok: false,
+              code: accessCheck.code || 'expediente_assignment_required',
+              error: accessCheck.error || 'No tienes autorización para modificar este expediente.',
+            },
+            accessCheck.status || 403,
+          );
+        }
+        if (
+          String(existing.especialista_asignado_subject_key || '').trim() !== authoritativeSpecialistKey ||
+          String(existing.beneficiario_subject_key || '').trim() !== authoritativeBeneficiaryKey
+        ) {
+          return opJson(
+            {
+              ok: false,
+              code: 'expediente_reassignment_forbidden',
+              error: 'El expediente ya existente no admite reasignación implícita de sus titulares.',
+            },
+            403,
+          );
+        }
+      } else if (!resolved.isSuperadmin && resolved.actor.subjectKey !== authoritativeSpecialistKey) {
+        return opJson(
+          {
+            ok: false,
+            code: 'expediente_assignment_required',
+            error: 'Solo el especialista asignado en la reserva o auditoría superadmin puede preparar este expediente.',
+          },
+          403,
+        );
+      }
+
+      // 6. Validar titularidad de proyecto, hito y evidencias
+      const proyectoUsuarioDocumentId = String(
+        body.proyectoUsuarioDocumentId ?? body.proyecto_usuario ?? '',
+      ).trim();
+      const hitoProyectoDocumentId = String(
+        body.hitoProyectoDocumentId ?? body.hito_proyecto ?? '',
+      ).trim();
+
+      const ownershipCheck = await validateProjectAndMilestoneOwnership({
+        proyectoDocId: proyectoUsuarioDocumentId,
+        hitoDocId: hitoProyectoDocumentId,
+        beneficiarioSubjectKey: authoritativeBeneficiaryKey,
+      });
+      if (!ownershipCheck.ok) {
+        return opJson(
+          { ok: false, code: ownershipCheck.code, error: ownershipCheck.error },
+          ownershipCheck.status,
+        );
+      }
+
+      const evCheck = await validateReferencedEvidencesOwnership(
+        body.evidencias_autorizadas_json ?? body.evidenciasAutorizadasJson,
+        authoritativeBeneficiaryKey,
+      );
+      if (!evCheck.ok) {
+        return opJson({ ok: false, code: evCheck.code, error: evCheck.error }, evCheck.status);
+      }
+
+      // 7. Validar payload imponiendo identidades autoritativas del servidor
+      const validation = validateExpedientePayload({
+        ...body,
+        reserva_ref: reservaRef,
+        operacion_id: String(reservation.operacion_id || '').trim() || null,
+        beneficiario_subject_key: authoritativeBeneficiaryKey,
+        especialista_asignado_subject_key: authoritativeSpecialistKey,
+      });
       if (!validation.ok || !validation.data) {
         return opJson(
           { ok: false, code: validation.code || 'validation_error', errors: validation.errors },
           422,
         );
       }
-
-      if (
-        !resolved.isSuperadmin &&
-        resolved.actor.subjectKey !== validation.data.especialista_asignado_subject_key
-      ) {
-        return opJson(
-          {
-            ok: false,
-            code: 'expediente_assignment_required',
-            error: 'Solo el especialista asignado o auditoría superadmin puede preparar este expediente.',
-          },
-          403,
-        );
-      }
-
-      const existingRes = await strapiFetch<Record<string, any>>('expedientes-acompanamiento', {
-        filters: { reserva_ref: { $eq: validation.data.reserva_ref } },
-        pagination: { pageSize: 1 },
-      });
-      const existing = existingRes.data?.[0];
 
       const auditEntry = buildExpedienteAuditEntry({
         actor: resolved.actor,
@@ -235,14 +604,10 @@ export const POST: APIRoute = async ({ request }) => {
       const payload: Record<string, any> = {
         ...validation.data,
         codigo: existing?.codigo || validation.data.codigo || buildExpedienteCode(),
-        ...(body.derechoDocumentId ? { derecho: String(body.derechoDocumentId).trim() } : {}),
-        ...(body.recursoDocumentId ? { recurso: String(body.recursoDocumentId).trim() } : {}),
-        ...(body.proyectoUsuarioDocumentId
-          ? { proyecto_usuario: String(body.proyectoUsuarioDocumentId).trim() }
-          : {}),
-        ...(body.hitoProyectoDocumentId
-          ? { hito_proyecto: String(body.hitoProyectoDocumentId).trim() }
-          : {}),
+        derecho: authoritativeDerechoId,
+        ...(authoritativeRecursoId ? { recurso: authoritativeRecursoId } : {}),
+        ...(proyectoUsuarioDocumentId ? { proyecto_usuario: proyectoUsuarioDocumentId } : {}),
+        ...(hitoProyectoDocumentId ? { hito_proyecto: hitoProyectoDocumentId } : {}),
         auditoria_accesos_json: [...prevAudit, auditEntry],
       };
 
@@ -296,6 +661,18 @@ export const POST: APIRoute = async ({ request }) => {
             error: 'El beneficiario no puede registrar cierres de prestación.',
           },
           403,
+        );
+      }
+
+      const ownershipCheck = await validateProjectAndMilestoneOwnership({
+        proyectoDocId: String(body.proyectoUsuarioDocumentId ?? body.proyecto_usuario ?? '').trim(),
+        hitoDocId: String(body.hitoProyectoDocumentId ?? body.hito_proyecto ?? '').trim(),
+        beneficiarioSubjectKey: String(existing.beneficiario_subject_key || '').trim(),
+      });
+      if (!ownershipCheck.ok) {
+        return opJson(
+          { ok: false, code: ownershipCheck.code, error: ownershipCheck.error },
+          ownershipCheck.status,
         );
       }
 

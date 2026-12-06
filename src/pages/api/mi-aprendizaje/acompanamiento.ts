@@ -1,23 +1,32 @@
 import type { APIRoute } from 'astro';
 import { randomUUID } from 'node:crypto';
-import { signCanonicalRequest } from '../../../lib/hmac.mjs';
 import { isKh11FlagEnabled } from '../../../lib/kh-domain-core.mjs';
 import {
   evaluateCancellationPolicy,
   executePrepaidBookingSaga,
   reconcileUncertainBooking,
 } from '../../../lib/kh11-booking-saga.mjs';
+import { resolveBaseOperacionId } from '../../../lib/kh11-entitlements-core.mjs';
 import {
   extractBeneficiarySessions,
   extractEligibleSpecialistsForEntitlement,
   groupEntitlementsByAcquisition,
 } from '../../../lib/kh11-mi-acompanamiento-core.mjs';
+import { callReservasPrepaidBooking } from '../../../lib/kh11-reservas-client';
+import { evaluateHabilitacionEligibility } from '../../../lib/kh11-specialists-core.mjs';
 import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
 import { strapiAction, strapiFetch, strapiFetchOne } from '../../../lib/strapi';
 
 const ALLOWED_BOOKING_ACTIONS = new Set(['reservar', 'reprogramar', 'cancelar', 'reconciliar']);
-const RESERVAS_API = (process.env.RESERVAS_API_URL || 'http://reservas_app:4326').replace(/\/+$/, '');
-const PREPAID_BOOKING_PATH = '/api/integrations/formacion/reservas-prepagadas';
+const WEEKDAY_MAP: Record<string, number> = {
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+  Sun: 7,
+};
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -49,33 +58,169 @@ function parseStrapiHttpError(err: any): { status: number; code: string; error: 
   return { status: 500, code: 'strapi_error', error: msg || 'Error operando ledger.' };
 }
 
-async function callReservasPrepaidBooking(payload: Record<string, any>): Promise<{
-  httpStatus: number;
-  data: Record<string, any>;
-}> {
-  const secret = (process.env.FORMACION_RESERVAS_HMAC_SECRET || '').trim();
-  if (!secret) {
-    throw new Error('FORMACION_RESERVAS_HMAC_SECRET no configurado para comunicación bilateral.');
+function validateDerechoValidity(
+  derecho: Record<string, any>,
+  nowMs: number,
+): { ok: true } | { ok: false; status: number; code: string; error: string } {
+  const estado = String(derecho.estado || 'activo').trim();
+  if (estado !== 'activo') {
+    return {
+      ok: false,
+      status: 409,
+      code: `entitlement_${estado}`,
+      error: `El derecho se encuentra en estado ${estado} y no admite nuevas operaciones.`,
+    };
   }
-  const rawBody = JSON.stringify(payload);
-  const sig = signCanonicalRequest({
-    secret,
-    method: 'POST',
-    pathAndQuery: PREPAID_BOOKING_PATH,
-    rawBody,
+  if (derecho.vigencia_desde) {
+    const fromMs = Date.parse(String(derecho.vigencia_desde));
+    if (!Number.isFinite(fromMs) || nowMs < fromMs) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'entitlement_not_yet_valid',
+        error: 'El derecho aún no entra en vigencia.',
+      };
+    }
+  }
+  if (derecho.vigencia_hasta) {
+    const untilMs = Date.parse(String(derecho.vigencia_hasta));
+    if (!Number.isFinite(untilMs) || nowMs >= untilMs) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'entitlement_expired',
+        error: 'El derecho ha expirado.',
+      };
+    }
+  }
+  return { ok: true };
+}
+
+function hasHoldInMovements(movimientos: Array<Record<string, any>>, operacionId: string): boolean {
+  const baseTarget = resolveBaseOperacionId(operacionId);
+  const holdTarget = baseTarget ? `${baseTarget}:hold` : '';
+  return movimientos.some((m) => {
+    if (String(m?.tipo_movimiento || '').trim() !== 'retener') return false;
+    const mOp = String(m?.operacion_id || '').trim();
+    const mBase = resolveBaseOperacionId(mOp, m?.metadata_json);
+    return mOp === holdTarget || mOp === operacionId || (Boolean(baseTarget) && mBase === baseTarget);
   });
-  const res = await fetch(`${RESERVAS_API}${PREPAID_BOOKING_PATH}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-formacion-timestamp': sig.timestamp,
-      'x-formacion-signature': sig.signature,
+}
+
+function inspectReservationCommitment(movimientos: Array<Record<string, any>>, codigo: string) {
+  let committed = 0;
+  let consumed = 0;
+  let penalized = 0;
+  let restored = 0;
+  for (const m of movimientos) {
+    if (String(m?.reserva_ref || '').trim() !== codigo) continue;
+    const tipo = String(m?.tipo_movimiento || '').trim();
+    const qty = Number(m?.cantidad ?? 0);
+    if (tipo === 'comprometer') committed += qty;
+    else if (tipo === 'consumir') consumed += qty;
+    else if (tipo === 'penalizar') penalized += qty;
+    else if (tipo === 'restituir') restored += qty;
+  }
+  return {
+    committed,
+    consumed,
+    penalized,
+    restored,
+    openCommitted: committed - consumed - penalized - restored,
+  };
+}
+
+function getLocalParts(ms: number, timeZone: string) {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    weekday: 'short',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const parts: Record<string, string> = {};
+  for (const p of fmt.formatToParts(new Date(ms))) {
+    parts[p.type] = p.value;
+  }
+  const hour = parts.hour === '24' ? '00' : parts.hour;
+  return {
+    dateKey: `${parts.year}-${parts.month}-${parts.day}`,
+    weekday: WEEKDAY_MAP[parts.weekday] || 0,
+    hhmm: `${hour}:${parts.minute}`,
+  };
+}
+
+function isWithinSpecialistBlocks(
+  startMs: number,
+  endMs: number,
+  capacidadJson: Record<string, any> | null | undefined,
+  zonaFallback: string,
+): boolean {
+  const blocks = Array.isArray(capacidadJson?.bloques_disponibilidad)
+    ? capacidadJson.bloques_disponibilidad
+    : [];
+  if (blocks.length === 0) return true;
+  const tz = String(capacidadJson?.zona_horaria || zonaFallback || 'America/Bogota').trim();
+  const s = getLocalParts(startMs, tz);
+  const e = getLocalParts(endMs, tz);
+  if (s.dateKey !== e.dateKey) return false;
+  return blocks.some((b: any) => {
+    const dia = Number(b?.dia_semana);
+    const hi = String(b?.hora_inicio || '').trim();
+    const hf = String(b?.hora_fin || '').trim();
+    return dia === s.weekday && Boolean(hi) && Boolean(hf) && s.hhmm >= hi && e.hhmm <= hf;
+  });
+}
+
+function getAllowedModalitiesForResource(recurso: Record<string, any> | null | undefined): string[] {
+  if (!recurso) return [];
+  const modList = Array.isArray(recurso.acompanamiento_json?.modalidades)
+    ? recurso.acompanamiento_json.modalidades.map((m: unknown) => String(m).trim().toLowerCase()).filter(Boolean)
+    : [];
+  if (modList.length > 0) return modList;
+  const single = String(recurso.modalidad_entrega || '').trim().toLowerCase();
+  if (!single || single === 'hibrido' || single === 'hibrida') return [];
+  return [single];
+}
+
+async function resolveEligibleSpecialist(input: {
+  prestadorOperativoId: string;
+  recurso: Record<string, any> | null | undefined;
+  modalidad: string;
+  now: Date;
+}): Promise<{ ok: true; habilitacion: Record<string, any> } | { ok: false; code: string; error: string }> {
+  const habRes = await strapiFetch<Record<string, any>>('habilitaciones-especialistas', {
+    filters: {
+      prestador_operativo_id: { $eq: input.prestadorOperativoId },
+      estado: { $eq: 'activa' },
     },
-    body: rawBody,
-    signal: AbortSignal.timeout(12_000),
+    populate: ['recurso'],
+    pagination: { pageSize: 20 },
   });
-  const data = (await res.json().catch(() => ({}))) as Record<string, any>;
-  return { httpStatus: res.status, data };
+  const list = habRes.data || [];
+  const recursoId = input.recurso?.documentId || null;
+  const subtipo = input.recurso?.acompanamiento_json?.subtipo || input.recurso?.subtipo || null;
+
+  for (const hab of list) {
+    const check = evaluateHabilitacionEligibility(hab, {
+      recursoId,
+      subtipo,
+      modalidad: input.modalidad,
+      now: input.now,
+    });
+    if (check.eligible) {
+      return { ok: true, habilitacion: hab };
+    }
+  }
+
+  return {
+    ok: false,
+    code: 'specialist_not_eligible',
+    error: 'El especialista seleccionado no está habilitado para este servicio, modalidad o vigencia.',
+  };
 }
 
 async function operateDerechoMovement(input: {
@@ -85,6 +230,7 @@ async function operateDerechoMovement(input: {
   cantidad?: number;
   reservaRef?: string | null;
   motivo?: string;
+  metadataJson?: Record<string, any> | null;
 }): Promise<{ ok: boolean; code?: string; error?: string; result?: Record<string, any> }> {
   try {
     const result = await strapiAction<Record<string, any>>('derechos-acompanamiento/operar', 'POST', {
@@ -94,6 +240,7 @@ async function operateDerechoMovement(input: {
       cantidad: input.cantidad ?? 1,
       ...(input.reservaRef ? { reservaRef: input.reservaRef } : {}),
       ...(input.motivo ? { motivo: input.motivo } : {}),
+      ...(input.metadataJson ? { metadataJson: input.metadataJson } : {}),
     });
     return { ok: true, result };
   } catch (err: any) {
@@ -191,7 +338,7 @@ export const POST: APIRoute = async ({ request }) => {
     const derechoRes = await strapiFetchOne<Record<string, any>>(
       'derechos-acompanamiento',
       derechoDocumentId,
-      { populate: ['recurso'] },
+      { populate: ['recurso', 'movimientos'] },
     );
     const derecho = derechoRes?.data;
     if (!derecho) {
@@ -217,12 +364,29 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    const recursoSlug = String(derecho.recurso?.slug || body.recursoSlug || 'acompanamiento').trim();
-    const modalidadReserva = String(
-      body.modalidad || derecho.recurso?.modalidad_entrega || 'virtual',
-    ).trim().toLowerCase() || 'virtual';
+    const now = new Date();
+    const nowMs = now.getTime();
+    const movimientos: Array<Record<string, any>> = Array.isArray(derecho.movimientos)
+      ? derecho.movimientos
+      : [];
+    const recursoSlug = String(derecho.recurso?.slug || 'acompanamiento').trim();
+    const modalidadReserva =
+      String(body.modalidad || derecho.recurso?.modalidad_entrega || 'virtual')
+        .trim()
+        .toLowerCase() || 'virtual';
+    const expectedDurMin = Number(
+      derecho.condiciones_congeladas_json?.duracion_minutos ??
+        derecho.recurso?.acompanamiento_json?.duracion_minutos ??
+        0,
+    );
+    const minNoticeHours = Number(derecho.condiciones_congeladas_json?.min_notice_hours ?? 24);
 
     if (action === 'reservar') {
+      const valCheck = validateDerechoValidity(derecho, nowMs);
+      if (!valCheck.ok) {
+        return json({ ok: false, code: valCheck.code, error: valCheck.error }, valCheck.status);
+      }
+
       const prestadorOperativoId = String(body.prestadorOperativoId || '').trim();
       const inicioIso = String(body.inicioIso || '').trim();
       const finIso = String(body.finIso || '').trim();
@@ -233,7 +397,69 @@ export const POST: APIRoute = async ({ request }) => {
         );
       }
 
+      const startMs = Date.parse(inicioIso);
+      const endMs = Date.parse(finIso);
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+        return json({ ok: false, code: 'invalid_booking_interval', error: 'Intervalo horario inválido.' }, 400);
+      }
+      if (startMs <= nowMs) {
+        return json({ ok: false, code: 'booking_in_past', error: 'La franja seleccionada debe estar en el futuro.' }, 422);
+      }
+      if (expectedDurMin > 0 && Math.round((endMs - startMs) / 60_000) !== Math.round(expectedDurMin)) {
+        return json(
+          {
+            ok: false,
+            code: 'invalid_booking_duration',
+            error: `La duración solicitada debe coincidir con la duración contratada (${expectedDurMin} min).`,
+          },
+          422,
+        );
+      }
+
+      const allowedModalities = getAllowedModalitiesForResource(derecho.recurso);
+      if (allowedModalities.length > 0 && !allowedModalities.includes(modalidadReserva)) {
+        return json(
+          {
+            ok: false,
+            code: 'invalid_booking_modality',
+            error: `La modalidad "${modalidadReserva}" no está autorizada para este servicio.`,
+          },
+          422,
+        );
+      }
+
+      const habCheck = await resolveEligibleSpecialist({
+        prestadorOperativoId,
+        recurso: derecho.recurso,
+        modalidad: modalidadReserva,
+        now,
+      });
+      if (!habCheck.ok) {
+        return json({ ok: false, code: habCheck.code, error: habCheck.error }, 403);
+      }
+
+      if (
+        !isWithinSpecialistBlocks(
+          startMs,
+          endMs,
+          habCheck.habilitacion.capacidad_json,
+          String(habCheck.habilitacion.zona_horaria || 'America/Bogota'),
+        )
+      ) {
+        return json(
+          {
+            ok: false,
+            code: 'outside_specialist_availability',
+            error: 'La franja elegida está fuera de los bloques de disponibilidad del especialista.',
+          },
+          422,
+        );
+      }
+
+      const bufferAntesMin = Number(habCheck.habilitacion.capacidad_json?.buffer_antes_min ?? 0);
+      const bufferDespuesMin = Number(habCheck.habilitacion.capacidad_json?.buffer_despues_min ?? 0);
       const operacionId = String(body.operacionId || `saga_${derechoDocumentId}_${randomUUID().slice(0, 8)}`).trim();
+
       const saga = await executePrepaidBookingSaga({
         derechoId: derechoDocumentId,
         operacionId,
@@ -247,6 +473,7 @@ export const POST: APIRoute = async ({ request }) => {
             tipoMovimiento: 'retener',
             cantidad: 1,
             motivo: 'Retención para reserva prepagada',
+            metadataJson: { baseOperacionId: opId },
           }),
         reserveFn: async ({ derechoId, operacionId: opId, prestadorOperativoId: provId, inicioIso: sIso, finIso: eIso }) => {
           const { httpStatus, data } = await callReservasPrepaidBooking({
@@ -259,11 +486,13 @@ export const POST: APIRoute = async ({ request }) => {
             modalidad: modalidadReserva,
             inicioIso: sIso,
             finIso: eIso,
+            bufferAntesMin,
+            bufferDespuesMin,
           });
           if (httpStatus >= 200 && httpStatus < 300 && data?.ok) {
             return { status: 'confirmed', reservation: data.reservation || null };
           }
-          if (httpStatus === 400 || httpStatus === 409 || httpStatus === 422) {
+          if (httpStatus === 400 || httpStatus === 403 || httpStatus === 409 || httpStatus === 422) {
             return {
               status: 'rejected_definitive',
               code: String(data?.code || 'rejected_definitive'),
@@ -280,6 +509,7 @@ export const POST: APIRoute = async ({ request }) => {
             cantidad: 1,
             reservaRef,
             motivo: 'Confirmación de reserva prepagada',
+            metadataJson: { holdOperacionId: `${operacionId}:hold`, baseOperacionId: operacionId },
           }),
         releaseUnitFn: ({ operacionId: opId }) =>
           operateDerechoMovement({
@@ -288,6 +518,7 @@ export const POST: APIRoute = async ({ request }) => {
             tipoMovimiento: 'liberar',
             cantidad: 1,
             motivo: 'Liberación tras rechazo definitivo en Reservas',
+            metadataJson: { holdOperacionId: `${operacionId}:hold`, baseOperacionId: operacionId },
           }),
       });
 
@@ -301,6 +532,7 @@ export const POST: APIRoute = async ({ request }) => {
             state: 'pending_reconciliation',
             estadoUi: 'en_revision',
             operacionId,
+            code: saga.code || 'pending_reconciliation',
             message: saga.error || 'Reserva en verificación; tu unidad sigue protegida mientras conciliamos.',
           },
           202,
@@ -321,6 +553,19 @@ export const POST: APIRoute = async ({ request }) => {
       if (!operacionId) {
         return json({ ok: false, error: 'operacionId es obligatorio para reconciliar.' }, 400);
       }
+
+      if (!hasHoldInMovements(movimientos, operacionId)) {
+        return json(
+          {
+            ok: false,
+            code: 'operation_not_owned_by_entitlement',
+            error: 'La operación indicada no corresponde a una retención de este derecho.',
+          },
+          403,
+        );
+      }
+
+      let remoteOwnershipError: { status: number; data: Record<string, any> } | null = null;
       const recon = await reconcileUncertainBooking({
         derechoId: derechoDocumentId,
         operacionId,
@@ -328,8 +573,14 @@ export const POST: APIRoute = async ({ request }) => {
           const { httpStatus, data } = await callReservasPrepaidBooking({
             action: 'consultar',
             operacionId: opId,
+            derechoId: derechoDocumentId,
+            beneficiarioSubjectKey: subjectKey,
             cerrarSiAusente: Boolean(cerrarSiAusente),
           });
+          if (httpStatus === 403) {
+            remoteOwnershipError = { status: 403, data };
+            throw new Error(String(data?.error || 'Reserva no autorizada para este beneficiario o derecho.'));
+          }
           if (httpStatus >= 200 && httpStatus < 300) {
             return data;
           }
@@ -343,6 +594,7 @@ export const POST: APIRoute = async ({ request }) => {
             cantidad: 1,
             reservaRef,
             motivo: 'Confirmación tras reconciliación durable',
+            metadataJson: { holdOperacionId: `${operacionId}:hold`, baseOperacionId: operacionId },
           }),
         releaseUnitFn: ({ operacionId: opId }) =>
           operateDerechoMovement({
@@ -351,8 +603,13 @@ export const POST: APIRoute = async ({ request }) => {
             tipoMovimiento: 'liberar',
             cantidad: 1,
             motivo: 'Liberación tras tombstone closed_absent',
+            metadataJson: { holdOperacionId: `${operacionId}:hold`, baseOperacionId: operacionId },
           }),
       });
+
+      if (remoteOwnershipError) {
+        return json((remoteOwnershipError as { data: Record<string, any> }).data, 403);
+      }
 
       return json(
         {
@@ -360,6 +617,7 @@ export const POST: APIRoute = async ({ request }) => {
           resolvedState: recon.resolvedState,
           requiresReconciliation: recon.requiresReconciliation,
           reservation: recon.reservation || null,
+          ...(recon.code ? { code: recon.code } : {}),
           ...(recon.error ? { error: recon.error } : {}),
         },
         recon.ok ? 200 : 202,
@@ -367,6 +625,11 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     if (action === 'reprogramar') {
+      const valCheck = validateDerechoValidity(derecho, nowMs);
+      if (!valCheck.ok) {
+        return json({ ok: false, code: valCheck.code, error: valCheck.error }, valCheck.status);
+      }
+
       const codigo = String(body.codigo || body.reservaId || '').trim();
       const nuevoInicioIso = String(body.inicioIso || '').trim();
       const nuevoFinIso = String(body.finIso || '').trim();
@@ -376,11 +639,108 @@ export const POST: APIRoute = async ({ request }) => {
           400,
         );
       }
+
+      const commitment = inspectReservationCommitment(movimientos, codigo);
+      if (commitment.openCommitted <= 0) {
+        return json(
+          {
+            ok: false,
+            code: 'reservation_not_owned_by_entitlement',
+            error: 'La reserva indicada no tiene un compromiso activo en este derecho.',
+          },
+          403,
+        );
+      }
+
+      const consult = await callReservasPrepaidBooking({
+        action: 'consultar',
+        codigo,
+        derechoId: derechoDocumentId,
+        beneficiarioSubjectKey: subjectKey,
+        cerrarSiAusente: false,
+      });
+      if (consult.httpStatus === 403) {
+        return json(consult.data, 403);
+      }
+      if (consult.httpStatus < 200 || consult.httpStatus >= 300 || !consult.data?.reservation || consult.data?.status === 'not_found') {
+        return json({ ok: false, code: 'reservation_not_found', error: 'Reserva no encontrada.' }, 404);
+      }
+
+      const persisted = consult.data.reservation;
+      const persistedStartMs = Date.parse(String(persisted.inicio_iso || ''));
+      if (Number.isFinite(persistedStartMs) && (persistedStartMs - nowMs) / 3_600_000 < minNoticeHours) {
+        return json(
+          {
+            ok: false,
+            code: 'reschedule_notice_window_closed',
+            error: `La reprogramación requiere al menos ${minNoticeHours} horas de anticipación.`,
+          },
+          422,
+        );
+      }
+
+      const newStartMs = Date.parse(nuevoInicioIso);
+      const newEndMs = Date.parse(nuevoFinIso);
+      if (!Number.isFinite(newStartMs) || !Number.isFinite(newEndMs) || newEndMs <= newStartMs) {
+        return json({ ok: false, code: 'invalid_booking_interval', error: 'Nuevo intervalo inválido.' }, 400);
+      }
+      if (newStartMs <= nowMs) {
+        return json({ ok: false, code: 'booking_in_past', error: 'La nueva franja debe estar en el futuro.' }, 422);
+      }
+
+      const origStartMs = Date.parse(String(persisted.inicio_iso || ''));
+      const origEndMs = Date.parse(String(persisted.fin_iso || ''));
+      const origDurMin =
+        Number.isFinite(origStartMs) && Number.isFinite(origEndMs) && origEndMs > origStartMs
+          ? Math.round((origEndMs - origStartMs) / 60_000)
+          : 0;
+      const targetDurMin = expectedDurMin > 0 ? Math.round(expectedDurMin) : origDurMin;
+      if (targetDurMin > 0 && Math.round((newEndMs - newStartMs) / 60_000) !== targetDurMin) {
+        return json(
+          {
+            ok: false,
+            code: 'invalid_booking_duration',
+            error: `La nueva duración debe coincidir con la duración contratada (${targetDurMin} min).`,
+          },
+          422,
+        );
+      }
+
+      const habCheck = await resolveEligibleSpecialist({
+        prestadorOperativoId: String(persisted.prestador_operativo_id || '').trim(),
+        recurso: derecho.recurso,
+        modalidad: String(persisted.modalidad || modalidadReserva).trim().toLowerCase(),
+        now,
+      });
+      if (!habCheck.ok) {
+        return json({ ok: false, code: habCheck.code, error: habCheck.error }, 403);
+      }
+      if (
+        !isWithinSpecialistBlocks(
+          newStartMs,
+          newEndMs,
+          habCheck.habilitacion.capacidad_json,
+          String(habCheck.habilitacion.zona_horaria || 'America/Bogota'),
+        )
+      ) {
+        return json(
+          {
+            ok: false,
+            code: 'outside_specialist_availability',
+            error: 'La nueva franja está fuera de la disponibilidad habilitada del especialista.',
+          },
+          422,
+        );
+      }
+
       const { httpStatus, data } = await callReservasPrepaidBooking({
         action: 'reprogramar',
         codigo,
+        derechoId: derechoDocumentId,
+        beneficiarioSubjectKey: subjectKey,
         nuevoInicioIso,
         nuevoFinIso,
+        ...(targetDurMin > 0 ? { expectedDurationMin: targetDurMin } : {}),
       });
       return json(data, httpStatus);
     }
@@ -391,11 +751,57 @@ export const POST: APIRoute = async ({ request }) => {
         return json({ ok: false, error: 'codigo (o reservaId) es obligatorio para cancelar.' }, 400);
       }
 
-      const startMs = Date.parse(String(body.inicioIso || ''));
-      const hoursBeforeStart = Number.isFinite(startMs)
-        ? (startMs - Date.now()) / 3_600_000
-        : Number(body.hoursBeforeStart ?? 0);
-      const minNoticeHours = Number(derecho.condiciones_congeladas_json?.min_notice_hours ?? 24);
+      const commitment = inspectReservationCommitment(movimientos, codigo);
+      if (commitment.committed === 0) {
+        return json(
+          {
+            ok: false,
+            code: 'reservation_not_owned_by_entitlement',
+            error: 'La reserva indicada no corresponde a un compromiso de este derecho.',
+          },
+          403,
+        );
+      }
+      if (commitment.consumed > 0) {
+        return json(
+          {
+            ok: false,
+            code: 'reservation_already_consumed',
+            error: 'La sesión ya fue registrada como prestada y no puede cancelarse.',
+          },
+          409,
+        );
+      }
+
+      const consult = await callReservasPrepaidBooking({
+        action: 'consultar',
+        codigo,
+        derechoId: derechoDocumentId,
+        beneficiarioSubjectKey: subjectKey,
+        cerrarSiAusente: false,
+      });
+      if (consult.httpStatus === 403) {
+        return json(consult.data, 403);
+      }
+      if (consult.httpStatus < 200 || consult.httpStatus >= 300 || !consult.data?.reservation || consult.data?.status === 'not_found') {
+        return json({ ok: false, code: 'reservation_not_found', error: 'Reserva no encontrada.' }, 404);
+      }
+
+      const persisted = consult.data.reservation;
+      const persistedStartMs = Date.parse(String(persisted.inicio_iso || ''));
+      if (!Number.isFinite(persistedStartMs)) {
+        return json(
+          {
+            ok: false,
+            code: 'invalid_persisted_reservation_start',
+            error: 'La reserva persistida no cuenta con fecha de inicio válida.',
+          },
+          422,
+        );
+      }
+
+      // Tiempo efectivo del servidor contra fecha de inicio persistida (nunca confiar en el navegador)
+      const hoursBeforeStart = (persistedStartMs - Date.now()) / 3_600_000;
       const policy = evaluateCancellationPolicy({
         cancelledBy: 'beneficiario',
         hoursBeforeStart,
@@ -405,6 +811,8 @@ export const POST: APIRoute = async ({ request }) => {
       const { httpStatus, data } = await callReservasPrepaidBooking({
         action: 'cancelar',
         codigo,
+        derechoId: derechoDocumentId,
+        beneficiarioSubjectKey: subjectKey,
         estadoDestino: 'cancelada_beneficiario',
         motivo: String(body.motivo || policy.reason),
       });
@@ -421,12 +829,36 @@ export const POST: APIRoute = async ({ request }) => {
         motivo: policy.reason,
       });
 
-      return json({
-        ok: true,
-        reservation: data.reservation || null,
-        policy,
-        movementResult: mov,
-      });
+      if (!mov.ok) {
+        return json(
+          {
+            ok: false,
+            state: 'pending_reconciliation',
+            estadoUi: 'en_revision',
+            requiresReconciliation: true,
+            code: mov.code || 'cancellation_ledger_pending_reconciliation',
+            reservation: data.reservation || persisted,
+            policy,
+            movementResult: mov,
+            error:
+              mov.error ||
+              'La reserva fue cancelada, pero el movimiento en el ledger quedó pendiente de reconciliación.',
+          },
+          202,
+        );
+      }
+
+      return json(
+        {
+          ok: true,
+          state: 'cancelled',
+          idempotentReplay: Boolean(data?.idempotentReplay || mov.result?.idempotentReplay),
+          reservation: data.reservation || persisted,
+          policy,
+          movementResult: mov,
+        },
+        200,
+      );
     }
 
     return json({ ok: false, error: 'Acción no manejada.' }, 400);
