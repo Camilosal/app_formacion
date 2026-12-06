@@ -53,7 +53,7 @@ describe(
       if (stopServer) await stopServer();
     });
 
-    test('Playwright: login y creación de Curso desde el asistente /operacion/nuevo', async () => {
+    test('Playwright: login, creación de Curso, currículum, editor de lección 7 estaciones y Aula con calculadora', async () => {
       const page = await context.newPage();
       const pageErrors = [];
       const serverErrors = [];
@@ -76,10 +76,16 @@ describe(
           .locator('.tpl-card[data-template-id="curso"]')
           .getAttribute('aria-pressed');
         assert.equal(cursoCardPressed, 'true', 'la plantilla curso debe iniciar seleccionada');
+        assert.equal(
+          await page.locator('#licencia-wrap').isVisible(),
+          true,
+          'el selector de licencia debe ser visible también al crear curso',
+        );
 
         const title = 'Curso interactivo de bioseguridad en granja';
         const expectedSlug = 'curso-interactivo-de-bioseguridad-en-granja';
         await page.fill('#inp-titulo', title);
+        await page.selectOption('#inp-licencia', 'abierta_cc_by');
         await page.fill(
           '#inp-resumen',
           'Aprende protocolos diarios de desinfección y control de ingresos.',
@@ -100,6 +106,136 @@ describe(
         assert.ok(createdProg, 'el programa debe quedar creado en Strapi mock');
         assert.equal(createdProg.modalidad, 'curso_asincrono');
         assert.equal(createdProg._draftOnly, true, 'el programa nuevo debe iniciar en borrador');
+
+        const linkedRec = store['recursos-conocimiento'].find((r) => r.slug === expectedSlug);
+        assert.equal(linkedRec?.licencia_tipo, 'abierta_cc_by', 'debe heredar licencia desde /operacion/nuevo');
+        const linkedVer = store['versiones-recurso'].find((v) => v._recursoDocId === linkedRec?.documentId);
+        assert.equal(linkedVer?.estado, 'publicada', 'la versión 1.0.0 vinculada debe nacer publicada');
+
+        // Crear módulo desde UI de StudioCurriculoTab
+        await page.click('#toggle-add-modulo-btn');
+        await page.waitForSelector('#add-modulo-form:not(.hidden)', { state: 'visible' });
+        await page.fill('#new-mod-titulo', 'Módulo 1 · Ración y bioseguridad');
+        await page.fill('#new-mod-desc', 'Cálculo práctico y control en campo');
+        await Promise.all([
+          page.waitForResponse((r) => r.url().includes('/api/operacion/cursos/modulos') && r.status() === 200),
+          page.waitForNavigation({ waitUntil: 'networkidle' }),
+          page.click('#add-modulo-form button[type="submit"]'),
+        ]);
+
+        // Crear lección dentro del módulo
+        const lecTitle = 'Cálculo de ración con calculadora';
+        const lecSlug = 'calculo-de-racion-con-calculadora';
+        const lecForm = page.locator('.add-leccion-form').first();
+        await lecForm.locator('input[name="titulo"]').fill(lecTitle);
+        await lecForm.locator('input[name="es_preview_gratis"]').check();
+        await Promise.all([
+          page.waitForResponse((r) => r.url().includes('/api/operacion/cursos/lecciones') && r.status() === 200),
+          page.waitForNavigation({ waitUntil: 'networkidle' }),
+          lecForm.locator('button[type="submit"]').click(),
+        ]);
+
+        const createdLec = store.lecciones.find((l) => l.slug === lecSlug);
+        assert.ok(createdLec?.documentId, 'la lección debe crearse desde el formulario inline');
+
+        // Abrir editor de 7 estaciones de la lección haciendo clic en su enlace
+        await Promise.all([
+          page.waitForURL(new RegExp(`/operacion/cursos/${expectedSlug}/lecciones/${createdLec.documentId}`), {
+            timeout: 15000,
+          }),
+          page.click(`a[href="/operacion/cursos/${expectedSlug}/lecciones/${createdLec.documentId}"]`),
+        ]);
+        await page.waitForLoadState('networkidle');
+
+        // Estación 1: Introducción
+        await page.waitForSelector('#intro-rich-wrap .rich-editor-surface', { state: 'visible' });
+        await page
+          .locator('#intro-rich-wrap .rich-editor-surface')
+          .fill('Aprende a calcular la ración diaria del lote según edad y consumo.');
+
+        // Estación 2: Cápsula de lectura
+        await page.click('[data-station-select="capsula"]');
+        await page.click('[data-add-cap="texto"]');
+        await page.waitForSelector('[data-cap-rich="0"] .rich-editor-surface', { state: 'visible' });
+        await page
+          .locator('[data-cap-rich="0"] .rich-editor-surface')
+          .fill('Multiplica las aves activas por los gramos diarios y divide entre mil.');
+
+        // Estación 4: Herramienta nativa BioCorral
+        await page.click('[data-station-select="herramienta"]');
+        await page.check('#her-activo');
+        await page.selectOption('#her-modo', 'nativa');
+        await page.selectOption('#her-nativa', 'biocorral_racion');
+
+        // Estación 5: Evaluación mínima
+        await page.click('[data-station-select="evaluacion"]');
+        await page.check('#ev-activo');
+        await page.fill('[data-q-text="0"]', 'Si tienes 200 aves a 110 g/día, ¿cuántos kg diarios necesitas?');
+        await page.fill('[data-q-opt="0:0"]', '22 kg/día');
+        await page.fill('[data-q-opt="0:1"]', '220 kg/día');
+
+        // Estación 7: Reto de aplicación
+        await page.click('[data-station-select="reto"]');
+        await page.fill('#reto-desafio', 'Calcula hoy la ración de tu lote y registra el sobrante.');
+
+        // Guardar estructura de la lección
+        const [saveRes] = await Promise.all([
+          page
+            .waitForResponse(
+              (r) => r.url().includes('/api/operacion/cursos/lecciones/bloques') && r.status() === 200,
+            )
+            .then((r) => r.json()),
+          page.click('#save-bloques-btn'),
+        ]);
+        assert.equal(saveRes.ok, true);
+        assert.equal(saveRes.minimums?.ok, true, 'la lección editada en navegador debe cumplir 4/4 mínimos');
+
+        // Abrir el Aula y validar interactividad real (cajón Temario, Modo Enfoque, React 19 + localStorage)
+        await page.goto(`${baseUrl}/aula/${expectedSlug}/${lecSlug}`, { waitUntil: 'networkidle' });
+        const aulaText = await page.locator('body').innerText();
+        assert.ok(aulaText.includes(lecTitle), 'el Aula debe mostrar el título de la lección');
+        assert.doesNotMatch(aulaText, /\b(KH-08|KH-09\.2|LTEM|D-PED-04|AccessGrant)\b/);
+
+        // Cajón Temario
+        await page.click('#aula-toggle-syllabus');
+        const drawerHiddenAfterOpen = await page
+          .locator('#aula-syllabus-drawer')
+          .evaluate((el) => el.classList.contains('translate-x-full') || el.classList.contains('-translate-x-full'));
+        assert.equal(drawerHiddenAfterOpen, false, 'el cajón de temario debe abrirse al hacer clic');
+        await page.locator('#aula-syllabus-drawer [data-aula-drawer-close]').click();
+
+        // Modo Enfoque
+        await page.click('#aula-focus-mode-btn');
+        assert.equal(
+          await page.locator('body').getAttribute('data-focus-mode'),
+          '1',
+          'Modo Enfoque debe activar data-focus-mode="1" en body',
+        );
+        await page.click('#aula-focus-mode-btn');
+        assert.equal(await page.locator('body').getAttribute('data-focus-mode'), null);
+
+        // Estación Herramienta: Calculadora React 19 BioCorralRacionCalculator
+        await page.click('[data-aula-station-tab="herramienta"]');
+        await page.waitForSelector('#bc-birds', { state: 'visible' });
+        await page.fill('#bc-birds', '200');
+        await page.fill('#bc-grams', '110');
+
+        const calcPanelText = await page.locator('[data-aula-station="herramienta"]').innerText();
+        assert.ok(calcPanelText.includes('22.0 kg'), 'debe recalcular 22.0 kg diarios en vivo');
+        assert.ok(calcPanelText.includes('154.0 kg'), 'debe recalcular 154.0 kg semanales en vivo');
+
+        await page.getByRole('button', { name: /Calcular y guardar escenario/i }).click();
+        await page.waitForSelector('text=Simulación calculada localmente', { state: 'visible' });
+
+        // Recargar y comprobar persistencia en localStorage
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.click('[data-aula-station-tab="herramienta"]');
+        await page.waitForSelector('#bc-birds', { state: 'visible' });
+        assert.equal(await page.locator('#bc-birds').inputValue(), '200', 'debe restaurar el valor desde localStorage');
+        assert.ok(
+          (await page.locator('[data-aula-station="herramienta"]').innerText()).includes('Último escenario guardado'),
+          'debe restaurar la etiqueta del escenario guardado tras recargar',
+        );
 
         assert.deepEqual(pageErrors, [], `no debe haber errores JS: ${pageErrors.join('; ')}`);
         assert.deepEqual(serverErrors, [], `no debe haber respuestas >=500: ${serverErrors.join('; ')}`);

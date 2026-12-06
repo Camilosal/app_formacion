@@ -415,6 +415,7 @@ describe(
           nivel: 'intermedio',
           nivel_acceso: 'L4_ruta',
           marcaDocumentId: 'marca-iwage-granja',
+          licenciaTipo: 'abierta_cc_by',
           estadoPublicacion: 'draft',
           requiere_pago: false,
         }),
@@ -426,6 +427,8 @@ describe(
       assert.ok(programaDocId);
       assert.ok(recursoDocId, 'debe auto-generar recurso vinculado de tipo curso');
       assert.equal(progJson.linkedExpediente?.recurso?.tipo_recurso, 'curso');
+      assert.equal(progJson.linkedExpediente?.recurso?.licencia_tipo, 'abierta_cc_by');
+      assert.equal(progJson.linkedExpediente?.version?.estado, 'publicada');
       assert.equal(progJson.linkedExpediente?.oferta?.disponibilidad_comercial, 'pausada');
 
       // 2. Crear módulo y lección vacía inicial
@@ -480,43 +483,7 @@ describe(
       assert.equal(progBlocked.status, 409, 'no debe publicar programa si la lección no cumple 4/4 mínimos');
       assert.equal(progBlockedJson.code, 'course_lessons_incomplete');
 
-      // 4. Completar licencia y publicar versión 1.0.0 del recurso vinculado, luego avanzar revisión técnica y editorial
-      const updateCursoRecRes = await fetch(`${baseUrl}/api/operacion/recursos`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({
-          documentId: recursoDocId,
-          slug,
-          titulo: 'Formulación práctica de raciones en granja',
-          subtitulo: 'Ajuste diario por fase productiva',
-          resumen: 'Aprende a balancear consumo diario y conversión alimenticia.',
-          tipo_recurso: 'curso',
-          modalidad_entrega: 'asincrono',
-          marcaSlug: 'iwage_granja',
-          estado_editorial: 'borrador',
-          licencia_tipo: 'abierta_cc_by',
-          madurez_tecnica: 'validado',
-          momento_necesidad: 'aplicar',
-          objetivo_aprendizaje: 'Calcular raciones diarias de alimento en granja.',
-          resultado_observable: 'Registro semanal de conversión alimenticia.',
-        }),
-      });
-      assert.equal(updateCursoRecRes.status, 200, 'actualización licencia curso debe responder 200');
-
-      const cursoVerRes = await fetch(`${baseUrl}/api/operacion/recursos/versiones`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({
-          recursoSlug: slug,
-          semver: '1.0.0',
-          titulo_version: 'Primera edición del curso',
-          changelog: 'Versión inicial curso E2E',
-          estado: 'publicada',
-          es_vigente: true,
-        }),
-      });
-      assert.equal(cursoVerRes.status, 200, 'versión publicada curso debe responder 200');
-
+      // 4. Avanzar revisión técnica y editorial sin pasos manuales extra de licencia/versión
       await fetch(`${baseUrl}/api/operacion/recursos/gobernanza`, {
         method: 'POST',
         headers: authHeaders,

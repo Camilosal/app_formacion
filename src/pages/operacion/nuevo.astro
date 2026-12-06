@@ -296,11 +296,7 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
         if (modalidadSelect) {
           modalidadSelect.value = tpl.defaultModalidad;
         }
-        if (tpl.endpointKind === 'programa') {
-          licenciaWrap?.classList.add('hidden');
-        } else {
-          licenciaWrap?.classList.remove('hidden');
-        }
+        licenciaWrap?.classList.remove('hidden');
         if (tpl.id === 'acompanamiento') {
           acompFields?.classList.remove('hidden');
         } else {
@@ -360,6 +356,7 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
                 modalidad: modProg,
                 nivel: 'todos',
                 nivel_acceso: 'L2_intro_gratis',
+                licenciaTipo: document.getElementById('inp-licencia')?.value || 'uso_personal_no_redistribuible',
                 estadoPublicacion: 'draft',
               }),
             });
@@ -416,20 +413,18 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             return;
           }
 
-          // Crea automáticamente la versión inicial 1.0.0 para evitar un paso técnico extra en descargables y acompañamientos
-          if (tpl.id === 'descargable' || tpl.id === 'acompanamiento') {
-            await fetch('/api/operacion/recursos/versiones', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                recursoDocumentId: createJson.recurso.documentId,
-                semver: '1.0.0',
-                estado: 'publicada',
-                es_vigente: true,
-                changelog: 'Versión inicial creada desde el asistente',
-              }),
-            }).catch(() => {});
-          }
+          // Crea automáticamente la versión inicial 1.0.0 publicada para evitar un paso técnico extra en Studio
+          await fetch('/api/operacion/recursos/versiones', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recursoDocumentId: createJson.recurso.documentId,
+              semver: '1.0.0',
+              estado: 'publicada',
+              es_vigente: true,
+              changelog: 'Versión inicial creada desde el asistente',
+            }),
+          }).catch(() => {});
 
           window.location.href = `/operacion/recursos/${encodeURIComponent(createJson.recurso.slug)}?paso=2`;
         } catch {

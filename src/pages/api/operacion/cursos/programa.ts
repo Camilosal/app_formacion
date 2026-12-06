@@ -46,9 +46,18 @@ function mapProgramaModalidadToRecurso(modalidad: string): { tipo_recurso: strin
   return { tipo_recurso: 'curso', modalidad_entrega: 'asincrono' };
 }
 
+const ALLOWED_RESOURCE_LICENSES = new Set([
+  'abierta_cc_by',
+  'abierta_cc_by_nc_sa',
+  'uso_personal_no_redistribuible',
+  'uso_comercial_proyecto',
+  'institucional',
+]);
+
 async function ensureLinkedKnowledgeExpediente(
   programa: Record<string, any>,
   marcaDocId?: string | null,
+  licenciaTipoRaw?: string | null,
 ): Promise<{
   recurso: Record<string, any> | null;
   version: Record<string, any> | null;
@@ -92,6 +101,10 @@ async function ensureLinkedKnowledgeExpediente(
 
   recurso = pubRec.data?.[0] || draftRec.data?.[0] || null;
   const mapped = mapProgramaModalidadToRecurso(String(programa.modalidad || 'asincrono'));
+  const cleanLicense = String(licenciaTipoRaw || '').trim();
+  const resolvedLicencia = ALLOWED_RESOURCE_LICENSES.has(cleanLicense)
+    ? cleanLicense
+    : 'uso_personal_no_redistribuible';
 
   if (!recurso?.documentId) {
     const recPayload: Record<string, any> = {
@@ -103,6 +116,8 @@ async function ensureLinkedKnowledgeExpediente(
       tipo_recurso: mapped.tipo_recurso,
       modalidad_entrega: mapped.modalidad_entrega,
       nivel: programa.nivel || 'todos',
+      licencia_tipo: resolvedLicencia,
+      madurez_tecnica: 'preliminar',
       estado_editorial: 'borrador',
       estado_produccion: 'en_produccion',
       programa_aprendizaje: programa.documentId,
@@ -125,7 +140,7 @@ async function ensureLinkedKnowledgeExpediente(
         recurso_document_id: recurso.documentId,
         semver: '1.0.0',
         titulo_version: 'Versión inicial 1.0.0',
-        estado: 'borrador',
+        estado: 'publicada',
         es_vigente: true,
       });
       version = createdV.data;
@@ -312,6 +327,7 @@ export const POST: APIRoute = async ({ request }) => {
           linkedExpediente = await ensureLinkedKnowledgeExpediente(
             { ...built.data, ...res.data },
             typeof built.data.marca === 'string' ? built.data.marca : null,
+            String(raw.licenciaTipo || raw.licencia_tipo || '').trim() || null,
           );
         } catch (expErr: any) {
           warnings.push(`Programa creado, pero no se pudo auto-generar el recurso vinculado: ${expErr?.message || 'error'}`);
