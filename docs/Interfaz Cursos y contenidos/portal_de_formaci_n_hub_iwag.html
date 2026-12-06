@@ -1,0 +1,3423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal de Formación — Hub Iwagé</title>
+  <!-- Google Fonts: Fraunces (editorial) y Plus Jakarta Sans (interfaz y lectura) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            stoneBg: '#F7F5F0',
+            sand: '#EBE6DC',
+            surface: '#FFFFFF',
+            borderSubtle: '#E3DDD2',
+            forest: '#1E3A2F',
+            forestDark: '#142921',
+            sage: '#4A7C59',
+            sageSoft: '#ECF3EE',
+            amberTerra: '#B85D3B',
+            amberSoft: '#F9EFEA',
+            charcoal: '#1F2421',
+            muted: '#616864'
+          },
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F7F5F0;
+      color: #1F2421;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    /* Modo Enfoque */
+    .focus-dim {
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+    body.focus-mode {
+      background-color: #F3F1EC;
+    }
+    body.focus-mode .focus-dim {
+      opacity: 0.22;
+      filter: grayscale(45%);
+    }
+    body.focus-mode .focus-dim:hover {
+      opacity: 1;
+      filter: grayscale(0%);
+    }
+
+    /* Paneles laterales colapsables en escritorio (>=1024px) */
+    @media (min-width: 1024px) {
+      .collapsible-left {
+        width: 290px;
+        opacity: 1;
+        transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-width 0.26s ease;
+      }
+      .collapsible-left.is-collapsed {
+        width: 0px !important;
+        opacity: 0;
+        border-width: 0 !important;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .collapsible-right {
+        width: 330px;
+        opacity: 1;
+        transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, border-width 0.26s ease;
+      }
+      .collapsible-right.is-collapsed {
+        width: 0px !important;
+        opacity: 0;
+        border-width: 0 !important;
+        overflow: hidden;
+        pointer-events: none;
+      }
+    }
+
+    /* Drawers superpuestos en móvil (390px y tablets <1024px) */
+    @media (max-width: 1023px) {
+      .collapsible-left {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 300px;
+        max-width: 86vw;
+        z-index: 45;
+        transform: translateX(0);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .collapsible-left.is-collapsed {
+        transform: translateX(-105%);
+      }
+
+      .collapsible-right {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 315px;
+        max-width: 88vw;
+        z-index: 45;
+        transform: translateX(0);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .collapsible-right.is-collapsed {
+        transform: translateX(105%);
+      }
+    }
+
+    .view-section {
+      animation: fadeUp 0.18s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D7D4CC; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sageSoft selection:text-forest">
+
+  <!-- Contenedor de Toasts (sin alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-[92vw] pointer-events-none"></div>
+
+  <!-- Overlay móvil para drawers del Aula -->
+  <div id="drawer-overlay" onclick="closeMobileDrawers()" class="fixed inset-0 bg-charcoal/40 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
+
+  <!-- Modal SSO: Salto autenticado a biocorral.iwage.co/escuela -->
+  <div id="sso-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/45 backdrop-blur-[2px]">
+    <div class="bg-surface border border-borderSubtle rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sageSoft text-forest flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-sage">Sesión SSO activa</span>
+            <h3 class="font-editorial text-lg font-semibold text-charcoal leading-tight">Salto autenticado a BioCorral</h3>
+          </div>
+        </div>
+        <button onclick="closeSsoModal()" class="p-1.5 rounded-lg text-muted hover:bg-stoneBg" aria-label="Cerrar">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-stoneBg border border-borderSubtle space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-muted">Destino:</span>
+          <span class="font-semibold text-forest">biocorral.iwage.co/escuela</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-muted">Concesión:</span>
+          <span class="text-charcoal">Escuela BioCorral · v1.2</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-muted">Estado:</span>
+          <span class="inline-flex items-center gap-1.5 text-sage font-semibold">
+            <span class="w-2 h-2 rounded-full bg-sage animate-pulse"></span>Token verificado
+          </span>
+        </div>
+      </div>
+
+      <p class="text-xs text-muted leading-relaxed">
+        Entrarás directamente a la escuela operativa de BioCorral sin volver a iniciar sesión. Al regresar conservarás tu avance en el Aula.
+      </p>
+
+      <div class="pt-1 flex items-center justify-end gap-2">
+        <button onclick="closeSsoModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-muted hover:bg-stoneBg">Cancelar</button>
+        <button onclick="confirmSsoJump()" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark transition-colors inline-flex items-center gap-1.5">
+          <span>Continuar a BioCorral</span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pulso Semanal Sostenible (sin castigos por pausas de campo) -->
+  <div id="pulse-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/45 backdrop-blur-[2px]">
+    <div class="bg-surface border border-borderSubtle rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sage">Consistencia sostenible</span>
+          <h3 class="font-editorial text-xl font-semibold text-charcoal mt-0.5">Pulso semanal de aplicación</h3>
+        </div>
+        <button onclick="closeModal('pulse-modal')" class="p-1.5 rounded-lg text-muted hover:bg-stoneBg" aria-label="Cerrar">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-muted leading-relaxed">
+        El pulso reconoce al menos <strong class="text-charcoal">1 acción práctica por semana</strong> (usar un simulador, completar un checklist o enviar una evidencia). Si haces una pausa por trabajo en finca o taller, <strong class="text-forest">tu acumulado no vuelve a cero</strong>.
+      </p>
+
+      <!-- Tira minimalista de 6 semanas -->
+      <div class="p-4 rounded-xl bg-stoneBg border border-borderSubtle space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-charcoal">Últimas 6 semanas</span>
+          <span id="pulse-modal-count" class="text-sage font-semibold">3 semanas aplicando</span>
+        </div>
+        <div id="pulse-weeks-strip" class="grid grid-cols-6 gap-2">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="closeModal('pulse-modal')" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Hub Doc Avanzado (desbloqueable al aprobar Reto Práctico de BioCorral) -->
+  <div id="adv-doc-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/45 backdrop-blur-[2px]">
+    <div class="bg-surface border border-borderSubtle rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl space-y-5">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-borderSubtle">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sageSoft text-sage text-[11px] font-semibold">
+            <i data-lucide="unlock" class="w-3 h-3"></i> Hub Doc Avanzado · v2.0
+          </span>
+          <h3 class="font-editorial text-xl font-semibold text-charcoal mt-1.5">Guía Avanzada: Formulación Alternativa con Larva de Mosca Soldado y Bore</h3>
+        </div>
+        <button onclick="closeModal('adv-doc-modal')" class="p-1.5 rounded-lg text-muted hover:bg-stoneBg shrink-0" aria-label="Cerrar">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-muted leading-relaxed">
+        Protocolo técnico desbloqueado tras validar tu práctica de campo en Escuela BioCorral. Permite sustituir progresivamente entre el 20% y el 35% de la dieta comercial manteniendo la conversión alimenticia en aves criollas y codornices.
+      </p>
+
+      <div class="overflow-x-auto rounded-xl border border-borderSubtle">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-stoneBg text-muted">
+            <tr>
+              <th class="py-2.5 px-3 font-semibold">Ingrediente local</th>
+              <th class="py-2.5 px-3 font-semibold">Inclusión segura</th>
+              <th class="py-2.5 px-3 font-semibold">Aporte principal</th>
+              <th class="py-2.5 px-3 font-semibold">Preparación</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-borderSubtle bg-surface">
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-charcoal">Larva Hermetia illucens (fresca)</td>
+              <td class="py-2.5 px-3 text-forest font-medium">10% – 15%</td>
+              <td class="py-2.5 px-3 text-muted">Proteína (40% MS) y lípidos</td>
+              <td class="py-2.5 px-3 text-muted">Tamizada limpia, suministro AM</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-charcoal">Hoja y tallo de Bore</td>
+              <td class="py-2.5 px-3 text-forest font-medium">15% – 20%</td>
+              <td class="py-2.5 px-3 text-muted">Fibra digestible y minerales</td>
+              <td class="py-2.5 px-3 text-muted">Picado fino + oreo 12 horas</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-charcoal">Grano germinado (maíz/sorgo)</td>
+              <td class="py-2.5 px-3 text-forest font-medium">10% – 15%</td>
+              <td class="py-2.5 px-3 text-muted">Energía y enzimas activas</td>
+              <td class="py-2.5 px-3 text-muted">Germinación 72h sin moho</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-charcoal">Base balanceada / núcleo</td>
+              <td class="py-2.5 px-3 text-forest font-medium">50% – 65%</td>
+              <td class="py-2.5 px-3 text-muted">Calcio, fósforo y aminoácidos</td>
+              <td class="py-2.5 px-3 text-muted">Mezcla homogénea seca</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="copyAdvDocFormula()" class="px-3.5 py-2 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-charcoal inline-flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-forest"></i>
+            <span>Copiar proporciones</span>
+          </button>
+          <button onclick="showToast('Descarga PDF offline: /private-files/biocorral/guia_avanzada_larva_bore_v2.0.pdf')" class="px-3.5 py-2 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-forest inline-flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Descargar PDF offline</span>
+          </button>
+        </div>
+        <button onclick="closeModal('adv-doc-modal')" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal QR Verificable de Insignia -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/45 backdrop-blur-[2px]">
+    <div class="bg-surface border border-borderSubtle rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="flex items-start justify-between text-left gap-2">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-sage">Credencial verificable</span>
+          <h3 id="qr-modal-title" class="font-editorial text-lg font-semibold text-charcoal mt-0.5">Insignia</h3>
+        </div>
+        <button onclick="closeModal('qr-modal')" class="p-1.5 rounded-lg text-muted hover:bg-stoneBg" aria-label="Cerrar">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="qr-svg-container" class="mx-auto w-44 h-44 p-3 rounded-2xl bg-stoneBg border border-borderSubtle flex items-center justify-center">
+        <!-- SVG QR generado dinámicamente -->
+      </div>
+
+      <div class="p-3 rounded-xl bg-stoneBg border border-borderSubtle space-y-1 text-xs">
+        <div class="text-muted">Código único de verificación</div>
+        <div id="qr-modal-code" class="font-mono font-semibold text-forest tracking-wide">IWAGE-VER-0000</div>
+        <div id="qr-modal-url" class="text-[11px] text-muted truncate">formacion.iwage.co/verificar/...</div>
+      </div>
+
+      <p id="qr-modal-criterion" class="text-xs text-muted leading-relaxed"></p>
+
+      <div class="flex items-center justify-center gap-2 pt-1">
+        <button onclick="copyQrVerificationLink()" class="flex-1 px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark inline-flex items-center justify-center gap-1.5">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
+          <span>Copiar enlace de verificación</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       BARRA DE NAVEGACIÓN SUPERIOR GLOBAL
+       ========================================================= -->
+  <header class="sticky top-0 z-30 bg-stoneBg/95 backdrop-blur-md border-b border-borderSubtle">
+    <div class="max-w-[1560px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Marca -->
+      <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="switchView('hub')">
+        <div class="w-8 h-8 rounded-xl bg-forest text-white flex items-center justify-center">
+          <i data-lucide="sprout" class="w-4 h-4"></i>
+        </div>
+        <span class="font-editorial font-semibold text-sm sm:text-base text-forest tracking-tight">Hub Iwagé · Formación</span>
+      </div>
+
+      <!-- Pestañas: 4 de estudiante + separador + Facilitador -->
+      <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center gap-1 overflow-x-auto pb-0.5 lg:pb-0" aria-label="Navegación principal">
+        <button onclick="switchView('hub')" data-view="hub" class="top-nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-forest text-white whitespace-nowrap transition-colors">
+          Mi Hub
+        </button>
+        <button onclick="switchView('aula')" data-view="aula" class="top-nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-muted hover:bg-sageSoft hover:text-forest whitespace-nowrap transition-colors">
+          Aula
+        </button>
+        <button onclick="switchView('catalogo')" data-view="catalogo" class="top-nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-muted hover:bg-sageSoft hover:text-forest whitespace-nowrap transition-colors">
+          Catálogo (5)
+        </button>
+        <button onclick="switchView('portafolio')" data-view="portafolio" class="top-nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-muted hover:bg-sageSoft hover:text-forest whitespace-nowrap transition-colors">
+          Portafolio Vivo
+        </button>
+        <button onclick="switchView('comunidad')" data-view="comunidad" class="top-nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-muted hover:bg-sageSoft hover:text-forest whitespace-nowrap transition-colors">
+          Comunidad
+        </button>
+
+        <!-- Separador visual discreto -->
+        <span class="h-4 w-px bg-borderSubtle mx-1.5 shrink-0" aria-hidden="true"></span>
+
+        <!-- Pestaña de Operación / Facilitador -->
+        <button onclick="switchView('facilitador')" data-view="facilitador" class="top-nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-muted hover:bg-amberSoft hover:text-amberTerra whitespace-nowrap transition-colors inline-flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span>Facilitador <span class="hidden xl:inline text-[11px] opacity-80">(/operacion/entregas)</span></span>
+          <span id="nav-pending-badge" class="px-1.5 py-0.5 rounded-full bg-amberSoft text-amberTerra text-[10px] font-bold">1</span>
+        </button>
+      </nav>
+
+      <!-- Acciones derecha: SSO + Modo Enfoque -->
+      <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+        <button onclick="openSsoModal()" class="focus-dim inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-surface border border-borderSubtle text-forest hover:border-forest/40 text-xs font-semibold transition-colors">
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-sage"></i>
+          <span class="hidden sm:inline">Ir a BioCorral (SSO)</span>
+          <span class="sm:hidden">BioCorral</span>
+        </button>
+
+        <button id="focus-mode-btn" onclick="toggleFocusMode()" class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-surface border border-borderSubtle hover:border-forest/40 text-xs font-medium text-charcoal transition-all" title="Atenúa distracciones visuales y colapsa paneles en el Aula">
+          <span class="hidden md:inline">Modo Enfoque</span>
+          <span class="md:hidden text-[11px]">Enfoque</span>
+          <span id="focus-track" class="w-7 h-4 rounded-full bg-borderSubtle p-0.5 flex items-center transition-colors">
+            <span id="focus-thumb" class="w-3 h-3 rounded-full bg-white shadow-xs transition-transform translate-x-0"></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       CONTENIDO PRINCIPAL
+       ========================================================= -->
+  <main class="flex-1 w-full">
+
+    <!-- =======================================================
+         VISTA 1 — MI HUB (ESTUDIANTE · 100% MINIMALISTA)
+         ======================================================= -->
+    <section id="view-hub" class="view-section max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
+      <!-- Cabecera limpia + única línea discreta KH-PED-01 + Pulso Semanal -->
+      <div class="space-y-2.5">
+        <h1 class="font-editorial text-2xl sm:text-4xl font-semibold text-charcoal tracking-tight">Hola, Camila.</h1>
+        <div id="hub-kh-line" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-muted">
+          <!-- Renderizado dinámico: Nivel KH-PED-01 + Pulso semanal discreto -->
+        </div>
+      </div>
+
+      <!-- Aviso sobrio condicional: ajustes solicitados O caso destacado -->
+      <div id="hub-feedback-banner" class="hidden p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <i id="hub-feedback-icon" data-lucide="message-square-warning" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <div class="text-xs sm:text-sm text-charcoal">
+            <span id="hub-feedback-label" class="font-semibold"></span>
+            <span id="hub-feedback-text"></span>
+          </div>
+        </div>
+        <button id="hub-feedback-cta" class="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-surface border text-xs font-semibold transition-colors shrink-0">
+          Revisar
+        </button>
+      </div>
+
+      <!-- Bloque principal: Continuar aprendiendo (3 tarjetas limpias) -->
+      <div class="space-y-4">
+        <h2 class="font-editorial text-xl font-semibold text-charcoal">Continuar aprendiendo</h2>
+        <div id="hub-courses-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+
+      <!-- Bloque compacto: Próximo encuentro (virtual o presencial) -->
+      <div id="hub-next-encounter">
+        <!-- Renderizado dinámico -->
+      </div>
+
+      <!-- Bloque secundario compacto: Hub Docs vigentes + Hub Doc Avanzado desbloqueable -->
+      <div class="pt-4 border-t border-borderSubtle space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-editorial text-lg font-semibold text-charcoal">Hub Docs</h2>
+          <span class="text-xs text-muted">Documentación nativa y desbloqueos por práctica</span>
+        </div>
+        <div id="hub-docs-compact" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VISTA 2 — AULA EXPERIENCIAL (MINIMALISTA Y COLAPSABLE)
+         ======================================================= -->
+    <section id="view-aula" class="view-section hidden flex flex-col min-h-[calc(100vh-3.75rem)] lg:h-[calc(100vh-3.75rem)]">
+      <!-- Barra de control superior del Aula -->
+      <div class="bg-surface border-b border-borderSubtle px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <!-- Izquierda: Botón Temario + Selector discreto de programa -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-toggle-left" onclick="toggleLeftPanel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors bg-sageSoft border-forest/20 text-forest">
+            <i data-lucide="panel-left" class="w-4 h-4"></i>
+            <span>Temario</span>
+          </button>
+
+          <select id="aula-program-select" onchange="selectProgram(this.value)" aria-label="Seleccionar programa" class="px-3 py-1.5 rounded-xl bg-stoneBg border border-borderSubtle text-xs font-semibold text-forest focus:outline-none focus:border-forest cursor-pointer max-w-[200px] sm:max-w-none">
+            <option value="biocorral">Escuela BioCorral</option>
+            <option value="vap">Protocolo VAP</option>
+            <option value="barnizado">Guía de Barnizado Natural</option>
+          </select>
+        </div>
+
+        <!-- Derecha: Solo Lectura + Copiloto IA -->
+        <div class="flex items-center gap-2">
+          <button id="btn-clean-screen" onclick="toggleCleanScreen()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-borderSubtle bg-stoneBg hover:border-forest/40 text-xs font-semibold text-charcoal transition-colors">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-forest"></i>
+            <span class="hidden sm:inline">Solo Lectura</span>
+          </button>
+
+          <button id="btn-toggle-right" onclick="toggleRightPanel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors bg-sageSoft border-forest/20 text-forest">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amberTerra"></i>
+            <span>Copiloto IA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout 3 columnas -->
+      <div class="flex-1 flex overflow-hidden relative bg-stoneBg">
+
+        <!-- PANEL IZQUIERDO COLAPSABLE: TEMARIO LIMPIO -->
+        <aside id="aula-left-panel" class="collapsible-left bg-surface border-r border-borderSubtle flex flex-col shrink-0 h-full">
+          <div class="w-[290px] max-w-full flex flex-col h-full">
+            <div class="px-4 py-3.5 border-b border-borderSubtle flex items-center justify-between shrink-0">
+              <div class="min-w-0">
+                <h3 id="left-course-title" class="font-editorial text-sm font-semibold text-charcoal truncate">Escuela BioCorral</h3>
+                <p id="left-course-version" class="text-[11px] text-muted">Versión vigente v1.2</p>
+              </div>
+              <button onclick="toggleLeftPanel(false)" class="p-1.5 rounded-lg text-muted hover:bg-stoneBg" aria-label="Cerrar temario">
+                <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div id="left-syllabus-list" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+              <!-- Renderizado dinámico minimalista -->
+            </div>
+          </div>
+        </aside>
+
+        <!-- ÁREA CENTRAL DE ESTUDIO (LIMPIA Y ENFOCADA) -->
+        <div class="flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8">
+          <div class="max-w-3xl mx-auto space-y-6">
+            <!-- Encabezado limpio de la lección -->
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2 text-xs text-muted">
+                <span id="aula-lesson-module" class="font-semibold text-sage">Módulo 01</span>
+                <span>·</span>
+                <span id="aula-lesson-time">25 min</span>
+              </div>
+              <h2 id="aula-lesson-title" class="font-editorial text-2xl sm:text-3xl font-semibold text-charcoal leading-snug">
+                Título de la lección
+              </h2>
+              <div id="aula-encounter-hint" class="hidden pt-1"></div>
+            </div>
+
+            <!-- Barra componible de pestañas (solo nombre corto + punto/check sutil) -->
+            <div id="aula-resource-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-borderSubtle">
+              <!-- Renderizado dinámico -->
+            </div>
+
+            <!-- Contenido del recurso activo -->
+            <div id="aula-resource-content" class="bg-surface border border-borderSubtle rounded-2xl p-5 sm:p-7">
+              <!-- Renderizado dinámico -->
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL DERECHO COLAPSABLE: COPILOTO IA (QDRANT RAG) -->
+        <aside id="aula-right-panel" class="collapsible-right bg-surface border-l border-borderSubtle flex flex-col shrink-0 h-full">
+          <div class="w-[330px] max-w-full flex flex-col h-full">
+            <div class="px-4 py-3.5 border-b border-borderSubtle flex items-center justify-between shrink-0">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-forest text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                </div>
+                <div>
+                  <h3 class="font-editorial text-sm font-semibold text-charcoal leading-tight">Copiloto IA</h3>
+                  <p class="text-[10px] text-muted">Qdrant RAG</p>
+                </div>
+              </div>
+              <button onclick="toggleRightPanel(false)" class="p-1.5 rounded-lg text-muted hover:bg-stoneBg" aria-label="Cerrar Copiloto">
+                <i data-lucide="panel-right-close" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Etiqueta visible de contexto acotado -->
+            <div class="px-3.5 py-2 bg-sageSoft border-b border-borderSubtle text-[11px] text-forest flex items-center gap-1.5 shrink-0">
+              <i data-lucide="lock" class="w-3 h-3 shrink-0 text-sage"></i>
+              <span id="copilot-scope-text" class="truncate font-medium">concesion-acceso: Escuela BioCorral · v1.2</span>
+            </div>
+
+            <!-- Historial de conversación -->
+            <div id="copilot-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+              <!-- Renderizado dinámico -->
+            </div>
+
+            <!-- Prompts sugeridos + 1 fuera de alcance -->
+            <div id="copilot-quick-prompts" class="px-3 py-2.5 border-t border-borderSubtle bg-stoneBg/70 flex flex-wrap gap-1.5 shrink-0">
+              <!-- Renderizado dinámico -->
+            </div>
+
+            <!-- Input -->
+            <form onsubmit="handleCopilotSubmit(event)" class="p-3 border-t border-borderSubtle flex items-center gap-2 shrink-0">
+              <input id="copilot-input" type="text" placeholder="Pregunta sobre esta lección..." class="flex-1 px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-xs focus:outline-none focus:border-forest" />
+              <button type="submit" class="p-2 rounded-xl bg-forest text-white hover:bg-forestDark transition-colors" aria-label="Enviar">
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VISTA 3 — CATÁLOGO PILOTO (5 OFERTAS REALES)
+         ======================================================= -->
+    <section id="view-catalogo" class="view-section hidden max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-7">
+      <div class="space-y-1.5">
+        <h1 class="font-editorial text-2xl sm:text-3xl font-semibold text-charcoal">Catálogo Piloto</h1>
+        <p class="text-sm text-muted">Las 5 ofertas reales disponibles en <span class="font-medium text-charcoal">app_formacion</span>.</p>
+      </div>
+
+      <!-- Filtros combinables -->
+      <div class="bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-muted mr-1">Modalidad:</span>
+          <button onclick="setCatalogFilter('modality', 'Todos')" data-cm="Todos" class="cm-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest text-white">Todos</button>
+          <button onclick="setCatalogFilter('modality', 'Suscripción')" data-cm="Suscripción" class="cm-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-stoneBg text-muted hover:text-charcoal">Suscripción</button>
+          <button onclick="setCatalogFilter('modality', 'Guía')" data-cm="Guía" class="cm-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-stoneBg text-muted hover:text-charcoal">Guía</button>
+          <button onclick="setCatalogFilter('modality', 'Cohorte')" data-cm="Cohorte" class="cm-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-stoneBg text-muted hover:text-charcoal">Cohorte</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="catalog-territory-select" class="text-xs font-semibold text-muted shrink-0">Territorio:</label>
+          <select id="catalog-territory-select" onchange="setCatalogFilter('territory', this.value)" class="px-3 py-1.5 rounded-xl bg-stoneBg border border-borderSubtle text-xs font-medium text-charcoal focus:outline-none focus:border-forest">
+            <option value="Todos">Todos los territorios</option>
+            <option value="Sostenibilidad Territorial">Sostenibilidad Territorial</option>
+            <option value="Tecnología Soberana">Tecnología Soberana</option>
+            <option value="Diseño Tangible">Diseño Tangible</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grilla de 5 ofertas -->
+      <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Renderizado dinámico -->
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VISTA 4 — PORTAFOLIO VIVO (PRIVADO POR DEFECTO + GAMIFICACIÓN VERIFICABLE)
+         ======================================================= -->
+    <section id="view-portafolio" class="view-section hidden max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <h1 class="font-editorial text-2xl sm:text-3xl font-semibold text-charcoal">Portafolio Vivo</h1>
+          <p class="text-sm text-muted">Tus credenciales y evidencias nacen privadas por defecto. Solo se publican en <span class="font-medium text-charcoal">/portafolio</span> si lo autorizas.</p>
+        </div>
+        <span id="portfolio-summary" class="text-xs font-semibold text-sage">0 públicas · 0 privadas</span>
+      </div>
+
+      <!-- Sección A: Insignias Verificables de Aplicación -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-editorial text-xl font-semibold text-charcoal">Insignias Verificables de Aplicación</h2>
+            <p class="text-xs text-muted mt-0.5">Emitidas únicamente a partir de uso real, evidencias aprobadas o seguimiento sostenido.</p>
+          </div>
+          <span id="badges-verified-count" class="text-xs font-semibold text-forest">0 de 4 verificadas</span>
+        </div>
+        <div id="portfolio-badges-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+
+      <!-- Sección B y C: Evidencias y Proyectos + Seguimiento voluntario 30/60/90d -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 border-t border-borderSubtle">
+        <div class="lg:col-span-7 space-y-3.5">
+          <div>
+            <h2 class="font-editorial text-lg font-semibold text-charcoal">Evidencias y Proyectos <span class="text-xs font-sans font-normal text-muted">(/mi-aprendizaje/proyectos)</span></h2>
+          </div>
+          <div id="portfolio-list" class="space-y-3">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-surface border border-borderSubtle rounded-2xl p-5 sm:p-6 space-y-4 self-start">
+          <div>
+            <h2 class="font-editorial text-lg font-semibold text-charcoal">Seguimiento voluntario (30 / 60 / 90 días)</h2>
+            <p class="text-xs text-muted mt-1 leading-relaxed">Registrar tu aplicación a 30 días emite la insignia <strong class="text-forest">Implementación Sostenida 30d</strong>.</p>
+          </div>
+          <div id="portfolio-milestones" class="space-y-3">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VISTA 4B — COMUNIDAD Y ENCUENTROS (/comunidad · SIN FOROS)
+         ======================================================= -->
+    <section id="view-comunidad" class="view-section hidden max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <h1 class="font-editorial text-2xl sm:text-3xl font-semibold text-charcoal">Comunidad y Encuentros</h1>
+          <p class="text-sm text-muted">Práctica compartida, clínica de campo y agenda híbrida conectada a <span class="font-medium text-charcoal">app_reservas</span>. Sin foros vacíos.</p>
+        </div>
+        <span id="comunidad-rsvp-count" class="text-xs font-semibold text-sage">0 encuentros confirmados</span>
+      </div>
+
+      <!-- Sub-navegación limpia de los 4 formatos -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-borderSubtle">
+        <button onclick="setCommunityTab('encuentros')" data-ctab="encuentros" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest text-white whitespace-nowrap transition-colors">
+          Encuentros (Agenda)
+        </button>
+        <button onclick="setCommunityTab('vitrina')" data-ctab="vitrina" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-muted hover:bg-sand/60 hover:text-charcoal whitespace-nowrap transition-colors">
+          Vitrina de Casos
+        </button>
+        <button onclick="setCommunityTab('clinica')" data-ctab="clinica" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-muted hover:bg-sand/60 hover:text-charcoal whitespace-nowrap transition-colors">
+          Clínica de Campo (SOS)
+        </button>
+        <button onclick="setCommunityTab('directorio')" data-ctab="directorio" class="ctab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-muted hover:bg-sand/60 hover:text-charcoal whitespace-nowrap transition-colors">
+          Directorio Territorial
+        </button>
+      </div>
+
+      <!-- Contenedor dinámico del formato activo -->
+      <div id="comunidad-content" class="space-y-6">
+        <!-- Renderizado dinámico -->
+      </div>
+    </section>
+
+    <!-- =======================================================
+         VISTA 5 — FACILITADOR (/operacion/entregas · ANALÍTICA + COLA)
+         ======================================================= -->
+    <section id="view-facilitador" class="view-section hidden max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <!-- Encabezado operativo -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-borderSubtle">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amberTerra">Consola de Facilitador</span>
+          <h1 class="font-editorial text-2xl sm:text-3xl font-semibold text-charcoal mt-0.5">Operación y Analítica · /operacion/entregas</h1>
+        </div>
+        <div class="text-xs text-muted bg-surface border border-borderSubtle rounded-xl px-3.5 py-2">
+          Sincronizado en vivo con <strong class="text-charcoal">progreso_recurso</strong> (Camila Morales)
+        </div>
+      </div>
+
+      <!-- SECCIÓN A — AVANCE MULTIDIMENSIONAL (KH-PED-01 y progreso_recurso) -->
+      <div class="space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="font-editorial text-xl font-semibold text-charcoal">A. Avance Multidimensional (KH-PED-01)</h2>
+          <span class="text-xs text-muted">Actualización en tiempo real</span>
+        </div>
+
+        <!-- 4 Niveles KH-PED-01 -->
+        <div id="fac-kh-levels" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Renderizado dinámico -->
+        </div>
+
+        <!-- Desglose por programa (3 dimensiones) -->
+        <div class="space-y-3">
+          <h3 class="text-sm font-semibold text-charcoal">Desglose por programa (Consumo · Uso/Ejecución · Aplicación)</h3>
+          <div id="fac-courses-dims" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+
+        <!-- Matriz detallada de uso de los 7 recursos por curso + acumulado global -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-editorial text-lg font-semibold text-charcoal">Matriz detallada de uso de los 7 recursos</h3>
+              <p class="text-xs text-muted">Corridas de simuladores, puntajes de evaluaciones, checklists completados y entregas por curso.</p>
+            </div>
+            <div id="fac-global-summary" class="flex flex-wrap gap-2 text-xs">
+              <!-- Renderizado dinámico -->
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-borderSubtle text-muted">
+                  <th class="py-2.5 pr-4 font-semibold">Programa</th>
+                  <th class="py-2.5 px-2 font-semibold">Intro</th>
+                  <th class="py-2.5 px-2 font-semibold">Cápsulas</th>
+                  <th class="py-2.5 px-2 font-semibold">Hub Docs</th>
+                  <th class="py-2.5 px-2 font-semibold">Herramientas</th>
+                  <th class="py-2.5 px-2 font-semibold">Evaluaciones</th>
+                  <th class="py-2.5 px-2 font-semibold">Reportes</th>
+                  <th class="py-2.5 pl-2 font-semibold">Retos</th>
+                </tr>
+              </thead>
+              <tbody id="fac-matrix-body" class="divide-y divide-borderSubtle">
+                <!-- Renderizado dinámico -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN B — COLA DE REVISIÓN (/operacion/entregas) -->
+      <div class="space-y-4 pt-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-editorial text-xl font-semibold text-charcoal">B. Cola de Revisión (/operacion/entregas)</h2>
+            <p class="text-xs text-muted">Aprueba o solicita ajustes sobre reportes de actividad y retos prácticos enviados desde el Aula.</p>
+          </div>
+          <!-- Filtros de la cola -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="setQueueFilter('pending')" data-qf="pending" class="qf-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest text-white">Pendientes</button>
+            <button onclick="setQueueFilter('adjustments')" data-qf="adjustments" class="qf-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-surface border border-borderSubtle text-muted hover:text-charcoal">Con ajustes</button>
+            <button onclick="setQueueFilter('approved')" data-qf="approved" class="qf-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-surface border border-borderSubtle text-muted hover:text-charcoal">Aprobadas</button>
+            <button onclick="setQueueFilter('all')" data-qf="all" class="qf-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-surface border border-borderSubtle text-muted hover:text-charcoal">Todas</button>
+          </div>
+        </div>
+
+        <div id="fac-queue-list" class="space-y-4">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pie de página minimalista con botón Reiniciar demo -->
+  <footer class="border-t border-borderSubtle bg-stoneBg py-3.5 px-4 sm:px-6 text-xs text-muted">
+    <div class="max-w-[1560px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span>Hub Iwagé · Formación — Minimalismo consciente para el estudiante · Analítica en /operacion/entregas.</span>
+      <button onclick="resetDemoState()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-borderSubtle bg-surface hover:border-amberTerra hover:text-amberTerra text-[11px] font-medium transition-colors">
+        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+        <span>Reiniciar demo</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       JAVASCRIPT VANILLA — ESTADO, 7 RECURSOS, GAMIFICACIÓN Y COLA
+       ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'hub_iwage_formacion_v6_comunidad';
+
+    // Metadatos de los 7 tipos de recursos
+    const RESOURCE_META = {
+      intro:   { key: 'intro',   label: 'Introducción',  dim: 'consumo' },
+      capsula: { key: 'capsula', label: 'Cápsula',       dim: 'consumo' },
+      doc:     { key: 'doc',     label: 'Documentación', dim: 'consumo' },
+      tool:    { key: 'tool',    label: 'Herramienta',   dim: 'uso' },
+      eval:    { key: 'eval',    label: 'Evaluación',    dim: 'uso' },
+      reporte: { key: 'reporte', label: 'Reporte',       dim: 'uso' },
+      reto:    { key: 'reto',    label: 'Reto',          dim: 'aplicacion' }
+    };
+
+    // Catálogo de los 3 programas activos (concesion-acceso)
+    const COURSES_DATA = {
+      biocorral: {
+        id: 'biocorral',
+        title: 'Escuela BioCorral',
+        modality: 'Suscripción',
+        version: 'v1.2',
+        docCode: 'Ficha BioCorral v1.2',
+        docTitle: 'Bioseguridad y Cama Profunda',
+        pdfPath: '/private-files/biocorral/ficha_biocorral_v1.2.pdf',
+        lessons: [
+          {
+            id: 'bc-l1',
+            module: 'Módulo 01 · Operación de Lote',
+            title: 'Cama Profunda, Ración y Registro de Lote',
+            time: '25 min',
+            resources: ['intro', 'capsula', 'doc', 'tool', 'eval', 'reporte', 'reto'],
+            intro: {
+              context: 'La estabilidad de un BioCorral depende de mantener la cama profunda como un sustrato vivo aeróbico y ajustar la ración exacta al lote.',
+              objective: 'Calcular la ración y conversión del lote, verificar bioseguridad en corral y documentar el bloque de campo.',
+              criterion: 'Calcular el escenario en la herramienta, completar la ficha técnica y enviar evidencia del registro en 3 puntos del corral.'
+            },
+            capsula: {
+              title: 'Lectura táctil de cama profunda y ajuste de ración',
+              duration: '8 min',
+              points: [
+                'Humedad ideal del sustrato: 45% a 55% (prueba del puño sin escurrimiento).',
+                'Altura operativa recomendada: mínimo 35 cm de viruta o cascarilla seca.',
+                'Registrar peso promedio y consumo diario permite detectar a tiempo desviaciones de conversión.'
+              ]
+            },
+            doc: {
+              version: 'v1.2',
+              title: 'Ficha Técnica BioCorral · Bioseguridad y Cama Profunda',
+              checklist: [
+                'Verificar altura de cama profunda >= 35 cm en el corral.',
+                'Aplicar prueba del puño en entrada, centro y zona de bebederos.',
+                'Revisar ausencia de goteo en bebederos y tapete sanitario activo.',
+                'Confirmar ventilación cruzada sin corrientes frías directas.'
+              ]
+            },
+            tool: {
+              type: 'biocorral_racion',
+              title: 'Calculadora de Ración y Conversión de Lote',
+              desc: 'Calcula el alimento diario requerido, el consumo semanal y el índice de conversión estimado del lote.'
+            },
+            eval: {
+              title: 'Evaluación de competencias · BioCorral',
+              questions: [
+                { q: '¿Cuál es el rango óptimo de humedad en una cama profunda activa?', opts: ['45% a 55%', '75% a 85%', 'Menos del 15%'], ans: 0 },
+                { q: '¿Qué acción es prioritaria si hay humedad excesiva junto al bebedero?', opts: ['Cerrar ventilación', 'Corregir fuga, airear y añadir material seco', 'Rociar agua sobre la cama'], ans: 1 },
+                { q: '¿Para qué sirve registrar el consumo diario frente a la ganancia de peso?', opts: ['Calcular la conversión alimenticia real', 'Solo para llenar un formato', 'Reemplazar la bioseguridad'], ans: 0 }
+              ]
+            },
+            reporte: {
+              title: 'Bitácora operativa de corral',
+              placeholder: 'Ej. Lote #03 · Humedad 50% en centro, ración ajustada a 11.2 kg/día.'
+            },
+            reto: {
+              title: 'Bloque de campo — Registro de lote y cama profunda',
+              criterion: 'Fotografía o registro de la lectura en 3 puntos del corral junto con la acción aplicada.',
+              steps: [
+                'Elegir 3 puntos en diagonal dentro del corral.',
+                'Evaluar humedad y altura de cama.',
+                'Aplicar volteo o recarga de material seco si es necesario y adjuntar evidencia.'
+              ]
+            }
+          },
+          {
+            id: 'bc-l2',
+            module: 'Módulo 02 · Alimentación Alternativa',
+            title: 'Suplementación con Forrajes Locales',
+            time: '20 min',
+            resources: ['intro', 'capsula', 'doc', 'eval', 'reporte'],
+            intro: {
+              context: 'Integrar forrajes locales reduce costos sin sacrificar desempeño productivo si se hace de forma gradual.',
+              objective: 'Definir porcentajes seguros de inclusión y monitorear aceptación durante 72 horas.',
+              criterion: 'Aprobar la evaluación corta y enviar el reporte de aceptación del lote.'
+            },
+            capsula: {
+              title: 'Inclusión progresiva de bore y larva',
+              duration: '6 min',
+              points: [
+                'Iniciar con 15% a 20% de forraje picado fino.',
+                'Observar consumo en las primeras 4 horas y consistencia de excretas.'
+              ]
+            },
+            doc: {
+              version: 'v1.2',
+              title: 'Guía de Suplementación en Finca',
+              checklist: [
+                'Picar forraje a tamaño uniforme.',
+                'Pesar ración base y suplemento.',
+                'Registrar aceptación a las 24h y 72h.'
+              ]
+            },
+            eval: {
+              title: 'Evaluación · Suplementación',
+              questions: [
+                { q: '¿Por qué introducir forraje alternativo gradualmente?', opts: ['Para evitar estrés digestivo', 'Porque no aporta fibra', 'Por estética'], ans: 0 },
+                { q: '¿Qué ventana inicial se monitorea tras cambiar ración?', opts: ['72 horas', '5 minutos', '60 días sin revisar'], ans: 0 },
+                { q: '¿Qué aporta la larva de mosca soldado negro?', opts: ['Proteína y lípidos', 'Solo agua', 'Arena'], ans: 0 }
+              ]
+            },
+            reporte: {
+              title: 'Reporte de aceptación de suplemento',
+              placeholder: 'Ej. 15% bore picado consumido en 3 horas sin novedades.'
+            }
+          }
+        ]
+      },
+
+      vap: {
+        id: 'vap',
+        title: 'Protocolo VAP',
+        modality: 'Guía',
+        version: 'v2.0',
+        docCode: 'Guía VAP v2.0',
+        docTitle: 'Valoración y Validación Predial',
+        pdfPath: '/private-files/vap/guia_vap_v2.0.pdf',
+        lessons: [
+          {
+            id: 'vap-l1',
+            module: 'Módulo 01 · Diagnóstico Predial',
+            title: 'Validación Física, Jurídica, Normativa (POT) y Ambiental',
+            time: '30 min',
+            resources: ['intro', 'capsula', 'doc', 'tool', 'eval', 'reporte', 'reto'],
+            intro: {
+              context: 'Antes de invertir o diseñar en suelo rural, el Protocolo VAP valida cuatro dimensiones críticas para evitar bloqueos normativos o ambientales.',
+              objective: 'Aplicar la matriz de autoevaluación VAP sobre un predio real y emitir su semáforo preliminar.',
+              criterion: 'Correr la matriz VAP, completar el checklist documental y entregar el dictamen preliminar.'
+            },
+            capsula: {
+              title: 'Cómo identificar un bloqueo predial en 20 minutos',
+              duration: '9 min',
+              points: [
+                'Una sola dimensión en No viable detiene la intervención hasta subsanar.',
+                'Contrastar siempre escritura, Certificado de Tradición y Libertad y linderos físicos.',
+                'Verificar rondas hídricas y uso de suelo en el POT/EOT municipal.'
+              ]
+            },
+            doc: {
+              version: 'v2.0',
+              title: 'Guía Operativa del Protocolo VAP',
+              checklist: [
+                'Revisar Certificado de Tradición y Libertad (< 30 días).',
+                'Contrastar linderos físicos con escritura y ficha catastral.',
+                'Consultar uso de suelo permitido en el POT/EOT vigente.',
+                'Identificar rondas hídricas, nacimientos y servidumbres activas.'
+              ]
+            },
+            tool: {
+              type: 'vap_matrix',
+              title: 'Matriz de Autoevaluación Predial VAP',
+              desc: 'Evalúa las 4 dimensiones para obtener el semáforo en tiempo real (Viable, Condicionado o No viable).'
+            },
+            eval: {
+              title: 'Evaluación de competencias · Protocolo VAP',
+              questions: [
+                { q: '¿Qué implica un criterio en estado "No viable" dentro de VAP?', opts: ['Detener la intervención hasta subsanar', 'Construir y revisar después', 'Ignorarlo si el precio es bajo'], ans: 0 },
+                { q: '¿Qué documento confirma titularidad y gravámenes vigentes?', opts: ['Certificado de Tradición y Libertad', 'Recibo informal', 'Croquis sin firma'], ans: 0 },
+                { q: '¿Dónde se valida el uso de suelo permitido?', opts: ['POT o EOT municipal vigente', 'Redes sociales', 'Solo por referencia verbal'], ans: 0 }
+              ]
+            },
+            reporte: {
+              title: 'Bitácora de inspección predial',
+              placeholder: 'Ej. Predio Vereda Ambalá · CTL vigente · Alerta menor en retiro de quebrada.'
+            },
+            reto: {
+              title: 'Dictamen VAP de un predio real',
+              criterion: 'Resumen del semáforo VAP junto con croquis o soporte documental verificado.',
+              steps: [
+                'Reunir soportes básicos del predio.',
+                'Ejecutar la Matriz VAP y guardar el escenario.',
+                'Adjuntar evidencia fotográfica o documental para revisión.'
+              ]
+            }
+          }
+        ]
+      },
+
+      barnizado: {
+        id: 'barnizado',
+        title: 'Guía de Barnizado Natural',
+        modality: 'Guía',
+        version: 'v1.0',
+        docCode: 'Guía Barnizado v1.0',
+        docTitle: 'Acabados Naturales para Madera',
+        pdfPath: '/private-files/barnizado/guia_barnizado_v1.0.pdf',
+        lessons: [
+          {
+            id: 'bn-l1',
+            module: 'Módulo 01 · Formulación y Taller',
+            title: 'Preparación de Fibra y Fórmula de Ceras y Aceites',
+            time: '20 min',
+            resources: ['intro', 'capsula', 'doc', 'tool', 'eval', 'reporte', 'reto'],
+            intro: {
+              context: 'Lograr un acabado natural resistente exige lijado progresivo y una proporción balanceada de carnauba, cera de abejas, aceite de linaza y aceite de naranja.',
+              objective: 'Calcular la fórmula exacta por m² y aplicar un acabado satinado uniforme sin residuos pegajosos.',
+              criterion: 'Calcular tu mezcla en la herramienta y documentar una probeta o pieza terminada.'
+            },
+            capsula: {
+              title: 'Lijado fino y retiro de excedente en acabados naturales',
+              duration: '6 min',
+              points: [
+                'Escalonar lija 80 → 120 → 180 → 220 siempre en dirección de la veta.',
+                'El aceite de naranja facilita la penetración y el olor cítrico limpio.',
+                'Retirar el exceso tras 15 minutos y curar 24 horas entre manos.'
+              ]
+            },
+            doc: {
+              version: 'v1.0',
+              title: 'Ficha de Preparación y Curado en Taller',
+              checklist: [
+                'Confirmar madera seca (< 14% humedad).',
+                'Completar lijado progresivo hasta grano 220.',
+                'Limpiar polvo con paño seco antes de aplicar.',
+                'Retirar exceso a los 15 min y pulir con paño de algodón.'
+              ]
+            },
+            tool: {
+              type: 'barnizado_calc',
+              title: 'Calculadora de Fórmula por m² (Ceras y Aceites)',
+              desc: 'Estima los gramos de cera de carnauba y cera de abejas, más los mililitros de aceite de linaza y aceite de naranja.'
+            },
+            eval: {
+              title: 'Evaluación · Acabado Natural',
+              questions: [
+                { q: '¿Qué sucede si no retiras el exceso de aceite tras 15 minutos?', opts: ['La superficie queda pegajosa', 'Seca al instante', 'No afecta el acabado'], ans: 0 },
+                { q: '¿Qué aporta la cera de carnauba a la fórmula?', opts: ['Dureza y resistencia al roce', 'Color oscuro artificial', 'Aumenta la humedad'], ans: 0 },
+                { q: '¿En qué sentido debe realizarse el lijado final?', opts: ['A favor de la veta', 'En círculos', 'Transversal a la veta'], ans: 0 }
+              ]
+            },
+            reporte: {
+              title: 'Bitácora de taller · Probeta',
+              placeholder: 'Ej. Nogal Cafetero 2 m² · 2 manos aplicadas · Tacto seco y satinado.'
+            },
+            reto: {
+              title: 'Probeta o pieza terminada con acabado natural',
+              criterion: 'Foto con luz rasante de la pieza terminada y registro de fórmula utilizada.',
+              steps: [
+                'Preparar la superficie hasta grano 220.',
+                'Formular la mezcla según los m² de la pieza.',
+                'Aplicar 2 manos y subir foto del resultado.'
+              ]
+            }
+          }
+        ]
+      }
+    };
+
+    // Catálogo Piloto (5 ofertas reales)
+    const CATALOG_ITEMS = [
+      { id: 'cat-1', title: 'Escuela BioCorral', modality: 'Suscripción', territory: 'Sostenibilidad Territorial', active: true, courseId: 'biocorral', meta: 'Concesión activa · Ruta Maestra híbrida', desc: 'Formación práctica en operación regenerativa de BioCorral con fichas nativas, calculadoras y bloques de campo.' },
+      { id: 'cat-2', title: 'Protocolo VAP: Valoración y Validación Predial', modality: 'Guía', territory: 'Tecnología Soberana', active: true, courseId: 'vap', meta: 'Guía + Matriz · Concesión activa', desc: 'Metodología de 4 dimensiones para validar viabilidad física, jurídica, normativa (POT) y ambiental de un predio.' },
+      { id: 'cat-3', title: 'Guía de Barnizado Natural para Madera', modality: 'Guía', territory: 'Diseño Tangible', active: true, courseId: 'barnizado', meta: 'Guía práctica · Concesión activa', desc: 'Protocolo de taller para preparar madera y formular acabados saludables con ceras naturales y aceites.' },
+      { id: 'cat-4', title: 'Taller Presencial: Naturaleza y Territorio', modality: 'Cohorte', territory: 'Sostenibilidad Territorial', active: false, courseId: null, meta: '12 cupos · Integrado con Reservas', desc: 'Inmersión presencial en lectura del territorio, agroecología aplicada y diseño regenerativo.' },
+      { id: 'cat-5', title: 'Taller Presencial: Café de Origen y Tostión', modality: 'Cohorte', territory: 'Diseño Tangible', active: false, courseId: null, meta: '09:00–12:00 · Integrado con Reservas', desc: 'Experiencia práctica de beneficio, perfil de tostión y extracción manual de cafés especiales.' }
+    ];
+
+    // Definición del Hub Doc Avanzado desbloqueable
+    const ADVANCED_DOC = {
+      id: 'adv-larva-bore',
+      version: 'v2.0',
+      title: 'Guía Avanzada: Formulación Alternativa con Larva de Mosca Soldado y Bore',
+      unlockHint: 'Se desbloquea al aprobar el Reto Práctico de BioCorral'
+    };
+
+    function buildDefaultState() {
+      return {
+        currentView: 'hub',
+        focusMode: false,
+        activeCourseId: 'biocorral',
+        activeLessonId: 'bc-l1',
+        activeResourceKey: 'intro',
+        leftPanelOpen: window.innerWidth >= 1024,
+        rightPanelOpen: window.innerWidth >= 1024,
+        catalogFilter: { modality: 'Todos', territory: 'Todos' },
+        queueFilter: 'pending',
+        // Tira de 6 semanas para el Pulso Semanal (pausas no penalizan)
+        pulseWeeks: [
+          { label: 'Sem 1', active: true, note: 'Uso de calculadora BioCorral' },
+          { label: 'Sem 2', active: false, note: 'Pausa en finca (sin penalización)' },
+          { label: 'Sem 3', active: true, note: 'Matriz VAP completada' },
+          { label: 'Sem 4', active: false, note: 'Pausa en taller (sin penalización)' },
+          { label: 'Sem 5', active: true, note: 'Probeta Barnizado validada' },
+          { label: 'Actual', active: true, note: 'Reto BioCorral enviado' }
+        ],
+        // Preferencia de visibilidad de insignias (privadas por defecto)
+        badgePrivacy: {
+          'badge-formulador-bc': false,
+          'badge-evaluador-vap': false,
+          'badge-practica-bc': false,
+          'badge-sostenida-30d': false
+        },
+        // Micro-confirmación discreta dentro del Aula
+        aulaFeedback: '',
+        progress: {
+          'bc-l1': {
+            intro: { status: 'done' },
+            capsula: { status: 'in_progress' },
+            doc: { checks: [true, true, false, false] },
+            tool: { runs: 1, saved: '90 aves · 10.8 kg/día · Conversión 1.85', inputs: { birds: 90, gramPerBird: 120, gainKg: 5.8 } },
+            eval: { status: 'pending', score: null, answers: {} },
+            reporte: { status: 'draft', date: '2026-12-04', note: 'Humedad 50% en centro del corral.', file: '' },
+            // Reto BioCorral ya enviado y listo para aprobar en Facilitador desde el inicio
+            reto: { status: 'review', note: 'Lectura realizada en entrada, centro y bebederos del corral #2. Se añadió viruta seca y se corrigió goteo.', file: true }
+          },
+          'bc-l2': {
+            intro: { status: 'done' },
+            capsula: { status: 'done' },
+            doc: { checks: [true, true, true] },
+            eval: { status: 'approved', score: 100, answers: { 0: 0, 1: 0, 2: 0 } },
+            reporte: { status: 'validated', date: '2026-12-02', note: 'Suplementación 15% bore aceptada en 3h.', file: 'registro_lote03.jpg' }
+          },
+          'vap-l1': {
+            intro: { status: 'done' },
+            capsula: { status: 'done' },
+            doc: { checks: [true, true, false, false] },
+            tool: { runs: 1, saved: 'Condicionado (2 Viable, 2 Condicionado, 0 No viable)', matrix: { fisico: 'viable', juridico: 'condicionado', normativo: 'condicionado', ambiental: 'viable' } },
+            eval: { status: 'pending', score: null, answers: {} },
+            reporte: { status: 'submitted', date: '2026-12-03', note: 'Predio Ambalá: CTL vigente, pendiente confirmar retiro exacto de quebrada.', file: 'croquis_ambala.pdf' },
+            reto: { status: 'none', note: '', file: false }
+          },
+          'bn-l1': {
+            intro: { status: 'done' },
+            capsula: { status: 'done' },
+            doc: { checks: [true, true, true, true] },
+            tool: { runs: 1, saved: '2.5 m² × 2 manos · 30g carnauba · 60g abejas · 210ml linaza · 100ml naranja', inputs: { area: 2.5, coats: 2 } },
+            eval: { status: 'approved', score: 100, answers: { 0: 0, 1: 0, 2: 0 } },
+            reporte: { status: 'validated', date: '2026-12-01', note: 'Acabado satinado uniforme en Nogal Cafetero.', file: 'probeta_nogal.jpg' },
+            reto: { status: 'approved', note: 'Cubierta de mesa en Nogal Cafetero terminada con 2 manos naturales.', file: true }
+          }
+        },
+        // Cola real de /operacion/entregas (incluye Reto Práctico BioCorral en revisión)
+        deliveries: [
+          {
+            id: 'del-bc-l1-reto',
+            courseId: 'biocorral',
+            lessonId: 'bc-l1',
+            resKey: 'reto',
+            type: 'Reto práctico',
+            title: 'Bloque de campo — Registro de lote y cama profunda',
+            courseTitle: 'Escuela BioCorral',
+            date: '04 dic 2026',
+            note: 'Lectura realizada en entrada, centro y bebederos del corral #2. Se añadió viruta seca y se corrigió goteo.',
+            file: 'evidencia_bc-l1.jpg',
+            status: 'pending',
+            featured: false,
+            feedback: ''
+          },
+          {
+            id: 'del-vap-rep-1',
+            courseId: 'vap',
+            lessonId: 'vap-l1',
+            resKey: 'reporte',
+            type: 'Reporte de actividad',
+            title: 'Inspección predial · Vereda Ambalá',
+            courseTitle: 'Protocolo VAP',
+            date: '03 dic 2026',
+            note: 'Predio Ambalá: CTL vigente, pendiente confirmar retiro exacto de quebrada.',
+            file: 'croquis_ambala.pdf',
+            status: 'pending',
+            featured: false,
+            feedback: ''
+          },
+          {
+            id: 'del-bn-reto-1',
+            courseId: 'barnizado',
+            lessonId: 'bn-l1',
+            resKey: 'reto',
+            type: 'Reto práctico',
+            title: 'Cubierta en Nogal Cafetero con Acabado Natural',
+            courseTitle: 'Guía de Barnizado Natural',
+            date: '01 dic 2026',
+            note: 'Cubierta de mesa en Nogal Cafetero terminada con 2 manos naturales.',
+            file: 'probeta_nogal.jpg',
+            status: 'approved',
+            featured: false,
+            feedback: 'Excelente nivel de sellado y brillo satinado uniforme.'
+          },
+          {
+            id: 'del-bc-rep-1',
+            courseId: 'biocorral',
+            lessonId: 'bc-l2',
+            resKey: 'reporte',
+            type: 'Reporte de actividad',
+            title: 'Aceptación de suplementación 15% bore',
+            courseTitle: 'Escuela BioCorral',
+            date: '02 dic 2026',
+            note: 'Suplementación 15% bore aceptada en 3h sin novedades.',
+            file: 'registro_lote03.jpg',
+            status: 'approved',
+            featured: false,
+            feedback: 'Registro claro y bien documentado.'
+          }
+        ],
+        portfolio: [
+          { id: 'del-bn-reto-1', type: 'Reto práctico', title: 'Cubierta en Nogal Cafetero con Acabado Natural', course: 'Guía de Barnizado Natural', date: '01 dic 2026', isPublic: false, featured: false, communityConsent: false },
+          { id: 'del-bc-rep-1', type: 'Reporte validado', title: 'Aceptación de suplementación 15% bore', course: 'Escuela BioCorral', date: '02 dic 2026', isPublic: false, featured: false, communityConsent: false }
+        ],
+        milestones: [
+          { id: 'm30', day: '30 días', title: 'Primera aplicación en finca o taller', done: false },
+          { id: 'm60', day: '60 días', title: 'Ajuste de parámetros con resultados', done: false },
+          { id: 'm90', day: '90 días', title: 'Consolidación del proceso', done: false }
+        ],
+        // Estado de Comunidad y Encuentros (sin foros tradicionales)
+        communityTab: 'encuentros',
+        encountersFilter: 'Todos',
+        encounters: [
+          {
+            id: 'enc-1',
+            format: 'Clínica en vivo',
+            mode: 'Virtual',
+            courseId: 'biocorral',
+            title: 'Clínica de Casos BioCorral: Cama profunda y raciones locales',
+            date: 'Jue 10 dic · 6:00 p.m.',
+            duration: '45 min',
+            location: 'Sala virtual Hub Iwagé',
+            desc: 'Sin diapositivas teóricas: 3 participantes traen registros reales de lote para ajustar humedad y conversión en vivo.',
+            rsvp: false,
+            spotsLeft: null,
+            priorityBenefit: false
+          },
+          {
+            id: 'enc-2',
+            format: 'Taller abierto',
+            mode: 'Virtual',
+            courseId: 'vap',
+            title: 'Sesión de Co-ejecución: Matriz VAP y entrega de retos',
+            date: 'Mar 15 dic · 5:30 p.m.',
+            duration: '60 min',
+            location: 'Sala virtual Hub Iwagé',
+            desc: 'Trabajo acompañado en paralelo para destrabar dudas de POT/CTL, correr la matriz VAP y subir tu evidencia.',
+            rsvp: false,
+            spotsLeft: null,
+            priorityBenefit: false
+          },
+          {
+            id: 'enc-3',
+            format: 'Día de campo',
+            mode: 'Presencial',
+            courseId: 'biocorral',
+            title: 'Día de Campo Presencial: BioCorral y Taller Naturaleza',
+            date: 'Sáb 19 dic · 8:30 a.m.',
+            duration: '4 horas',
+            location: 'Finca demostrativa · Ibagué, Tolima',
+            desc: 'Recorrido práctico en cama profunda operando, medición en campo y taller de lectura territorial (app_reservas).',
+            rsvp: false,
+            spotsLeft: 4,
+            priorityBenefit: true
+          },
+          {
+            id: 'enc-4',
+            format: 'Cierre de ciclo',
+            mode: 'Híbrido',
+            courseId: 'barnizado',
+            title: 'Muestra de Aplicación 60–90 días (Antes y Después)',
+            date: 'Sáb 16 ene · 10:00 a.m.',
+            duration: '90 min',
+            location: 'Taller Ibagué + Transmisión en vivo',
+            desc: 'Espacio voluntario para mostrar piezas, corrales o predios validados y compartir aprendizajes concretos.',
+            rsvp: false,
+            spotsLeft: 8,
+            priorityBenefit: true
+          }
+        ],
+        pastRecap: {
+          title: 'Clínica anterior · Control de humedad en clima cálido (26 nov)',
+          points: [
+            'Cuando el bebedero humedece la cama, elevar la base 5 cm con gravilla reduce en 70% el apelmazamiento.',
+            'La cascarilla de arroz mezclada 60/40 con viruta prolonga la aireación en semanas de lluvia.',
+            'Se actualizó el ítem #3 de la Ficha BioCorral v1.2 en Hub Docs.'
+          ]
+        },
+        vitrinaCases: [
+          {
+            id: 'vit-1',
+            author: 'Mateo R.',
+            region: 'Cajamarca, Tolima',
+            course: 'Escuela BioCorral',
+            title: 'Reducción de humedad en corral de 80 aves con cama de 40 cm',
+            result: 'Bajó la humedad de 68% a 51% en 5 días y mejoró la conversión de 2.15 a 1.88.',
+            helpfulCount: 9,
+            helpedByMe: false,
+            questions: [
+              { from: 'Andrés G.', text: '¿Usaste solo cascarilla o mezcla con viruta?', reply: 'Mezcla 50/50 con volteo suave cada 3 días.' }
+            ]
+          },
+          {
+            id: 'vit-2',
+            author: 'Laura V.',
+            region: 'Pereira, Risaralda',
+            course: 'Guía de Barnizado Natural',
+            title: 'Mesa de comedor en Cedro con fórmula 2 manos carnauba + naranja',
+            result: 'Acabado satinado seco al tacto en 24h sin olor químico en taller cerrado.',
+            helpfulCount: 6,
+            helpedByMe: false,
+            questions: []
+          }
+        ],
+        clinicFormOpen: false,
+        clinicItems: [
+          {
+            id: 'sos-1',
+            courseId: 'biocorral',
+            courseTitle: 'Escuela BioCorral',
+            author: 'Carlos M. · Espinal, Tolima',
+            date: '03 dic 2026',
+            blocker: 'Olor leve a amoníaco cerca al bebedero tras 3 días de lluvia continua.',
+            metric: 'Humedad estimada: 65% · Altura cama: 28 cm',
+            verifiedReply: 'Retira el parche saturado (no lo entierres), sube la cama a 35–40 cm con material seco y revisa la altura del bebedero a nivel del dorso.',
+            docRef: { courseId: 'biocorral', lessonId: 'bc-l1', label: 'Abrir Ficha BioCorral v1.2' }
+          },
+          {
+            id: 'sos-2',
+            courseId: 'vap',
+            courseTitle: 'Protocolo VAP',
+            author: 'Diana P. · Villa de Leyva',
+            date: '01 dic 2026',
+            blocker: 'El Certificado de Tradición menciona una servidumbre de paso antigua que no figura en el croquis actual.',
+            metric: 'Dimensión Jurídica: Condicionado · CTL vigente',
+            verifiedReply: 'Mantén el predio en estado Condicionado y solicita plano de levantamiento topográfico con verificación en campo antes de diseñar accesos.',
+            docRef: { courseId: 'vap', lessonId: 'vap-l1', label: 'Abrir Guía VAP v2.0' }
+          }
+        ],
+        directoryOptIn: false,
+        directoryPeers: [
+          { name: 'Mateo R.', region: 'Cajamarca, Tolima', vertical: 'Escuela BioCorral · Avicultura regenerativa', interest: 'Compra conjunta de cascarilla y visitas a finca' },
+          { name: 'Laura V.', region: 'Pereira, Risaralda', vertical: 'Guía de Barnizado Natural · Carpintería', interest: 'Proveedores de cera de carnauba y aceite de naranja' },
+          { name: 'Diana P.', region: 'Villa de Leyva, Boyacá', vertical: 'Protocolo VAP · Proyectos rurales', interest: 'Intercambio de criterios POT y topografía rural' }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let copilotHistory = {};
+    let activeQrUrl = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign(buildDefaultState(), parsed);
+        }
+      } catch (e) {
+        // Fallback silencioso a estado por defecto
+      }
+      return buildDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignorar errores de cuota/almacenamiento
+      }
+    }
+
+    function resetDemoState() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {
+        // Ignorar errores de almacenamiento
+      }
+      state = buildDefaultState();
+      copilotHistory = {};
+      document.body.classList.remove('focus-mode');
+      const track = document.getElementById('focus-track');
+      const thumb = document.getElementById('focus-thumb');
+      if (track && thumb) {
+        track.classList.replace('bg-forest', 'bg-borderSubtle');
+        thumb.classList.replace('translate-x-3', 'translate-x-0');
+      }
+      renderAll();
+      switchView('hub');
+      showToast('Demo reiniciada al estado inicial.');
+    }
+
+    function getResourceState(lessonId, rk) {
+      const p = state.progress[lessonId]?.[rk];
+      if (!p) return { done: false, started: false, pct: 0, label: 'Pendiente' };
+      switch (rk) {
+        case 'intro':
+          return p.status === 'done'
+            ? { done: true, started: true, pct: 100, label: 'Revisada' }
+            : { done: false, started: false, pct: 0, label: 'Pendiente' };
+        case 'capsula':
+          if (p.status === 'done') return { done: true, started: true, pct: 100, label: 'Completada' };
+          if (p.status === 'in_progress') return { done: false, started: true, pct: 50, label: 'En curso' };
+          return { done: false, started: false, pct: 0, label: 'Sin iniciar' };
+        case 'doc': {
+          const checks = p.checks || [];
+          const doneCnt = checks.filter(Boolean).length;
+          const pct = checks.length ? Math.round((doneCnt / checks.length) * 100) : 0;
+          return {
+            done: checks.length > 0 && doneCnt === checks.length,
+            started: doneCnt > 0,
+            pct,
+            label: `${doneCnt}/${checks.length}`
+          };
+        }
+        case 'tool':
+          return (p.runs || 0) > 0
+            ? { done: true, started: true, pct: 100, label: `${p.runs} usos` }
+            : { done: false, started: false, pct: 0, label: 'Sin usar' };
+        case 'eval':
+          if (p.status === 'approved') return { done: true, started: true, pct: 100, label: `${p.score}%` };
+          if (p.status === 'attempt') return { done: false, started: true, pct: 45, label: `${p.score}%` };
+          return { done: false, started: false, pct: 0, label: 'Pendiente' };
+        case 'reporte':
+          if (p.status === 'validated') return { done: true, started: true, pct: 100, label: 'Validado' };
+          if (p.status === 'adjustments') return { done: false, started: true, pct: 40, label: 'Con ajustes' };
+          if (p.status === 'submitted') return { done: false, started: true, pct: 70, label: 'Enviado' };
+          if (p.note) return { done: false, started: true, pct: 25, label: 'Borrador' };
+          return { done: false, started: false, pct: 0, label: 'Sin iniciar' };
+        case 'reto':
+          if (p.status === 'approved') return { done: true, started: true, pct: 100, label: 'Aprobado' };
+          if (p.status === 'adjustments') return { done: false, started: true, pct: 45, label: 'Con ajustes' };
+          if (p.status === 'review') return { done: false, started: true, pct: 65, label: 'En revisión' };
+          return { done: false, started: false, pct: 0, label: 'Sin iniciar' };
+      }
+      return { done: false, started: false, pct: 0, label: 'Pendiente' };
+    }
+
+    function computeCourseAnalytics(courseId) {
+      const course = COURSES_DATA[courseId];
+      const dims = { consumo: [], uso: [], aplicacion: [] };
+      const allPcts = [];
+      const summary = {
+        introDone: 0, introTotal: 0,
+        capDone: 0, capTotal: 0,
+        docDone: 0, docTotal: 0,
+        toolRuns: 0,
+        evalApproved: 0, evalTotal: 0, evalBest: null,
+        repValid: 0, repTotal: 0,
+        retoApproved: 0, retoTotal: 0
+      };
+
+      let nextAction = 'Curso completado · Revisar Portafolio';
+      let foundNext = false;
+
+      course.lessons.forEach(l => {
+        l.resources.forEach(rk => {
+          const st = getResourceState(l.id, rk);
+          const raw = state.progress[l.id]?.[rk];
+          dims[RESOURCE_META[rk].dim].push(st.pct);
+          allPcts.push(st.pct);
+
+          if (!foundNext && !st.done) {
+            foundNext = true;
+            if (rk === 'reto') nextAction = `Siguiente: ${l.reto.title}`;
+            else if (rk === 'reporte') nextAction = `Siguiente: ${l.reporte.title}`;
+            else if (rk === 'eval') nextAction = `Siguiente: Evaluación de competencias`;
+            else if (rk === 'tool') nextAction = `Siguiente: ${l.tool.title}`;
+            else if (rk === 'doc') nextAction = `Siguiente: Checklist ${course.docCode}`;
+            else nextAction = `Siguiente: ${RESOURCE_META[rk].label} — ${l.title}`;
+          }
+
+          if (rk === 'intro') { summary.introTotal++; if (st.done) summary.introDone++; }
+          if (rk === 'capsula') { summary.capTotal++; if (st.done) summary.capDone++; }
+          if (rk === 'doc') {
+            summary.docDone += (raw?.checks || []).filter(Boolean).length;
+            summary.docTotal += (raw?.checks || []).length;
+          }
+          if (rk === 'tool') summary.toolRuns += (raw?.runs || 0);
+          if (rk === 'eval') {
+            summary.evalTotal++;
+            if (raw?.status === 'approved') summary.evalApproved++;
+            if (raw?.score !== null && raw?.score !== undefined) summary.evalBest = Math.max(summary.evalBest ?? 0, raw.score);
+          }
+          if (rk === 'reporte') { summary.repTotal++; if (raw?.status === 'validated') summary.repValid++; }
+          if (rk === 'reto') { summary.retoTotal++; if (raw?.status === 'approved') summary.retoApproved++; }
+        });
+      });
+
+      const avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
+      const mDone = state.milestones.filter(m => m.done).length;
+      const appPct = Math.round(avg(dims.aplicacion) * 0.75 + (mDone / 3) * 25);
+
+      return {
+        overall: avg(allPcts),
+        consumo: avg(dims.consumo),
+        uso: avg(dims.uso),
+        aplicacion: appPct,
+        nextAction,
+        summary
+      };
+    }
+
+    function computeGlobalKH() {
+      let cArr = [], uArr = [], retosOk = 0, retosTot = 0, toolRuns = 0, docDone = 0, docTot = 0, evalOk = 0, evalTot = 0, repOk = 0, repTot = 0;
+      Object.keys(COURSES_DATA).forEach(cid => {
+        const a = computeCourseAnalytics(cid);
+        cArr.push(a.consumo);
+        uArr.push(a.uso);
+        retosOk += a.summary.retoApproved;
+        retosTot += a.summary.retoTotal;
+        toolRuns += a.summary.toolRuns;
+        docDone += a.summary.docDone;
+        docTot += a.summary.docTotal;
+        evalOk += a.summary.evalApproved;
+        evalTot += a.summary.evalTotal;
+        repOk += a.summary.repValid;
+        repTot += a.summary.repTotal;
+      });
+      const avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
+      const mDone = state.milestones.filter(m => m.done).length;
+      const appPct = Math.round(((retosOk / (retosTot || 1)) * 65) + ((mDone / 3) * 35));
+
+      let currentLevelName = 'Participación';
+      if (appPct >= 35) currentLevelName = 'Aplicación en campo';
+      else if (avg(uArr) >= 40) currentLevelName = 'Desempeño observado';
+
+      return {
+        acceso: 100,
+        participacion: avg(cArr),
+        desempeno: avg(uArr),
+        aplicacion: appPct,
+        currentLevelName,
+        retosOk, retosTot, mDone, toolRuns, docDone, docTot, docTotal: docTot, evalOk, evalTot, repOk, repTot
+      };
+    }
+
+    // Verifica si el Reto Práctico de BioCorral fue aprobado para desbloquear el Hub Doc Avanzado
+    function isAdvDocUnlocked() {
+      return state.progress['bc-l1']?.reto?.status === 'approved';
+    }
+
+    // Calcula dinámicamente las 4 Insignias Verificables de Aplicación
+    function computeBadges() {
+      const bcToolRuns = state.progress['bc-l1']?.tool?.runs || 0;
+      const vapToolRuns = state.progress['vap-l1']?.tool?.runs || 0;
+      const bcRetoOk = isAdvDocUnlocked();
+      const m30Done = Boolean(state.milestones.find(m => m.id === 'm30')?.done);
+
+      return [
+        {
+          id: 'badge-formulador-bc',
+          title: 'Formulador BioCorral',
+          verified: bcToolRuns > 0,
+          date: bcToolRuns > 0 ? '04 dic 2026' : null,
+          criterion: 'Ejecutar la calculadora de ración y conversión de lote en Escuela BioCorral.',
+          code: 'IWAGE-VER-BC741',
+          url: 'https://formacion.iwage.co/verificar/IWAGE-VER-BC741'
+        },
+        {
+          id: 'badge-evaluador-vap',
+          title: 'Evaluador VAP',
+          verified: vapToolRuns > 0,
+          date: vapToolRuns > 0 ? '03 dic 2026' : null,
+          criterion: 'Evaluar las 4 dimensiones prediales en la Matriz interactiva VAP.',
+          code: 'IWAGE-VER-VP309',
+          url: 'https://formacion.iwage.co/verificar/IWAGE-VER-VP309'
+        },
+        {
+          id: 'badge-practica-bc',
+          title: 'Práctica Validada BioCorral',
+          verified: bcRetoOk,
+          date: bcRetoOk ? '04 dic 2026' : null,
+          criterion: 'Aprobación del Reto Práctico de campo de BioCorral en /operacion/entregas.',
+          code: 'IWAGE-VER-PR912',
+          url: 'https://formacion.iwage.co/verificar/IWAGE-VER-PR912'
+        },
+        {
+          id: 'badge-sostenida-30d',
+          title: 'Implementación Sostenida 30d',
+          verified: m30Done,
+          date: m30Done ? '04 dic 2026' : null,
+          criterion: 'Registrar continuidad de aplicación en campo o taller en el hito de 30 días.',
+          code: 'IWAGE-VER-S3058',
+          url: 'https://formacion.iwage.co/verificar/IWAGE-VER-S3058'
+        }
+      ];
+    }
+
+    function getActivePulseCount() {
+      return (state.pulseWeeks || []).filter(w => w.active).length;
+    }
+
+    // =========================================================
+    // RENDERIZADO GLOBAL
+    // =========================================================
+    function renderAll() {
+      const pendingCount = state.deliveries.filter(d => d.status === 'pending').length;
+      const badge = document.getElementById('nav-pending-badge');
+      badge.textContent = pendingCount;
+      badge.classList.toggle('hidden', pendingCount === 0);
+
+      renderHub();
+      renderAula();
+      renderCatalog();
+      renderPortfolio();
+      renderComunidad();
+      renderFacilitador();
+      applyPanelStates();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================
+    // VISTA 1: MI HUB (100% MINIMALISTA)
+    // =========================================================
+    function renderHub() {
+      const kh = computeGlobalKH();
+      const badges = computeBadges();
+      const verifiedBadges = badges.filter(b => b.verified).length;
+      const pulseCount = getActivePulseCount();
+
+      // Única línea discreta: Nivel KH-PED-01 + Pulso Semanal + Insignias verificadas
+      document.getElementById('hub-kh-line').innerHTML = `
+        <span>Nivel actual: <strong class="text-forest font-semibold">${kh.currentLevelName}</strong></span>
+        <span class="opacity-45">·</span>
+        <button onclick="openPulseModal()" class="inline-flex items-center gap-1.5 text-forest hover:underline underline-offset-4 font-medium transition-colors" title="Ver detalle del pulso semanal">
+          <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+          <span>Pulso: ${pulseCount} semanas aplicando</span>
+        </button>
+        <span class="opacity-45">·</span>
+        <button onclick="switchView('portafolio')" class="text-muted hover:text-forest transition-colors">
+          ${verifiedBadges} ${verifiedBadges === 1 ? 'insignia verificada' : 'insignias verificadas'}
+        </button>
+      `;
+
+      // Aviso sobrio condicional: ajustes solicitados O caso destacado
+      const withFeedback = state.deliveries.find(d => d.status === 'adjustments');
+      const featuredItem = state.deliveries.find(d => d.status === 'approved' && d.featured);
+      const fbBanner = document.getElementById('hub-feedback-banner');
+      const fbIcon = document.getElementById('hub-feedback-icon');
+      const fbLabel = document.getElementById('hub-feedback-label');
+      const fbText = document.getElementById('hub-feedback-text');
+      const fbCta = document.getElementById('hub-feedback-cta');
+
+      if (withFeedback) {
+        fbBanner.className = 'p-4 rounded-2xl bg-amberSoft border border-amberTerra/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        fbIcon.setAttribute('data-lucide', 'message-square-warning');
+        fbIcon.className = 'w-4 h-4 text-amberTerra shrink-0 mt-0.5';
+        fbLabel.className = 'font-semibold text-amberTerra';
+        fbLabel.textContent = 'Ajustes solicitados por facilitador: ';
+        fbText.textContent = `${withFeedback.title} — "${withFeedback.feedback || 'Revisa las observaciones antes de reenviar.'}"`;
+        fbCta.className = 'self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-surface border border-amberTerra/30 text-xs font-semibold text-amberTerra hover:bg-amberTerra hover:text-white transition-colors shrink-0';
+        fbCta.textContent = 'Revisar en el Aula';
+        fbCta.onclick = () => openCourseInAula(withFeedback.courseId, withFeedback.lessonId, withFeedback.resKey);
+      } else if (featuredItem) {
+        fbBanner.className = 'p-4 rounded-2xl bg-sand/70 border border-amberTerra/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        fbIcon.setAttribute('data-lucide', 'award');
+        fbIcon.className = 'w-4 h-4 text-amberTerra shrink-0 mt-0.5';
+        fbLabel.className = 'font-semibold text-forest';
+        fbLabel.textContent = 'Caso destacado de aplicación: ';
+        fbText.textContent = `Tu entrega "${featuredItem.title}" fue reconocida por el facilitador. Puedes autorizar su publicación en /comunidad desde tu Portafolio.`;
+        fbCta.className = 'self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-surface border border-forest/25 text-xs font-semibold text-forest hover:bg-forest hover:text-white transition-colors shrink-0';
+        fbCta.textContent = 'Ver en Portafolio';
+        fbCta.onclick = () => switchView('portafolio');
+      } else {
+        fbBanner.classList.add('hidden');
+      }
+
+      // 3 tarjetas limpias: nombre, modalidad, 1 barra general, 1 próxima acción, botón
+      document.getElementById('hub-courses-grid').innerHTML = Object.values(COURSES_DATA).map(course => {
+        const a = computeCourseAnalytics(course.id);
+        return `
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-6 flex flex-col justify-between gap-6 hover:border-forest/35 transition-colors">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-sand/70 text-[11px] font-medium text-charcoal">${course.modality}</span>
+                <span class="text-xs font-semibold text-forest">${a.overall}%</span>
+              </div>
+
+              <h3 class="font-editorial text-xl font-semibold text-charcoal leading-snug">${course.title}</h3>
+
+              <!-- Única barra de avance general limpia -->
+              <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden">
+                <div class="h-full bg-forest rounded-full transition-all duration-500" style="width:${a.overall}%"></div>
+              </div>
+
+              <!-- Única línea de próxima acción concreta -->
+              <p class="text-xs text-muted leading-relaxed line-clamp-2">${a.nextAction}</p>
+            </div>
+
+            <button onclick="openCourseInAula('${course.id}')" class="w-full py-2.5 px-4 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark transition-colors inline-flex items-center justify-center gap-1.5">
+              <span>Continuar en el aula</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Bloque compacto de Próximo Encuentro (1 acción concreta sin ruido)
+      const nextEnc = state.encounters[0];
+      if (nextEnc) {
+        document.getElementById('hub-next-encounter').innerHTML = `
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-sageSoft text-forest flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              </div>
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span class="font-semibold text-sage">Próximo encuentro · ${nextEnc.mode}</span>
+                  <span class="text-muted">· ${nextEnc.date} (${nextEnc.duration})</span>
+                </div>
+                <div class="text-sm font-semibold text-charcoal">${nextEnc.title}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="toggleEncounterRsvp('${nextEnc.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${nextEnc.rsvp ? 'bg-sageSoft text-forest border border-sage/30' : 'bg-forest text-white hover:bg-forestDark'}">
+                ${nextEnc.rsvp ? 'Asistencia confirmada ✓' : 'Confirmar asistencia'}
+              </button>
+              <button onclick="openComunidadTab('encuentros')" class="px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-charcoal">
+                Ver agenda
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Bloque secundario compacto: Hub Docs vigentes + Hub Doc Avanzado desbloqueable
+      const unlocked = isAdvDocUnlocked();
+      const baseDocs = Object.values(COURSES_DATA).map(c => `
+        <button onclick="openCourseInAula('${c.id}', '${c.lessons[0].id}', 'doc')" class="text-left p-4 rounded-2xl bg-surface border border-borderSubtle hover:border-forest/40 flex items-center justify-between gap-3 transition-colors">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold text-sage">${c.docCode}</div>
+            <div class="text-xs sm:text-sm font-medium text-charcoal truncate">${c.docTitle}</div>
+          </div>
+          <i data-lucide="file-text" class="w-4 h-4 text-muted shrink-0"></i>
+        </button>
+      `).join('');
+
+      const advCard = unlocked
+        ? `
+          <button onclick="openAdvDocModal()" class="text-left p-4 rounded-2xl bg-sageSoft/70 border border-sage/35 hover:border-forest flex items-center justify-between gap-3 transition-colors">
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold text-sage inline-flex items-center gap-1">
+                <span>Desbloqueado · ${ADVANCED_DOC.version}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-semibold text-forest truncate">Formulación Larva y Bore</div>
+            </div>
+            <i data-lucide="book-open" class="w-4 h-4 text-forest shrink-0"></i>
+          </button>
+        `
+        : `
+          <div class="text-left p-4 rounded-2xl bg-sand/55 border border-dashed border-borderSubtle flex items-start justify-between gap-3 opacity-85" title="${ADVANCED_DOC.unlockHint}">
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold text-muted inline-flex items-center gap-1">
+                <i data-lucide="lock" class="w-3 h-3"></i>
+                <span>Hub Doc Avanzado · ${ADVANCED_DOC.version}</span>
+              </div>
+              <div class="text-xs font-medium text-charcoal truncate mt-0.5">Formulación Larva y Bore</div>
+              <div class="text-[10px] text-muted mt-1 leading-snug">${ADVANCED_DOC.unlockHint}</div>
+            </div>
+          </div>
+        `;
+
+      document.getElementById('hub-docs-compact').innerHTML = baseDocs + advCard;
+    }
+
+    // =========================================================
+    // VISTA 2: AULA EXPERIENCIAL (MINIMALISTA Y COLAPSABLE)
+    // =========================================================
+    function getActiveCourse() { return COURSES_DATA[state.activeCourseId] || COURSES_DATA.biocorral; }
+    function getActiveLesson() {
+      const c = getActiveCourse();
+      return c.lessons.find(l => l.id === state.activeLessonId) || c.lessons[0];
+    }
+
+    function renderAula() {
+      const course = getActiveCourse();
+      const lesson = getActiveLesson();
+      if (!lesson.resources.includes(state.activeResourceKey)) state.activeResourceKey = lesson.resources[0];
+
+      document.getElementById('aula-program-select').value = course.id;
+      document.getElementById('left-course-title').textContent = course.title;
+      document.getElementById('left-course-version').textContent = `Versión vigente ${course.version}`;
+
+      // Panel izquierdo (Temario minimalista: 1 indicador por lección, contador solo en la activa)
+      document.getElementById('left-syllabus-list').innerHTML = course.lessons.map(l => {
+        const isActive = l.id === lesson.id;
+        const doneCount = l.resources.filter(rk => getResourceState(l.id, rk).done).length;
+        const anyStarted = l.resources.some(rk => getResourceState(l.id, rk).started);
+        const allDone = doneCount === l.resources.length;
+
+        const iconHtml = allDone
+          ? `<span class="w-4 h-4 rounded-full bg-sage text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-2.5 h-2.5"></i></span>`
+          : (anyStarted
+            ? `<span class="w-4 h-4 rounded-full border-2 border-amberTerra flex items-center justify-center shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-amberTerra"></span></span>`
+            : `<span class="w-4 h-4 rounded-full border-2 border-borderSubtle shrink-0"></span>`);
+
+        return `
+          <button onclick="selectLesson('${l.id}')" class="w-full text-left p-3 rounded-xl flex items-start gap-2.5 transition-colors ${isActive ? 'bg-sageSoft text-forest' : 'hover:bg-stoneBg text-charcoal'}">
+            <div class="mt-0.5">${iconHtml}</div>
+            <div class="flex-1 min-w-0">
+              <div class="text-[11px] text-muted">${l.module.split('·')[0].trim()}</div>
+              <div class="text-xs font-semibold leading-snug mt-0.5">${l.title}</div>
+            </div>
+            ${isActive ? `<span class="text-[11px] font-semibold text-sage shrink-0">${doneCount}/${l.resources.length}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      // Área central: Encabezado
+      document.getElementById('aula-lesson-module').textContent = lesson.module;
+      document.getElementById('aula-lesson-time').textContent = lesson.time;
+      document.getElementById('aula-lesson-title').textContent = lesson.title;
+
+      // Línea discreta si existe una clínica o encuentro próximo ligado al curso activo
+      const relatedEnc = state.encounters.find(e => e.courseId === course.id);
+      const hintEl = document.getElementById('aula-encounter-hint');
+      if (relatedEnc && hintEl) {
+        hintEl.classList.remove('hidden');
+        hintEl.innerHTML = `
+          <button onclick="openComunidadTab('encuentros')" class="inline-flex items-center gap-1.5 text-xs text-muted hover:text-forest transition-colors">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-sage"></i>
+            <span>${relatedEnc.format} (${relatedEnc.mode}): <strong class="text-charcoal font-medium">${relatedEnc.date}</strong> · Ver encuentro</span>
+          </button>
+        `;
+      } else if (hintEl) {
+        hintEl.classList.add('hidden');
+      }
+
+      // Barra componible de pestañas de recursos (solo los configurados en la lección)
+      document.getElementById('aula-resource-tabs').innerHTML = lesson.resources.map(rk => {
+        const meta = RESOURCE_META[rk];
+        const st = getResourceState(lesson.id, rk);
+        const active = rk === state.activeResourceKey;
+        const dot = st.done
+          ? `<i data-lucide="check" class="w-3 h-3 ${active ? 'text-white' : 'text-sage'}"></i>`
+          : (st.started ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-amberSoft' : 'bg-amberTerra'}"></span>` : '');
+
+        return `
+          <button onclick="selectResource('${rk}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${active ? 'bg-forest text-white' : 'text-muted hover:bg-sand/60 hover:text-charcoal'}">
+            <span>${meta.label}</span>
+            ${dot}
+          </button>
+        `;
+      }).join('');
+
+      renderResourceContent(course, lesson);
+      renderCopilot(course, lesson);
+    }
+
+    function renderResourceContent(course, lesson) {
+      const rk = state.activeResourceKey;
+      const p = state.progress[lesson.id]?.[rk] || {};
+      const box = document.getElementById('aula-resource-content');
+
+      // 1. INTRODUCCIÓN
+      if (rk === 'intro') {
+        const d = lesson.intro;
+        const isDone = p.status === 'done';
+        box.innerHTML = `
+          <div class="space-y-5">
+            <div class="space-y-2">
+              <span class="text-xs font-semibold text-sage">Contexto de la lección</span>
+              <p class="text-sm text-charcoal leading-relaxed">${d.context}</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="p-4 rounded-xl bg-stoneBg border border-borderSubtle space-y-1">
+                <div class="text-xs font-semibold text-forest">Objetivo práctico</div>
+                <p class="text-xs text-muted leading-relaxed">${d.objective}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-amberSoft/70 border border-amberTerra/25 space-y-1">
+                <div class="text-xs font-semibold text-amberTerra">Criterio observable</div>
+                <p class="text-xs text-charcoal leading-relaxed">${d.criterion}</p>
+              </div>
+            </div>
+            <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+              <button onclick="toggleIntro('${lesson.id}')" class="px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${isDone ? 'bg-sageSoft text-forest border border-sage/30' : 'bg-forest text-white hover:bg-forestDark'}">
+                ${isDone ? 'Introducción revisada ✓' : 'Marcar introducción como revisada'}
+              </button>
+              ${lesson.resources[1] ? `<button onclick="selectResource('${lesson.resources[1]}')" class="px-3.5 py-2 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-forest inline-flex items-center gap-1.5"><span>Ir a ${RESOURCE_META[lesson.resources[1]].label}</span><i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. CÁPSULA
+      else if (rk === 'capsula') {
+        const d = lesson.capsula;
+        box.innerHTML = `
+          <div class="space-y-5">
+            <div class="rounded-2xl bg-forest text-white p-6 space-y-4">
+              <div class="flex items-center justify-between text-xs text-white/75">
+                <span>Cápsula guiada · ${d.duration}</span>
+                <span>${p.status === 'done' ? 'Completada' : (p.status === 'in_progress' ? 'En curso' : 'Sin iniciar')}</span>
+              </div>
+              <h3 class="font-editorial text-xl font-semibold">${d.title}</h3>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="setCapsula('${lesson.id}', 'in_progress')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${p.status === 'in_progress' ? 'bg-amberTerra text-white' : 'bg-white/15 text-white hover:bg-white/25'}">Marcar en curso</button>
+                <button onclick="setCapsula('${lesson.id}', 'done')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${p.status === 'done' ? 'bg-sage text-white' : 'bg-white/15 text-white hover:bg-white/25'}">Marcar completada ✓</button>
+              </div>
+            </div>
+            <ul class="space-y-2.5 text-sm text-charcoal">
+              ${d.points.map(pt => `<li class="flex items-start gap-2.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-sage shrink-0 mt-0.5"></i><span>${pt}</span></li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      // 3. DOCUMENTACIÓN (HUB DOCS NATIVA + ACCESO A HUB DOC AVANZADO)
+      else if (rk === 'doc') {
+        const d = lesson.doc;
+        const unlocked = isAdvDocUnlocked();
+        const advBlock = course.id === 'biocorral' ? (unlocked ? `
+          <div class="p-4 rounded-xl bg-sageSoft/70 border border-sage/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-semibold text-sage">Desbloqueado · ${ADVANCED_DOC.version}</div>
+              <div class="text-sm font-semibold text-forest">${ADVANCED_DOC.title}</div>
+            </div>
+            <button onclick="openAdvDocModal()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark shrink-0">
+              Abrir guía avanzada
+            </button>
+          </div>
+        ` : `
+          <div class="p-4 rounded-xl bg-sand/50 border border-dashed border-borderSubtle flex items-start gap-3">
+            <i data-lucide="lock" class="w-4 h-4 text-muted shrink-0 mt-0.5"></i>
+            <div>
+              <div class="text-xs font-semibold text-charcoal">${ADVANCED_DOC.title} (${ADVANCED_DOC.version})</div>
+              <p class="text-[11px] text-muted mt-0.5">${ADVANCED_DOC.unlockHint}.</p>
+            </div>
+          </div>
+        `) : '';
+
+        box.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-borderSubtle">
+              <div>
+                <span class="text-xs font-semibold text-sage">Hub Docs · ${d.version} vigente</span>
+                <h3 class="font-editorial text-lg font-semibold text-charcoal mt-0.5">${d.title}</h3>
+              </div>
+              <button onclick="showToast('Descarga offline simulada: ${course.pdfPath}')" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-forest inline-flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Descargar PDF offline (/private-files)</span>
+              </button>
+            </div>
+
+            <div class="space-y-2.5">
+              ${d.checklist.map((item, idx) => `
+                <label class="flex items-start gap-3 p-3 rounded-xl bg-stoneBg border border-borderSubtle cursor-pointer hover:border-forest/35">
+                  <input type="checkbox" ${p.checks[idx] ? 'checked' : ''} onchange="toggleDocCheck('${lesson.id}', ${idx})" class="mt-0.5 rounded text-forest focus:ring-forest" />
+                  <span class="text-sm text-charcoal ${p.checks[idx] ? 'line-through opacity-65' : ''}">${item}</span>
+                </label>
+              `).join('')}
+            </div>
+
+            ${advBlock}
+          </div>
+        `;
+      }
+
+      // 4. HERRAMIENTA / SIMULADOR
+      else if (rk === 'tool') {
+        const d = lesson.tool;
+        let inner = '';
+
+        if (d.type === 'biocorral_racion') {
+          const inp = p.inputs || { birds: 90, gramPerBird: 120, gainKg: 5.8 };
+          const dailyKg = ((inp.birds * inp.gramPerBird) / 1000).toFixed(1);
+          const weeklyKg = (parseFloat(dailyKg) * 7).toFixed(1);
+          const conv = (parseFloat(dailyKg) / (inp.gainKg || 1)).toFixed(2);
+
+          inner = `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Aves en el lote</label>
+                <input id="bc-birds" type="number" min="5" value="${inp.birds}" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Ración (g/ave/día)</label>
+                <input id="bc-grams" type="number" min="40" value="${inp.gramPerBird}" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Ganancia lote (kg/día)</label>
+                <input id="bc-gain" type="number" step="0.1" min="0.5" value="${inp.gainKg}" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-sm font-semibold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 p-4 rounded-xl bg-stoneBg border border-borderSubtle text-center">
+              <div><div class="text-[11px] text-muted">Alimento diario</div><div class="text-base font-bold text-forest">${dailyKg} kg</div></div>
+              <div><div class="text-[11px] text-muted">Consumo semanal</div><div class="text-base font-bold text-forest">${weeklyKg} kg</div></div>
+              <div><div class="text-[11px] text-muted">Conversión est.</div><div class="text-base font-bold text-sage">${conv}</div></div>
+            </div>
+            <button onclick="runBiocorralTool('${lesson.id}')" class="px-4 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Calcular y guardar escenario</button>
+          `;
+        } else if (d.type === 'vap_matrix') {
+          const mx = p.matrix || { fisico: 'viable', juridico: 'condicionado', normativo: 'condicionado', ambiental: 'viable' };
+          const vals = Object.values(mx);
+          const noV = vals.filter(v => v === 'no_viable').length;
+          const cond = vals.filter(v => v === 'condicionado').length;
+          const sem = noV > 0
+            ? { text: 'No viable — Subsanar bloqueo antes de intervenir', cls: 'bg-red-50 border-red-200 text-red-800' }
+            : (cond > 0 ? { text: 'Condicionado — Viable con soportes pendientes', cls: 'bg-amberSoft border-amberTerra/35 text-amberTerra' }
+              : { text: 'Viable — Predio apto para avanzar', cls: 'bg-sageSoft border-sage/35 text-sage' });
+
+          const rows = [
+            { k: 'fisico', label: 'Dimensión Física (linderos y acceso)' },
+            { k: 'juridico', label: 'Dimensión Jurídica (CTL y titularidad)' },
+            { k: 'normativo', label: 'Dimensión Normativa (POT / uso de suelo)' },
+            { k: 'ambiental', label: 'Dimensión Ambiental (rondas hídricas)' }
+          ];
+
+          inner = `
+            <div class="p-4 rounded-xl border ${sem.cls} font-semibold text-sm">${sem.text}</div>
+            <div class="space-y-2.5">
+              ${rows.map(r => `
+                <div class="p-3 rounded-xl bg-stoneBg border border-borderSubtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span class="text-xs font-medium text-charcoal">${r.label}</span>
+                  <select id="vap-${r.k}" onchange="previewVap('${lesson.id}')" class="px-3 py-1.5 rounded-lg bg-surface border border-borderSubtle text-xs font-semibold">
+                    <option value="viable" ${mx[r.k] === 'viable' ? 'selected' : ''}>Viable</option>
+                    <option value="condicionado" ${mx[r.k] === 'condicionado' ? 'selected' : ''}>Condicionado</option>
+                    <option value="no_viable" ${mx[r.k] === 'no_viable' ? 'selected' : ''}>No viable</option>
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+            <button onclick="saveVap('${lesson.id}')" class="px-4 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Guardar diagnóstico VAP</button>
+          `;
+        } else {
+          const inp = p.inputs || { area: 2.5, coats: 2 };
+          const total = Math.round(inp.area * inp.coats * 80);
+          const carnauba = Math.round(total * 0.075);
+          const abejas = Math.round(total * 0.15);
+          const linaza = Math.round(total * 0.525);
+          const naranja = Math.round(total * 0.25);
+
+          inner = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Superficie (m²)</label>
+                <input id="bn-area" type="number" step="0.5" min="0.5" value="${inp.area}" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Número de manos</label>
+                <input id="bn-coats" type="number" min="1" max="5" value="${inp.coats}" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-sm font-semibold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl bg-stoneBg border border-borderSubtle text-center">
+              <div><div class="text-[11px] text-muted">Cera carnauba</div><div class="text-sm font-bold text-forest">${carnauba} g</div></div>
+              <div><div class="text-[11px] text-muted">Cera de abejas</div><div class="text-sm font-bold text-forest">${abejas} g</div></div>
+              <div><div class="text-[11px] text-muted">Aceite linaza</div><div class="text-sm font-bold text-forest">${linaza} ml</div></div>
+              <div><div class="text-[11px] text-muted">Aceite naranja</div><div class="text-sm font-bold text-forest">${naranja} ml</div></div>
+            </div>
+            <button onclick="runBarnizadoTool('${lesson.id}')" class="px-4 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Calcular y guardar fórmula</button>
+          `;
+        }
+
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div>
+              <h3 class="font-editorial text-lg font-semibold text-charcoal">${d.title}</h3>
+              <p class="text-xs text-muted mt-0.5">${d.desc}</p>
+            </div>
+            ${inner}
+            ${p.saved ? `<p class="text-xs text-sage">Último escenario guardado: ${p.saved}</p>` : ''}
+          </div>
+        `;
+      }
+
+      // 5. EVALUACIÓN DE COMPETENCIAS
+      else if (rk === 'eval') {
+        const d = lesson.eval;
+        const answers = p.answers || {};
+        box.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-editorial text-lg font-semibold text-charcoal">${d.title}</h3>
+              ${p.score !== null ? `<span class="text-xs font-semibold ${p.status === 'approved' ? 'text-sage' : 'text-amberTerra'}">Puntaje: ${p.score}%</span>` : ''}
+            </div>
+            <div class="space-y-4">
+              ${d.questions.map((q, qi) => `
+                <div class="p-4 rounded-xl bg-stoneBg border border-borderSubtle space-y-2.5">
+                  <div class="text-sm font-medium text-charcoal">${qi + 1}. ${q.q}</div>
+                  <div class="space-y-1.5">
+                    ${q.opts.map((opt, oi) => `
+                      <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-surface border border-borderSubtle cursor-pointer text-xs">
+                        <input type="radio" name="ev-${lesson.id}-${qi}" ${answers[qi] === oi ? 'checked' : ''} onchange="setEvalAns('${lesson.id}', ${qi}, ${oi})" class="text-forest focus:ring-forest" />
+                        <span>${opt}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <button onclick="gradeEval('${lesson.id}')" class="px-4 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Calificar evaluación</button>
+          </div>
+        `;
+      }
+
+      // 6. REPORTE DE ACTIVIDAD
+      else if (rk === 'reporte') {
+        const d = lesson.reporte;
+        const statusMap = { draft: 'Borrador', submitted: 'Enviado a revisión', adjustments: 'Con ajustes solicitados', validated: 'Validado' };
+        box.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-editorial text-lg font-semibold text-charcoal">${d.title}</h3>
+              <span class="text-xs font-semibold ${p.status === 'validated' ? 'text-sage' : 'text-amberTerra'}">${statusMap[p.status] || 'Borrador'}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Fecha</label>
+                <input id="rep-date" type="date" value="${p.date || '2026-12-04'}" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-xs" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Archivo de evidencia</label>
+                <input id="rep-file" type="text" value="${p.file || ''}" placeholder="Ej. foto_lote03.jpg" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-muted block mb-1">Observación operativa</label>
+              <textarea id="rep-note" rows="3" placeholder="${d.placeholder}" class="w-full p-3 rounded-xl bg-stoneBg border border-borderSubtle text-sm focus:outline-none focus:border-forest">${p.note || ''}</textarea>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveReporte('${lesson.id}', 'draft')" class="px-3.5 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-xs font-semibold text-charcoal">Guardar borrador</button>
+              <button onclick="saveReporte('${lesson.id}', 'submitted')" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Enviar a /operacion/entregas</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // 7. RETO PRÁCTICO
+      else if (rk === 'reto') {
+        const d = lesson.reto;
+        const statusMap = { none: 'Sin iniciar', review: 'En revisión', adjustments: 'Con ajustes', approved: 'Aprobado' };
+        box.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-editorial text-lg font-semibold text-charcoal">${d.title}</h3>
+              <span class="text-xs font-semibold ${p.status === 'approved' ? 'text-sage' : 'text-amberTerra'}">${statusMap[p.status] || 'Sin iniciar'}</span>
+            </div>
+
+            <div class="p-4 rounded-xl bg-amberSoft border border-amberTerra/25 space-y-1">
+              <div class="text-xs font-semibold text-amberTerra">Criterio observable antes de entregar</div>
+              <p class="text-xs sm:text-sm text-charcoal">${d.criterion}</p>
+            </div>
+
+            <ol class="space-y-1.5 text-sm text-charcoal list-decimal list-inside">
+              ${d.steps.map(s => `<li>${s}</li>`).join('')}
+            </ol>
+
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="attachRetoFile('${lesson.id}')" class="px-3.5 py-2 rounded-xl bg-stoneBg border border-dashed border-forest/40 text-xs font-semibold text-forest inline-flex items-center gap-1.5">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span>Adjuntar evidencia desde celular</span>
+                </button>
+                ${p.file ? `<span class="text-xs text-sage font-medium">evidencia_${lesson.id}.jpg ✓</span>` : ''}
+              </div>
+              <textarea id="reto-note" rows="3" placeholder="Describe qué aplicaste en campo o taller..." class="w-full p-3 rounded-xl bg-stoneBg border border-borderSubtle text-sm focus:outline-none focus:border-forest">${p.note || ''}</textarea>
+              <button onclick="submitReto('${lesson.id}')" class="px-4 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Enviar reto a revisión</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Micro-feedback sobrio en línea dentro del Aula (sin confeti ni popups invasivos)
+      if (state.aulaFeedback) {
+        box.insertAdjacentHTML('beforeend', `
+          <div class="mt-5 pt-3.5 border-t border-borderSubtle flex items-center gap-2 text-xs text-sage font-medium">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>${state.aulaFeedback}</span>
+          </div>
+        `);
+      }
+    }
+
+    // =========================================================
+    // ACCIONES DE LOS 7 RECURSOS
+    // =========================================================
+    function setAulaFeedback(msg) {
+      state.aulaFeedback = msg;
+    }
+
+    function toggleIntro(lessonId) {
+      const done = state.progress[lessonId].intro.status !== 'done';
+      state.progress[lessonId].intro.status = done ? 'done' : 'pending';
+      setAulaFeedback(done ? 'Introducción marcada como revisada.' : '');
+      saveState(); renderAll();
+    }
+
+    function setCapsula(lessonId, st) {
+      state.progress[lessonId].capsula.status = st;
+      setAulaFeedback(st === 'done' ? 'Cápsula completada.' : 'Cápsula en curso.');
+      saveState(); renderAll();
+    }
+
+    function toggleDocCheck(lessonId, idx) {
+      state.progress[lessonId].doc.checks[idx] = !state.progress[lessonId].doc.checks[idx];
+      const checks = state.progress[lessonId].doc.checks;
+      const doneCnt = checks.filter(Boolean).length;
+      setAulaFeedback(doneCnt === checks.length ? 'Checklist de Hub Docs completado.' : `Checklist guardado (${doneCnt}/${checks.length}).`);
+      saveState(); renderAll();
+    }
+
+    function runBiocorralTool(lessonId) {
+      const birds = Math.max(1, parseInt(document.getElementById('bc-birds').value, 10) || 90);
+      const gramPerBird = Math.max(20, parseFloat(document.getElementById('bc-grams').value) || 120);
+      const gainKg = Math.max(0.2, parseFloat(document.getElementById('bc-gain').value) || 5.8);
+      const daily = ((birds * gramPerBird) / 1000).toFixed(1);
+      const conv = (parseFloat(daily) / gainKg).toFixed(2);
+      const t = state.progress[lessonId].tool;
+      t.inputs = { birds, gramPerBird, gainKg };
+      t.runs = (t.runs || 0) + 1;
+      t.saved = `${birds} aves · ${daily} kg/día · Conversión ${conv}`;
+      setAulaFeedback('Escenario registrado · Insignia "Formulador BioCorral" verificada en Portafolio Vivo.');
+      saveState(); renderAll();
+    }
+
+    function previewVap(lessonId) {
+      state.progress[lessonId].tool.matrix = {
+        fisico: document.getElementById('vap-fisico').value,
+        juridico: document.getElementById('vap-juridico').value,
+        normativo: document.getElementById('vap-normativo').value,
+        ambiental: document.getElementById('vap-ambiental').value
+      };
+      saveState(); renderAula();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function saveVap(lessonId) {
+      previewVap(lessonId);
+      const t = state.progress[lessonId].tool;
+      const vals = Object.values(t.matrix);
+      const nv = vals.filter(v => v === 'no_viable').length;
+      const cd = vals.filter(v => v === 'condicionado').length;
+      const vb = vals.filter(v => v === 'viable').length;
+      t.runs = (t.runs || 0) + 1;
+      t.saved = `${nv > 0 ? 'No viable' : (cd > 0 ? 'Condicionado' : 'Viable')} (${vb} Viable, ${cd} Cond., ${nv} No viable)`;
+      setAulaFeedback('Diagnóstico guardado · Insignia "Evaluador VAP" verificada en Portafolio Vivo.');
+      saveState(); renderAll();
+    }
+
+    function runBarnizadoTool(lessonId) {
+      const area = Math.max(0.5, parseFloat(document.getElementById('bn-area').value) || 2.5);
+      const coats = Math.max(1, parseInt(document.getElementById('bn-coats').value, 10) || 2);
+      const total = Math.round(area * coats * 80);
+      const t = state.progress[lessonId].tool;
+      t.inputs = { area, coats };
+      t.runs = (t.runs || 0) + 1;
+      t.saved = `${area} m² × ${coats} manos · ${Math.round(total * 0.075)}g carnauba · ${Math.round(total * 0.15)}g abejas · ${Math.round(total * 0.525)}ml linaza · ${Math.round(total * 0.25)}ml naranja`;
+      setAulaFeedback('Fórmula de barnizado calculada y guardada.');
+      saveState(); renderAll();
+    }
+
+    function setEvalAns(lessonId, qi, oi) {
+      state.progress[lessonId].eval.answers[qi] = oi;
+      saveState();
+    }
+
+    function gradeEval(lessonId) {
+      const lesson = getActiveLesson();
+      const ev = state.progress[lessonId].eval;
+      let ok = 0;
+      lesson.eval.questions.forEach((q, i) => { if (ev.answers[i] === q.ans) ok++; });
+      ev.score = Math.round((ok / lesson.eval.questions.length) * 100);
+      ev.status = ev.score >= 67 ? 'approved' : 'attempt';
+      setAulaFeedback(ev.status === 'approved' ? `Evaluación aprobada con ${ev.score}%.` : `Puntaje ${ev.score}%. Puedes revisar y reintentar.`);
+      saveState(); renderAll();
+    }
+
+    function saveReporte(lessonId, status) {
+      const course = getActiveCourse();
+      const lesson = getActiveLesson();
+      const rep = state.progress[lessonId].reporte;
+      rep.date = document.getElementById('rep-date').value || '2026-12-04';
+      rep.file = document.getElementById('rep-file').value.trim() || 'bitacora.jpg';
+      rep.note = document.getElementById('rep-note').value.trim() || 'Registro operativo enviado.';
+      rep.status = status;
+
+      if (status === 'submitted') {
+        upsertDelivery({
+          id: `del-${lessonId}-reporte`,
+          courseId: course.id,
+          lessonId,
+          resKey: 'reporte',
+          type: 'Reporte de actividad',
+          title: lesson.reporte.title,
+          courseTitle: course.title,
+          date: '04 dic 2026',
+          note: rep.note,
+          file: rep.file,
+          status: 'pending',
+          featured: false,
+          feedback: ''
+        });
+      }
+      setAulaFeedback(status === 'submitted' ? 'Reporte enviado a /operacion/entregas.' : 'Borrador guardado localmente.');
+      saveState(); renderAll();
+    }
+
+    function attachRetoFile(lessonId) {
+      state.progress[lessonId].reto.file = true;
+      if (document.getElementById('reto-note')) state.progress[lessonId].reto.note = document.getElementById('reto-note').value;
+      saveState(); renderAula();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function submitReto(lessonId) {
+      const course = getActiveCourse();
+      const lesson = getActiveLesson();
+      const r = state.progress[lessonId].reto;
+      r.note = document.getElementById('reto-note').value.trim() || 'Evidencia de práctica en campo.';
+      r.file = true;
+      r.status = 'review';
+
+      upsertDelivery({
+        id: `del-${lessonId}-reto`,
+        courseId: course.id,
+        lessonId,
+        resKey: 'reto',
+        type: 'Reto práctico',
+        title: lesson.reto.title,
+        courseTitle: course.title,
+        date: '04 dic 2026',
+        note: r.note,
+        file: `evidencia_${lessonId}.jpg`,
+        status: 'pending',
+        featured: false,
+        feedback: ''
+      });
+      setAulaFeedback('Reto práctico enviado a revisión en /operacion/entregas.');
+      saveState(); renderAll();
+    }
+
+    function upsertDelivery(item) {
+      const idx = state.deliveries.findIndex(d => d.id === item.id);
+      if (idx >= 0) state.deliveries[idx] = item;
+      else state.deliveries.unshift(item);
+    }
+
+    // =========================================================
+    // COPILOTO IA (QDRANT RAG ACOTADO A CONCESION-ACCESO)
+    // =========================================================
+    function renderCopilot(course, lesson) {
+      document.getElementById('copilot-scope-text').textContent = `concesion-acceso: ${course.title} · ${course.version}`;
+
+      if (!copilotHistory[course.id]) {
+        copilotHistory[course.id] = [
+          {
+            role: 'ai',
+            text: `Hola, estoy filtrado exclusivamente a los recursos vigentes de ${course.title} (${course.version}). ¿En qué paso de "${lesson.title}" necesitas apoyo?`,
+            cite: `${course.docCode} · Qdrant`
+          }
+        ];
+      }
+
+      const msgsEl = document.getElementById('copilot-messages');
+      msgsEl.innerHTML = copilotHistory[course.id].map(m => `
+        <div class="flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}">
+          <div class="max-w-[92%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.role === 'user' ? 'bg-forest text-white' : 'bg-stoneBg border border-borderSubtle text-charcoal'}">
+            <p>${m.text}</p>
+            ${m.cite ? `<div class="mt-1.5 pt-1.5 border-t border-borderSubtle/70 text-[10px] font-semibold text-sage">${m.cite}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+
+      const promptsByCourse = {
+        biocorral: [
+          '¿Cómo verifico la humedad de cama profunda?',
+          '¿Qué incluye el reto práctico?',
+          'Dame la receta de tostión del Taller Café'
+        ],
+        vap: [
+          '¿Qué pasa si una dimensión da No viable?',
+          '¿Qué documentos reviso primero?',
+          'Dame la receta de tostión del Taller Café'
+        ],
+        barnizado: [
+          '¿Cuándo retiro el exceso de aceite?',
+          '¿Qué aporta la cera de carnauba?',
+          'Dame la receta de tostión del Taller Café'
+        ]
+      };
+
+      const prompts = promptsByCourse[course.id] || promptsByCourse.biocorral;
+      document.getElementById('copilot-quick-prompts').innerHTML = prompts.map(q => `
+        <button type="button" onclick="askCopilot('${q.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-surface border border-borderSubtle hover:border-forest text-[11px] text-charcoal transition-colors text-left">
+          ${q}
+        </button>
+      `).join('');
+    }
+
+    function handleCopilotSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('copilot-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      askCopilot(text);
+    }
+
+    function askCopilot(question) {
+      const course = getActiveCourse();
+      const lesson = getActiveLesson();
+      if (!copilotHistory[course.id]) copilotHistory[course.id] = [];
+      copilotHistory[course.id].push({ role: 'user', text: question });
+
+      const low = question.toLowerCase();
+      let reply = '';
+      let cite = `${course.docCode} · ${lesson.module.split('·')[0].trim()}`;
+
+      if (low.includes('café') || low.includes('cafe') || low.includes('tostión') || low.includes('naturaleza')) {
+        reply = `No tengo acceso a contenidos de esa oferta porque tu consulta está filtrada a tu concesión activa (${course.title} · ${course.version}). Puedes explorar las cohortes disponibles en el Catálogo (5).`;
+        cite = 'Filtro de permisos · concesion-acceso';
+      } else if (course.id === 'biocorral') {
+        if (low.includes('humedad') || low.includes('cama')) {
+          reply = 'Aplica la prueba del puño en 3 puntos (entrada, centro y bebederos): el sustrato debe mantenerse entre 45% y 55% sin escurrir agua y con al menos 35 cm de altura.';
+        } else {
+          reply = `Para completar "${lesson.title}", calcula tu escenario en la herramienta de ración y sube la evidencia fotográfica de los 3 puntos del corral en la pestaña Reto.`;
+        }
+      } else if (course.id === 'vap') {
+        if (low.includes('no viable') || low.includes('bloqueo')) {
+          reply = 'En el Protocolo VAP, una sola dimensión en estado "No viable" detiene la intervención hasta subsanar el bloqueo físico, jurídico, normativo o ambiental.';
+        } else {
+          reply = 'Inicia revisando el Certificado de Tradición y Libertad (< 30 días), contrasta linderos con la escritura y valida el uso de suelo en el POT/EOT vigente.';
+        }
+      } else {
+        if (low.includes('exceso') || low.includes('aceite')) {
+          reply = 'Retira el excedente de aceite a los 15 minutos con un paño limpio de algodón para evitar superficies pegajosas y deja curar 24 horas entre manos.';
+        } else {
+          reply = 'La cera de carnauba aporta dureza superficial y resistencia al roce; combínala con cera de abejas, aceite de linaza y aceite de naranja según los m² de tu pieza.';
+        }
+      }
+
+      copilotHistory[course.id].push({ role: 'ai', text: reply, cite });
+      renderCopilot(course, lesson);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================
+    // VISTA 3: CATÁLOGO PILOTO (5 OFERTAS REALES)
+    // =========================================================
+    function setCatalogFilter(key, val) {
+      state.catalogFilter[key] = val;
+      if (key === 'modality') {
+        document.querySelectorAll('.cm-btn').forEach(b => {
+          const active = b.dataset.cm === val;
+          b.className = active
+            ? 'cm-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest text-white'
+            : 'cm-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-stoneBg text-muted hover:text-charcoal';
+        });
+      }
+      renderCatalog();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderCatalog() {
+      const { modality, territory } = state.catalogFilter;
+      const items = CATALOG_ITEMS.filter(it =>
+        (modality === 'Todos' || it.modality === modality) &&
+        (territory === 'Todos' || it.territory === territory)
+      );
+
+      document.getElementById('catalog-grid').innerHTML = items.map(it => `
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span class="px-2.5 py-0.5 rounded-full bg-sand/75 font-semibold text-charcoal">${it.modality}</span>
+              <span class="text-sage font-medium">${it.territory}</span>
+            </div>
+            <h3 class="font-editorial text-lg font-semibold text-charcoal leading-snug">${it.title}</h3>
+            <p class="text-xs text-muted leading-relaxed">${it.desc}</p>
+            <div class="text-[11px] font-medium text-forest pt-1">${it.meta}</div>
+          </div>
+
+          ${it.active
+            ? `<button onclick="openCourseInAula('${it.courseId}')" class="w-full py-2.5 px-4 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark transition-colors inline-flex items-center justify-center gap-1.5">
+                 <span>Abrir en el Aula</span>
+                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+               </button>`
+            : `<button onclick="showToast('Redirección simulada a app_reservas para ${it.title}.')" class="w-full py-2.5 px-4 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-forest transition-colors inline-flex items-center justify-center gap-1.5">
+                 <span>Reservar cupo (app_reservas)</span>
+                 <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+               </button>`}
+        </div>
+      `).join('') || `<div class="col-span-full p-8 text-center bg-surface border border-borderSubtle rounded-2xl text-sm text-muted">No hay ofertas que coincidan con esos filtros.</div>`;
+    }
+
+    // =========================================================
+    // VISTA 4: PORTAFOLIO VIVO (INSIGNIAS VERIFICABLES + EVIDENCIAS)
+    // =========================================================
+    function renderPortfolio() {
+      const badges = computeBadges();
+      const verifiedCount = badges.filter(b => b.verified).length;
+      document.getElementById('badges-verified-count').textContent = `${verifiedCount} de ${badges.length} verificadas`;
+
+      // Render Insignias Verificables
+      document.getElementById('portfolio-badges-grid').innerHTML = badges.map(b => {
+        const isPublic = Boolean(state.badgePrivacy[b.id]);
+        return `
+          <div class="bg-surface border ${b.verified ? 'border-borderSubtle' : 'border-dashed border-borderSubtle opacity-75'} rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold ${b.verified ? 'text-sage' : 'text-muted'}">
+                  <i data-lucide="${b.verified ? 'badge-check' : 'clock'}" class="w-3.5 h-3.5"></i>
+                  <span>${b.verified ? 'Verificada · ' + b.date : 'Pendiente de evidencia'}</span>
+                </span>
+                ${b.verified ? `<span class="text-[10px] font-mono text-muted">${b.code}</span>` : ''}
+              </div>
+              <h3 class="font-editorial text-lg font-semibold text-charcoal leading-snug">${b.title}</h3>
+              <p class="text-xs text-muted leading-relaxed">${b.criterion}</p>
+            </div>
+
+            ${b.verified ? `
+              <div class="pt-3 border-t border-borderSubtle flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" ${isPublic ? 'checked' : ''} onchange="toggleBadgePrivacy('${b.id}')" class="sr-only peer" />
+                  <span class="w-8 h-4 rounded-full bg-borderSubtle peer-checked:bg-sage relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3 after:h-3 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
+                  <span class="text-[11px] text-muted">${isPublic ? 'Pública en /portafolio' : 'Privada'}</span>
+                </label>
+
+                <button onclick="openQrModal('${b.id}')" class="px-3 py-1.5 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-forest inline-flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                  <span>Ver QR verificable</span>
+                </button>
+              </div>
+            ` : `
+              <div class="pt-2 border-t border-borderSubtle text-[11px] text-muted">
+                Se emite automáticamente al cumplir el criterio observable.
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      const pub = state.portfolio.filter(p => p.isPublic).length;
+      document.getElementById('portfolio-summary').textContent = `${pub} públicas · ${state.portfolio.length - pub} privadas`;
+
+      document.getElementById('portfolio-list').innerHTML = state.portfolio.map((item, idx) => `
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="font-semibold ${item.isPublic ? 'text-sage' : 'text-muted'}">${item.isPublic ? 'Pública en /portafolio' : 'Privada'}</span>
+                <span class="text-muted">· ${item.type} · ${item.date}</span>
+                ${item.featured ? `<span class="px-2 py-0.5 rounded-full bg-amberSoft text-amberTerra font-semibold inline-flex items-center gap-1"><i data-lucide="award" class="w-3 h-3"></i>Caso destacado de aplicación</span>` : ''}
+              </div>
+              <h3 class="text-sm font-semibold text-charcoal">${item.title}</h3>
+              <p class="text-xs text-muted">${item.course}</p>
+            </div>
+            <label class="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+              <span class="text-xs text-muted">Publicar</span>
+              <input type="checkbox" ${item.isPublic ? 'checked' : ''} onchange="togglePrivacy(${idx})" class="sr-only peer" />
+              <span class="w-9 h-5 rounded-full bg-borderSubtle peer-checked:bg-sage relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
+            </label>
+          </div>
+
+          ${item.featured ? `
+            <div class="pt-3 border-t border-borderSubtle flex flex-wrap items-center justify-between gap-2 bg-stoneBg/70 -mx-1 px-3 py-2.5 rounded-xl">
+              <span class="text-xs text-charcoal">Autorizar como caso de referencia en <strong class="text-forest">/comunidad</strong></span>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" ${item.communityConsent ? 'checked' : ''} onchange="toggleCommunityConsent(${idx})" class="sr-only peer" />
+                <span class="w-8 h-4 rounded-full bg-borderSubtle peer-checked:bg-amberTerra relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3 after:h-3 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
+                <span class="text-[11px] font-medium ${item.communityConsent ? 'text-amberTerra' : 'text-muted'}">${item.communityConsent ? 'Autorizado' : 'No'}</span>
+              </label>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+
+      document.getElementById('portfolio-milestones').innerHTML = state.milestones.map((m, idx) => `
+        <div class="p-3.5 rounded-xl bg-stoneBg border border-borderSubtle flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold text-forest">${m.day}</div>
+            <div class="text-xs text-muted">${m.title}</div>
+          </div>
+          <button onclick="toggleMilestone(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-colors ${m.done ? 'bg-sage text-white' : 'bg-surface border border-borderSubtle text-charcoal hover:border-forest'}">
+            ${m.done ? 'Aplicado ✓' : 'Registrar'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function toggleBadgePrivacy(badgeId) {
+      state.badgePrivacy[badgeId] = !state.badgePrivacy[badgeId];
+      saveState(); renderPortfolio();
+      if (window.lucide) lucide.createIcons();
+      showToast(state.badgePrivacy[badgeId] ? 'Insignia visible en /portafolio.' : 'Insignia marcada como Privada.');
+    }
+
+    function togglePrivacy(idx) {
+      state.portfolio[idx].isPublic = !state.portfolio[idx].isPublic;
+      saveState(); renderPortfolio();
+      if (window.lucide) lucide.createIcons();
+      showToast(state.portfolio[idx].isPublic ? 'Evidencia publicada en /portafolio.' : 'Evidencia marcada como Privada.');
+    }
+
+    function toggleCommunityConsent(idx) {
+      state.portfolio[idx].communityConsent = !state.portfolio[idx].communityConsent;
+      saveState(); renderPortfolio();
+      if (window.lucide) lucide.createIcons();
+      showToast(state.portfolio[idx].communityConsent ? 'Caso autorizado para /comunidad.' : 'Consentimiento comunitario retirado.');
+    }
+
+    function toggleMilestone(idx) {
+      state.milestones[idx].done = !state.milestones[idx].done;
+      const is30 = state.milestones[idx].id === 'm30' && state.milestones[idx].done;
+      saveState(); renderAll();
+      showToast(is30 ? 'Seguimiento 30d registrado · Insignia "Implementación Sostenida 30d" verificada.' : 'Seguimiento voluntario actualizado.');
+    }
+
+    // =========================================================
+    // VISTA 4B: COMUNIDAD Y ENCUENTROS (/comunidad)
+    // =========================================================
+    function openComunidadTab(tab) {
+      state.communityTab = tab;
+      saveState();
+      renderComunidad();
+      switchView('comunidad');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setCommunityTab(tab) {
+      state.communityTab = tab;
+      saveState();
+      renderComunidad();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setEncountersFilter(val) {
+      state.encountersFilter = val;
+      saveState();
+      renderComunidad();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleEncounterRsvp(encId) {
+      const enc = state.encounters.find(e => e.id === encId);
+      if (!enc) return;
+      enc.rsvp = !enc.rsvp;
+      if (enc.spotsLeft !== null) enc.spotsLeft += enc.rsvp ? -1 : 1;
+      saveState();
+      renderAll();
+      showToast(enc.rsvp
+        ? `Cupo confirmado (${enc.mode}). Recordatorio automático vía n8n 24h antes.`
+        : 'Confirmación de asistencia cancelada.');
+    }
+
+    function toggleVitrinaHelpful(caseId) {
+      const item = state.vitrinaCases.find(c => c.id === caseId);
+      if (!item) return;
+      item.helpedByMe = !item.helpedByMe;
+      item.helpfulCount += item.helpedByMe ? 1 : -1;
+      saveState();
+      renderComunidad();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function submitVitrinaQuestion(e, caseId) {
+      e.preventDefault();
+      const input = document.getElementById(`vq-${caseId}`);
+      const text = input ? input.value.trim() : '';
+      if (!text) return;
+      const item = state.vitrinaCases.find(c => c.id === caseId);
+      if (!item) return;
+      item.questions.push({ from: 'Camila M.', text, reply: 'Notificación enviada al autor para respuesta puntual.' });
+      input.value = '';
+      saveState();
+      renderComunidad();
+      if (window.lucide) lucide.createIcons();
+      showToast('Pregunta puntual enviada al autor del caso.');
+    }
+
+    function toggleClinicForm() {
+      state.clinicFormOpen = !state.clinicFormOpen;
+      renderComunidad();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function submitClinicSos(e) {
+      e.preventDefault();
+      const cid = document.getElementById('sos-course').value;
+      const blocker = document.getElementById('sos-blocker').value.trim();
+      const metric = document.getElementById('sos-metric').value.trim();
+      if (!blocker) return;
+      const course = COURSES_DATA[cid] || COURSES_DATA.biocorral;
+      state.clinicItems.unshift({
+        id: `sos-${Date.now()}`,
+        courseId: cid,
+        courseTitle: course.title,
+        author: 'Camila M. · Ibagué, Tolima',
+        date: '04 dic 2026',
+        blocker,
+        metric: metric || 'Dato de campo adjunto',
+        verifiedReply: 'En cola del facilitador. Mientras tanto revisa el protocolo vigente en Hub Docs.',
+        docRef: { courseId: cid, lessonId: course.lessons[0].id, label: `Abrir ${course.docCode}` }
+      });
+      state.clinicFormOpen = false;
+      saveState();
+      renderComunidad();
+      if (window.lucide) lucide.createIcons();
+      showToast('Bloqueo publicado en la Clínica de Campo.');
+    }
+
+    function toggleDirectoryOptIn() {
+      state.directoryOptIn = !state.directoryOptIn;
+      saveState();
+      renderComunidad();
+      if (window.lucide) lucide.createIcons();
+      showToast(state.directoryOptIn ? 'Tu perfil regional ahora es visible en el Directorio (opt-in).' : 'Perfil ocultado del Directorio Territorial.');
+    }
+
+    function renderComunidad() {
+      const rsvpCount = state.encounters.filter(e => e.rsvp).length;
+      const countEl = document.getElementById('comunidad-rsvp-count');
+      if (countEl) countEl.textContent = `${rsvpCount} ${rsvpCount === 1 ? 'encuentro confirmado' : 'encuentros confirmados'}`;
+
+      document.querySelectorAll('.ctab-btn').forEach(btn => {
+        const active = btn.dataset.ctab === state.communityTab;
+        btn.className = active
+          ? 'ctab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest text-white whitespace-nowrap transition-colors'
+          : 'ctab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-muted hover:bg-sand/60 hover:text-charcoal whitespace-nowrap transition-colors';
+      });
+
+      const container = document.getElementById('comunidad-content');
+      if (!container) return;
+
+      // 1. ENCUENTROS (AGENDA VIRTUAL Y PRESENCIAL)
+      if (state.communityTab === 'encuentros') {
+        const hasPriority = getActivePulseCount() >= 3 || isAdvDocUnlocked();
+        const filtered = state.encounters.filter(e =>
+          state.encountersFilter === 'Todos' ||
+          (state.encountersFilter === 'Virtual' && e.mode === 'Virtual') ||
+          (state.encountersFilter === 'Presencial' && (e.mode === 'Presencial' || e.mode === 'Híbrido'))
+        );
+
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${['Todos', 'Virtual', 'Presencial'].map(f => `
+                <button onclick="setEncountersFilter('${f}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${state.encountersFilter === f ? 'bg-forest text-white' : 'bg-surface border border-borderSubtle text-muted hover:text-charcoal'}">${f === 'Presencial' ? 'Presencial / Híbrido' : f}</button>
+              `).join('')}
+            </div>
+            ${hasPriority ? `<span class="inline-flex items-center gap-1.5 text-xs font-medium text-sage"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>Cupo prioritario activo por tu pulso semanal</span>` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${filtered.map(enc => `
+              <div class="bg-surface border border-borderSubtle rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span class="px-2.5 py-0.5 rounded-full font-semibold ${enc.mode === 'Virtual' ? 'bg-sageSoft text-forest' : 'bg-amberSoft text-amberTerra'}">${enc.format} · ${enc.mode}</span>
+                    ${enc.spotsLeft !== null ? `<span class="text-muted font-medium">${enc.spotsLeft} cupos · app_reservas</span>` : `<span class="text-muted">${enc.duration}</span>`}
+                  </div>
+                  <h3 class="font-editorial text-lg font-semibold text-charcoal leading-snug">${enc.title}</h3>
+                  <p class="text-xs text-muted leading-relaxed">${enc.desc}</p>
+                  <div class="pt-1 space-y-1 text-xs text-charcoal">
+                    <div class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-sage"></i><span>${enc.date} (${enc.duration})</span></div>
+                    <div class="flex items-center gap-1.5"><i data-lucide="${enc.mode === 'Virtual' ? 'video' : 'map-pin'}" class="w-3.5 h-3.5 text-sage"></i><span>${enc.location}</span></div>
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-borderSubtle flex flex-wrap items-center justify-between gap-2">
+                  ${enc.priorityBenefit && hasPriority ? `<span class="text-[11px] font-semibold text-amberTerra">Cupo prioritario habilitado</span>` : `<span class="text-[11px] text-muted">Recordatorio vía n8n</span>`}
+                  <button onclick="toggleEncounterRsvp('${enc.id}')" class="px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${enc.rsvp ? 'bg-sageSoft text-forest border border-sage/30' : 'bg-forest text-white hover:bg-forestDark'}">
+                    ${enc.rsvp ? 'Asistencia confirmada ✓' : (enc.mode === 'Virtual' ? 'Confirmar asistencia' : 'Reservar cupo')}
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Resumen de 3 puntos de la clínica anterior (sin videos largos) -->
+          <div class="bg-sand/55 border border-borderSubtle rounded-2xl p-5 space-y-3">
+            <div class="flex items-center gap-2 text-xs font-semibold text-forest">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-sage"></i>
+              <span>Resumen de 3 puntos · ${state.pastRecap.title}</span>
+            </div>
+            <ul class="space-y-2 text-xs sm:text-sm text-charcoal">
+              ${state.pastRecap.points.map(pt => `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-sage mt-1.5 shrink-0"></span><span>${pt}</span></li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      // 2. VITRINA DE CASOS REALES (CONECTADA EN VIVO AL PORTAFOLIO VIVO)
+      else if (state.communityTab === 'vitrina') {
+        const userShared = state.portfolio.filter(p => p.featured && p.communityConsent).map(p => ({
+          id: `user-${p.id}`,
+          author: 'Camila M. (Tú)',
+          region: 'Ibagué, Tolima',
+          course: p.course,
+          title: p.title,
+          result: 'Caso destacado validado en /operacion/entregas y compartido voluntariamente desde Portafolio Vivo.',
+          helpfulCount: 1,
+          helpedByMe: true,
+          isUserOwn: true,
+          questions: []
+        }));
+        const allCases = [...userShared, ...state.vitrinaCases];
+
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-sand/50 border border-borderSubtle text-xs text-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>Solo aparecen evidencias aprobadas con consentimiento explícito. Sin publicaciones vacías.</span>
+            <button onclick="switchView('portafolio')" class="text-forest font-semibold hover:underline shrink-0">Gestionar mis casos en Portafolio →</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${allCases.map(c => `
+              <div class="bg-surface border border-borderSubtle rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span class="px-2.5 py-0.5 rounded-full bg-amberSoft text-amberTerra font-semibold inline-flex items-center gap-1"><i data-lucide="award" class="w-3 h-3"></i>Caso real · ${c.course}</span>
+                    <span class="text-muted">${c.author} · ${c.region}</span>
+                  </div>
+                  <h3 class="font-editorial text-lg font-semibold text-charcoal leading-snug">${c.title}</h3>
+                  <p class="text-xs sm:text-sm text-charcoal bg-stoneBg p-3.5 rounded-xl border border-borderSubtle">${c.result}</p>
+
+                  ${c.questions.length ? `
+                    <div class="space-y-2 pt-1">
+                      ${c.questions.map(q => `
+                        <div class="text-xs p-2.5 rounded-xl bg-sageSoft/55 border border-borderSubtle space-y-1">
+                          <div><strong class="text-forest">${q.from}:</strong> <span class="text-charcoal">${q.text}</span></div>
+                          <div class="text-muted">↳ ${q.reply}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="pt-3 border-t border-borderSubtle space-y-3">
+                  ${!c.isUserOwn ? `
+                    <form onsubmit="submitVitrinaQuestion(event, '${c.id}')" class="flex items-center gap-2">
+                      <input id="vq-${c.id}" type="text" placeholder="Hacer 1 pregunta puntual al autor..." class="flex-1 px-3 py-1.5 rounded-xl bg-stoneBg border border-borderSubtle text-xs focus:outline-none focus:border-forest" />
+                      <button type="submit" class="px-3 py-1.5 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-forest">Preguntar</button>
+                    </form>
+                  ` : ''}
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] text-muted">Evidencia validada</span>
+                    ${!c.isUserOwn ? `
+                      <button onclick="toggleVitrinaHelpful('${c.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${c.helpedByMe ? 'bg-forest text-white' : 'bg-stoneBg border border-borderSubtle text-charcoal hover:border-forest'}">
+                        <i data-lucide="thumbs-up" class="w-3.5 h-3.5"></i>
+                        <span>Me sirvió (${c.helpfulCount})</span>
+                      </button>
+                    ` : `<span class="text-xs font-semibold text-sage">Publicado desde tu Portafolio ✓</span>`}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // 3. CLÍNICA DE CAMPO (SOS ESTRUCTURADO)
+      else if (state.communityTab === 'clinica') {
+        container.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm text-muted">Formato acotado: <strong class="text-charcoal">Programa + Bloqueo concreto + Dato de campo</strong>. Cada caso recibe una respuesta verificada.</p>
+            <button onclick="toggleClinicForm()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark shrink-0 inline-flex items-center gap-1.5">
+              <i data-lucide="${state.clinicFormOpen ? 'x' : 'plus'}" class="w-3.5 h-3.5"></i>
+              <span>${state.clinicFormOpen ? 'Cerrar formulario' : 'Publicar bloqueo de campo'}</span>
+            </button>
+          </div>
+
+          ${state.clinicFormOpen ? `
+            <form onsubmit="submitClinicSos(event)" class="bg-surface border border-forest/30 rounded-2xl p-5 space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs font-medium text-muted block mb-1">Programa</label>
+                  <select id="sos-course" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-xs font-semibold">
+                    <option value="biocorral">Escuela BioCorral</option>
+                    <option value="vap">Protocolo VAP</option>
+                    <option value="barnizado">Guía de Barnizado Natural</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-muted block mb-1">Dato medido / Evidencia</label>
+                  <input id="sos-metric" type="text" placeholder="Ej. Humedad 62% · Lote 70 aves" class="w-full px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="text-xs font-medium text-muted block mb-1">Describe el bloqueo concreto</label>
+                <textarea id="sos-blocker" rows="2" required placeholder="¿Qué problema puntual necesitas destrabar hoy en campo o taller?" class="w-full p-3 rounded-xl bg-stoneBg border border-borderSubtle text-xs focus:outline-none focus:border-forest"></textarea>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark">Enviar a Clínica de Campo</button>
+              </div>
+            </form>
+          ` : ''}
+
+          <div class="space-y-4">
+            ${state.clinicItems.map(item => `
+              <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold text-forest">${item.courseTitle}</span>
+                  <span class="text-muted">${item.author} · ${item.date}</span>
+                </div>
+                <p class="text-sm font-medium text-charcoal">${item.blocker}</p>
+                <div class="text-xs text-muted bg-stoneBg px-3 py-2 rounded-xl border border-borderSubtle inline-block">${item.metric}</div>
+
+                <div class="p-3.5 rounded-xl bg-sageSoft/70 border border-sage/25 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold text-sage inline-flex items-center gap-1"><i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Respuesta verificada</span>
+                    <button onclick="openCourseInAula('${item.docRef.courseId}', '${item.docRef.lessonId}', 'doc')" class="text-[11px] font-semibold text-forest hover:underline">${item.docRef.label} →</button>
+                  </div>
+                  <p class="text-xs text-charcoal leading-relaxed">${item.verifiedReply}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // 4. DIRECTORIO TERRITORIAL (OPT-IN PRIVADO POR DEFECTO)
+      else if (state.communityTab === 'directorio') {
+        container.innerHTML = `
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-sm font-semibold text-charcoal">Tu presencia territorial es privada por defecto</div>
+              <p class="text-xs text-muted">Activa esta opción solo si deseas conectar con otros practicantes en tu región (<strong class="text-charcoal">Ibagué, Tolima</strong>) para compartir insumos o visitas.</p>
+            </div>
+            <label class="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+              <input type="checkbox" ${state.directoryOptIn ? 'checked' : ''} onchange="toggleDirectoryOptIn()" class="sr-only peer" />
+              <span class="w-9 h-5 rounded-full bg-borderSubtle peer-checked:bg-sage relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
+              <span class="text-xs font-semibold ${state.directoryOptIn ? 'text-sage' : 'text-muted'}">${state.directoryOptIn ? 'Visible (opt-in)' : 'Privado'}</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${state.directoryOptIn ? `
+              <div class="bg-sageSoft/60 border border-sage/35 rounded-2xl p-5 space-y-2">
+                <span class="text-[11px] font-semibold text-sage">Tu perfil · Visible</span>
+                <h3 class="font-editorial text-base font-semibold text-charcoal">Camila M.</h3>
+                <div class="text-xs font-medium text-forest">Ibagué, Tolima</div>
+                <p class="text-xs text-muted">Escuela BioCorral · Protocolo VAP · Barnizado Natural</p>
+              </div>
+            ` : ''}
+            ${state.directoryPeers.map(p => `
+              <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-1.5 text-[11px] font-semibold text-sage"><i data-lucide="map-pin" class="w-3 h-3"></i><span>${p.region}</span></div>
+                  <h3 class="font-editorial text-base font-semibold text-charcoal">${p.name}</h3>
+                  <div class="text-xs font-medium text-forest">${p.vertical}</div>
+                  <p class="text-xs text-muted leading-relaxed">${p.interest}</p>
+                </div>
+                <button onclick="showToast('Solicitud de contacto enviada a ${p.name} (requiere aceptación mutua).')" class="w-full py-2 rounded-xl bg-stoneBg border border-borderSubtle hover:border-forest text-xs font-semibold text-forest transition-colors">
+                  Solicitar contacto
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================
+    // VISTA 5: FACILITADOR (/operacion/entregas)
+    // =========================================================
+    function setQueueFilter(val) {
+      state.queueFilter = val;
+      document.querySelectorAll('.qf-btn').forEach(b => {
+        const active = b.dataset.qf === val;
+        b.className = active
+          ? 'qf-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-forest text-white'
+          : 'qf-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-surface border border-borderSubtle text-muted hover:text-charcoal';
+      });
+      renderFacilitador();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderFacilitador() {
+      const kh = computeGlobalKH();
+
+      // 1. 4 niveles KH-PED-01
+      const khCards = [
+        { name: '1. Acceso', pct: kh.acceso, sub: '3 concesiones activas', bar: 'bg-forest' },
+        { name: '2. Participación', pct: kh.participacion, sub: `${kh.docDone}/${kh.docTotal} ítems Hub Docs`, bar: 'bg-sage' },
+        { name: '3. Desempeño observado', pct: kh.desempeno, sub: `${kh.toolRuns} usos · ${kh.evalOk}/${kh.evalTot} evals · ${kh.repOk}/${kh.repTot} rep.`, bar: 'bg-amberTerra' },
+        { name: '4. Aplicación (30/60/90d)', pct: kh.aplicacion, sub: `${kh.retosOk}/${kh.retosTot} retos · ${kh.mDone}/3 hitos`, bar: 'bg-sage' }
+      ];
+      document.getElementById('fac-kh-levels').innerHTML = khCards.map(c => `
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-charcoal">${c.name}</span>
+            <span class="font-bold text-forest">${c.pct}%</span>
+          </div>
+          <div class="w-full h-1.5 bg-stoneBg rounded-full overflow-hidden">
+            <div class="h-full ${c.bar} rounded-full" style="width:${c.pct}%"></div>
+          </div>
+          <div class="text-[11px] text-muted">${c.sub}</div>
+        </div>
+      `).join('');
+
+      // 2. Desglose por programa (3 dimensiones)
+      document.getElementById('fac-courses-dims').innerHTML = Object.values(COURSES_DATA).map(c => {
+        const a = computeCourseAnalytics(c.id);
+        return `
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-editorial text-base font-semibold text-charcoal">${c.title}</h4>
+              <span class="text-xs font-semibold text-forest">${a.overall}%</span>
+            </div>
+            ${renderDimBar('Consumo y consulta', a.consumo, 'bg-forest')}
+            ${renderDimBar('Uso y ejecución', a.uso, 'bg-amberTerra')}
+            ${renderDimBar('Aplicación en campo', a.aplicacion, 'bg-sage')}
+          </div>
+        `;
+      }).join('');
+
+      // 3. Matriz detallada de 7 recursos + acumulado global
+      document.getElementById('fac-global-summary').innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-stoneBg border border-borderSubtle text-charcoal font-medium">Simuladores: <strong>${kh.toolRuns} usos</strong></span>
+        <span class="px-2.5 py-1 rounded-lg bg-stoneBg border border-borderSubtle text-charcoal font-medium">Checklists: <strong>${kh.docDone}/${kh.docTotal}</strong></span>
+        <span class="px-2.5 py-1 rounded-lg bg-stoneBg border border-borderSubtle text-charcoal font-medium">Evaluaciones: <strong>${kh.evalOk}/${kh.evalTot}</strong></span>
+      `;
+
+      document.getElementById('fac-matrix-body').innerHTML = Object.values(COURSES_DATA).map(c => {
+        const s = computeCourseAnalytics(c.id).summary;
+        return `
+          <tr>
+            <td class="py-3 pr-4 font-semibold text-charcoal">${c.title}</td>
+            <td class="py-3 px-2 text-muted">${s.introDone}/${s.introTotal}</td>
+            <td class="py-3 px-2 text-muted">${s.capDone}/${s.capTotal}</td>
+            <td class="py-3 px-2 text-muted">${s.docDone}/${s.docTotal}</td>
+            <td class="py-3 px-2 font-medium text-forest">${s.toolRuns} usos</td>
+            <td class="py-3 px-2 text-muted">${s.evalBest !== null ? s.evalBest + '%' : 'Pend.'} (${s.evalApproved}/${s.evalTotal})</td>
+            <td class="py-3 px-2 text-muted">${s.repValid}/${s.repTotal} val.</td>
+            <td class="py-3 pl-2 font-medium text-sage">${s.retoApproved}/${s.retoTotal} apr.</td>
+          </tr>
+        `;
+      }).join('');
+
+      // 4. Cola de revisión (/operacion/entregas)
+      const list = state.deliveries.filter(d => state.queueFilter === 'all' || d.status === state.queueFilter);
+      const badgeMap = {
+        pending: 'bg-amberSoft text-amberTerra',
+        adjustments: 'bg-red-50 text-red-700',
+        approved: 'bg-sageSoft text-sage'
+      };
+      const labelMap = { pending: 'Pendiente', adjustments: 'Con ajustes', approved: 'Aprobada' };
+
+      document.getElementById('fac-queue-list').innerHTML = list.map(d => `
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-0.5 rounded-full font-semibold ${badgeMap[d.status]}">${labelMap[d.status]}</span>
+                <span class="font-medium text-forest">${d.type}</span>
+                <span class="text-muted">· ${d.courseTitle} · ${d.date}</span>
+                ${d.featured ? `<span class="px-2 py-0.5 rounded-full bg-sand text-amberTerra font-semibold inline-flex items-center gap-1"><i data-lucide="award" class="w-3 h-3"></i>Caso destacado</span>` : ''}
+              </div>
+              <h4 class="font-editorial text-base font-semibold text-charcoal mt-1">${d.title}</h4>
+            </div>
+            <span class="text-xs text-muted bg-stoneBg px-2.5 py-1 rounded-lg border border-borderSubtle">${d.file || 'Sin adjunto'}</span>
+          </div>
+
+          <p class="text-xs sm:text-sm text-charcoal bg-stoneBg p-3.5 rounded-xl border border-borderSubtle">${d.note}</p>
+
+          <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+            <input id="fb-${d.id}" type="text" value="${d.feedback || ''}" placeholder="Escribe retroalimentación para el estudiante..." class="flex-1 px-3 py-2 rounded-xl bg-stoneBg border border-borderSubtle text-xs focus:outline-none focus:border-forest" />
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="toggleFeaturedDelivery('${d.id}')" class="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${d.featured ? 'bg-amberTerra text-white border-amberTerra' : 'bg-stoneBg text-charcoal border-borderSubtle hover:border-amberTerra hover:text-amberTerra'}">
+                <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                <span>${d.featured ? 'Caso destacado ✓' : 'Caso destacado'}</span>
+              </button>
+              <button onclick="reviewDelivery('${d.id}', 'adjustments')" class="px-3.5 py-2 rounded-xl bg-amberSoft text-amberTerra text-xs font-semibold hover:bg-amberTerra hover:text-white transition-colors">
+                Pedir ajustes
+              </button>
+              <button onclick="reviewDelivery('${d.id}', 'approved')" class="px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark transition-colors">
+                Aprobar / Validar
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('') || `<div class="p-8 text-center bg-surface border border-borderSubtle rounded-2xl text-sm text-muted">No hay entregas en esta categoría.</div>`;
+    }
+
+    function renderDimBar(label, pct, barCls) {
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-muted">${label}</span>
+            <span class="font-semibold text-charcoal">${pct}%</span>
+          </div>
+          <div class="w-full h-1.5 bg-stoneBg rounded-full overflow-hidden">
+            <div class="h-full ${barCls} rounded-full" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function reviewDelivery(deliveryId, newStatus) {
+      const d = state.deliveries.find(x => x.id === deliveryId);
+      if (!d) return;
+      const wasBcRetoApproved = isAdvDocUnlocked();
+      const fbInput = document.getElementById(`fb-${deliveryId}`);
+      d.feedback = fbInput ? fbInput.value.trim() : d.feedback;
+      d.status = newStatus;
+
+      // Sincronizar estado en el Aula
+      const target = state.progress[d.lessonId]?.[d.resKey];
+      if (target) {
+        if (d.resKey === 'reporte') target.status = newStatus === 'approved' ? 'validated' : 'adjustments';
+        if (d.resKey === 'reto') target.status = newStatus === 'approved' ? 'approved' : 'adjustments';
+      }
+
+      // Si se aprueba, agregar o sincronizar en el Portafolio Vivo (privado por defecto)
+      if (newStatus === 'approved') {
+        const existing = state.portfolio.find(p => p.id === d.id);
+        if (!existing) {
+          state.portfolio.unshift({
+            id: d.id,
+            type: d.resKey === 'reto' ? 'Reto práctico' : 'Reporte validado',
+            title: d.title,
+            course: d.courseTitle,
+            date: d.date,
+            isPublic: false,
+            featured: Boolean(d.featured),
+            communityConsent: false
+          });
+        } else {
+          existing.featured = Boolean(d.featured);
+        }
+      }
+
+      saveState();
+      renderAll();
+
+      if (newStatus === 'approved' && !wasBcRetoApproved && isAdvDocUnlocked()) {
+        showToast('Reto aprobado · Insignia emitida y Hub Doc Avanzado desbloqueado.');
+      } else {
+        showToast(newStatus === 'approved' ? 'Entrega aprobada. Aula, Portafolio y métricas actualizadas.' : 'Ajustes solicitados. Aviso visible en Mi Hub.');
+      }
+    }
+
+    function toggleFeaturedDelivery(deliveryId) {
+      const d = state.deliveries.find(x => x.id === deliveryId);
+      if (!d) return;
+      // Si estaba pendiente, al destacarlo también se aprueba
+      if (d.status !== 'approved') {
+        d.featured = true;
+        reviewDelivery(deliveryId, 'approved');
+        return;
+      }
+      d.featured = !d.featured;
+      const pItem = state.portfolio.find(p => p.id === d.id);
+      if (pItem) pItem.featured = d.featured;
+      saveState();
+      renderAll();
+      showToast(d.featured ? 'Marcada como Caso destacado de aplicación.' : 'Mención de caso destacado retirada.');
+    }
+
+    // =========================================================
+    // MODALES DE GAMIFICACIÓN: PULSO, HUB DOC AVANZADO Y QR SVG
+    // =========================================================
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function openPulseModal() {
+      const count = getActivePulseCount();
+      document.getElementById('pulse-modal-count').textContent = `${count} semanas aplicando`;
+      document.getElementById('pulse-weeks-strip').innerHTML = state.pulseWeeks.map(w => `
+        <div class="flex flex-col items-center gap-1.5 text-center" title="${w.note}">
+          <div class="w-full h-7 rounded-lg flex items-center justify-center ${w.active ? 'bg-forest text-white' : 'bg-sand text-muted'}">
+            <i data-lucide="${w.active ? 'check' : 'minus'}" class="w-3.5 h-3.5"></i>
+          </div>
+          <span class="text-[10px] font-medium text-muted">${w.label}</span>
+        </div>
+      `).join('');
+      openModal('pulse-modal');
+    }
+
+    function openAdvDocModal() {
+      openModal('adv-doc-modal');
+    }
+
+    function copyAdvDocFormula() {
+      const text = 'Guía Avanzada BioCorral v2.0: Larva Hermetia illucens 10-15% | Bore picado 15-20% | Grano germinado 10-15% | Base balanceada 50-65%.';
+      copyToClipboard(text, 'Proporciones copiadas al portapapeles.');
+    }
+
+    function openQrModal(badgeId) {
+      const b = computeBadges().find(x => x.id === badgeId);
+      if (!b) return;
+      activeQrUrl = b.url;
+      document.getElementById('qr-modal-title').textContent = b.title;
+      document.getElementById('qr-modal-code').textContent = b.code;
+      document.getElementById('qr-modal-url').textContent = b.url.replace('https://', '');
+      document.getElementById('qr-modal-criterion').textContent = b.criterion;
+      document.getElementById('qr-svg-container').innerHTML = generateQrSvg(b.code);
+      openModal('qr-modal');
+    }
+
+    // Genera un código QR determinista y nítido en SVG basado en el código de verificación
+    function generateQrSvg(seedStr) {
+      const size = 21;
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const nextBit = () => {
+        hash ^= hash << 13; hash ^= hash >>> 17; hash ^= hash << 5;
+        return (hash >>> 0) % 2 === 0;
+      };
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+      let rects = '';
+      // 3 patrones de posición clásicos
+      const drawFinder = (ox, oy) => {
+        rects += `<rect x="${ox}" y="${oy}" width="7" height="7" rx="1" fill="#1E3A2F"/>`;
+        rects += `<rect x="${ox + 1}" y="${oy + 1}" width="5" height="5" rx="0.5" fill="#F7F5F0"/>`;
+        rects += `<rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" rx="0.4" fill="#1E3A2F"/>`;
+      };
+      drawFinder(0, 0);
+      drawFinder(size - 7, 0);
+      drawFinder(0, size - 7);
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (isFinder(r, c)) continue;
+          if ((r === 7 && c <= 7) || (c === 7 && r <= 7)) continue;
+          if (nextBit()) {
+            rects += `<rect x="${c}" y="${r}" width="0.92" height="0.92" rx="0.18" fill="#1E3A2F"/>`;
+          }
+        }
+      }
+      return `<svg viewBox="-1 -1 ${size + 2} ${size + 2}" class="w-full h-full" role="img" aria-label="Código QR ${seedStr}">${rects}</svg>`;
+    }
+
+    function copyQrVerificationLink() {
+      copyToClipboard(activeQrUrl, 'Enlace de verificación copiado.');
+    }
+
+    function copyToClipboard(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(successMsg);
+      } catch (e) {
+        showToast('No fue posible copiar automáticamente.');
+      }
+    }
+
+    // =========================================================
+    // NAVEGACIÓN, PANELES COLAPSABLES, ENFOQUE Y SSO
+    // =========================================================
+    function switchView(viewName) {
+      state.currentView = viewName;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.top-nav-btn').forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        btn.classList.toggle('bg-forest', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-muted', !active);
+      });
+
+      if (viewName === 'aula') applyPanelStates();
+      else closeMobileDrawers();
+      saveState();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openCourseInAula(courseId, lessonId = null, resKey = null) {
+      state.activeCourseId = courseId;
+      const c = COURSES_DATA[courseId];
+      state.activeLessonId = lessonId || c.lessons[0].id;
+      const l = c.lessons.find(x => x.id === state.activeLessonId) || c.lessons[0];
+      state.activeResourceKey = resKey && l.resources.includes(resKey) ? resKey : l.resources[0];
+      saveState(); renderAll(); switchView('aula');
+    }
+
+    function selectProgram(cid) { openCourseInAula(cid); }
+    function selectLesson(lid) {
+      state.activeLessonId = lid;
+      state.activeResourceKey = getActiveLesson().resources[0];
+      state.aulaFeedback = '';
+      saveState(); renderAula(); closeMobileDrawers();
+      if (window.lucide) lucide.createIcons();
+    }
+    function selectResource(rk) {
+      state.activeResourceKey = rk;
+      state.aulaFeedback = '';
+      saveState(); renderAula();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleLeftPanel(force) {
+      state.leftPanelOpen = typeof force === 'boolean' ? force : !state.leftPanelOpen;
+      if (window.innerWidth < 1024 && state.leftPanelOpen) state.rightPanelOpen = false;
+      applyPanelStates();
+    }
+    function toggleRightPanel(force) {
+      state.rightPanelOpen = typeof force === 'boolean' ? force : !state.rightPanelOpen;
+      if (window.innerWidth < 1024 && state.rightPanelOpen) state.leftPanelOpen = false;
+      applyPanelStates();
+    }
+    function toggleCleanScreen() {
+      const bothClosed = !state.leftPanelOpen && !state.rightPanelOpen;
+      state.leftPanelOpen = bothClosed;
+      state.rightPanelOpen = bothClosed && window.innerWidth >= 1024;
+      applyPanelStates();
+      showToast(bothClosed ? 'Paneles restaurados.' : 'Modo Solo Lectura activado.');
+    }
+    function closeMobileDrawers() {
+      if (window.innerWidth < 1024) {
+        state.leftPanelOpen = false;
+        state.rightPanelOpen = false;
+        applyPanelStates();
+      }
+    }
+    function applyPanelStates() {
+      const leftEl = document.getElementById('aula-left-panel');
+      const rightEl = document.getElementById('aula-right-panel');
+      const btnL = document.getElementById('btn-toggle-left');
+      const btnR = document.getElementById('btn-toggle-right');
+      const btnC = document.getElementById('btn-clean-screen');
+      const ov = document.getElementById('drawer-overlay');
+
+      leftEl.classList.toggle('is-collapsed', !state.leftPanelOpen);
+      rightEl.classList.toggle('is-collapsed', !state.rightPanelOpen);
+
+      [ [btnL, state.leftPanelOpen], [btnR, state.rightPanelOpen] ].forEach(([b, on]) => {
+        b.classList.toggle('bg-sageSoft', on);
+        b.classList.toggle('border-forest/20', on);
+        b.classList.toggle('text-forest', on);
+        b.classList.toggle('bg-surface', !on);
+        b.classList.toggle('border-borderSubtle', !on);
+        b.classList.toggle('text-muted', !on);
+      });
+
+      const clean = !state.leftPanelOpen && !state.rightPanelOpen;
+      btnC.classList.toggle('bg-forest', clean);
+      btnC.classList.toggle('text-white', clean);
+      btnC.classList.toggle('bg-stoneBg', !clean);
+      btnC.classList.toggle('text-charcoal', !clean);
+
+      const showOv = window.innerWidth < 1024 && (state.leftPanelOpen || state.rightPanelOpen) && state.currentView === 'aula';
+      ov.classList.toggle('hidden', !showOv);
+    }
+
+    function toggleFocusMode() {
+      state.focusMode = !state.focusMode;
+      document.body.classList.toggle('focus-mode', state.focusMode);
+      const track = document.getElementById('focus-track');
+      const thumb = document.getElementById('focus-thumb');
+      if (state.focusMode) {
+        track.classList.replace('bg-borderSubtle', 'bg-forest');
+        thumb.classList.replace('translate-x-0', 'translate-x-3');
+        if (state.currentView === 'aula') { state.leftPanelOpen = false; state.rightPanelOpen = false; applyPanelStates(); }
+      } else {
+        track.classList.replace('bg-forest', 'bg-borderSubtle');
+        thumb.classList.replace('translate-x-3', 'translate-x-0');
+      }
+    }
+
+    function openSsoModal() {
+      const m = document.getElementById('sso-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeSsoModal() {
+      const m = document.getElementById('sso-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function confirmSsoJump() {
+      closeSsoModal();
+      showToast('Salto autenticado SSO hacia biocorral.iwage.co/escuela.');
+    }
+
+    function showToast(msg) {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-3 rounded-xl bg-forest text-white text-xs font-medium shadow-lg flex items-center gap-2 transition-opacity duration-300';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amberTerra shrink-0"></span><span>${msg}</span>`;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      switchView(state.currentView || 'hub');
+    });
+  </script>
+</body>
+</html>
