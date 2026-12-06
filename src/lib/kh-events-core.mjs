@@ -116,7 +116,10 @@ export function classifyEventBookingMode(recurso, edicion = null) {
       modalidadEdicion === 'virtual' ||
       (!edicion && ['asincrono', 'descargable', 'sincronico', 'interactivo'].includes(modalidadRecurso));
     const modoAgendamiento = String(recurso?.acompanamiento_json?.modo_agendamiento || '').trim();
-    const requiresReservasSlot = modoAgendamiento === 'disponibilidad' || modoAgendamiento === 'fecha_fija';
+    const momentoReserva = String(recurso?.acompanamiento_json?.momento_reserva || '').trim();
+    const requiresReservasSlot =
+      momentoReserva !== 'despues_compra' &&
+      (modoAgendamiento === 'disponibilidad' || modoAgendamiento === 'fecha_fija');
     return {
       isEvent,
       isVirtualOnly,

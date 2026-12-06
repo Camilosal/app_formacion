@@ -17,7 +17,10 @@ import {
   validateAcompanamientoDefinition,
   validateRelationGraph,
 } from '../src/lib/kh-domain-core.mjs';
-import { classifyEventBookingMode } from '../src/lib/kh-events-core.mjs';
+import {
+  buildReservasAvailabilityConfigFromEdition,
+  classifyEventBookingMode,
+} from '../src/lib/kh-events-core.mjs';
 import {
   PEDAGOGICAL_GATE_CRITERIA,
   evaluateEditorialTransition,
@@ -148,6 +151,28 @@ test('KH-11.1 desacopla modalidad de agenda sin alterar los 11 tipos legacy', ()
     acompanamiento_json: { modo_agendamiento: 'disponibilidad' },
   });
   assert.deepEqual(virtualConAgenda, { isEvent: false, isVirtualOnly: true, requiresReservasSlot: true });
+
+  const prepagoPostCompra = classifyEventBookingMode({
+    tipo_recurso: 'acompanamiento',
+    modalidad_entrega: 'sincronico',
+    acompanamiento_json: { modo_agendamiento: 'disponibilidad', momento_reserva: 'despues_compra' },
+  });
+  assert.deepEqual(prepagoPostCompra, { isEvent: false, isVirtualOnly: true, requiresReservasSlot: false });
+  assert.deepEqual(
+    buildReservasAvailabilityConfigFromEdition({
+      tipo_recurso: 'acompanamiento',
+      modalidad_entrega: 'sincronico',
+      acompanamiento_json: { modo_agendamiento: 'disponibilidad', momento_reserva: 'despues_compra' },
+    }),
+    { tipo_disponibilidad: 'inmediato', config_disponibilidad: null },
+  );
+
+  const prepagoAntesCompra = classifyEventBookingMode({
+    tipo_recurso: 'acompanamiento',
+    modalidad_entrega: 'sincronico',
+    acompanamiento_json: { modo_agendamiento: 'disponibilidad', momento_reserva: 'antes_compra' },
+  });
+  assert.deepEqual(prepagoAntesCompra, { isEvent: false, isVirtualOnly: true, requiresReservasSlot: true });
 
   const revisionAsincrona = classifyEventBookingMode({
     tipo_recurso: 'acompanamiento',

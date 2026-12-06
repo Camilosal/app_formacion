@@ -139,7 +139,10 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const bookingMode = classifyEventBookingMode(bundle.recurso, edicion);
-  const isPresencial = bookingMode.requiresReservasSlot;
+  const isAcompanamientoPostPurchase =
+    bundle.recurso?.tipo_recurso === 'acompanamiento' &&
+    String(bundle.recurso?.acompanamiento_json?.momento_reserva || 'despues_compra').trim() !== 'antes_compra';
+  const isPresencial = bookingMode.requiresReservasSlot && !isAcompanamientoPostPurchase;
 
   if (isPresencial && !disponibilidadId) {
     return json(
