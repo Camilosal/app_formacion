@@ -3,6 +3,9 @@ import OperacionSidebar from '../OperacionSidebar.astro';
 interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; }
 const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
+const headerLinks = shell === 'operations'
+  ? navigation.groups.filter((g) => !g.collapsed && g.id !== 'curso-actual').flatMap((g) => g.items).slice(0, 5)
+  : links;
 const cta = navigation.cta || null;
 const isApp = shell === 'operations' || shell === 'learning';
 ---
@@ -18,7 +21,7 @@ const isApp = shell === 'operations' || shell === 'learning';
       {shell === 'operations' && <span class="hidden rounded-full bg-[var(--color-surface-muted)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)] sm:inline">Operación</span>}
     </div>
     {shell !== 'auth' && shell !== 'learning' && <nav class="hidden items-center gap-1 lg:flex" aria-label="Navegación principal">
-      {links.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class={`ui-nav-link ${link.variant === 'secondary' ? 'ml-2 border border-[var(--color-border)]' : ''}`}>{link.label}</a>)}
+      {headerLinks.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class={`ui-nav-link ${link.primary ? 'ml-1 bg-[var(--color-brand)] font-semibold text-[var(--color-on-brand)] hover:opacity-95' : link.variant === 'secondary' ? 'ml-2 border border-[var(--color-border)]' : ''}`}>{link.label}</a>)}
     </nav>}
     <div class="flex items-center gap-2">
       {shell === 'operations' && <button id="toggle-inline-help-btn" type="button" aria-pressed="true" class="ui-button-secondary hidden text-xs xl:inline-flex">Ayuda inline: ON</button>}

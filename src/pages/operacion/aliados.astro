@@ -20,7 +20,7 @@ if (!session) {
 
 const isSuperadmin = String(session.role || '').toLowerCase() === 'superadmin';
 
-const [marcasRes, prodRes, licRes, recRes, matRes, certRes] = await Promise.all([
+const [marcasRes, prodRes, licRes, recRes, matRes, certRes, habRes] = await Promise.all([
   strapiFetch<Record<string, any>>('marcas-origen', {
     status: 'published',
     populate: ['productores'],
@@ -53,6 +53,11 @@ const [marcasRes, prodRes, licRes, recRes, matRes, certRes] = await Promise.all(
   isSuperadmin
     ? strapiFetch<Record<string, any>>('certificados', { populate: ['matricula'], pagination: { pageSize: 250 } }).catch(() => ({ data: [] }))
     : Promise.resolve({ data: [] }),
+  strapiFetch<Record<string, any>>('habilitaciones-especialistas', {
+    populate: ['marca', 'recurso', 'perfil_productor'],
+    sort: ['updatedAt:desc'],
+    pagination: { pageSize: 100 },
+  }).catch(() => ({ data: [] })),
 ]);
 
 const marcas = (marcasRes.data || [])
@@ -64,6 +69,10 @@ const productores = (prodRes.data || [])
   .map(serializeProducerProfile)
   .filter((p): p is Record<string, any> => Boolean(p))
   .filter((p) => isSuperadmin || operatorMatchesResourceBrand(session, { marcaSlug: p.marcaSlug }));
+
+const habilitaciones = (habRes.data || []).filter(
+  (h: any) => isSuperadmin || operatorMatchesResourceBrand(session, { marca: h.marca || h.recurso?.marca }),
+);
 
 const licencias = (licRes.data || []).map((lic: any) => ({
   ...lic,
@@ -78,22 +87,22 @@ const licencias = (licRes.data || []).map((lic: any) => ({
 const recursosPub = recRes.data || [];
 ---
 
-<PortalLayout title="Red de Aliados Multi-Marca y Licencias · Operación KH-09.1" activeNav="operacion">
+<PortalLayout title="Aliados, Especialistas y Licencias · Studio" activeNav="operacion">
   <Container class="py-8 space-y-8">
     <PageHeader
-      eyebrow="KH-09.1 · Ecosistema Multi-Marca"
-      title="Aliados Curados, Productores y Licencias Institucionales"
+      eyebrow="Ecosistema / Aliados y especialistas"
+      title="Aliados, Especialistas y Convenios"
       description={isSuperadmin
-        ? 'Curaduría de marcas aliadas, confianza progresiva (curado -> verificado autónomo) y convenios institucionales con cupo N.'
-        : 'Gestión acotada de tu marca aliada y perfiles públicos de autoría.'}
+        ? 'Gestiona marcas aliadas, especialistas habilitados para acompañamientos y convenios institucionales.'
+        : 'Gestiona tu marca aliada, especialistas habilitados y perfiles públicos.'}
       class="pb-4 border-b border-[var(--color-border)]"
     >
       <nav class="text-xs text-[var(--color-text-muted)] flex flex-wrap gap-1.5">
-        <a href="/operacion" class="hover:text-[var(--color-text)]">Operación</a>
+        <a href="/operacion" class="hover:text-[var(--color-text)]">Mi trabajo</a>
         <span>/</span>
-        <a href="/operacion/gobernanza" class="hover:text-[var(--color-text)]">Gobernanza</a>
+        <a href="/operacion/gobernanza" class="hover:text-[var(--color-text)]">Revisiones</a>
         <span>/</span>
-        <span class="font-semibold text-[var(--color-text)]">Aliados y Licencias</span>
+        <span class="font-semibold text-[var(--color-text)]">Aliados y especialistas</span>
       </nav>
     </PageHeader>
 
@@ -101,7 +110,7 @@ const recursosPub = recRes.data || [];
 
     {isSuperadmin && (
       <section class="ui-card p-5 space-y-4">
-        <h2 class="text-base font-bold text-[var(--color-text)]">Alta / Actualización de Marca Aliada (`marca-origen`)</h2>
+        <h2 class="text-base font-bold text-[var(--color-text)]">Alta o actualización de marca aliada</h2>
         <form id="form-marca-aliado" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div>
             <label class="block font-semibold text-[var(--color-text)] mb-1" for="ma-nombre">Nombre público *</label>
@@ -261,9 +270,90 @@ const recursosPub = recRes.data || [];
       </div>
     </section>
 
+    <section class="ui-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-[var(--color-text)]">Especialistas habilitados para acompañamientos ({habilitaciones.length})</h2>
+          <p class="text-xs text-[var(--color-text-muted)]">
+            Un especialista con habilitación activa puede atender sesiones prepagadas y entrar a Mis acompañamientos con su sesión del portal.
+          </p>
+        </div>
+      </div>
+
+      <form id="form-aliados-habilitacion" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-b border-[var(--color-border)] pb-4">
+        <div>
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="hab-marca">Marca / Escuela *</label>
+          <select id="hab-marca" name="marcaSlug" required class="w-full ui-control">
+            {marcas.map((m) => (
+              <option value={m.slug}>{m.nombre}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="hab-sub">Identificador estable (sin @) *</label>
+          <input id="hab-sub" name="especialista_subject_key" required placeholder="Ej. spec_laura_perez" class="w-full ui-control font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="hab-pres">ID operativo en Reservas *</label>
+          <input id="hab-pres" name="prestador_operativo_id" required placeholder="Ej. prest_laura_01" class="w-full ui-control font-mono" />
+        </div>
+        <div>
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="hab-mod">Modalidad autorizada</label>
+          <select id="hab-mod" name="modalidad" class="w-full ui-control">
+            <option value="sincronico">En vivo por videollamada</option>
+            <option value="presencial">Presencial</option>
+            <option value="hibrido">Híbrido</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-[var(--color-text)] mb-1" for="hab-prod">Perfil productor (opcional)</label>
+          <select id="hab-prod" name="perfilProductorDocumentId" class="w-full ui-control">
+            <option value="">— Sin vincular —</option>
+            {productores.map((p) => (
+              <option value={p.documentId}>{p.nombrePublico} ({p.codigo})</option>
+            ))}
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="ui-button w-full">Habilitar especialista</button>
+        </div>
+      </form>
+
+      {habilitaciones.length === 0 ? (
+        <p class="text-xs text-[var(--color-text-muted)]">Aún no hay especialistas habilitados.</p>
+      ) : (
+        <div class="space-y-2 text-xs">
+          {habilitaciones.map((h: any) => (
+            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-semibold text-[var(--color-text)]">
+                  {h.perfil_productor?.nombre_publico || h.especialista_subject_key} · <span class="font-mono">{h.codigo}</span>
+                </p>
+                <p class="text-[var(--color-text-muted)]">
+                  Prestador: <span class="font-mono">{h.prestador_operativo_id}</span> · Marca: {h.marca?.nombre || h.marca?.slug || 'Todas'}
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <StatusBadge tone={h.estado === 'activa' ? 'success' : 'warning'}>{h.estado}</StatusBadge>
+                {h.estado === 'activa' && (
+                  <button
+                    type="button"
+                    data-suspend-hab={h.documentId}
+                    class="ui-button-ghost text-xs text-[var(--color-danger)] cursor-pointer"
+                  >
+                    Suspender
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
     {isSuperadmin && (
       <section class="ui-card p-5 space-y-4">
-        <h2 class="text-base font-bold text-[var(--color-text)]">Convenios y Licencias Institucionales (`institucional`)</h2>
+        <h2 class="text-base font-bold text-[var(--color-text)]">Convenios y Licencias Institucionales</h2>
         <form id="form-licencia" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-b border-[var(--color-border)] pb-4">
           <div>
             <label class="block font-semibold text-[var(--color-text)] mb-1" for="lic-org">Organización *</label>
@@ -430,6 +520,53 @@ const recursosPub = recRes.data || [];
         return;
       }
       showFb(json.error || 'No se pudo crear el convenio.', true);
+    });
+
+    document.getElementById('form-aliados-habilitacion')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.currentTarget);
+      const sub = String(fd.get('especialista_subject_key') || '').trim();
+      if (sub.includes('@')) {
+        showFb('El identificador estable no puede ser un correo electrónico.', true);
+        return;
+      }
+      const res = await fetch('/api/operacion/recursos/habilitaciones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          marcaSlug: fd.get('marcaSlug'),
+          perfilProductorDocumentId: fd.get('perfilProductorDocumentId') || undefined,
+          especialista_subject_key: sub,
+          prestador_operativo_id: fd.get('prestador_operativo_id'),
+          estado: 'activa',
+          modalidades_habilitadas_json: [String(fd.get('modalidad') || 'sincronico')],
+          vigencia_desde: new Date().toISOString(),
+          vigencia_hasta: new Date(Date.now() + 365 * 86400000).toISOString(),
+          zona_horaria: 'America/Bogota',
+          criterios_curaduria_json: { aprobado_tecnico: true, aprobado_editorial: true },
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        window.location.reload();
+        return;
+      }
+      showFb(json.error || 'No se pudo habilitar el especialista.', true);
+    });
+
+    document.querySelectorAll('[data-suspend-hab]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/recursos/habilitaciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'suspend',
+            documentId: btn.getAttribute('data-suspend-hab'),
+            motivo: 'Suspendido desde Aliados y especialistas',
+          }),
+        });
+        if (res.ok) window.location.reload();
+      });
     });
   </script>
 </PortalLayout>

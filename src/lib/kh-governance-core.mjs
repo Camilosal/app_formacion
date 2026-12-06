@@ -25,6 +25,7 @@ export const EDITORIAL_ROLES = [
   'revisor_editorial',
   'curador_catalogo',
   'facilitador_mediador',
+  'especialista_acompanamiento',
   'auditor_lectura',
 ];
 
@@ -35,8 +36,9 @@ export const EDITORIAL_ROLE_LABELS = {
   coautor: 'Coautor / Maestro de Campo',
   revisor_tecnico: 'Revisor Técnico',
   revisor_editorial: 'Revisor Editorial / Pedagógico',
-  curador_catalogo: 'Curador de Catálogo y DAG',
+  curador_catalogo: 'Curador de Catálogo y Ruta',
   facilitador_mediador: 'Facilitador / Mediador de Cohortes',
+  especialista_acompanamiento: 'Especialista de Acompañamiento',
   auditor_lectura: 'Auditor de Solo Lectura',
 };
 
@@ -59,6 +61,7 @@ export const GOVERNANCE_CAPABILITIES = {
   UPDATE_MATURITY: 'update_maturity',
   UPDATE_PRODUCTION_STATE: 'update_production_state',
   MANAGE_SPECIALIST_HABILITATIONS: 'manage_specialist_habilitations',
+  OPERATE_OWN_ACOMPANAMIENTOS: 'operate_own_acompanamientos',
 };
 
 const ALL_CAPS = Object.values(GOVERNANCE_CAPABILITIES);
@@ -116,6 +119,10 @@ export const ROLE_CAPABILITIES_MATRIX = {
   facilitador_mediador: [
     GOVERNANCE_CAPABILITIES.VIEW_GOVERNANCE,
     GOVERNANCE_CAPABILITIES.OPERATE_EDITIONS,
+    GOVERNANCE_CAPABILITIES.OPERATE_OWN_ACOMPANAMIENTOS,
+  ],
+  especialista_acompanamiento: [
+    GOVERNANCE_CAPABILITIES.OPERATE_OWN_ACOMPANAMIENTOS,
   ],
   auditor_lectura: [GOVERNANCE_CAPABILITIES.VIEW_GOVERNANCE],
 };

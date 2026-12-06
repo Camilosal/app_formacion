@@ -35,19 +35,19 @@ test('students get learning destinations instead of public conversion prompts', 
     portalSession: { nombre: 'Ana', entitlements: [] },
   });
   assert.deepEqual(hrefs(nav), [
-    '/mi-aprendizaje', '/mi-aprendizaje/agenda', '/mi-aprendizaje/proyectos',
-    '/mi-aprendizaje/licencias',
+    '/mi-aprendizaje', '/mi-aprendizaje/agenda', '/mi-aprendizaje/acompanamiento',
+    '/mi-aprendizaje/proyectos', '/mi-aprendizaje/licencias',
   ]);
   assert.equal(nav.shell, 'learning');
 });
 
-test('operators get task groups filtered by their editorial capabilities', () => {
+test('operators get intention-based groups filtered by their editorial capabilities', () => {
   const cases = [
-    [['autor_productor'], ['/operacion/cursos', '/operacion/recursos', '/operacion/gobernanza'], ['/operacion/asistencia', '/operacion/matriculas', '/operacion/aliados', '/admin']],
-    [['revisor_tecnico'], ['/operacion/recursos', '/operacion/gobernanza'], ['/operacion/cursos?accion=nuevo', '/operacion/asistencia', '/admin']],
-    [['revisor_editorial'], ['/operacion/recursos', '/operacion/gobernanza'], ['/operacion/cursos?accion=nuevo', '/operacion/entregas', '/admin']],
-    [['facilitador_mediador'], ['/operacion/asistencia', '/operacion/matriculas'], ['/operacion/entregas', '/operacion/recursos', '/operacion/gobernanza', '/admin']],
-    [['curador_catalogo'], ['/operacion/recursos'], ['/operacion/asistencia', '/operacion/matriculas', '/admin']],
+    [['autor_productor'], ['/operacion', '/operacion/nuevo', '/operacion/recursos', '/operacion/gobernanza'], ['/operacion/asistencia', '/operacion/matriculas', '/operacion/aliados', '/admin']],
+    [['revisor_tecnico'], ['/operacion', '/operacion/recursos', '/operacion/gobernanza', '/operacion/aliados'], ['/operacion/nuevo', '/operacion/asistencia', '/admin']],
+    [['revisor_editorial'], ['/operacion', '/operacion/recursos', '/operacion/gobernanza'], ['/operacion/nuevo', '/operacion/entregas', '/admin']],
+    [['facilitador_mediador'], ['/operacion', '/operacion/acompanamientos', '/operacion/asistencia', '/operacion/matriculas'], ['/operacion/entregas', '/operacion/recursos', '/operacion/gobernanza', '/admin']],
+    [['curador_catalogo'], ['/operacion', '/operacion/recursos', '/operacion/gobernanza', '/operacion/aliados'], ['/operacion/asistencia', '/operacion/matriculas', '/admin']],
     [['auditor_lectura'], ['/operacion', '/operacion/gobernanza'], ['/operacion/recursos', '/operacion/asistencia', '/admin']],
   ];
   for (const [roles, included, excluded] of cases) {
@@ -100,4 +100,17 @@ test('dual identities get an explicit operations-to-learning context switch', ()
     { label: 'Operación', href: '/operacion', current: true },
     { label: 'Mi aprendizaje', href: '/mi-aprendizaje', current: false },
   ]);
+});
+
+test('especialista_acompanamiento-only session sees exclusively /operacion/acompanamientos', () => {
+  const nav = buildNavigation({
+    currentPath: '/operacion/acompanamientos',
+    operatorSession: operator(['especialista_acompanamiento'], {
+      role: 'operador',
+      source: 'portal_especialista',
+      subjectKey: 'esp-juan',
+    }),
+  });
+  assert.equal(nav.specialistOnly, true);
+  assert.deepEqual(hrefs(nav), ['/operacion/acompanamientos']);
 });

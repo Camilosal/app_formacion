@@ -31,7 +31,7 @@ const { active, programa, ediciones, gradebook, theme } = Astro.props;
     <div class="ui-card p-4">
       <p class="text-[11px] font-semibold uppercase text-[var(--color-text-muted)]">Participación · Inscritos</p>
       <p class="mt-1 text-2xl font-bold text-[var(--color-text)]">{gradebook.stats.totalMatriculas}</p>
-      <p class="text-[10px] text-[var(--color-text-muted)] mt-0.5">LTEM Tier 1–2</p>
+      <p class="text-[10px] text-[var(--color-text-muted)] mt-0.5">Asistencia e inicio</p>
     </div>
     <div class="ui-card p-4">
       <p class="text-[11px] font-semibold uppercase text-[var(--color-text-muted)]">Avance promedio</p>
@@ -43,7 +43,7 @@ const { active, programa, ediciones, gradebook, theme } = Astro.props;
       <p class="mt-1 text-2xl font-bold text-[var(--color-warning)]">{gradebook.stats.entregasPendientesCount}</p>
     </div>
     <div class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-4">
-      <p class="text-[11px] font-semibold uppercase text-[var(--color-brand)]">Rúbrica 4N (Tier 6)</p>
+      <p class="text-[11px] font-semibold uppercase text-[var(--color-brand)]">Competencia aprobada (4 niveles)</p>
       <p class="mt-1 text-2xl font-bold text-[var(--color-brand)]">{gradebook.stats.aprobadasTier6}</p>
       <p class="text-[10px] text-[var(--color-brand)] mt-0.5">{gradebook.stats.evaluadasRubrica4N} evaluadas</p>
     </div>

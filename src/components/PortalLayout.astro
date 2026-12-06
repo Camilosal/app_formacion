@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { getAdminSessionToken, validateAdminSession } from '../lib/auth';
+import { getAdminSessionToken, resolveStudioSession, validateAdminSession } from '../lib/auth';
 import { getPortalSession, getPortalSessionToken } from '../lib/portal-auth';
 import { DEFAULT_HUB_THEME, themeStyleVars, type MarcaTheme } from '../lib/tema-marca';
 import PublicShell from './shells/PublicShell.astro';
@@ -30,8 +30,13 @@ const currentPath = Astro.url.pathname;
 // ?embed=1 pide solo el contenido: así la ficha puede mostrar una lección dentro de su modal sin menús duplicados.
 const isEmbed = Astro.url.searchParams.get('embed') === '1';
 const cookieHeader = Astro.request.headers.get('cookie');
+const isOperacionRoute = currentPath.startsWith('/operacion');
 const [operatorSession, portalSession] = await Promise.all([
-  validateAdminSession(getAdminSessionToken(cookieHeader)),
+  isOperacionRoute
+    ? resolveStudioSession(cookieHeader, { allowPortalSpecialist: true })
+    : validateAdminSession(getAdminSessionToken(cookieHeader)).then((ok) =>
+        ok ? resolveStudioSession(cookieHeader, { allowPortalSpecialist: false }) : null,
+      ),
   getPortalSession(getPortalSessionToken(cookieHeader)),
 ]);
 const isStagingNoindex = process.env.APP_ENV === 'staging' || process.env.STAGING_NOINDEX === '1';

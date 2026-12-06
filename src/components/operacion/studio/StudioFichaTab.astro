@@ -242,7 +242,7 @@ const {
 
       <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/40 p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-success)]">Certificación (D-06) y Rúbrica LTEM (D-PED-04)</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-success)]">Certificación, Horas y Criterios de Evaluación</h2>
           <span
             class={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
               horasConciliacion.conciliadoD06
@@ -250,7 +250,7 @@ const {
                 : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
             }`}
           >
-            {horasConciliacion.conciliadoD06 ? 'D-06 Conciliado ✓' : `D-06 Revisar (${horasConciliacion.reason})`}
+            {horasConciliacion.conciliadoD06 ? 'Horas cuadradas ✓' : `Revisar horas (${horasConciliacion.reason})`}
           </span>
         </div>
 
@@ -344,7 +344,7 @@ const {
               checked={Boolean(reglasCert.requiereRubrica4N)}
               class="h-4 w-4 rounded border-[var(--color-border)]"
             />
-            <span>Exigir Rúbrica 4 Niveles LTEM Tier 6 (Ejecución ≥ 3, resto ≥ 2)</span>
+            <span>Exigir evaluación práctica de 4 niveles (Ejecución ≥ 3, resto ≥ 2)</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer">
             <input

@@ -23,8 +23,9 @@ function makeAllCriteria(overrides = {}) {
   return { ...res, ...overrides };
 }
 
-test('1. KH-07 define los 9 roles editoriales con retrocompatibilidad y alcance estricto por marca', () => {
-  assert.equal(EDITORIAL_ROLES.length, 9);
+test('1. KH-07 define los 10 roles editoriales (incluyendo especialista_acompanamiento) con retrocompatibilidad y alcance estricto por marca', () => {
+  assert.equal(EDITORIAL_ROLES.length, 10);
+  assert.ok(EDITORIAL_ROLES.includes('especialista_acompanamiento'));
   assert.deepEqual(normalizeEditorialRoles({ role: 'superadmin' }), ['superadmin']);
   assert.deepEqual(normalizeEditorialRoles({ role: 'revisor' }), ['revisor_tecnico', 'revisor_editorial']);
   assert.deepEqual(normalizeEditorialRoles({ role: 'operador' }), ['autor_productor', 'facilitador_mediador']);
@@ -259,7 +260,32 @@ test('4. Madurez técnica independiente, Ficha 22 campos y construcción de even
     madurezNueva: 'validado',
     observaciones: 'Validación técnica en campo',
   });
-  assert.ok(audit.event_key.startsWith('gov:sistema-captacion-neblina:cambio_madurez:'));
+  assert.equal(audit.event_key.startsWith('gov:sistema-captacion-neblina:cambio_madurez:'), true);
   assert.equal(audit.marca_slug, 'iwage_naturaleza');
   assert.equal(audit.editorial_role, 'revisor_tecnico');
+});
+
+test('6. Rol especialista_acompanamiento queda aislado exclusivamente a operar sus propios acompañamientos', () => {
+  const especialista = {
+    username: 'esp_biocorral',
+    role: 'operador',
+    editorialRoles: ['especialista_acompanamiento'],
+    marcas: ['bio-corral'],
+    programas: [],
+    source: 'portal_especialista',
+  };
+  const rec = {
+    slug: 'acompanamiento-aves',
+    marca: { slug: 'bio-corral' },
+    estado_editorial: 'publicado',
+  };
+
+  assert.equal(EDITORIAL_ROLES.includes('especialista_acompanamiento'), true);
+  assert.equal(deriveBaseRoleFromEditorialRoles(['especialista_acompanamiento']), 'operador');
+  assert.equal(hasOperatorCapability(especialista, GOVERNANCE_CAPABILITIES.OPERATE_OWN_ACOMPANAMIENTOS, rec), true);
+  assert.equal(hasOperatorCapability(especialista, GOVERNANCE_CAPABILITIES.EDIT_RESOURCE_DRAFT, rec), false);
+  assert.equal(hasOperatorCapability(especialista, GOVERNANCE_CAPABILITIES.APPROVE_TECHNICAL_REVIEW, rec), false);
+  assert.equal(hasOperatorCapability(especialista, GOVERNANCE_CAPABILITIES.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH, rec), false);
+  assert.equal(hasOperatorCapability(especialista, GOVERNANCE_CAPABILITIES.MANAGE_COMMERCIAL_PRICING, rec), false);
+  assert.equal(hasOperatorCapability(especialista, GOVERNANCE_CAPABILITIES.VIEW_STUDIO_OVERVIEW, rec), false);
 });

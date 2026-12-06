@@ -1,0 +1,444 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import ActionLink from '../../components/ui/ActionLink.astro';
+import Container from '../../components/ui/Container.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { normalizeEditorialRoles } from '../../lib/kh-governance-core.mjs';
+import { CREATION_TEMPLATES, HUMAN_LICENSE_LABELS, HUMAN_MODALITY_LABELS } from '../../lib/studio-ux-core.mjs';
+import { strapiFetch } from '../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+const roles = normalizeEditorialRoles(session);
+const canCreate = roles.some((role: string) =>
+  ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(role),
+);
+if (!canCreate) {
+  return Astro.redirect('/operacion');
+}
+
+const preselectedType = String(Astro.url.searchParams.get('tipo') || 'curso').trim();
+const initialTemplate = CREATION_TEMPLATES.find((t) => t.id === preselectedType) || CREATION_TEMPLATES[0];
+
+let marcas: Array<Record<string, any>> = [];
+try {
+  const mRes = await strapiFetch<Record<string, any>>('marcas-origen', {
+    status: 'published',
+    sort: ['nombre:asc'],
+    pagination: { pageSize: 50 },
+  });
+  marcas = mRes.data || [];
+} catch {
+  marcas = [];
+}
+
+const scopedBrands = (session.marcas || []).length > 0 && !session.marcas.includes('*')
+  ? marcas.filter((m) => session.marcas.includes(String(m.slug || '').toLowerCase()))
+  : marcas;
+const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
+---
+
+<PortalLayout title="Crear contenido · Studio" activeNav="operacion">
+  <Container class="py-8 space-y-6">
+    <PageHeader
+      eyebrow="Inicio / Crear nuevo contenido"
+      title="¿Qué quieres ofrecer hoy?"
+      description="Elige el formato adecuado; te pediremos solo la información inicial y crearemos la estructura lista para completar."
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <ActionLink href="/operacion" variant="secondary">← Volver a Mi trabajo</ActionLink>
+    </PageHeader>
+
+    <section aria-labelledby="step-type-title" class="space-y-3">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-brand)] text-xs font-bold text-[var(--color-on-brand)]">1</span>
+        <h2 id="step-type-title" class="text-base font-bold text-[var(--color-text)]">Elige el tipo de experiencia</h2>
+      </div>
+
+      <div id="template-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {CREATION_TEMPLATES.map((tpl) => {
+          const isSelected = tpl.id === initialTemplate.id;
+          return (
+            <button
+              type="button"
+              data-template-id={tpl.id}
+              aria-pressed={isSelected ? 'true' : 'false'}
+              class={`tpl-card text-left ui-card p-5 transition cursor-pointer border-2 ${
+                isSelected
+                  ? 'border-[var(--color-brand)] bg-[var(--color-brand)]/5 shadow-sm'
+                  : 'border-[var(--color-border)] hover:border-[var(--color-brand)]/50'
+              }`}
+            >
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-base font-bold text-[var(--color-text)]">{tpl.title}</h3>
+                <span class={`tpl-check inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                  isSelected ? 'bg-[var(--color-brand)] text-[var(--color-on-brand)]' : 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]'
+                }`}>
+                  {isSelected ? '✓' : '+'}
+                </span>
+              </div>
+              <p class="mt-1.5 text-sm text-[var(--color-text)]">{tpl.subtitle}</p>
+              <p class="mt-2 text-xs text-[var(--color-text-muted)]">{tpl.audienceHint}</p>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+
+    <section aria-labelledby="step-details-title" class="ui-card p-6 space-y-5">
+      <div class="flex items-center gap-2 border-b border-[var(--color-border)] pb-3">
+        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-brand)] text-xs font-bold text-[var(--color-on-brand)]">2</span>
+        <div>
+          <h2 id="step-details-title" class="text-base font-bold text-[var(--color-text)]">Datos básicos para arrancar</h2>
+          <p id="tpl-hint" class="text-xs text-[var(--color-text-muted)]">{initialTemplate.subtitle}</p>
+        </div>
+      </div>
+
+      <form id="wizard-create-form" class="space-y-4 text-sm">
+        <input type="hidden" name="templateId" id="inp-template-id" value={initialTemplate.id} />
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="block md:col-span-2">
+            <span class="font-semibold text-[var(--color-text)]">Título claro para el público</span>
+            <input
+              id="inp-titulo"
+              name="titulo"
+              required
+              minlength="3"
+              placeholder="Ej. Diagnóstico y diseño de colmenar familiar"
+              class="mt-1 w-full ui-control"
+            />
+          </label>
+
+          <label class="block">
+            <span class="font-semibold text-[var(--color-text)]">Marca o escuela responsable</span>
+            <select id="inp-marca" name="marcaSlug" required class="mt-1 w-full ui-control">
+              {availableBrands.map((m) => (
+                <option value={m.slug} data-doc-id={m.documentId}>{m.nombre}</option>
+              ))}
+            </select>
+          </label>
+
+          <div id="subtipo-wrap" class="hidden">
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Formato específico</span>
+              <select id="inp-subtipo" name="tipoRecurso" class="mt-1 w-full ui-control"></select>
+            </label>
+          </div>
+
+          <div id="modalidad-wrap">
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">¿Cómo se entrega?</span>
+              <select id="inp-modalidad" name="modalidad" class="mt-1 w-full ui-control">
+                {Object.entries(HUMAN_MODALITY_LABELS).map(([val, label]) => (
+                  <option value={val}>{label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div id="licencia-wrap">
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Condiciones de uso</span>
+              <select id="inp-licencia" name="licenciaTipo" class="mt-1 w-full ui-control">
+                {Object.entries(HUMAN_LICENSE_LABELS).map(([val, label]) => (
+                  <option value={val} selected={val === 'uso_personal_no_redistribuible'}>{label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <label class="block md:col-span-2">
+            <span class="font-semibold text-[var(--color-text)]">Resumen corto (qué logrará quien lo tome)</span>
+            <textarea
+              id="inp-resumen"
+              name="resumen"
+              rows="2"
+              placeholder="En 1 o 2 frases explica el beneficio práctico principal."
+              class="mt-1 w-full ui-control"
+            ></textarea>
+          </label>
+        </div>
+
+        <div id="acomp-quick-fields" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <p class="md:col-span-3 text-xs font-semibold text-[var(--color-text)]">
+            Configuración inicial del acompañamiento (podrás asignar especialista y precio enseguida):
+          </p>
+          <label class="block text-xs">
+            <span class="font-medium text-[var(--color-text)]">Tipo de servicio</span>
+            <select id="inp-acomp-subtipo" class="mt-1 w-full ui-control">
+              <option value="asesoria_tecnica">Asesoría técnica</option>
+              <option value="mentoria">Mentoría</option>
+              <option value="coaching">Coaching</option>
+              <option value="revision_experta">Revisión experta</option>
+              <option value="acompanamiento_campo">Acompañamiento en campo</option>
+              <option value="tutoria">Tutoría</option>
+            </select>
+          </label>
+          <label class="block text-xs">
+            <span class="font-medium text-[var(--color-text)]">Duración por sesión (min)</span>
+            <input id="inp-acomp-duracion" type="number" min="15" max="480" value="60" class="mt-1 w-full ui-control" />
+          </label>
+          <label class="block text-xs">
+            <span class="font-medium text-[var(--color-text)]">Formato</span>
+            <select id="inp-acomp-formato" class="mt-1 w-full ui-control">
+              <option value="individual">Individual (1 a 1)</option>
+              <option value="grupal">Grupal</option>
+              <option value="equipo">Para equipo</option>
+              <option value="familiar">Familiar</option>
+              <option value="institucional">Institucional</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs">
+          <summary class="cursor-pointer font-semibold text-[var(--color-text-muted)]">
+            Opciones adicionales: personalizar enlace web (se genera solo si no lo cambias)
+          </summary>
+          <div class="mt-3">
+            <label class="block">
+              <span class="font-medium text-[var(--color-text)]">Enlace corto (URL)</span>
+              <div class="mt-1 flex items-center gap-1">
+                <span class="text-[var(--color-text-muted)]">/p/</span>
+                <input id="inp-slug" name="slug" pattern="[a-z0-9-]+" placeholder="se-genera-automaticamente" class="w-full ui-control font-mono text-xs" />
+              </div>
+            </label>
+          </div>
+        </details>
+
+        <p id="wizard-msg" role="status" class="hidden ui-alert text-xs"></p>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--color-border)]">
+          <p class="text-xs text-[var(--color-text-muted)]">
+            Se creará en estado <strong>Borrador</strong> para que puedas revisarlo antes de publicarlo.
+          </p>
+          <button id="wizard-submit" type="submit" class="ui-button">
+            {initialTemplate.ctaLabel} →
+          </button>
+        </div>
+      </form>
+    </section>
+  </Container>
+
+  <script is:inline define:vars={{ templates: CREATION_TEMPLATES }}>
+    (function () {
+      const form = document.getElementById('wizard-create-form');
+      const tplInput = document.getElementById('inp-template-id');
+      const tituloInput = document.getElementById('inp-titulo');
+      const slugInput = document.getElementById('inp-slug');
+      const subtipoWrap = document.getElementById('subtipo-wrap');
+      const subtipoSelect = document.getElementById('inp-subtipo');
+      const modalidadSelect = document.getElementById('inp-modalidad');
+      const licenciaWrap = document.getElementById('licencia-wrap');
+      const acompFields = document.getElementById('acomp-quick-fields');
+      const hintEl = document.getElementById('tpl-hint');
+      const submitBtn = document.getElementById('wizard-submit');
+      const msgEl = document.getElementById('wizard-msg');
+
+      let slugManuallyEdited = false;
+
+      function slugify(val) {
+        return String(val || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 72);
+      }
+
+      slugInput?.addEventListener('input', () => {
+        slugManuallyEdited = Boolean(slugInput.value.trim());
+      });
+      tituloInput?.addEventListener('input', () => {
+        if (!slugManuallyEdited && slugInput) {
+          slugInput.value = slugify(tituloInput.value);
+        }
+      });
+
+      function selectTemplate(id) {
+        const tpl = templates.find((t) => t.id === id) || templates[0];
+        if (!tpl) return;
+        tplInput.value = tpl.id;
+        if (hintEl) hintEl.textContent = tpl.subtitle;
+        if (submitBtn) submitBtn.textContent = `${tpl.ctaLabel} →`;
+
+        document.querySelectorAll('.tpl-card').forEach((card) => {
+          const active = card.getAttribute('data-template-id') === tpl.id;
+          card.setAttribute('aria-pressed', String(active));
+          card.classList.toggle('border-[var(--color-brand)]', active);
+          card.classList.toggle('bg-[var(--color-brand)]/5', active);
+          card.classList.toggle('shadow-sm', active);
+          card.classList.toggle('border-[var(--color-border)]', !active);
+          const check = card.querySelector('.tpl-check');
+          if (check) {
+            check.textContent = active ? '✓' : '+';
+            check.classList.toggle('bg-[var(--color-brand)]', active);
+            check.classList.toggle('text-[var(--color-on-brand)]', active);
+            check.classList.toggle('bg-[var(--color-surface-muted)]', !active);
+            check.classList.toggle('text-[var(--color-text-muted)]', !active);
+          }
+        });
+
+        if (tpl.subTipos && tpl.subTipos.length > 0 && subtipoSelect) {
+          subtipoSelect.innerHTML = tpl.subTipos
+            .map((st) => `<option value="${st.value}">${st.label}</option>`)
+            .join('');
+          subtipoWrap?.classList.remove('hidden');
+        } else {
+          subtipoWrap?.classList.add('hidden');
+        }
+
+        if (modalidadSelect) {
+          modalidadSelect.value = tpl.defaultModalidad;
+        }
+        if (tpl.endpointKind === 'programa') {
+          licenciaWrap?.classList.add('hidden');
+        } else {
+          licenciaWrap?.classList.remove('hidden');
+        }
+        if (tpl.id === 'acompanamiento') {
+          acompFields?.classList.remove('hidden');
+        } else {
+          acompFields?.classList.add('hidden');
+        }
+      }
+
+      document.querySelectorAll('.tpl-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          selectTemplate(card.getAttribute('data-template-id') || 'curso');
+        });
+      });
+
+      selectTemplate(tplInput?.value || 'curso');
+
+      function showError(text) {
+        if (!msgEl) return;
+        msgEl.textContent = text;
+        msgEl.className = 'ui-alert text-xs';
+        msgEl.setAttribute('data-tone', 'danger');
+        msgEl.classList.remove('hidden');
+      }
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        msgEl?.classList.add('hidden');
+        const tpl = templates.find((t) => t.id === tplInput.value) || templates[0];
+        const titulo = String(tituloInput?.value || '').trim();
+        const slug = slugify(slugInput?.value || titulo);
+        const marcaSel = document.getElementById('inp-marca');
+        const marcaSlug = marcaSel?.value || '';
+        const marcaDocId = marcaSel?.selectedOptions?.[0]?.getAttribute('data-doc-id') || '';
+
+        if (!titulo || titulo.length < 3 || !slug) {
+          showError('Escribe un título de al menos 3 caracteres.');
+          return;
+        }
+
+        submitBtn?.setAttribute('disabled', 'true');
+        if (submitBtn) submitBtn.textContent = 'Creando espacio de trabajo...';
+
+        try {
+          if (tpl.endpointKind === 'programa') {
+            const modProg = modalidadSelect?.value === 'presencial'
+              ? 'presencial'
+              : modalidadSelect?.value === 'hibrido'
+                ? 'hibrido'
+                : 'virtual';
+            const res = await fetch('/api/operacion/cursos/programa', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                titulo,
+                slug,
+                resumen: String(document.getElementById('inp-resumen')?.value || '').trim() || undefined,
+                marcaDocumentId: marcaDocId || undefined,
+                modalidad: modProg,
+                nivel: 'todos',
+                nivel_acceso: 'publico',
+                estadoPublicacion: 'borrador',
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.ok || !data?.programa?.slug) {
+              showError(data?.error || 'No fue posible crear el curso.');
+              return;
+            }
+            window.location.href = `/operacion/cursos/${encodeURIComponent(data.programa.slug)}?tab=curriculo`;
+            return;
+          }
+
+          const tipoRecurso = tpl.subTipos?.length ? subtipoSelect.value : tpl.defaultTipo;
+          const payload = {
+            titulo,
+            slug,
+            tipo_recurso: tipoRecurso,
+            modalidad_entrega: modalidadSelect?.value || tpl.defaultModalidad,
+            licencia_tipo: document.getElementById('inp-licencia')?.value || 'uso_personal_no_redistribuible',
+            madurez_tecnica: 'preliminar',
+            estado_editorial: 'borrador',
+            marcaSlug,
+            resumen: String(document.getElementById('inp-resumen')?.value || '').trim(),
+          };
+
+          if (tpl.id === 'acompanamiento') {
+            const sub = document.getElementById('inp-acomp-subtipo')?.value || 'asesoria_tecnica';
+            const dur = Number(document.getElementById('inp-acomp-duracion')?.value || 60);
+            const fmt = document.getElementById('inp-acomp-formato')?.value || 'individual';
+            payload.acompanamiento_json = {
+              subtipo: sub,
+              duracion_minutos: Number.isFinite(dur) ? dur : 60,
+              formato_participacion: fmt,
+              modo_agendamiento: 'disponibilidad',
+              momento_reserva: 'despues_compra',
+              objetivos: payload.resumen ? [payload.resumen] : ['Acompañamiento práctico aplicado'],
+              metodologia: 'Sesión guiada con plan de trabajo y seguimiento',
+              limites: ['No sustituye asesoría legal o médica formal'],
+              politica_servicio: {
+                cancelacion: 'Cambio o cancelación sin penalidad hasta 24 horas antes',
+                vigencia: '90 días desde la activación',
+              },
+            };
+          }
+
+          const createRes = await fetch('/api/operacion/recursos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const createJson = await createRes.json().catch(() => ({}));
+          if (!createRes.ok || !createJson?.ok || !createJson?.recurso?.documentId) {
+            showError(createJson?.error || 'No se pudo crear el recurso.');
+            return;
+          }
+
+          // Crea automáticamente la versión inicial 1.0.0 para evitar un paso técnico extra en descargables y acompañamientos
+          if (tpl.id === 'descargable' || tpl.id === 'acompanamiento') {
+            await fetch('/api/operacion/recursos/versiones', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                recursoDocumentId: createJson.recurso.documentId,
+                semver: '1.0.0',
+                estado: 'publicada',
+                es_vigente: true,
+                changelog: 'Versión inicial creada desde el asistente',
+              }),
+            }).catch(() => {});
+          }
+
+          window.location.href = `/operacion/recursos/${encodeURIComponent(createJson.recurso.slug)}?paso=2`;
+        } catch {
+          showError('Error de conexión al guardar. Intenta de nuevo.');
+        } finally {
+          submitBtn?.removeAttribute('disabled');
+          if (submitBtn) submitBtn.textContent = `${tpl.ctaLabel} →`;
+        }
+      });
+    })();
+  </script>
+</PortalLayout>

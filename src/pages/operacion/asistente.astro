@@ -39,16 +39,16 @@ const scopedEntregas = (entRes.data || []).filter((e: any) => {
 const diagnostics = clusterCohortEmtDiagnostics(scopedEntregas);
 ---
 
-<PortalLayout title="Copiloto Docente y Qdrant RAG · Operación KH-09.3" activeNav="operacion">
+<PortalLayout title="Asistente IA · Studio" activeNav="operacion">
   <Container class="py-8 space-y-6">
     <PageHeader
-      eyebrow="Operación / Asistente Copiloto IA (KH-09.3)"
-      title="Copiloto de Aumentación y Qdrant RAG"
-      description="Indexación vectorial sin PII pre-filtrada por AccessGrant. La evaluación Tier 6 sigue siendo 100% humana."
+      eyebrow="Más herramientas / Asistente IA"
+      title="Asistente Docente y Búsqueda en Contenidos"
+      description="Consultas asistidas solo sobre contenidos autorizados, sin mezclar datos privados. La evaluación práctica sigue siendo 100% humana."
       class="pb-4 border-b border-[var(--color-border)]"
     >
       <div class="flex flex-wrap items-center gap-3 pt-1">
-        <a href="/operacion" class="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">← Volver al panel operativo</a>
+        <a href="/operacion" class="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">← Volver a Mi trabajo</a>
         <div class="ui-card px-3.5 py-2 text-xs">
           <span class="font-semibold text-[var(--color-text)]">Motor Qdrant:</span>
           <StatusBadge tone={qHealth.ok ? 'success' : 'warning'}>{qHealth.ok ? 'Conectado ✓' : 'Sin conexión'}</StatusBadge>

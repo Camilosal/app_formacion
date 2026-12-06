@@ -5,15 +5,19 @@ import EmptyState from '../../components/ui/EmptyState.astro';
 import Icon from '../../components/ui/Icon.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
-import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { getAdminSession, getAdminSessionToken, resolveStudioSession } from '../../lib/auth';
 import { projectExpedienteForActor } from '../../lib/kh11-expediente-core.mjs';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { isSpecialistOnlySession } from '../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
-const operatorSession = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+const cookieHeader = Astro.request.headers.get('cookie');
+const studioSession = await resolveStudioSession(cookieHeader, { allowPortalSpecialist: true });
+const operatorSession = studioSession || (await getAdminSession(getAdminSessionToken(cookieHeader)));
 if (!operatorSession) {
   return Astro.redirect('/operacion/login');
 }
+const isSpecialistOnly = isSpecialistOnlySession(operatorSession);
 
 const portalSession = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
 const isSuperadmin =
@@ -64,44 +68,46 @@ const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> 
 };
 ---
 
-<PortalLayout title="Acompañamientos y Expedientes · Studio" activeNav="operacion">
+<PortalLayout title={`${isSpecialistOnly ? 'Mis acompañamientos' : 'Acompañamientos y Expedientes'} · Studio`} activeNav="operacion">
   <Container class="py-10 space-y-6">
     <PageHeader
-      eyebrow="KH-11.8 · Prestación y Expediente Pedagógico"
-      title={`Acompañamientos asignados y expedientes (${expedientes.length})`}
-      description="Gestiona la preparación y el cierre pedagógico referenciados por reserva, separando asistencia, consumo de unidad y competencia evaluada."
+      eyebrow={isSpecialistOnly ? 'Espacio del especialista' : 'Seguimiento / Acompañamientos'}
+      title={isSpecialistOnly ? `Mis acompañamientos (${expedientes.length})` : `Acompañamientos asignados y expedientes (${expedientes.length})`}
+      description="Prepara tus sesiones, consulta acuerdos y registra el cierre pedagógico sin mezclar notas privadas con contenido compartido."
       class="pb-4 border-b border-[var(--color-border)]"
     >
-      <div class="mt-3 flex flex-wrap gap-3 text-xs">
-        <a href="/operacion" class="font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">
-          ← Panel Operativo
-        </a>
-        <a href="/operacion/recursos" class="font-medium text-[var(--brand-primary)] hover:underline">
-          Recursos y gobernanza
-        </a>
-      </div>
+      {!isSpecialistOnly && (
+        <div class="mt-3 flex flex-wrap gap-3 text-xs">
+          <a href="/operacion" class="font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">
+            ← Mi trabajo
+          </a>
+          <a href="/operacion/recursos?tipo=acompanamientos" class="font-medium text-[var(--brand-primary)] hover:underline">
+            Servicios de acompañamiento en catálogo
+          </a>
+        </div>
+      )}
     </PageHeader>
 
     <section class="ui-card p-4 bg-[var(--color-surface-muted)] grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
       <div class="flex items-start gap-2">
         <Icon name="confianza" class="h-4 w-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
         <div>
-          <p class="font-semibold text-[var(--color-text)]">3 canales de confidencialidad</p>
-          <p class="text-[var(--color-text-muted)]">Notas administrativas, compartidas y restringidas separadas.</p>
+          <p class="font-semibold text-[var(--color-text)]">3 niveles de privacidad en notas</p>
+          <p class="text-[var(--color-text-muted)]">Separa logística interna, acuerdos compartidos y apuntes restringidos.</p>
         </div>
       </div>
       <div class="flex items-start gap-2">
         <Icon name="acceso" class="h-4 w-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
         <div>
-          <p class="font-semibold text-[var(--color-text)]">RAG privado y grabación bloqueados</p>
-          <p class="text-[var(--color-text-muted)]">Ningún expediente entra al índice RAG ni graba sin consentimiento explícito.</p>
+          <p class="font-semibold text-[var(--color-text)]">Privacidad y consentimiento protegidos</p>
+          <p class="text-[var(--color-text-muted)]">Las notas privadas nunca entran al buscador ni se graba sin autorización.</p>
         </div>
       </div>
       <div class="flex items-start gap-2">
         <Icon name="personas" class="h-4 w-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
         <div>
-          <p class="font-semibold text-[var(--color-text)]">Asistencia ≠ Competencia</p>
-          <p class="text-[var(--color-text-muted)]">Asistir o consumir unidad nunca emite competencia sin evidencia aprobada.</p>
+          <p class="font-semibold text-[var(--color-text)]">Asistencia independiente de certificación</p>
+          <p class="text-[var(--color-text-muted)]">Asistir a una sesión no otorga certificado ni competencia sin evidencia evaluada.</p>
         </div>
       </div>
     </section>
@@ -111,7 +117,7 @@ const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> 
         <div class="flex items-start gap-2 text-xs text-[var(--color-warning)]">
           <Icon name="acceso" class="h-4 w-4 shrink-0 mt-0.5" />
           <p>
-            <strong>Auditoría administrativa requerida:</strong> el acceso superadmin a expedientes privados exige declarar un motivo explícito (`auditReason`) antes de consultar contenido restringido.
+            <strong>Motivo de consulta requerido:</strong> por privacidad, como administrador debes indicar brevemente la razón antes de abrir expedientes asignados a especialistas.
           </p>
         </div>
         <form method="GET" action="/operacion/acompanamientos" class="flex flex-col sm:flex-row gap-2.5">
@@ -132,8 +138,10 @@ const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> 
 
     {!superadminNeedsAuditReason && expedientes.length === 0 ? (
       <EmptyState
-        title="Sin expedientes asignados"
-        description="No tienes expedientes de acompañamiento asignados explícitamente con tu identidad operativa actual."
+        title="Sin acompañamientos asignados todavía"
+        description={isSpecialistOnly
+          ? 'Cuando un estudiante reserve un horario contigo aparecerá aquí su ficha de preparación y seguimiento.'
+          : 'Aún no hay expedientes asignados para esta sesión. Si creaste un servicio de acompañamiento, espera la primera reserva o declara tu motivo de auditoría.'}
       />
     ) : !superadminNeedsAuditReason && (
       <div class="space-y-5">

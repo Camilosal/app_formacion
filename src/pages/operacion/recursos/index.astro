@@ -1,302 +1,349 @@
 ---
 import PortalLayout from '../../../components/PortalLayout.astro';
+import ActionLink from '../../../components/ui/ActionLink.astro';
 import Container from '../../../components/ui/Container.astro';
+import EmptyState from '../../../components/ui/EmptyState.astro';
 import PageHeader from '../../../components/ui/PageHeader.astro';
+import StatusBadge from '../../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
-import { EDITORIAL_STATES, MATURITY_LEVELS, RESOURCE_TYPES, DELIVERY_MODALITIES, VERSION_SCOPES } from '../../../lib/kh-domain-core.mjs';
+import { evaluateReleaseReadiness } from '../../../lib/kh-domain-core.mjs';
+import { normalizeEditorialRoles, operatorMatchesResourceBrand } from '../../../lib/kh-governance-core.mjs';
+import {
+  classifyCatalogBucket,
+  HUMAN_EDITORIAL_STATE_LABELS,
+  HUMAN_MODALITY_LABELS,
+  HUMAN_RESOURCE_TYPE_LABELS,
+  isSpecialistOnlySession,
+  translateReadinessToChecklist,
+} from '../../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
 
 const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
 if (!session) {
   return Astro.redirect('/operacion/login');
 }
-
-let marcas: Array<Record<string, any>> = [];
-try {
-  const mRes = await strapiFetch<Record<string, any>>('marcas-origen', {
-    status: 'published',
-    sort: ['nombre:asc'],
-    pagination: { pageSize: 50 },
-  });
-  marcas = mRes.data || [];
-} catch {
-  marcas = [];
+if (isSpecialistOnlySession(session)) {
+  return Astro.redirect('/operacion/acompanamientos');
 }
+
+const roles = normalizeEditorialRoles(session);
+const canCreate = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+
+const bucketFilter = String(Astro.url.searchParams.get('tipo') || 'todos').trim();
+const stateFilter = String(Astro.url.searchParams.get('estado') || 'todos').trim();
+
+let recursosRaw: Array<Record<string, any>> = [];
+let programasRaw: Array<Record<string, any>> = [];
+
+try {
+  const [recRes, progRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('recursos-conocimiento', {
+      status: 'draft',
+      populate: ['marca', 'programa_aprendizaje', 'ofertas', 'versiones'],
+      sort: ['updatedAt:desc'],
+      pagination: { pageSize: 200 },
+    }),
+    strapiFetch<Record<string, any>>('programas', {
+      status: 'draft',
+      populate: ['marca', 'recurso_conocimiento'],
+      sort: ['updatedAt:desc'],
+      pagination: { pageSize: 200 },
+    }),
+  ]);
+  recursosRaw = recRes.data || [];
+  programasRaw = progRes.data || [];
+} catch {
+  recursosRaw = [];
+  programasRaw = [];
+}
+
+interface CatalogRow {
+  slug: string;
+  titulo: string;
+  bucket: 'cursos' | 'descargables' | 'talleres' | 'acompanamientos';
+  tipoLabel: string;
+  modalidadLabel: string;
+  marcaNombre: string;
+  estadoKey: string;
+  estadoLabel: string;
+  estadoTone: 'success' | 'warning' | 'info' | 'neutral';
+  precioTexto: string;
+  editHref: string;
+  publicHref: string | null;
+  statusSummary: string;
+  readyTone: 'success' | 'warning';
+}
+
+const rows: CatalogRow[] = [];
+const seenProgramaDocs = new Set<string>();
+
+for (const rec of recursosRaw) {
+  if (!operatorMatchesResourceBrand(session, rec)) continue;
+  const prog = rec.programa_aprendizaje && typeof rec.programa_aprendizaje === 'object' ? rec.programa_aprendizaje : null;
+  if (prog?.documentId) seenProgramaDocs.add(prog.documentId);
+
+  const versiones = Array.isArray(rec.versiones) ? rec.versiones : [];
+  const versionVigente =
+    versiones.find((v: any) => v?.es_vigente === true && v?.estado === 'publicada') ||
+    versiones.find((v: any) => v?.es_vigente === true) ||
+    versiones[0] ||
+    null;
+  const ofertas = Array.isArray(rec.ofertas) ? rec.ofertas : [];
+  const oferta = ofertas.find((o: any) => o?.disponibilidad_comercial === 'disponible') || ofertas[0] || null;
+  const readiness = evaluateReleaseReadiness({
+    recurso: rec,
+    versionVigente,
+    activos: [],
+    oferta,
+    ediciones: [],
+  });
+  const checklist = translateReadinessToChecklist(readiness, {
+    tipoRecurso: rec.tipo_recurso,
+    modalidad: rec.modalidad_entrega,
+  });
+
+  const estadoKey = String(rec.estado_editorial || 'borrador');
+  const estadoTone: CatalogRow['estadoTone'] =
+    estadoKey === 'publicado'
+      ? 'success'
+      : estadoKey === 'revision_tecnica' || estadoKey === 'revision_editorial'
+        ? 'warning'
+        : estadoKey === 'en_actualizacion'
+          ? 'info'
+          : 'neutral';
+
+  const precioTexto = !oferta
+    ? 'Sin precio aún'
+    : oferta.es_gratuita || Number(oferta.precio_cop || 0) <= 0
+      ? 'Gratuito'
+      : `$${Number(oferta.precio_cop).toLocaleString('es-CO')} COP`;
+
+  const bucket = classifyCatalogBucket(rec.tipo_recurso, Boolean(prog));
+  const pendingCount = checklist.items.filter((i) => !i.done).length;
+
+  rows.push({
+    slug: String(rec.slug || ''),
+    titulo: String(rec.titulo || rec.slug || 'Sin título'),
+    bucket,
+    tipoLabel: HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso || 'Recurso',
+    modalidadLabel: HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega || '-',
+    marcaNombre: rec.marca?.nombre || rec.marca?.slug || 'Formación Hub',
+    estadoKey,
+    estadoLabel: HUMAN_EDITORIAL_STATE_LABELS[estadoKey] || estadoKey,
+    estadoTone,
+    precioTexto,
+    editHref: prog?.slug ? `/operacion/cursos/${encodeURIComponent(prog.slug)}` : `/operacion/recursos/${encodeURIComponent(rec.slug)}`,
+    publicHref: estadoKey === 'publicado' ? `/p/${encodeURIComponent(rec.slug)}` : null,
+    statusSummary:
+      estadoKey === 'publicado'
+        ? 'Visible al público'
+        : pendingCount === 0 || (pendingCount === 1 && checklist.nextAction.id === 'publicacion')
+          ? 'Listo para publicar'
+          : `Falta(n) ${pendingCount} paso(s)`,
+    readyTone: checklist.readyToPublish ? 'success' : 'warning',
+  });
+}
+
+for (const prog of programasRaw) {
+  if (seenProgramaDocs.has(prog.documentId)) continue;
+  if (!operatorMatchesResourceBrand(session, { marca: prog.marca, slug: prog.slug })) continue;
+  const estadoKey = prog.publishedAt ? 'publicado' : 'borrador';
+  rows.push({
+    slug: String(prog.slug || ''),
+    titulo: String(prog.titulo || prog.slug || 'Curso sin título'),
+    bucket: 'cursos',
+    tipoLabel: 'Curso / programa',
+    modalidadLabel: HUMAN_MODALITY_LABELS[prog.modalidad] || prog.modalidad || 'En línea',
+    marcaNombre: prog.marca?.nombre || prog.marca?.slug || 'Formación Hub',
+    estadoKey,
+    estadoLabel: estadoKey === 'publicado' ? 'Publicado' : 'Borrador',
+    estadoTone: estadoKey === 'publicado' ? 'success' : 'neutral',
+    precioTexto: prog.precio_cop && Number(prog.precio_cop) > 0 ? `$${Number(prog.precio_cop).toLocaleString('es-CO')} COP` : 'Según curso',
+    editHref: `/operacion/cursos/${encodeURIComponent(prog.slug)}`,
+    publicHref: estadoKey === 'publicado' ? `/p/${encodeURIComponent(prog.slug)}` : null,
+    statusSummary: estadoKey === 'publicado' ? 'Visible al público' : 'Editar currículo y ficha',
+    readyTone: estadoKey === 'publicado' ? 'success' : 'warning',
+  });
+}
+
+const bucketCounts = {
+  todos: rows.length,
+  cursos: rows.filter((r) => r.bucket === 'cursos').length,
+  descargables: rows.filter((r) => r.bucket === 'descargables').length,
+  talleres: rows.filter((r) => r.bucket === 'talleres').length,
+  acompanamientos: rows.filter((r) => r.bucket === 'acompanamientos').length,
+};
+
+const TABS = [
+  { id: 'todos', label: 'Todos', count: bucketCounts.todos },
+  { id: 'cursos', label: 'Cursos', count: bucketCounts.cursos },
+  { id: 'descargables', label: 'Descargables', count: bucketCounts.descargables },
+  { id: 'talleres', label: 'Talleres y eventos', count: bucketCounts.talleres },
+  { id: 'acompanamientos', label: 'Acompañamientos', count: bucketCounts.acompanamientos },
+];
 ---
 
-<PortalLayout title="Recursos de Conocimiento · Operación" activeNav="operacion">
+<PortalLayout title="Catálogo · Studio de Operación" activeNav="operacion">
   <Container class="py-8 space-y-6">
     <PageHeader
-      eyebrow="Operación / Recursos de Conocimiento"
-      title="Studio Modular de Recursos y Misiones Vivas (KH-05)"
-      description="Gestiona recursos canónicos, metadatos pedagógicos, versiones semver, archivos privados con SHA-256, ofertas, relaciones DAG (relacion-recurso) y release_readiness."
+      eyebrow="Contenido / Catálogo unificado"
+      title="Catálogo de contenidos y servicios"
+      description="Encuentra cursos, guías descargables, talleres y acompañamientos en un solo lugar. Cada elemento abre directamente su editor correspondiente."
       class="pb-4 border-b border-[var(--color-border)]"
     >
-      <div class="flex flex-wrap items-center gap-2 pt-1 text-xs text-[var(--color-text-muted)]">
-        <a href="/operacion/gobernanza" class="ui-button text-xs">
-          Gobernanza Editorial KH-07 →
-        </a>
-        <div class="ui-card px-3 py-2">
-          Operador: <strong class="text-[var(--color-text)]">{session.username}</strong> ({session.role})
-        </div>
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        {canCreate && <ActionLink href="/operacion/nuevo">+ Crear contenido</ActionLink>}
+        <ActionLink href="/operacion/gobernanza" variant="secondary">Revisiones</ActionLink>
       </div>
     </PageHeader>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="ui-card p-5 space-y-4">
-        <h2 class="text-base font-semibold text-[var(--color-text)]">1. Crear o actualizar recurso</h2>
-        <form id="form-recurso" class="space-y-3 text-sm">
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Slug único</span>
-              <input name="slug" required placeholder="guia-ejemplo" class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Título</span>
-              <input name="titulo" required placeholder="Título del recurso" class="mt-1 w-full ui-control" />
-            </label>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Tipo de recurso</span>
-              <select name="tipo_recurso" class="mt-1 w-full ui-control">
-                {RESOURCE_TYPES.map((t) => <option value={t}>{t}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Modalidad de entrega</span>
-              <select name="modalidad_entrega" class="mt-1 w-full ui-control">
-                {DELIVERY_MODALITIES.map((m) => <option value={m}>{m}</option>)}
-              </select>
-            </label>
-          </div>
-          <div class="grid grid-cols-3 gap-3">
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Licencia</span>
-              <select name="licencia_tipo" class="mt-1 w-full ui-control">
-                <option value="abierta_cc_by_nc_sa">CC BY-NC-SA</option>
-                <option value="abierta_cc_by">CC BY</option>
-                <option value="uso_personal_no_redistribuible">Uso personal</option>
-                <option value="uso_comercial_proyecto">Uso comercial proyecto</option>
-                <option value="institucional">Institucional</option>
-              </select>
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Madurez técnica</span>
-              <select name="madurez_tecnica" class="mt-1 w-full ui-control">
-                {MATURITY_LEVELS.map((lv) => <option value={lv}>{lv}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Estado editorial</span>
-              <select name="estado_editorial" class="mt-1 w-full ui-control">
-                {EDITORIAL_STATES.map((es) => <option value={es}>{es}</option>)}
-              </select>
-            </label>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Marca origen</span>
-              <select name="marcaSlug" class="mt-1 w-full ui-control">
-                {marcas.map((m) => <option value={m.slug}>{m.nombre}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-[var(--color-text-muted)]">Programa vinculado (opcional)</span>
-              <input name="programaSlug" placeholder="(ninguno si es standalone)" class="mt-1 w-full ui-control" />
-            </label>
-          </div>
-          <button type="submit" class="ui-button text-xs cursor-pointer">
-            Guardar recurso
-          </button>
-        </form>
+    <div class="ui-card p-4 space-y-4">
+      <div class="flex flex-wrap gap-2" role="tablist" aria-label="Filtrar por tipo de contenido">
+        {TABS.map((tab) => {
+          const isCurrent = bucketFilter === tab.id;
+          return (
+            <button
+              type="button"
+              data-bucket-tab={tab.id}
+              aria-selected={isCurrent ? 'true' : 'false'}
+              class={`bucket-tab inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                isCurrent
+                  ? 'bg-[var(--color-brand)] text-[var(--color-on-brand)]'
+                  : 'bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-border)]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span class="opacity-80">({tab.count})</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div class="space-y-4">
-        <div class="ui-card p-5 space-y-3">
-          <h2 class="text-base font-semibold text-[var(--color-text)]">2. Crear versión semver y subir activo privado</h2>
-          <form id="form-version" class="grid grid-cols-4 gap-2 text-sm">
-            <input name="recursoSlug" required placeholder="slug recurso" aria-label="Slug del recurso" class="col-span-2 ui-control" />
-            <input name="semver" required value="1.0.0" aria-label="Versión semver (ej. 1.0.0)" class="ui-control" />
-            <select name="estado" aria-label="Estado de la versión" class="ui-control">
-              <option value="publicada">publicada</option>
-              <option value="borrador">borrador</option>
-              <option value="archivada">archivada</option>
-            </select>
-            <label class="col-span-2 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <input type="checkbox" name="es_vigente" checked /> Marcar como versión vigente
-            </label>
-            <button type="submit" class="col-span-2 ui-button text-xs cursor-pointer">
-              Guardar versión
-            </button>
-          </form>
-
-          <form id="form-upload" class="grid grid-cols-2 gap-2 pt-3 border-t border-[var(--color-border)] text-sm">
-            <input name="recursoSlug" required placeholder="slug recurso" aria-label="Slug del recurso" class="ui-control" />
-            <input name="semver" required value="1.0.0" aria-label="Versión semver del entregable" class="ui-control" />
-            <input name="titulo" required placeholder="Título del entregable" aria-label="Título del entregable" class="ui-control" />
-            <select name="rol_entregable" aria-label="Rol del entregable" class="ui-control">
-              <option value="obligatorio">obligatorio</option>
-              <option value="complementario">complementario</option>
-              <option value="muestra_preview">muestra_preview</option>
-            </select>
-            <select name="visibilidad" aria-label="Visibilidad del archivo" class="ui-control">
-              <option value="solo_grant">solo_grant</option>
-              <option value="preview">preview</option>
-              <option value="publico">publico</option>
-            </select>
-            <input type="file" name="archivo" required aria-label="Archivo privado del entregable" class="text-xs" />
-            <button type="submit" class="col-span-2 ui-button text-xs cursor-pointer">
-              Subir archivo privado (SHA-256)
-            </button>
-          </form>
-        </div>
-
-        <div class="ui-card p-5 space-y-3">
-          <h2 class="text-base font-semibold text-[var(--color-text)]">3. Configurar oferta y habilitar (release_readiness)</h2>
-          <form id="form-oferta" class="grid grid-cols-3 gap-2 text-sm">
-            <input name="recursoSlug" required placeholder="slug recurso" aria-label="Slug del recurso" class="ui-control" />
-            <input name="codigo" required placeholder="OF-recurso-1" aria-label="Código de la oferta" class="ui-control" />
-            <input name="precio_cop" type="number" value="0" min="0" aria-label="Precio en COP" class="ui-control" />
-            <select name="version_scope" aria-label="Alcance de versión de la oferta" class="ui-control">
-              {VERSION_SCOPES.map((vs) => <option value={vs}>{vs}</option>)}
-            </select>
-            <select name="disponibilidad_comercial" aria-label="Disponibilidad comercial" class="ui-control">
-              <option value="pausada">pausada</option>
-              <option value="disponible">disponible</option>
-              <option value="agotada">agotada</option>
-              <option value="retirada">retirada</option>
-            </select>
-            <label class="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <input type="checkbox" name="es_gratuita" checked /> Gratuita
-            </label>
-            <button type="submit" class="col-span-3 ui-button text-xs cursor-pointer">
-              Guardar / Activar oferta (valida release_readiness)
-            </button>
-          </form>
-        </div>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <label class="flex-1 block">
+          <span class="sr-only">Buscar por título o enlace</span>
+          <input
+            id="catalog-search"
+            type="search"
+            placeholder="Buscar por título, marca o enlace..."
+            class="w-full ui-control text-sm"
+          />
+        </label>
+        <label class="w-full sm:w-56 block">
+          <span class="sr-only">Filtrar por estado</span>
+          <select id="catalog-state" class="w-full ui-control text-sm">
+            <option value="todos" selected={stateFilter === 'todos'}>Todos los estados</option>
+            <option value="borrador" selected={stateFilter === 'borrador'}>Borradores</option>
+            <option value="revision_tecnica" selected={stateFilter === 'revision_tecnica'}>En revisión técnica</option>
+            <option value="revision_editorial" selected={stateFilter === 'revision_editorial'}>En revisión pedagógica</option>
+            <option value="publicado" selected={stateFilter === 'publicado'}>Publicados</option>
+          </select>
+        </label>
       </div>
     </div>
 
-    <pre id="op-log" class="ui-card p-4 text-xs overflow-auto min-h-[72px] font-mono">Listo para operar recursos de conocimiento.</pre>
+    {rows.length === 0 ? (
+      <EmptyState
+        title="Todavía no hay contenidos en tu catálogo"
+        description="Empieza creando tu primer curso, guía descargable, taller o servicio de acompañamiento."
+        actionLabel={canCreate ? '+ Crear primer contenido' : undefined}
+        actionHref={canCreate ? '/operacion/nuevo' : undefined}
+      />
+    ) : (
+      <div id="catalog-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {rows.map((row) => (
+          <article
+            data-catalog-card="1"
+            data-bucket={row.bucket}
+            data-state={row.estadoKey}
+            data-search={`${row.titulo} ${row.slug} ${row.marcaNombre} ${row.tipoLabel}`.toLowerCase()}
+            class="ui-card p-5 flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <StatusBadge tone={row.estadoTone}>{row.estadoLabel}</StatusBadge>
+                  <span class="rounded-full bg-[var(--color-surface-muted)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
+                    {row.tipoLabel}
+                  </span>
+                </div>
+                <span class="text-xs font-semibold text-[var(--color-text-muted)]">{row.marcaNombre}</span>
+              </div>
 
-    <div class="ui-card p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold text-[var(--color-text)]">Inventario de Recursos &amp; Release Readiness</h2>
-        <button id="btn-refresh" class="ui-button-secondary text-xs cursor-pointer">
-          Actualizar lista
-        </button>
+              <h2 class="text-base font-bold text-[var(--color-text)] leading-snug">{row.titulo}</h2>
+              <p class="text-xs text-[var(--color-text-muted)]">
+                {row.modalidadLabel} · {row.precioTexto}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
+              <StatusBadge tone={row.readyTone}>{row.statusSummary}</StatusBadge>
+              <div class="flex items-center gap-2">
+                {row.publicHref && (
+                  <a href={row.publicHref} target="_blank" rel="noopener noreferrer" class="ui-button-ghost text-xs">
+                    Ver ficha ↗
+                  </a>
+                )}
+                <a href={row.editHref} class="ui-button text-xs">
+                  Abrir editor →
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
-      <div class="ui-table-wrap border-0 rounded-none" role="region" aria-label="Inventario de recursos (desplazable)" tabindex="0">
-        <table class="ui-table text-xs">
-          <thead>
-            <tr>
-              <th class="py-2 pr-3">Recurso</th>
-              <th class="py-2 pr-3">Tipo / Modalidad</th>
-              <th class="py-2 pr-3">Editorial / Madurez</th>
-              <th class="py-2 pr-3">Versión / Activos</th>
-              <th class="py-2 pr-3">Oferta</th>
-              <th class="py-2 pr-3">Readiness</th>
-              <th class="py-2">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-recursos"></tbody>
-        </table>
-      </div>
+    )}
+
+    <div id="catalog-empty-filter" class="hidden ui-card p-8 text-center text-sm text-[var(--color-text-muted)]">
+      No hay contenidos que coincidan con este filtro. Prueba otra pestaña o limpia la búsqueda.
     </div>
   </Container>
 
-  <script is:inline>
-    const logEl = document.getElementById('op-log');
-    const tbody = document.getElementById('tbody-recursos');
+  <script is:inline define:vars={{ initialBucket: bucketFilter }}>
+    (function () {
+      let currentBucket = initialBucket || 'todos';
+      const searchEl = document.getElementById('catalog-search');
+      const stateEl = document.getElementById('catalog-state');
+      const emptyEl = document.getElementById('catalog-empty-filter');
+      const cards = Array.from(document.querySelectorAll('[data-catalog-card="1"]'));
 
-    function showLog(data) {
-      logEl.textContent = JSON.stringify(data, null, 2);
-    }
+      function applyFilters() {
+        const q = String(searchEl?.value || '').trim().toLowerCase();
+        const st = String(stateEl?.value || 'todos');
+        let visible = 0;
 
-    async function loadList() {
-      const res = await fetch('/api/operacion/recursos');
-      const data = await res.json();
-      if (!data.ok) {
-        showLog(data);
-        return;
+        for (const card of cards) {
+          const b = card.getAttribute('data-bucket') || '';
+          const s = card.getAttribute('data-state') || '';
+          const txt = card.getAttribute('data-search') || '';
+          const okBucket = currentBucket === 'todos' || b === currentBucket;
+          const okState = st === 'todos' || s === st;
+          const okSearch = !q || txt.includes(q);
+          const show = okBucket && okState && okSearch;
+          card.classList.toggle('hidden', !show);
+          if (show) visible += 1;
+        }
+        emptyEl?.classList.toggle('hidden', visible > 0 || cards.length === 0);
       }
-      tbody.innerHTML = (data.recursos || [])
-        .map((r) => {
-          const ready = r.readiness?.eligible
-            ? '<span class="ui-badge" data-tone="success">Elegible</span>'
-            : `<span class="ui-badge" data-tone="warning">${(r.readiness?.blockers || []).join(', ') || 'no_listo'}</span>`;
-          const ofertaTxt = r.ofertaPrincipal
-            ? `${r.ofertaPrincipal.codigo} (${r.ofertaPrincipal.disponibilidad})`
-            : 'sin_oferta';
-          return `<tr>
-            <td class="py-2 pr-3"><strong>${r.titulo}</strong><br/><code class="text-[var(--color-text-muted)]">${r.slug}</code></td>
-            <td class="py-2 pr-3">${r.tipo_recurso} · ${r.modalidad_entrega}</td>
-            <td class="py-2 pr-3">${r.estado_editorial} / ${r.madurez_tecnica || '-'}</td>
-            <td class="py-2 pr-3">${r.versionVigente || '-'} (${r.activosCount} activos)</td>
-            <td class="py-2 pr-3">${ofertaTxt}</td>
-            <td class="py-2 pr-3">${ready}</td>
-            <td class="py-2"><a href="/operacion/recursos/${encodeURIComponent(r.slug)}" class="ui-button text-xs">Editar Studio</a></td>
-          </tr>`;
-        })
-        .join('');
-    }
 
-    document.getElementById('btn-refresh')?.addEventListener('click', loadList);
-
-    document.getElementById('form-recurso')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const body = Object.fromEntries(fd.entries());
-      const res = await fetch('/api/operacion/recursos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+      document.querySelectorAll('.bucket-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentBucket = btn.getAttribute('data-bucket-tab') || 'todos';
+          document.querySelectorAll('.bucket-tab').forEach((other) => {
+            const active = other === btn;
+            other.setAttribute('aria-selected', String(active));
+            other.classList.toggle('bg-[var(--color-brand)]', active);
+            other.classList.toggle('text-[var(--color-on-brand)]', active);
+            other.classList.toggle('bg-[var(--color-surface-muted)]', !active);
+            other.classList.toggle('text-[var(--color-text)]', !active);
+          });
+          applyFilters();
+        });
       });
-      showLog(await res.json());
-      loadList();
-    });
 
-    document.getElementById('form-version')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const body = Object.fromEntries(fd.entries());
-      body.es_vigente = fd.has('es_vigente');
-      const res = await fetch('/api/operacion/recursos/versiones', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      showLog(await res.json());
-      loadList();
-    });
-
-    document.getElementById('form-upload')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const res = await fetch('/api/operacion/recursos/activos/upload', {
-        method: 'POST',
-        body: fd,
-      });
-      showLog(await res.json());
-      loadList();
-    });
-
-    document.getElementById('form-oferta')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const body = Object.fromEntries(fd.entries());
-      body.es_gratuita = fd.has('es_gratuita');
-      body.precio_cop = Number(body.precio_cop || 0);
-      const res = await fetch('/api/operacion/recursos/ofertas', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      showLog(await res.json());
-      loadList();
-    });
-
-    loadList();
+      searchEl?.addEventListener('input', applyFilters);
+      stateEl?.addEventListener('change', applyFilters);
+      applyFilters();
+    })();
   </script>
 </PortalLayout>

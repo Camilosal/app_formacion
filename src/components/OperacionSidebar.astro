@@ -5,17 +5,30 @@ interface Props {
   currentPath: string;
   currentSearch?: string;
   activeCursoSlug?: string | null;
-  navigation?: { groups: Array<{ id: string; label: string; items: Array<{ label: string; href: string; active?: boolean; external?: boolean; compact?: boolean }> }> };
+  navigation?: {
+    specialistOnly?: boolean;
+    sessionSource?: string;
+    groups: Array<{
+      id: string;
+      label: string;
+      collapsed?: boolean;
+      items: Array<{ label: string; href: string; active?: boolean; external?: boolean; compact?: boolean; primary?: boolean }>;
+    }>;
+  };
   operatorName?: string;
 }
 const { currentPath, currentSearch = '', activeCursoSlug = null, navigation, operatorName } = Astro.props;
+const isSpecialistOnly = Boolean(navigation?.specialistOnly);
+const logoutTarget = navigation?.sessionSource === 'portal_specialist' ? '/mi-aprendizaje' : '/operacion/login';
 ---
 <div id="op-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-[#10281c]/50 lg:hidden" aria-hidden="true"></div>
 <aside id="op-sidebar" data-collapsed="false" aria-label="Navegación operativa" class="op-sidebar fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-20 h-screen lg:h-[calc(100vh-4rem)] w-72 shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface-raised)] flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0">
   <div class="p-4 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
     <div class="op-sb-label min-w-0">
-      <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Espacio de trabajo</p>
-      <p class="truncate text-sm font-semibold">{activeCursoSlug ? `Curso · ${activeCursoSlug}` : 'Operación Formación'}</p>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+        {isSpecialistOnly ? 'Espacio de especialista' : 'Studio de creación'}
+      </p>
+      <p class="truncate text-sm font-semibold">{activeCursoSlug ? `Curso · ${activeCursoSlug}` : (isSpecialistOnly ? 'Mis acompañamientos' : 'Formación Hub')}</p>
       {operatorName && <p class="truncate text-xs text-[var(--color-text-muted)]">{operatorName}</p>}
     </div>
     <div class="flex items-center gap-1 shrink-0">
@@ -23,27 +36,49 @@ const { currentPath, currentSearch = '', activeCursoSlug = null, navigation, ope
       <button id="op-sidebar-mobile-close" type="button" aria-label="Cerrar menú operativo" class="lg:hidden h-11 w-11 inline-flex items-center justify-center rounded-lg border border-[var(--color-border)]">✕</button>
     </div>
   </div>
-  <nav class="flex-1 overflow-y-auto p-3 space-y-5" aria-label="Tareas operativas">
+  <nav class="flex-1 overflow-y-auto p-3 space-y-4" aria-label="Tareas operativas">
     {(navigation?.groups || []).map((group) => (
-      <section class="space-y-1" aria-labelledby={`op-group-${group.id}`}>
-        <h2 id={`op-group-${group.id}`} class="op-sb-label px-2 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">{group.label}</h2>
-        <ul class="space-y-0.5">
-          {group.items.map((link) => (
-            <li>
-              <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined} aria-current={link.active ? 'page' : undefined} title={link.label} class={`op-sb-link flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition ${link.active ? 'bg-[var(--color-brand)] font-semibold text-[var(--color-on-brand)]' : 'text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'} ${link.compact ? 'text-xs' : ''}`}>
-                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" aria-hidden="true"></span>
-                <span class="op-sb-label flex-1 truncate">{link.label}{link.external ? ' ↗' : ''}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      group.collapsed !== undefined ? (
+        <details open={!group.collapsed} class="rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface)]/50 p-1.5">
+          <summary class="op-sb-label cursor-pointer select-none px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] hover:text-[var(--color-text)]">
+            {group.label}
+          </summary>
+          <ul class="mt-1 space-y-0.5">
+            {group.items.map((link) => (
+              <li>
+                <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined} aria-current={link.active ? 'page' : undefined} title={link.label} class={`op-sb-link flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition ${link.active ? 'bg-[var(--color-brand)] font-semibold text-[var(--color-on-brand)]' : 'text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'} ${link.compact ? 'text-xs' : ''}`}>
+                  <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" aria-hidden="true"></span>
+                  <span class="op-sb-label flex-1 truncate">{link.label}{link.external ? ' ↗' : ''}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <section class="space-y-1" aria-labelledby={`op-group-${group.id}`}>
+          <h2 id={`op-group-${group.id}`} class="op-sb-label px-2 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">{group.label}</h2>
+          <ul class="space-y-0.5">
+            {group.items.map((link) => (
+              <li>
+                <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined} aria-current={link.active ? 'page' : undefined} title={link.label} class={`op-sb-link flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition ${link.primary && !link.active ? 'border border-[var(--color-brand)]/40 bg-[var(--color-brand)]/10 font-semibold text-[var(--brand-primary)] hover:bg-[var(--color-brand)]/15' : link.active ? 'bg-[var(--color-brand)] font-semibold text-[var(--color-on-brand)]' : 'text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'} ${link.compact ? 'text-xs' : ''}`}>
+                  <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" aria-hidden="true"></span>
+                  <span class="op-sb-label flex-1 truncate">{link.label}{link.external ? ' ↗' : ''}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
     ))}
-    <button id="sidebar-sync-reservas-btn" type="button" class="op-sb-link ui-button-secondary w-full text-xs" {...helpAttrs('sync_reservas_global')}>Sincronizar Reservas</button>
-    <p id="sidebar-sync-msg" role="status" class="hidden op-sb-label rounded-xl bg-[var(--color-warning-soft)] p-3 text-xs text-[var(--color-warning)]"></p>
+    {!isSpecialistOnly && (
+      <div class="pt-1">
+        <button id="sidebar-sync-reservas-btn" type="button" class="op-sb-link ui-button-secondary w-full text-xs" {...helpAttrs('sync_reservas_global')}>Sincronizar con Reservas</button>
+        <p id="sidebar-sync-msg" role="status" class="hidden op-sb-label mt-2 rounded-xl bg-[var(--color-warning-soft)] p-3 text-xs text-[var(--color-warning)]"></p>
+      </div>
+    )}
   </nav>
   <div class="p-3 border-t border-[var(--color-border)]">
-    <button id="sidebar-logout-btn" type="button" class="op-sb-link ui-button-ghost w-full text-xs text-[var(--color-danger)]">Cerrar sesión operativa</button>
+    <button id="sidebar-logout-btn" type="button" data-logout-target={logoutTarget} class="op-sb-link ui-button-ghost w-full text-xs text-[var(--color-danger)]">Salir de operación</button>
   </div>
 </aside>
 <script is:inline>
@@ -107,9 +142,10 @@ const { currentPath, currentSearch = '', activeCursoSlug = null, navigation, ope
       } catch { if (syncMsg) { syncMsg.textContent = 'No fue posible sincronizar con Reservas.'; syncMsg.classList.remove('hidden'); } }
       finally { syncBtn.disabled = false; }
     });
-    document.getElementById('sidebar-logout-btn')?.addEventListener('click', async () => {
+    const logoutBtn = document.getElementById('sidebar-logout-btn');
+    logoutBtn?.addEventListener('click', async () => {
       await fetch('/api/operacion/logout', { method: 'POST' });
-      window.location.href = '/operacion/login';
+      window.location.href = logoutBtn.getAttribute('data-logout-target') || '/operacion/login';
     });
   })();
 </script>

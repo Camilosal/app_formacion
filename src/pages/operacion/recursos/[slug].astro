@@ -1,6 +1,7 @@
 ---
 import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
+import StatusBadge from '../../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
 import {
   EVENT_EDITION_TYPES,
@@ -37,6 +38,14 @@ import {
 } from '../../../lib/kh-governance-core.mjs';
 import { listGovernanceAudit, loadEditableResourceBundle } from '../../../lib/kh-governance-audit';
 import { evaluateBundleReadiness, selectOfferForRequest } from '../../../lib/kh-resource-loader';
+import {
+  HUMAN_EDITORIAL_STATE_LABELS,
+  HUMAN_LICENSE_LABELS,
+  HUMAN_MATURITY_LABELS,
+  HUMAN_MODALITY_LABELS,
+  HUMAN_RESOURCE_TYPE_LABELS,
+  translateReadinessToChecklist,
+} from '../../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
 
 const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
@@ -71,6 +80,7 @@ const allowedTransitions = listAllowedTransitionsForSession({
 const canUpdateMaturity = hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.UPDATE_MATURITY, rec);
 const canUpdateProduction = hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.UPDATE_PRODUCTION_STATE, rec);
 const canEditFicha22 = hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.EDIT_FICHA_22, rec);
+const canManageHabilitaciones = hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.MANAGE_SPECIALIST_HABILITATIONS, rec);
 const canSaveGovernanceChecklist =
   canEditFicha22 ||
   hasOperatorCapability(session, GOVERNANCE_CAPABILITIES.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH, rec) ||
@@ -84,9 +94,11 @@ const resourceAuditLog = await listGovernanceAudit({
 let allRecursos: Array<Record<string, any>> = [];
 let relaciones: Array<Record<string, any>> = [];
 let marcas: Array<Record<string, any>> = [];
+let habilitaciones: Array<Record<string, any>> = [];
+let perfilesProductores: Array<Record<string, any>> = [];
 
 try {
-  const [mRes, rRes, relRes] = await Promise.all([
+  const [mRes, rRes, relRes, habRes, prodRes] = await Promise.all([
     strapiFetch<Record<string, any>>('marcas-origen', { status: 'published', sort: ['nombre:asc'], pagination: { pageSize: 50 } }),
     strapiFetch<Record<string, any>>('recursos-conocimiento', {
       status: 'published',
@@ -105,13 +117,32 @@ try {
       sort: ['orden:asc'],
       pagination: { pageSize: 100 },
     }),
+    strapiFetch<Record<string, any>>('habilitaciones-especialistas', {
+      populate: ['marca', 'recurso', 'perfil_productor'],
+      sort: ['updatedAt:desc'],
+      pagination: { pageSize: 100 },
+    }).catch(() => ({ data: [] })),
+    strapiFetch<Record<string, any>>('perfiles-productores', {
+      sort: ['nombre_publico:asc'],
+      pagination: { pageSize: 100 },
+    }).catch(() => ({ data: [] })),
   ]);
   marcas = mRes.data || [];
   allRecursos = (rRes.data || []).filter((item: any) => item.documentId !== rec.documentId);
   relaciones = relRes.data || [];
+  habilitaciones = (habRes.data || []).filter((h: any) => h.estado === 'activa');
+  perfilesProductores = prodRes.data || [];
 } catch {
-  // fallback
+  // fallback silencioso
 }
+
+const checklist = translateReadinessToChecklist(readiness, {
+  tipoRecurso: rec.tipo_recurso,
+  modalidad: rec.modalidad_entrega,
+});
+
+const rawPaso = Number(Astro.url.searchParams.get('paso') || 0);
+const initialStep = rawPaso >= 1 && rawPaso <= 4 ? rawPaso : checklist.nextStep || 1;
 
 const momentosActuales = new Set(Array.isArray(rec.momentos_necesidad) ? rec.momentos_necesidad : []);
 const contextosActuales = new Set(Array.isArray(rec.contextos_uso) ? rec.contextos_uso : []);
@@ -119,6 +150,7 @@ const actoresActuales = new Set(Array.isArray(rec.actores_objetivo) ? rec.actore
 const anclasActuales = new Set(Array.isArray(rec.anclas_sitio) ? rec.anclas_sitio : []);
 const competenciasJsonStr = JSON.stringify(rec.competencias_tags_json || [], null, 2);
 const objetivosJsonStr = JSON.stringify(rec.objetivos_aplicacion_json || [], null, 2);
+
 const acompJson = rec.acompanamiento_json && typeof rec.acompanamiento_json === 'object' ? rec.acompanamiento_json : {};
 const acompObjetivosText = Array.isArray(acompJson.objetivos) ? acompJson.objetivos.join('\n') : '';
 const acompLimitesText = Array.isArray(acompJson.limites) ? acompJson.limites.join('\n') : '';
@@ -126,960 +158,1580 @@ const acompPoliticaText =
   typeof acompJson.politica_servicio === 'string'
     ? acompJson.politica_servicio
     : acompJson.politica_servicio && typeof acompJson.politica_servicio === 'object'
-      ? acompJson.politica_servicio.resumen || ''
+      ? acompJson.politica_servicio.resumen || acompJson.politica_servicio.cancelacion || ''
       : '';
-const RELATION_TYPES = [
-  'part_of',
-  'requires',
-  'complements',
-  'derived_from',
-  'implements',
-  'supersedes',
-  'used_in',
-  'validated_by',
-  'related_to',
+
+const isAcompanamiento = rec.tipo_recurso === 'acompanamiento';
+const isTallerOrEvento = ['taller', 'evento', 'actividad'].includes(String(rec.tipo_recurso || ''));
+const isDescargable = ['guia', 'protocolo', 'formato', 'plano', 'kit_tecnico'].includes(String(rec.tipo_recurso || '')) || rec.modalidad_entrega === 'descargable';
+
+const RELATION_LABELS: Record<string, string> = {
+  part_of: 'Forma parte de',
+  requires: 'Requiere antes',
+  complements: 'Complementa a',
+  derived_from: 'Basado en',
+  implements: 'Aplica en práctica',
+  supersedes: 'Reemplaza a',
+  used_in: 'Se usa dentro de',
+  validated_by: 'Validado por',
+  related_to: 'Relacionado con',
+};
+
+const RELATION_TYPES = Object.keys(RELATION_LABELS);
+
+const STEPS = [
+  { num: 1, title: '1. Descripción y público' },
+  {
+    num: 2,
+    title: isAcompanamiento
+      ? '2. Especialista y servicio'
+      : isTallerOrEvento
+        ? '2. Fechas y cupos'
+        : '2. Archivo y versión',
+  },
+  { num: 3, title: '3. Precio y acceso' },
+  { num: 4, title: '4. Revisión y publicación' },
 ];
 ---
 
-<PortalLayout title={`Recurso: ${rec.titulo} · Studio KH-05`} activeNav="operacion">
+<PortalLayout title={`${rec.titulo} · Editor del Studio`} activeNav="operacion">
   <Container class="py-8 space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
       <div>
         <div class="text-xs text-[var(--color-text-muted)] mb-1 flex flex-wrap gap-1.5">
-          <a href="/operacion" class="hover:underline">Operación</a>
+          <a href="/operacion" class="hover:underline">Mi trabajo</a>
           <span>/</span>
-          <a href="/operacion/recursos" class="hover:underline">Recursos &amp; Misiones</a>
+          <a href="/operacion/recursos" class="hover:underline">Catálogo</a>
           <span>/</span>
-          <span class="font-mono text-[var(--color-text)]">{rec.slug}</span>
+          <span class="text-[var(--color-text)]">{rec.titulo}</span>
         </div>
-        <h1 class="ui-title">{rec.titulo}</h1>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="ui-title">{rec.titulo}</h1>
+          <StatusBadge tone={rec.estado_editorial === 'publicado' ? 'success' : 'warning'}>
+            {HUMAN_EDITORIAL_STATE_LABELS[rec.estado_editorial || 'borrador'] || 'Borrador'}
+          </StatusBadge>
+        </div>
         <p class="text-xs text-[var(--color-text-muted)] mt-1">
-          Readiness actual:{' '}
-          <strong class={readiness.eligible ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]'}>
-            {readiness.eligible ? 'Elegible para comercialización' : readiness.blockers.join(', ')}
-          </strong>
+          {HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso} · {HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega} · {rec.marca?.nombre || 'Formación Hub'}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <a href="/operacion/gobernanza" class="ui-button-secondary text-xs">
-          Tablero Gobernanza KH-07 →
+          Ver cola de revisiones
         </a>
         <a href={`/p/${rec.slug}`} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs">
-          Ver Ficha Pública ↗
+          Vista previa pública ↗
         </a>
         {bundle.programa?.slug && (
           <a href={`/operacion/cursos/${bundle.programa.slug}`} class="ui-button text-xs">
-            Abrir Estudio Curricular ↗
+            Editar lecciones del curso ↗
           </a>
         )}
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="ui-card p-5 space-y-4">
-        <h2 class="text-base font-bold text-[var(--color-text)]">1. Identidad, Taxonomía y Competencias (KH-02 / D-PED-02)</h2>
-        <form id="form-recurso-meta" class="space-y-3 text-xs">
-          <input type="hidden" name="documentId" value={rec.documentId} />
-          <input type="hidden" name="slug" value={rec.slug} />
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block col-span-2">
-              <span class="font-semibold text-[var(--color-text)]">Título</span>
-              <input name="titulo" required value={rec.titulo} class="mt-1 w-full ui-control text-sm" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Tipo</span>
-              <select name="tipo_recurso" class="mt-1 w-full ui-control">
-                {RESOURCE_TYPES.map((t) => <option value={t} selected={t === rec.tipo_recurso}>{t}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Modalidad</span>
-              <select name="modalidad_entrega" class="mt-1 w-full ui-control">
-                {DELIVERY_MODALITIES.map((m) => <option value={m} selected={m === rec.modalidad_entrega}>{m}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Licencia</span>
-              <select name="licencia_tipo" class="mt-1 w-full ui-control">
-                <option value="" selected={!rec.licencia_tipo}>Sin licencia asignada</option>
-                <option value="abierta_cc_by_nc_sa" selected={rec.licencia_tipo === 'abierta_cc_by_nc_sa'}>CC BY-NC-SA</option>
-                <option value="abierta_cc_by" selected={rec.licencia_tipo === 'abierta_cc_by'}>CC BY</option>
-                <option value="uso_personal_no_redistribuible" selected={rec.licencia_tipo === 'uso_personal_no_redistribuible'}>Uso personal</option>
-                <option value="uso_comercial_proyecto" selected={rec.licencia_tipo === 'uso_comercial_proyecto'}>Uso comercial proyecto</option>
-                <option value="institucional" selected={rec.licencia_tipo === 'institucional'}>Institucional</option>
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Estado editorial</span>
-              <select name="estado_editorial" class="mt-1 w-full ui-control">
-                {EDITORIAL_STATES.map((es) => <option value={es} selected={es === rec.estado_editorial}>{es}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Madurez técnica</span>
-              <select name="madurez_tecnica" class="mt-1 w-full ui-control">
-                {MATURITY_LEVELS.map((lv) => <option value={lv} selected={lv === rec.madurez_tecnica}>{lv}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Marca origen</span>
-              <select name="marcaDocumentId" class="mt-1 w-full ui-control">
-                {marcas.map((m) => <option value={m.documentId} selected={m.documentId === rec.marca?.documentId}>{m.nombre}</option>)}
-              </select>
-            </label>
-          </div>
+    <div id="editor-toast" role="status" class="hidden ui-alert text-xs"></div>
 
-          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--color-border)]">
+    <nav aria-label="Pasos del editor" class="flex flex-wrap gap-2">
+      {STEPS.map((st) => (
+        <button
+          type="button"
+          data-step-btn={st.num}
+          aria-pressed={st.num === initialStep ? 'true' : 'false'}
+          class={`step-nav-btn rounded-xl px-4 py-2.5 text-xs font-semibold transition cursor-pointer border ${
+            st.num === initialStep
+              ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-[var(--color-on-brand)]'
+              : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]'
+          }`}
+        >
+          {st.title}
+        </button>
+      ))}
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-8 space-y-6">
+        <!-- PASO 1: Descripción y público -->
+        <section data-step-panel="1" class={initialStep === 1 ? 'space-y-5' : 'hidden space-y-5'}>
+          <div class="ui-card p-6 space-y-4">
             <div>
-              <span class="font-semibold text-[var(--color-text)] block mb-1">Momentos de necesidad</span>
-              <div class="flex flex-wrap gap-2">
-                {MOMENTOS_NECESIDAD.map((m) => (
-                  <label class="flex items-center gap-1">
-                    <input type="checkbox" name="momentos_necesidad" value={m} checked={momentosActuales.has(m)} />
-                    <span>{m}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div>
-              <span class="font-semibold text-[var(--color-text)] block mb-1">Ayuda inmediata</span>
-              <select name="modalidad_ayuda_inmediata" class="w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
-                {MODALIDADES_AYUDA_INMEDIATA.map((ay) => (
-                  <option value={ay} selected={ay === (rec.modalidad_ayuda_inmediata || 'no_aplica')}>{ay}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <span class="font-semibold text-[var(--color-text)] block mb-1">Contextos de uso</span>
-            <div class="flex flex-wrap gap-2">
-              {CONTEXTOS_USO.map((ctx) => (
-                <label class="flex items-center gap-1">
-                  <input type="checkbox" name="contextos_uso" value={ctx} checked={contextosActuales.has(ctx)} />
-                  <span>{ctx}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <span class="font-semibold text-[var(--color-text)] block mb-1">Actores objetivo</span>
-            <div class="flex flex-wrap gap-2">
-              {ACTORES_OBJETIVO.map((actor) => (
-                <label class="flex items-center gap-1">
-                  <input type="checkbox" name="actores_objetivo" value={actor} checked={actoresActuales.has(actor)} />
-                  <span class="text-sm">{actor}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <span class="font-semibold text-[var(--color-text)] block mb-1">Anclas de sitio</span>
-            <div class="flex flex-wrap gap-2">
-              {ANCLAS_SITIO.map((ancla) => (
-                <label class="flex items-center gap-1">
-                  <input type="checkbox" name="anclas_sitio" value={ancla} checked={anclasActuales.has(ancla)} />
-                  <span class="text-xs font-mono">{ancla}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <span class="font-semibold text-[var(--color-text)] block mb-1">Objetivos de aplicación (JSON)</span>
-            <textarea name="objetivos_aplicacion_json" rows="3" class="w-full ui-control font-mono text-[11px]">{objetivosJsonStr}</textarea>
-          </div>
-
-          <div>
-            <span class="font-semibold text-[var(--color-text)] block mb-1">Competencias asociadas (JSON)</span>
-            <textarea name="competencias_tags_json" rows="3" class="w-full ui-control font-mono text-[11px]">{competenciasJsonStr}</textarea>
-          </div>
-
-          <fieldset
-            id="fieldset-acompanamiento"
-            class={`space-y-3 rounded-lg border border-[var(--color-border)] p-3 ${rec.tipo_recurso === 'acompanamiento' ? '' : 'hidden'}`}
-          >
-            <legend class="px-1 text-xs font-bold text-[var(--color-text)]">Definición canónica de acompañamiento (KH-11.1)</legend>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Subtipo</span>
-                <select name="acomp_subtipo" class="mt-1 w-full ui-control">
-                  <option value="">Selecciona subtipo</option>
-                  {ACOMPANAMIENTO_SUBTYPES.map((st) => <option value={st} selected={st === acompJson.subtipo}>{st}</option>)}
-                </select>
-              </label>
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Formato de participación</span>
-                <select name="acomp_formato_participacion" class="mt-1 w-full ui-control">
-                  {ACOMPANAMIENTO_PARTICIPATION_FORMATS.map((fmt) => <option value={fmt} selected={fmt === (acompJson.formato_participacion || 'individual')}>{fmt}</option>)}
-                </select>
-              </label>
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Modo de agendamiento</span>
-                <select name="acomp_modo_agendamiento" class="mt-1 w-full ui-control">
-                  <option value="">Selecciona modo</option>
-                  {ACOMPANAMIENTO_SCHEDULING_MODES.map((am) => <option value={am} selected={am === acompJson.modo_agendamiento}>{am}</option>)}
-                </select>
-              </label>
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Momento de reserva</span>
-                <select name="acomp_momento_reserva" class="mt-1 w-full ui-control">
-                  {ACOMPANAMIENTO_BOOKING_MOMENTS.map((bm) => <option value={bm} selected={bm === (acompJson.momento_reserva || 'despues_compra')}>{bm}</option>)}
-                </select>
-              </label>
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Patrón de prestación</span>
-                <select name="acomp_patron_prestacion" class="mt-1 w-full ui-control">
-                  {ACOMPANAMIENTO_DELIVERY_PATTERNS.map((dp) => <option value={dp} selected={dp === (acompJson.patron_prestacion || 'encuentro_unico')}>{dp}</option>)}
-                </select>
-              </label>
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Modo comercial</span>
-                <select name="acomp_modo_comercial" class="mt-1 w-full ui-control">
-                  {ACOMPANAMIENTO_COMMERCIAL_MODES.map((cm) => <option value={cm} selected={cm === (acompJson.modo_comercial || 'autonomo')}>{cm}</option>)}
-                </select>
-              </label>
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Duración (minutos)</span>
-                <input type="number" min="1" max="480" name="acomp_duracion_minutos" value={acompJson.duracion_minutos ?? ''} class="mt-1 w-full ui-control" />
-              </label>
-              <label class="block">
-                <span class="font-semibold text-[var(--color-text)]">Responsable de curaduría</span>
-                <input type="text" name="acomp_responsable_curaduria" value={acompJson.responsable_curaduria ?? ''} class="mt-1 w-full ui-control" />
-              </label>
-            </div>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Alcance</span>
-              <input type="text" name="acomp_alcance" value={acompJson.alcance ?? ''} class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Metodología</span>
-              <textarea name="acomp_metodologia" rows="2" class="mt-1 w-full ui-control">{acompJson.metodologia ?? ''}</textarea>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Objetivos (uno por línea)</span>
-              <textarea name="acomp_objetivos" rows="2" class="mt-1 w-full ui-control">{acompObjetivosText}</textarea>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Límites (uno por línea)</span>
-              <textarea name="acomp_limites" rows="2" class="mt-1 w-full ui-control">{acompLimitesText}</textarea>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Política de servicio</span>
-              <input type="text" name="acomp_politica_servicio" value={acompPoliticaText} class="mt-1 w-full ui-control" />
-            </label>
-          </fieldset>
-
-          <button type="submit" class="ui-button cursor-pointer">
-            Guardar metadatos del recurso
-          </button>
-        </form>
-      </div>
-
-      <div class="space-y-6">
-        <div class="ui-card p-5 space-y-4">
-          <h2 class="text-base font-bold text-[var(--color-text)]">2. Compositor de Misiones Vivas y Relaciones DAG (relacion-recurso)</h2>
-          <p class="text-xs text-[var(--color-text-muted)]">
-            Conecta recursos canónicos reutilizables (<code class="font-mono">part_of</code>, <code class="font-mono">requires</code>, <code class="font-mono">complements</code>). El backend valida grafo acíclico sin duplicados.
-          </p>
-
-          <form id="form-relacion-add" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs items-end">
-            <label class="block sm:col-span-2">
-              <span class="font-semibold text-[var(--color-text)]">Recurso destino</span>
-              <select name="destinoSlug" required class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
-                {allRecursos.map((item) => (
-                  <option value={item.slug}>{item.titulo} ({item.tipo_recurso})</option>
-                ))}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Relación</span>
-              <select name="tipo_relacion" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
-                {RELATION_TYPES.map((rt) => <option value={rt}>{rt}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Orden</span>
-              <input name="orden" type="number" min="1" value="1" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5" />
-            </label>
-            <label class="block sm:col-span-3">
-              <span class="font-semibold text-[var(--color-text)]">Notas / Propósito de composición</span>
-              <input name="notas" placeholder="Ej. Cápsula o guía reutilizable de la misión" class="mt-1 w-full ui-control" />
-            </label>
-            <button type="submit" class="ui-button text-xs cursor-pointer">
-              + Vincular
-            </button>
-          </form>
-
-          <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
-            {relaciones.length === 0 ? (
-              <p class="text-xs text-[var(--color-text-muted)]">Sin relaciones semánticas registradas todavía.</p>
-            ) : (
-              relaciones.map((rel: any) => {
-                const isOutgoing = rel.origen?.documentId === rec.documentId;
-                const peer = isOutgoing ? rel.destino : rel.origen;
-                return (
-                  <div class="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-3 py-2 text-xs">
-                    <div>
-                      <span class="px-2 py-0.5 rounded bg-[var(--color-brand-soft)] text-[var(--color-brand)] font-mono text-[11px]">{rel.tipo_relacion}</span>
-                      <span class="mx-1.5 text-[var(--color-text-muted)]">{isOutgoing ? '→' : '←'}</span>
-                      <a href={`/operacion/recursos/${peer?.slug}`} class="font-semibold text-[var(--color-text)] hover:underline">
-                        {peer?.titulo || peer?.slug}
-                      </a>
-                      {rel.notas && <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">{rel.notas}</p>}
-                    </div>
-                    <button
-                      type="button"
-                      data-rel-id={rel.documentId}
-                      class="del-rel-btn px-2 py-1 rounded border border-[var(--color-border)] text-[var(--color-danger)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-danger-soft)] cursor-pointer text-[11px]"
-                    >
-                      Quitar
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        <div class="ui-card p-5 space-y-3 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-base font-bold text-[var(--color-text)]">3. Versiones, Activos Privados y Ofertas</h2>
-            <button
-              id="btn-retry-sync-recurso"
-              type="button"
-              class="px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)] font-semibold hover:bg-[var(--color-warning-soft)] cursor-pointer"
-            >
-              Reintentar sync Reservas
-            </button>
-          </div>
-          <p class="text-[var(--color-text-muted)]">
-            Versión vigente: <strong>{bundle.versionVigente?.semver || 'Sin versión'}</strong> · Activos vinculados: <strong>{bundle.activos.length}</strong> · Ofertas: <strong>{bundle.ofertas.length}</strong>
-          </p>
-          <div class="space-y-1.5">
-            {bundle.ofertas.map((of: any) => {
-              const syncEst = of.sincronizado_reservas_estado || (of.es_gratuita && !of.reservas_recurso_slug ? 'omitida' : 'pendiente');
-              const badgeCls =
-                syncEst === 'ok'
-                  ? 'bg-[var(--color-success-soft)] text-[var(--color-success)] border-[var(--color-border)]'
-                  : syncEst === 'error'
-                    ? 'bg-[var(--color-danger-soft)] text-[var(--color-danger)] border-[var(--color-border)]'
-                    : syncEst === 'omitida'
-                      ? 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] border-[var(--color-border)]'
-                      : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-[var(--color-border)]';
-              return (
-                <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-mono text-[11px] text-[var(--color-text)]">
-                    {of.codigo}: {of.es_gratuita ? 'Gratis' : `$${Number(of.precio_cop || 0).toLocaleString('es-CO')} COP`} · {of.disponibilidad_comercial} · {of.version_scope}
-                  </span>
-                  <span class={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${badgeCls}`} title={of.sincronizado_reservas_error || ''}>
-                    Reservas: {syncEst}{of.sincronizado_reservas_slug ? ` (${of.sincronizado_reservas_slug})` : ''}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          {bundle.ofertas.some((of: any) => of.sincronizado_reservas_estado === 'error' && of.sincronizado_reservas_error) && (
-            <p class="text-[11px] text-[var(--color-danger)] bg-[var(--color-danger-soft)] border border-[var(--color-border)] rounded-lg px-3 py-1.5">
-              Último error Reservas: {bundle.ofertas.find((of: any) => of.sincronizado_reservas_estado === 'error')?.sincronizado_reservas_error}
-            </p>
-          )}
-          <p class="text-[11px] text-[var(--color-text-muted)]">
-            Para publicar versiones semver, subir archivos privados o activar ofertas usa los formularios de <a href="/operacion/recursos" class="underline font-semibold">/operacion/recursos</a> con el slug <code class="font-mono">{rec.slug}</code>.
-          </p>
-        </div>
-
-        <div class="ui-card p-5 space-y-4 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-[var(--color-text)]">4. Ediciones Directas / EventEdition y Cupos Reservas (KH-06)</h2>
-              <p class="text-[var(--color-text-muted)] mt-0.5">
-                Programa eventos, talleres o jornadas directamente sobre este recurso sin requerir módulos ni curso.
+              <h2 class="text-base font-bold text-[var(--color-text)]">Paso 1 · Descripción, público y condiciones de uso</h2>
+              <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+                Define de qué trata este contenido, quiénes lo aprovecharán mejor y bajo qué licencia se entrega.
               </p>
             </div>
-            <a href="/operacion/asistencia" class="ui-button-secondary text-xs">
-              Check-in QR →
-            </a>
-          </div>
 
-          <form id="form-edicion-recurso" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
-            <input type="hidden" name="recursoDocumentId" value={rec.documentId} />
-            <input type="hidden" name="recursoSlug" value={rec.slug} />
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Código edición</span>
-              <input name="codigo" required placeholder="EVT-2026-12" class="mt-1 w-full ui-control font-mono uppercase" />
-            </label>
-            <label class="block sm:col-span-2">
-              <span class="font-semibold text-[var(--color-text)]">Título de la edición</span>
-              <input name="titulo" placeholder="Jornada Práctica de Diciembre" class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Tipo evento</span>
-              <select name="tipo_evento" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
-                {EVENT_EDITION_TYPES.map((t) => <option value={t} selected={t === (rec.tipo_recurso === 'taller' ? 'taller' : 'evento')}>{t}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Modalidad</span>
-              <select name="modalidad" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5 bg-[var(--color-surface-raised)]">
-                {EVENT_MODALITIES.map((m) => <option value={m}>{m}</option>)}
-              </select>
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Cupo máximo</span>
-              <input name="cupo_maximo" type="number" min="1" value="15" class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Inicio</span>
-              <input name="fecha_inicio" type="datetime-local" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Fin</span>
-              <input name="fecha_fin" type="datetime-local" class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-2 py-1.5" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Horario texto</span>
-              <input name="horario_texto" placeholder="Sáb 08:30–12:30" class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block sm:col-span-2">
-              <span class="font-semibold text-[var(--color-text)]">Sede física o URL de enlace</span>
-              <input name="ubicacion_o_url" placeholder="Granja Iwagé · Vereda ..." class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Instructor / Anfitrión</span>
-              <input name="instructor_nombre" placeholder="Nombre facilitador" class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block sm:col-span-2">
-              <span class="font-semibold text-[var(--color-text)]">Slug en app_reservas (opcional)</span>
-              <input name="reservas_recurso_slug" placeholder={`evt-${rec.slug}`} class="mt-1 w-full ui-control font-mono" />
-            </label>
-            <label class="flex items-center gap-2 pb-1.5">
-              <input type="checkbox" name="syncReservas" value="true" checked />
-              <span class="font-semibold text-[var(--color-text)]">Sync cupos Reservas</span>
-            </label>
-            <label class="block sm:col-span-3">
-              <span class="font-semibold text-[var(--color-text)]">Agenda de sesiones JSON (opcional)</span>
-              <textarea name="agenda_sesiones_json" rows="2" placeholder='[{"orden":1,"hora_inicio":"08:30","hora_fin":"10:00","titulo":"Recepción y recorrido"}]' class="mt-1 w-full ui-control font-mono text-[11px]"></textarea>
-            </label>
-            <button type="submit" class="sm:col-span-3 ui-button cursor-pointer">
-              + Crear y sincronizar EventEdition
-            </button>
-          </form>
+            <form id="form-recurso-meta" class="space-y-4 text-xs">
+              <input type="hidden" name="documentId" value={rec.documentId} />
+              <input type="hidden" name="slug" value={rec.slug} />
+              <input type="hidden" name="estado_editorial" value={rec.estado_editorial || 'borrador'} />
+              <input type="hidden" name="madurez_tecnica" value={rec.madurez_tecnica || 'preliminar'} />
 
-          <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
-            {bundle.ediciones.length === 0 ? (
-              <p class="text-[var(--color-text-muted)]">Sin ediciones directas registradas todavía.</p>
-            ) : (
-              bundle.ediciones.map((ed: any) => (
-                <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p class="font-semibold text-[var(--color-text)]">
-                      <span class="font-mono text-[var(--color-success)]">{ed.codigo}</span> · {ed.titulo || ed.codigo}
-                      <span class="ui-badge ml-1.5 text-[10px] uppercase">{ed.tipo_evento || 'evento'} · {ed.modalidad || 'presencial'} · {ed.estado}</span>
-                    </p>
-                    <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">
-                      {ed.horario_texto || ed.fecha_inicio || 'Horario por definir'}
-                      {ed.ubicacion_o_url ? ` · ${ed.ubicacion_o_url}` : ''}
-                      {ed.cupo_maximo ? ` · Cupo máx: ${ed.cupo_maximo}` : ''}
-                      {ed.sincronizado_reservas_estado ? ` · Sync: ${ed.sincronizado_reservas_estado}` : ''}
-                    </p>
-                    {ed.sincronizado_reservas_estado === 'error' && ed.sincronizado_reservas_error && (
-                      <p class="text-[11px] text-[var(--color-danger)] mt-0.5">Error sync: {ed.sincronizado_reservas_error}</p>
-                    )}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block sm:col-span-2">
+                  <span class="font-semibold text-[var(--color-text)]">Título</span>
+                  <input name="titulo" required value={rec.titulo} class="mt-1 w-full ui-control text-sm" />
+                </label>
+
+                <label class="block sm:col-span-2">
+                  <span class="font-semibold text-[var(--color-text)]">Resumen corto</span>
+                  <textarea name="resumen" rows="2" placeholder="Describe en 1 o 2 frases el aprendizaje o resultado práctico." class="mt-1 w-full ui-control text-sm">{rec.resumen || ''}</textarea>
+                </label>
+
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Tipo de contenido</span>
+                  <select name="tipo_recurso" class="mt-1 w-full ui-control">
+                    {RESOURCE_TYPES.map((t) => (
+                      <option value={t} selected={t === rec.tipo_recurso}>{HUMAN_RESOURCE_TYPE_LABELS[t] || t}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Cómo se entrega</span>
+                  <select name="modalidad_entrega" class="mt-1 w-full ui-control">
+                    {DELIVERY_MODALITIES.map((m) => (
+                      <option value={m} selected={m === rec.modalidad_entrega}>{HUMAN_MODALITY_LABELS[m] || m}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Licencia y condiciones de uso</span>
+                  <select name="licencia_tipo" class="mt-1 w-full ui-control">
+                    <option value="" selected={!rec.licencia_tipo}>Sin licencia asignada</option>
+                    {Object.entries(HUMAN_LICENSE_LABELS).map(([val, label]) => (
+                      <option value={val} selected={rec.licencia_tipo === val}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Marca o escuela</span>
+                  <select name="marcaDocumentId" class="mt-1 w-full ui-control">
+                    {marcas.map((m) => <option value={m.documentId} selected={m.documentId === rec.marca?.documentId}>{m.nombre}</option>)}
+                  </select>
+                </label>
+              </div>
+
+              <fieldset
+                id="fieldset-acompanamiento"
+                class={`space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-4 ${rec.tipo_recurso === 'acompanamiento' ? '' : 'hidden'}`}
+              >
+                <legend class="px-2 text-xs font-bold text-[var(--color-text)]">Alcance y metodología del acompañamiento</legend>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Tipo de servicio</span>
+                    <select name="acomp_subtipo" class="mt-1 w-full ui-control">
+                      <option value="">Selecciona una opción</option>
+                      {ACOMPANAMIENTO_SUBTYPES.map((st) => <option value={st} selected={st === acompJson.subtipo}>{st.replaceAll('_', ' ')}</option>)}
+                    </select>
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Formato de participación</span>
+                    <select name="acomp_formato_participacion" class="mt-1 w-full ui-control">
+                      {ACOMPANAMIENTO_PARTICIPATION_FORMATS.map((fmt) => <option value={fmt} selected={fmt === (acompJson.formato_participacion || 'individual')}>{fmt}</option>)}
+                    </select>
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Duración de cada sesión (minutos)</span>
+                    <input type="number" min="1" max="480" name="acomp_duracion_minutos" value={acompJson.duracion_minutos ?? 60} class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">¿Cuándo agenda el estudiante?</span>
+                    <select name="acomp_momento_reserva" class="mt-1 w-full ui-control">
+                      {ACOMPANAMIENTO_BOOKING_MOMENTS.map((bm) => (
+                        <option value={bm} selected={bm === (acompJson.momento_reserva || 'despues_compra')}>
+                          {bm === 'despues_compra' ? 'Después de comprar (recomendado)' : 'Antes de pagar'}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Qué incluye este acompañamiento (alcance)</span>
+                  <input type="text" name="acomp_alcance" value={acompJson.alcance ?? ''} placeholder="Ej. Diagnóstico de terreno y plan de siembra" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Cómo trabajaremos (metodología)</span>
+                  <textarea name="acomp_metodologia" rows="2" class="mt-1 w-full ui-control">{acompJson.metodologia ?? ''}</textarea>
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Objetivos (uno por línea)</span>
+                    <textarea name="acomp_objetivos" rows="2" class="mt-1 w-full ui-control">{acompObjetivosText}</textarea>
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Límites o qué no incluye (uno por línea)</span>
+                    <textarea name="acomp_limites" rows="2" class="mt-1 w-full ui-control">{acompLimitesText}</textarea>
+                  </label>
+                </div>
+                <input type="hidden" name="acomp_modo_agendamiento" value={acompJson.modo_agendamiento || 'disponibilidad'} />
+                <input type="hidden" name="acomp_patron_prestacion" value={acompJson.patron_prestacion || 'paquete'} />
+                <input type="hidden" name="acomp_modo_comercial" value={acompJson.modo_comercial || 'autonomo'} />
+                <input type="hidden" name="acomp_responsable_curaduria" value={acompJson.responsable_curaduria || session.username} />
+                <input type="hidden" name="acomp_politica_servicio" value={acompPoliticaText || 'Cambio o cancelación sin costo hasta 24h antes; vigencia 90 días.'} />
+              </fieldset>
+
+              <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 space-y-3">
+                <summary class="cursor-pointer font-semibold text-[var(--color-text)]">
+                  Clasificación para buscador y recomendaciones (actores y contexto)
+                </summary>
+                <div class="pt-3 space-y-3 border-t border-[var(--color-border)]">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <span class="font-semibold text-[var(--color-text)] block mb-1">Momentos de necesidad</span>
+                      <div class="flex flex-wrap gap-2">
+                        {MOMENTOS_NECESIDAD.map((m) => (
+                          <label class="flex items-center gap-1">
+                            <input type="checkbox" name="momentos_necesidad" value={m} checked={momentosActuales.has(m)} />
+                            <span>{m.replaceAll('_', ' ')}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <span class="font-semibold text-[var(--color-text)] block mb-1">Formato de ayuda rápida</span>
+                      <select name="modalidad_ayuda_inmediata" class="w-full ui-control">
+                        {MODALIDADES_AYUDA_INMEDIATA.map((ay) => (
+                          <option value={ay} selected={ay === (rec.modalidad_ayuda_inmediata || 'no_aplica')}>{ay.replaceAll('_', ' ')}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      data-sync-ed-id={ed.documentId}
-                      class="sync-ed-btn px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)] font-semibold hover:bg-[var(--color-warning-soft)] cursor-pointer"
-                    >
-                      Sync Reservas
-                    </button>
-                    <a href={`/operacion/asistencia?edicion=${encodeURIComponent(ed.codigo)}`} class="px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] font-semibold hover:bg-[var(--color-surface-muted)]">
-                      Asistentes
-                    </a>
-                    <button
-                      type="button"
-                      data-del-ed-id={ed.documentId}
-                      class="del-ed-btn px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] cursor-pointer"
-                    >
-                      Eliminar
-                    </button>
+
+                  <div>
+                    <span class="font-semibold text-[var(--color-text)] block mb-1">Contextos de uso</span>
+                    <div class="flex flex-wrap gap-2">
+                      {CONTEXTOS_USO.map((ctx) => (
+                        <label class="flex items-center gap-1">
+                          <input type="checkbox" name="contextos_uso" value={ctx} checked={contextosActuales.has(ctx)} />
+                          <span>{ctx.replaceAll('_', ' ')}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span class="font-semibold text-[var(--color-text)] block mb-1">¿A quién va dirigido?</span>
+                    <div class="flex flex-wrap gap-2">
+                      {ACTORES_OBJETIVO.map((actor) => (
+                        <label class="flex items-center gap-1">
+                          <input type="checkbox" name="actores_objetivo" value={actor} checked={actoresActuales.has(actor)} />
+                          <span class="text-sm">{actor.replaceAll('_', ' ')}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span class="font-semibold text-[var(--color-text)] block mb-1">Ubicación sugerida en el sitio</span>
+                    <div class="flex flex-wrap gap-2">
+                      {ANCLAS_SITIO.map((ancla) => (
+                        <label class="flex items-center gap-1">
+                          <input type="checkbox" name="anclas_sitio" value={ancla} checked={anclasActuales.has(ancla)} />
+                          <span class="text-xs font-mono">{ancla}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block">
+                      <span class="font-semibold text-[var(--color-text)]">Objetivos aplicados (lista JSON)</span>
+                      <textarea name="objetivos_aplicacion_json" rows="2" class="mt-1 w-full ui-control font-mono text-[11px]">{objetivosJsonStr}</textarea>
+                    </label>
+                    <label class="block">
+                      <span class="font-semibold text-[var(--color-text)]">Competencias (lista JSON)</span>
+                      <textarea name="competencias_tags_json" rows="2" class="mt-1 w-full ui-control font-mono text-[11px]">{competenciasJsonStr}</textarea>
+                    </label>
                   </div>
                 </div>
-              ))
-            )}
+              </details>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button type="submit" class="ui-button cursor-pointer">
+                  Guardar descripción y continuar →
+                </button>
+              </div>
+            </form>
           </div>
-        </div>
+        </section>
 
-        <pre id="op-res-log" class="bg-[var(--color-text)] text-[var(--color-surface-raised)] rounded-xl p-4 text-xs overflow-auto min-h-[64px]">Listo.</pre>
-      </div>
-    </div>
-
-    <div id="gobernanza-kh07" class="ui-card p-6 space-y-6">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
-        <div>
-          <h2 class="text-lg font-bold text-[var(--color-text)]">5. Gobernanza Editorial, Compuerta Pedagógica (KH-PED-016) y Trazabilidad (KH-07)</h2>
-          <p class="text-xs text-[var(--color-text-muted)] mt-1">
-            Roles activos:{' '}
-            <strong>{editorialRoles.map((r) => EDITORIAL_ROLE_LABELS[r] || r).join(' · ')}</strong> ·
-            Estado editorial actual: <span class="font-mono font-semibold">{rec.estado_editorial || 'borrador'}</span> ·
-            Madurez técnica independiente: <span class="font-mono font-semibold">{rec.madurez_tecnica || 'preliminar'}</span> ·
-            Ficha 22 campos: <span class="font-mono font-semibold">{ficha22.filled}/{ficha22.total}</span>
-          </p>
-        </div>
-        <span class={`px-3 py-1 rounded-full text-xs font-semibold ${pedGate.ok ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]' : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'}`}>
-          Compuerta Pedagógica: {pedGate.passedCount}/{pedGate.totalCriteria}
-        </span>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
-        <form id="form-gobernanza-compuerta" class="space-y-4">
-          <h3 class="text-sm font-bold text-[var(--color-text)]">5.1 Compuerta Pedagógica (8 criterios) y Ficha Estándar (22 campos)</h3>
-          <div class="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3.5">
-            {PEDAGOGICAL_GATE_CRITERIA.map((cr) => (
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name={`gate_${cr.key}`}
-                  value="true"
-                  checked={Boolean(pedGate.criterios[cr.key])}
-                  class="mt-0.5"
-                />
-                <span>
-                  <strong class="text-[var(--color-text)]">{cr.label}</strong>
-                  <span class="block text-[11px] text-[var(--color-text-muted)]">{cr.description}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Autor responsable</span>
-              <input name="f22_autor_responsable" value={ficha22.fields.autor_responsable} class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Fuente original</span>
-              <input name="f22_fuente_original" value={ficha22.fields.fuente_original} class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Proyecto / Experimento ref.</span>
-              <input name="f22_proyecto_experimento_ref" value={ficha22.fields.proyecto_experimento_ref} class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Evidencia validación / SHA</span>
-              <input name="f22_evidencia_validacion" value={ficha22.fields.evidencia_validacion} class="mt-1 w-full ui-control" />
-            </label>
-            <label class="block sm:col-span-2">
-              <span class="font-semibold text-[var(--color-text)]">Criterios de revisión técnica</span>
-              <textarea name="criteriosTecnicos" rows="2" class="mt-1 w-full ui-control">{ficha22.fields.criterios_revision_tecnica}</textarea>
-            </label>
-            <label class="block sm:col-span-2">
-              <span class="font-semibold text-[var(--color-text)]">Observaciones de revisión / checklist</span>
-              <input name="observacionesChecklist" placeholder="Notas verificables para el registro de auditoría" class="mt-1 w-full ui-control" />
-            </label>
-          </div>
-
-          <button
-            type="submit"
-            disabled={!canSaveGovernanceChecklist}
-            class="ui-button cursor-pointer disabled:opacity-40"
-          >
-            Guardar Compuerta Pedagógica y Ficha 22
-          </button>
-        </form>
-
-        <div class="space-y-5">
-          <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
-            <h3 class="text-sm font-bold text-[var(--color-text)]">5.2 Transiciones Auditadas del Ciclo Editorial</h3>
-            <p class="text-[11px] text-[var(--color-text-muted)]">
-              Flujo obligatorio: <code class="font-mono">borrador → revision_tecnica → revision_editorial → publicado</code>. No se permiten atajos ni publicar con compuerta pedagógica incompleta.
-            </p>
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Motivo / Observaciones de transición</span>
-              <textarea id="gov-tr-notes" rows="2" placeholder="Obligatorio en devoluciones, archivos o retiros" class="mt-1 w-full ui-control"></textarea>
-            </label>
-            <div class="flex flex-wrap gap-2">
-              {allowedTransitions.length === 0 ? (
-                <span class="text-[11px] text-[var(--color-text-muted)]">Tu rol actual no tiene transiciones habilitadas desde {rec.estado_editorial || 'borrador'}.</span>
-              ) : (
-                allowedTransitions.map((tr) => (
-                  <button
-                    type="button"
-                    data-tr-to={tr.to}
-                    class="gov-slug-tr-btn ui-button text-xs cursor-pointer"
-                  >
-                    {tr.label}
-                  </button>
-                ))
+        <!-- PASO 2: Entrega y equipo -->
+        <section data-step-panel="2" class={initialStep === 2 ? 'space-y-5' : 'hidden space-y-5'}>
+          <!-- Versión activa -->
+          <div class="ui-card p-6 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)]">Versión activa de entrega</h2>
+                <p class="text-[var(--color-text-muted)]">
+                  Versión vigente actual: <strong>{bundle.versionVigente?.semver || 'Aún sin versión activa'}</strong>
+                </p>
+              </div>
+              {!bundle.versionVigente && (
+                <button id="btn-quick-version" type="button" class="ui-button text-xs cursor-pointer">
+                  Crear versión inicial 1.0.0
+                </button>
               )}
             </div>
+
+            <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-3">
+              <summary class="cursor-pointer font-semibold text-[var(--color-text)]">
+                Publicar una nueva versión manual (ej. 1.1.0)
+              </summary>
+              <form id="form-version-create" class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                <input type="hidden" name="recursoDocumentId" value={rec.documentId} />
+                <label class="block">
+                  <span class="font-semibold">Número de versión</span>
+                  <input name="semver" required value="1.0.0" placeholder="1.0.0" class="mt-1 w-full ui-control font-mono" />
+                </label>
+                <label class="block sm:col-span-2">
+                  <span class="font-semibold">Qué cambia en esta versión</span>
+                  <input name="changelog" placeholder="Ej. Versión inicial revisada" class="mt-1 w-full ui-control" />
+                </label>
+                <button type="submit" class="ui-button-secondary text-xs cursor-pointer">Guardar y activar versión</button>
+              </form>
+            </details>
           </div>
 
-          <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
-            <h3 class="text-sm font-bold text-[var(--color-text)]">5.3 Madurez Técnica Independiente y Producción</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <form id="form-gov-maturity" class="space-y-2">
-                <label class="block">
-                  <span class="font-semibold text-[var(--color-text)]">Madurez técnica (no afecta publicación)</span>
-                  <select name="madurez_tecnica" class="mt-1 w-full ui-control">
-                    {MATURITY_LEVELS.map((lv) => (
-                      <option value={lv} selected={lv === rec.madurez_tecnica}>{lv}</option>
-                    ))}
-                  </select>
-                </label>
-                <input name="observaciones" required placeholder="Evidencia técnica del nivel de madurez" class="w-full ui-control" />
-                <button
-                  type="submit"
-                  disabled={!canUpdateMaturity}
-                  class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40"
-                >
-                  Certificar Madurez
+          {isAcompanamiento && (
+            <div class="ui-card p-6 space-y-4 text-xs">
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)]">Paso 2 · Especialista habilitado y reglas del servicio</h2>
+                <p class="text-[var(--color-text-muted)] mt-0.5">
+                  Asigna al especialista activo que atenderá las sesiones. Si aún no figura en la lista, puedes habilitarlo aquí mismo.
+                </p>
+              </div>
+
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="font-semibold text-[var(--color-text)]">
+                    Especialista asignado actualmente:{' '}
+                    <span class={acompJson.especialista_habilitado?.habilitado ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]'}>
+                      {acompJson.especialista_habilitado?.nombre || acompJson.especialista_habilitado?.especialista_id || 'Ninguno asignado todavía'}
+                    </span>
+                  </p>
+                  {acompJson.capacidad_operativa?.prestador_id && (
+                    <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+                      Prestador operativo: <span class="font-mono">{acompJson.capacidad_operativa.prestador_id}</span> · Zona horaria: {acompJson.capacidad_operativa.zona_horaria || 'America/Bogota'}
+                    </p>
+                  )}
+                </div>
+                <StatusBadge tone={acompJson.especialista_habilitado?.habilitado ? 'success' : 'warning'}>
+                  {acompJson.especialista_habilitado?.habilitado ? 'Asignado' : 'Pendiente'}
+                </StatusBadge>
+              </div>
+
+              <form id="form-assign-specialist" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="block sm:col-span-2">
+                    <span class="font-semibold text-[var(--color-text)]">Elegir especialista activo existente</span>
+                    <select id="sel-existing-hab" class="mt-1 w-full ui-control">
+                      <option value="">— Selecciona una habilitación activa —</option>
+                      {habilitaciones.map((h: any) => (
+                        <option
+                          value={h.codigo}
+                          data-subject={h.especialista_subject_key}
+                          data-prestador={h.prestador_operativo_id}
+                          data-nombre={h.perfil_productor?.nombre_publico || h.especialista_subject_key}
+                          data-tz={h.zona_horaria || 'America/Bogota'}
+                          data-hasta={h.vigencia_hasta || '2027-12-31T23:59:59Z'}
+                          selected={h.especialista_subject_key === acompJson.especialista_habilitado?.especialista_id}
+                        >
+                          {(h.perfil_productor?.nombre_publico || h.especialista_subject_key)} · {h.prestador_operativo_id} ({h.codigo})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Identificador estable del especialista</span>
+                    <input id="inp-acomp-esp-id" required value={acompJson.especialista_habilitado?.especialista_id || ''} placeholder="Ej. usr_maria_garcia (sin @)" class="mt-1 w-full ui-control font-mono" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">ID operativo en agenda (Reservas)</span>
+                    <input id="inp-acomp-prestador-id" required value={acompJson.especialista_habilitado?.prestador_id || acompJson.capacidad_operativa?.prestador_id || ''} placeholder="Ej. prest_maria_01" class="mt-1 w-full ui-control font-mono" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Nombre visible para el estudiante</span>
+                    <input id="inp-acomp-esp-nombre" required value={acompJson.especialista_habilitado?.nombre || ''} placeholder="Nombre completo del especialista" class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Responsable que respalda este servicio</span>
+                    <input id="inp-acomp-responsable" required value={acompJson.responsable_curaduria || session.username} class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Zona horaria de atención</span>
+                    <input id="inp-acomp-tz" required value={acompJson.capacidad_operativa?.zona_horaria || 'America/Bogota'} class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Reglas de cancelación y vigencia</span>
+                    <input id="inp-acomp-politica" required value={acompPoliticaText || 'Cambio o cancelación sin penalidad hasta 24 horas antes; paquete vigente por 90 días.'} class="mt-1 w-full ui-control" />
+                  </label>
+                </div>
+
+                <button type="submit" class="ui-button cursor-pointer">
+                  Guardar especialista y reglas en este acompañamiento
                 </button>
               </form>
 
-              <form id="form-gov-production" class="space-y-2">
+              {canManageHabilitaciones && (
+                <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <summary class="cursor-pointer font-semibold text-[var(--brand-primary)]">
+                    + Habilitar un especialista nuevo ahora mismo
+                  </summary>
+                  <form id="form-new-habilitacion" class="mt-3 space-y-3">
+                    <p class="text-[11px] text-[var(--color-text-muted)]">
+                      Registra al especialista activo para esta marca y servicio (sin usar correo como identificador estable).
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {perfilesProductores.length > 0 && (
+                        <label class="block sm:col-span-2">
+                          <span class="font-semibold">Vincular a perfil de productor existente (opcional)</span>
+                          <select name="perfilProductorDocumentId" id="hab-perfil-select" class="mt-1 w-full ui-control">
+                            <option value="">— Sin perfil vinculado / crear independiente —</option>
+                            {perfilesProductores.map((p: any) => (
+                              <option
+                                value={p.documentId}
+                                data-subject={p.subject_key || ''}
+                                data-prestador={p.prestador_operativo_id || ''}
+                                data-nombre={p.nombre_publico || ''}
+                              >
+                                {p.nombre_publico} ({p.codigo})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      <label class="block">
+                        <span class="font-semibold">Identificador estable (sin @)</span>
+                        <input name="especialista_subject_key" id="hab-subject" required placeholder="Ej. spec_ana_ruiz" class="mt-1 w-full ui-control font-mono" />
+                      </label>
+                      <label class="block">
+                        <span class="font-semibold">ID prestador operativo</span>
+                        <input name="prestador_operativo_id" id="hab-prestador" required placeholder="Ej. prest_ana_ruiz" class="mt-1 w-full ui-control font-mono" />
+                      </label>
+                      <label class="block">
+                        <span class="font-semibold">Modalidad autorizada</span>
+                        <select name="modalidad_hab" class="mt-1 w-full ui-control">
+                          <option value="sincronico">En vivo por videollamada</option>
+                          <option value="presencial">Presencial</option>
+                          <option value="hibrido">Híbrido</option>
+                        </select>
+                      </label>
+                      <label class="block">
+                        <span class="font-semibold">Zona horaria</span>
+                        <input name="zona_horaria" value="America/Bogota" required class="mt-1 w-full ui-control" />
+                      </label>
+                    </div>
+                    <button type="submit" class="ui-button-secondary cursor-pointer">
+                      Activar habilitación y usar arriba
+                    </button>
+                  </form>
+                </details>
+              )}
+            </div>
+          )}
+
+          {isDescargable && (
+            <div class="ui-card p-6 space-y-4 text-xs">
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)]">Paso 2 · Archivos entregables</h2>
+                <p class="text-[var(--color-text-muted)] mt-0.5">
+                  Sube el documento o kit que recibirán tus estudiantes ({bundle.activos.length} archivo(s) cargados).
+                </p>
+              </div>
+
+              {bundle.activos.length > 0 && (
+                <ul class="space-y-1.5">
+                  {bundle.activos.map((act: any) => (
+                    <li class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex items-center justify-between gap-2">
+                      <span><strong>{act.titulo || act.nombre_archivo}</strong> · {act.formato || 'archivo'} ({act.rol_entregable})</span>
+                      <StatusBadge tone="success">Cargado</StatusBadge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {bundle.versionVigente ? (
+                <form id="form-asset-upload" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                  <input type="hidden" name="versionDocumentId" value={bundle.versionVigente.documentId} />
+                  <input type="hidden" name="asset_key" value={`asset-${rec.slug}-${Date.now().toString(36)}`} />
+                  <input type="hidden" name="rol_entregable" value="obligatorio" />
+                  <label class="block">
+                    <span class="font-semibold">Nombre del archivo visible</span>
+                    <input name="titulo" required placeholder="Ej. Guía práctica completa (PDF)" class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold">Formato</span>
+                    <select name="formato" class="mt-1 w-full ui-control">
+                      <option value="pdf">PDF</option>
+                      <option value="xlsx">Hoja de cálculo (XLSX)</option>
+                      <option value="zip">Paquete ZIP</option>
+                      <option value="dxf">Plano DXF</option>
+                      <option value="markdown">Markdown</option>
+                    </select>
+                  </label>
+                  <label class="block sm:col-span-2">
+                    <span class="font-semibold">Selecciona el archivo desde tu equipo</span>
+                    <input type="file" name="file" required class="mt-1 w-full ui-control" />
+                  </label>
+                  <button type="submit" class="ui-button cursor-pointer">Subir archivo entregable</button>
+                </form>
+              ) : (
+                <p class="text-[var(--color-warning)]">Primero activa la versión inicial 1.0.0 arriba para adjuntar el archivo.</p>
+              )}
+            </div>
+          )}
+
+          {isTallerOrEvento && (
+            <div class="ui-card p-6 space-y-4 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-[var(--color-text)]">Paso 2 · Fechas, horarios y cupos</h2>
+                  <p class="text-[var(--color-text-muted)] mt-0.5">
+                    Programa las fechas disponibles y sincroniza los cupos para reservas y asistencia QR.
+                  </p>
+                </div>
+                <a href="/operacion/asistencia" class="ui-button-secondary text-xs">
+                  Abrir Asistencia QR →
+                </a>
+              </div>
+
+              <form id="form-edicion-recurso" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                <input type="hidden" name="recursoDocumentId" value={rec.documentId} />
+                <input type="hidden" name="recursoSlug" value={rec.slug} />
                 <label class="block">
-                  <span class="font-semibold text-[var(--color-text)]">Estado de producción de activos</span>
-                  <select name="estado_produccion" class="mt-1 w-full ui-control">
-                    {PRODUCTION_STATES.map((ps) => (
-                      <option value={ps} selected={ps === rec.estado_produccion}>{ps}</option>
+                  <span class="font-semibold text-[var(--color-text)]">Código de cohorte</span>
+                  <input name="codigo" required placeholder="EVT-2026-12" class="mt-1 w-full ui-control font-mono uppercase" />
+                </label>
+                <label class="block sm:col-span-2">
+                  <span class="font-semibold text-[var(--color-text)]">Nombre de la jornada</span>
+                  <input name="titulo" placeholder="Jornada práctica" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Tipo</span>
+                  <select name="tipo_evento" class="mt-1 w-full ui-control">
+                    {EVENT_EDITION_TYPES.map((t) => <option value={t} selected={t === (rec.tipo_recurso === 'taller' ? 'taller' : 'evento')}>{t}</option>)}
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Modalidad</span>
+                  <select name="modalidad" class="mt-1 w-full ui-control">
+                    {EVENT_MODALITIES.map((m) => <option value={m}>{m}</option>)}
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Cupo máximo</span>
+                  <input name="cupo_maximo" type="number" min="1" value="15" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Inicio</span>
+                  <input name="fecha_inicio" type="datetime-local" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Fin</span>
+                  <input name="fecha_fin" type="datetime-local" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Horario legible</span>
+                  <input name="horario_texto" placeholder="Sáb 08:30–12:30" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block sm:col-span-2">
+                  <span class="font-semibold text-[var(--color-text)]">Lugar físico o enlace</span>
+                  <input name="ubicacion_o_url" placeholder="Granja Iwagé · Vereda ..." class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold text-[var(--color-text)]">Facilitador / Anfitrión</span>
+                  <input name="instructor_nombre" placeholder="Nombre completo" class="mt-1 w-full ui-control" />
+                </label>
+                <input type="hidden" name="reservas_recurso_slug" value="" />
+                <input type="hidden" name="agenda_sesiones_json" value="" />
+                <label class="flex items-center gap-2 sm:col-span-2">
+                  <input type="checkbox" name="syncReservas" value="true" checked />
+                  <span class="font-semibold text-[var(--color-text)]">Sincronizar cupos en Reservas automáticamente</span>
+                </label>
+                <button type="submit" class="sm:col-span-3 ui-button cursor-pointer">
+                  + Agregar fecha y sincronizar cupos
+                </button>
+              </form>
+
+              <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
+                {bundle.ediciones.length === 0 ? (
+                  <p class="text-[var(--color-text-muted)]">Todavía no has programado ninguna fecha para este taller.</p>
+                ) : (
+                  bundle.ediciones.map((ed: any) => (
+                    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p class="font-semibold text-[var(--color-text)]">
+                          <span class="font-mono text-[var(--color-success)]">{ed.codigo}</span> · {ed.titulo || ed.codigo}
+                          <span class="ui-badge ml-1.5 text-[10px]">{ed.modalidad || 'presencial'} · {ed.estado}</span>
+                        </p>
+                        <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+                          {ed.horario_texto || ed.fecha_inicio || 'Horario por definir'}
+                          {ed.ubicacion_o_url ? ` · ${ed.ubicacion_o_url}` : ''}
+                          {ed.cupo_maximo ? ` · Cupo máx: ${ed.cupo_maximo}` : ''}
+                        </p>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" data-sync-ed-id={ed.documentId} class="sync-ed-btn ui-button-secondary text-xs cursor-pointer">
+                          Sincronizar
+                        </button>
+                        <a href={`/operacion/asistencia?edicion=${encodeURIComponent(ed.codigo)}`} class="ui-button-secondary text-xs">
+                          Asistentes
+                        </a>
+                        <button type="button" data-del-ed-id={ed.documentId} class="del-ed-btn ui-button-ghost text-xs text-[var(--color-danger)] cursor-pointer">
+                          Quitar
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          <!-- Ruta sugerida y prerrequisitos (plegado) -->
+          <details class="ui-card p-5 text-xs">
+            <summary class="cursor-pointer font-bold text-[var(--color-text)]">
+              Ruta sugerida y prerrequisitos con otros contenidos ({relaciones.length})
+            </summary>
+            <div class="mt-4 space-y-4">
+              <form id="form-relacion-add" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                <label class="block sm:col-span-2">
+                  <span class="font-semibold">Contenido relacionado</span>
+                  <select name="destinoSlug" required class="mt-1 w-full ui-control">
+                    {allRecursos.map((item) => (
+                      <option value={item.slug}>{item.titulo} ({HUMAN_RESOURCE_TYPE_LABELS[item.tipo_recurso] || item.tipo_recurso})</option>
                     ))}
                   </select>
                 </label>
-                <input name="observaciones" placeholder="Nota de producción de activos" class="w-full ui-control" />
+                <label class="block">
+                  <span class="font-semibold">Vínculo</span>
+                  <select name="tipo_relacion" class="mt-1 w-full ui-control">
+                    {RELATION_TYPES.map((rt) => <option value={rt}>{RELATION_LABELS[rt]}</option>)}
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="font-semibold">Orden</span>
+                  <input name="orden" type="number" min="1" value="1" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block sm:col-span-3">
+                  <span class="font-semibold">Nota breve</span>
+                  <input name="notas" placeholder="Ej. Recomendado completar antes de agendar" class="mt-1 w-full ui-control" />
+                </label>
+                <button type="submit" class="ui-button-secondary text-xs cursor-pointer">+ Vincular</button>
+              </form>
+
+              {relaciones.length > 0 && (
+                <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
+                  {relaciones.map((rel: any) => {
+                    const isOutgoing = rel.origen?.documentId === rec.documentId;
+                    const peer = isOutgoing ? rel.destino : rel.origen;
+                    return (
+                      <div class="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-3 py-2">
+                        <div>
+                          <span class="font-semibold text-[var(--brand-primary)]">{RELATION_LABELS[rel.tipo_relacion] || rel.tipo_relacion}</span>
+                          <span class="mx-1.5 text-[var(--color-text-muted)]">{isOutgoing ? '→' : '←'}</span>
+                          <a href={`/operacion/recursos/${peer?.slug}`} class="font-semibold hover:underline">{peer?.titulo || peer?.slug}</a>
+                          {rel.notas && <p class="text-[11px] text-[var(--color-text-muted)]">{rel.notas}</p>}
+                        </div>
+                        <button type="button" data-rel-id={rel.documentId} class="del-rel-btn ui-button-ghost text-xs text-[var(--color-danger)] cursor-pointer">
+                          Quitar
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </details>
+        </section>
+
+        <!-- PASO 3: Precio y acceso -->
+        <section data-step-panel="3" class={initialStep === 3 ? 'space-y-5' : 'hidden space-y-5'}>
+          <div class="ui-card p-6 space-y-4 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)]">Paso 3 · Precio, oferta comercial y acceso</h2>
+                <p class="text-[var(--color-text-muted)] mt-0.5">
+                  Configura si será gratuito o de pago en pesos colombianos (COP).
+                </p>
+              </div>
+              <button id="btn-retry-sync-recurso" type="button" class="ui-button-secondary text-xs cursor-pointer">
+                Sincronizar con Reservas
+              </button>
+            </div>
+
+            {bundle.ofertas.length > 0 && (
+              <div class="space-y-2">
+                <p class="font-semibold text-[var(--color-text)]">Ofertas registradas:</p>
+                {bundle.ofertas.map((of: any) => {
+                  const syncEst = of.sincronizado_reservas_estado || (of.es_gratuita && !of.reservas_recurso_slug ? 'omitida' : 'pendiente');
+                  return (
+                    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <strong>{of.codigo}</strong> ·{' '}
+                        {of.es_gratuita ? 'Acceso gratuito' : `$${Number(of.precio_cop || 0).toLocaleString('es-CO')} COP`} ·{' '}
+                        Estado: <strong>{of.disponibilidad_comercial}</strong>
+                      </span>
+                      <StatusBadge tone={syncEst === 'ok' ? 'success' : syncEst === 'error' ? 'danger' : 'warning'}>
+                        Reservas: {syncEst}
+                      </StatusBadge>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <form id="form-oferta-recurso" class="space-y-3 pt-3 border-t border-[var(--color-border)]">
+              <input type="hidden" name="recursoSlug" value={rec.slug} />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block">
+                  <span class="font-semibold">Código de oferta</span>
+                  <input
+                    name="codigo"
+                    required
+                    value={ofertaPrincipal?.codigo || `OF-${String(rec.slug || '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 24)}-01`}
+                    class="mt-1 w-full ui-control font-mono"
+                  />
+                </label>
+                <label class="block">
+                  <span class="font-semibold">Nombre comercial</span>
+                  <input
+                    name="titulo"
+                    value={ofertaPrincipal?.titulo || `Acceso a ${rec.titulo}`}
+                    class="mt-1 w-full ui-control"
+                  />
+                </label>
+
+                <label class="flex items-center gap-2 sm:col-span-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2.5 cursor-pointer">
+                  <input id="chk-oferta-gratis" type="checkbox" name="es_gratuita" checked={Boolean(ofertaPrincipal?.es_gratuita)} />
+                  <span class="font-semibold text-[var(--color-text)]">Es gratuito (no requiere cobro en pasarela)</span>
+                </label>
+
+                <label id="wrap-oferta-precio" class={`block ${ofertaPrincipal?.es_gratuita ? 'opacity-50' : ''}`}>
+                  <span class="font-semibold">Valor en COP</span>
+                  <input
+                    id="inp-oferta-precio"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    name="precio_cop"
+                    value={ofertaPrincipal?.precio_cop ?? 180000}
+                    class="mt-1 w-full ui-control"
+                  />
+                </label>
+
+                <label class="block">
+                  <span class="font-semibold">Estado comercial de la oferta</span>
+                  <select name="disponibilidad_comercial" class="mt-1 w-full ui-control">
+                    <option value="disponible" selected={rec.estado_editorial === 'publicado' || ofertaPrincipal?.disponibilidad_comercial === 'disponible'}>
+                      Disponible inmediatamente
+                    </option>
+                    <option value="pausada" selected={rec.estado_editorial !== 'publicado' && (!ofertaPrincipal || ofertaPrincipal?.disponibilidad_comercial === 'pausada')}>
+                      Pausada (mientras se publica el recurso)
+                    </option>
+                    <option value="agotada" selected={ofertaPrincipal?.disponibilidad_comercial === 'agotada'}>Agotada</option>
+                    <option value="retirada" selected={ofertaPrincipal?.disponibilidad_comercial === 'retirada'}>Retirada</option>
+                  </select>
+                </label>
+
+                <label class="block">
+                  <span class="font-semibold">Actualizaciones incluidas</span>
+                  <select name="version_scope" class="mt-1 w-full ui-control">
+                    <option value="fixed_version" selected={ofertaPrincipal?.version_scope === 'fixed_version'}>Solo esta versión</option>
+                    <option value="minor_updates" selected={!ofertaPrincipal || ofertaPrincipal?.version_scope === 'minor_updates'}>Incluye mejoras menores</option>
+                    <option value="all_versions" selected={ofertaPrincipal?.version_scope === 'all_versions'}>Todas las versiones futuras</option>
+                    <option value="time_boxed" selected={ofertaPrincipal?.version_scope === 'time_boxed'}>Acceso por tiempo limitado</option>
+                  </select>
+                </label>
+
+                <label class="block">
+                  <span class="font-semibold">Enlace en tienda Reservas (opcional)</span>
+                  <input
+                    name="reservas_recurso_slug"
+                    value={ofertaPrincipal?.reservas_recurso_slug || rec.slug}
+                    class="mt-1 w-full ui-control font-mono"
+                  />
+                </label>
+              </div>
+
+              {rec.estado_editorial !== 'publicado' && (
+                <p class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-3 py-2 text-[11px] text-[var(--color-warning)]">
+                  Consejo: mientras el recurso siga en Borrador o Revisión, guarda la oferta como <strong>Pausada</strong>; una vez publicado el recurso en el Paso 4, podrás activarla como Disponible.
+                </p>
+              )}
+
+              <button type="submit" class="ui-button cursor-pointer">
+                Guardar oferta y continuar →
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- PASO 4: Revisión y publicación -->
+        <section data-step-panel="4" class={initialStep === 4 ? 'space-y-5' : 'hidden space-y-5'}>
+          <div id="gobernanza-panel" class="ui-card p-6 space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)]">Paso 4 · Checklist educativo y publicación</h2>
+                <p class="text-xs text-[var(--color-text-muted)] mt-1">
+                  Tus roles: <strong>{editorialRoles.map((r) => EDITORIAL_ROLE_LABELS[r] || r).join(' · ')}</strong> ·
+                  Estado actual: <strong>{HUMAN_EDITORIAL_STATE_LABELS[rec.estado_editorial || 'borrador'] || 'Borrador'}</strong> ·
+                  Ficha completa: <strong>{ficha22.filled}/{ficha22.total}</strong>
+                </p>
+              </div>
+              <StatusBadge tone={pedGate.ok ? 'success' : 'warning'}>
+                Calidad educativa: {pedGate.passedCount}/{pedGate.totalCriteria}
+              </StatusBadge>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+              <form id="form-gobernanza-compuerta" class="space-y-4">
+                <h3 class="text-sm font-bold text-[var(--color-text)]">Checklist de calidad educativa (8 criterios)</h3>
+                <div class="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3.5">
+                  {PEDAGOGICAL_GATE_CRITERIA.map((cr) => (
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        name={`gate_${cr.key}`}
+                        value="true"
+                        checked={Boolean(pedGate.criterios[cr.key])}
+                        class="mt-0.5"
+                      />
+                      <span>
+                        <strong class="text-[var(--color-text)]">{cr.label}</strong>
+                        <span class="block text-[11px] text-[var(--color-text-muted)]">{cr.description}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Autor responsable</span>
+                    <input name="f22_autor_responsable" value={ficha22.fields.autor_responsable} class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Fuente o experiencia base</span>
+                    <input name="f22_fuente_original" value={ficha22.fields.fuente_original} class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Proyecto o territorio ref.</span>
+                    <input name="f22_proyecto_experimento_ref" value={ficha22.fields.proyecto_experimento_ref} class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Evidencia o respaldo técnico</span>
+                    <input name="f22_evidencia_validacion" value={ficha22.fields.evidencia_validacion} class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="block sm:col-span-2">
+                    <span class="font-semibold text-[var(--color-text)]">Criterios de revisión técnica</span>
+                    <textarea name="criteriosTecnicos" rows="2" class="mt-1 w-full ui-control">{ficha22.fields.criterios_revision_tecnica}</textarea>
+                  </label>
+                  <label class="block sm:col-span-2">
+                    <span class="font-semibold text-[var(--color-text)]">Observaciones del revisor</span>
+                    <input name="observacionesChecklist" placeholder="Notas breves para dejar constancia" class="mt-1 w-full ui-control" />
+                  </label>
+                </div>
+
                 <button
                   type="submit"
-                  disabled={!canUpdateProduction}
-                  class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40"
+                  disabled={!canSaveGovernanceChecklist}
+                  class="ui-button cursor-pointer disabled:opacity-40"
                 >
-                  Actualizar Producción
+                  Guardar checklist y respaldo
                 </button>
               </form>
+
+              <div class="space-y-5">
+                <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
+                  <h3 class="text-sm font-bold text-[var(--color-text)]">Publicación y transiciones de estado</h3>
+                  <p class="text-[11px] text-[var(--color-text-muted)]">
+                    Camino estándar: Borrador → Revisión técnica → Revisión pedagógica → Publicado.
+                  </p>
+                  <label class="block">
+                    <span class="font-semibold text-[var(--color-text)]">Nota o motivo (obligatorio al devolver o archivar)</span>
+                    <textarea id="gov-tr-notes" rows="2" placeholder="Escribe aquí si solicitas ajustes o apruebas" class="mt-1 w-full ui-control"></textarea>
+                  </label>
+                  <div class="flex flex-wrap gap-2">
+                    {allowedTransitions.length === 0 ? (
+                      <span class="text-[11px] text-[var(--color-text-muted)]">No tienes acciones de transición disponibles desde el estado actual.</span>
+                    ) : (
+                      allowedTransitions.map((tr) => (
+                        <button
+                          type="button"
+                          data-tr-to={tr.to}
+                          class="gov-slug-tr-btn ui-button text-xs cursor-pointer"
+                        >
+                          {tr.label}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <details class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
+                  <summary class="cursor-pointer font-bold text-[var(--color-text)]">
+                    Madurez técnica y estado de producción (avanzado)
+                  </summary>
+                  <div class="grid grid-cols-1 gap-3 pt-2">
+                    <form id="form-gov-maturity" class="space-y-2">
+                      <label class="block">
+                        <span class="font-semibold text-[var(--color-text)]">Madurez técnica</span>
+                        <select name="madurez_tecnica" class="mt-1 w-full ui-control">
+                          {MATURITY_LEVELS.map((lv) => (
+                            <option value={lv} selected={lv === rec.madurez_tecnica}>{HUMAN_MATURITY_LABELS[lv] || lv}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <input name="observaciones" required placeholder="Motivo de cambio de madurez" class="w-full ui-control" />
+                      <button type="submit" disabled={!canUpdateMaturity} class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40">
+                        Actualizar madurez
+                      </button>
+                    </form>
+
+                    <form id="form-gov-production" class="space-y-2 pt-2 border-t border-[var(--color-border)]">
+                      <label class="block">
+                        <span class="font-semibold text-[var(--color-text)]">Estado de producción interna</span>
+                        <select name="estado_produccion" class="mt-1 w-full ui-control">
+                          {PRODUCTION_STATES.map((ps) => (
+                            <option value={ps} selected={ps === rec.estado_produccion}>{ps.replaceAll('_', ' ')}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <input name="observaciones" placeholder="Nota opcional" class="w-full ui-control" />
+                      <button type="submit" disabled={!canUpdateProduction} class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40">
+                        Actualizar producción
+                      </button>
+                    </form>
+                  </div>
+                </details>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--color-border)] space-y-2">
+              <h3 class="text-sm font-bold text-[var(--color-text)]">Historial de cambios ({resourceAuditLog.length})</h3>
+              <div class="space-y-1.5 max-h-56 overflow-y-auto text-xs" data-testid="resource-audit-history">
+                {resourceAuditLog.length === 0 ? (
+                  <p class="text-[var(--color-text-muted)]">Todavía no hay movimientos registrados.</p>
+                ) : (
+                  resourceAuditLog.map((ev: any) => (
+                    <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <strong>{ev.actor_username}</strong> ({EDITORIAL_ROLE_LABELS[ev.editorial_role || ev.actor_role] || ev.actor_role})
+                        {ev.estado_editorial_anterior || ev.estado_editorial_nuevo ? (
+                          <span class="ml-1.5">· {HUMAN_EDITORIAL_STATE_LABELS[ev.estado_editorial_anterior] || ev.estado_editorial_anterior || '—'} → {HUMAN_EDITORIAL_STATE_LABELS[ev.estado_editorial_nuevo] || ev.estado_editorial_nuevo || '—'}</span>
+                        ) : null}
+                        {ev.observaciones ? <span class="ml-2 text-[var(--color-text-muted)]">— {ev.observaciones}</span> : null}
+                      </div>
+                      <span class="font-mono text-[10px] text-[var(--color-text-muted)]">{String(ev.ocurrido_at || '').slice(0, 19).replace('T', ' ')}</span>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      <div class="pt-3 border-t border-[var(--color-border)] space-y-2">
-        <h3 class="text-sm font-bold text-[var(--color-text)]">5.4 Historial de Trazabilidad del Recurso ({resourceAuditLog.length})</h3>
-        <div class="space-y-1.5 max-h-64 overflow-y-auto text-xs" data-testid="resource-audit-history">
-          {resourceAuditLog.length === 0 ? (
-            <p class="text-[var(--color-text-muted)]">Sin eventos auditados todavía para este recurso.</p>
-          ) : (
-            resourceAuditLog.map((ev: any) => (
-              <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span class="px-1.5 py-0.5 rounded bg-[var(--color-border)] text-[var(--color-text)] font-mono text-[10px] mr-1.5">{ev.accion}</span>
-                  <strong>{ev.actor_username}</strong> ({ev.editorial_role || ev.actor_role})
-                  {ev.estado_editorial_anterior || ev.estado_editorial_nuevo ? (
-                    <span class="ml-1.5 font-mono text-[11px]">{ev.estado_editorial_anterior || '—'} → {ev.estado_editorial_nuevo || '—'}</span>
-                  ) : null}
-                  {ev.madurez_anterior !== ev.madurez_nueva && (ev.madurez_anterior || ev.madurez_nueva) ? (
-                    <span class="ml-1.5 font-mono text-[11px] text-[var(--color-warning)]">madurez: {ev.madurez_anterior || '—'} → {ev.madurez_nueva || '—'}</span>
-                  ) : null}
-                  {ev.observaciones ? <span class="ml-2 text-[var(--color-text-muted)]">— {ev.observaciones}</span> : null}
-                </div>
-                <span class="font-mono text-[10px] text-[var(--color-text-muted)]">{String(ev.ocurrido_at || '').slice(0, 19).replace('T', ' ')}</span>
-              </div>
-            ))
-          )}
+      <!-- COLUMNA DERECHA FIJA: Checklist "¿Qué falta para publicar?" -->
+      <aside class="lg:col-span-4 ui-card p-5 space-y-4 lg:sticky lg:top-20" aria-labelledby="checklist-heading">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="checklist-heading" class="text-base font-bold text-[var(--color-text)]">¿Qué falta para publicar?</h2>
+            <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+              {checklist.completedCount} de {checklist.totalCount} requisitos completos. Haz clic en cualquier punto para ir directo a completarlo.
+            </p>
+          </div>
+          <StatusBadge tone={checklist.isPublishedAndReady ? 'success' : checklist.readyToPublish ? 'info' : 'warning'}>
+            {checklist.isPublishedAndReady ? 'Publicado' : checklist.readyToPublish ? 'Listo' : 'Pendiente'}
+          </StatusBadge>
         </div>
-      </div>
+
+        <ul class="space-y-2 text-xs">
+          {checklist.items.map((item) => (
+            <li>
+              <button
+                type="button"
+                data-jump-step={item.step}
+                class={`w-full text-left rounded-xl border p-3 transition cursor-pointer ${
+                  item.done
+                    ? 'border-[var(--color-border)] bg-[var(--color-success-soft)]/50'
+                    : 'border-[var(--color-warning)]/40 bg-[var(--color-warning-soft)]/50 hover:bg-[var(--color-warning-soft)]'
+                }`}
+              >
+                <div class="flex items-start gap-2">
+                  <span class={`font-bold shrink-0 ${item.done ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]'}`}>
+                    {item.done ? '✓' : '○'}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-semibold text-[var(--color-text)]">{item.title}</p>
+                    <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5 leading-snug">{item.detail}</p>
+                  </div>
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
     </div>
   </Container>
 
-  <script is:inline define:vars={{ recursoSlug: rec.slug }}>
-    const logEl = document.getElementById('op-res-log');
-    const showLog = (obj) => {
-      if (logEl) logEl.textContent = JSON.stringify(obj, null, 2);
-    };
-
-    const tipoRecursoSelect = document.querySelector('#form-recurso-meta select[name="tipo_recurso"]');
-    const acompFieldset = document.getElementById('fieldset-acompanamiento');
-    tipoRecursoSelect?.addEventListener('change', () => {
-      if (acompFieldset) {
-        acompFieldset.classList.toggle('hidden', tipoRecursoSelect.value !== 'acompanamiento');
+  <script
+    is:inline
+    define:vars={{
+      recursoSlug: rec.slug,
+      recursoDocId: rec.documentId,
+      recursoTitulo: rec.titulo,
+      recursoTipo: rec.tipo_recurso,
+      recursoModalidad: rec.modalidad_entrega,
+      recursoLicencia: rec.licencia_tipo || 'uso_personal_no_redistribuible',
+      recursoEstado: rec.estado_editorial || 'borrador',
+      recursoMadurez: rec.madurez_tecnica || 'preliminar',
+      recursoMarcaId: rec.marca?.documentId || '',
+      recursoMarcaSlug: rec.marca?.slug || '',
+      acompJsonInitial: acompJson,
+      initialStep,
+    }}
+  >
+    (function () {
+      const toastEl = document.getElementById('editor-toast');
+      function showToast(msg, tone = 'success') {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.className = 'ui-alert text-xs';
+        toastEl.setAttribute('data-tone', tone);
+        toastEl.classList.remove('hidden');
+        toastEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
-    });
 
-    document.getElementById('form-recurso-meta')?.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const form = ev.target;
-      const fd = new FormData(form);
-      let objetivos = [];
-      let competencias = [];
-      try {
-        objetivos = JSON.parse(String(fd.get('objetivos_aplicacion_json') || '[]'));
-        competencias = JSON.parse(String(fd.get('competencias_tags_json') || '[]'));
-      } catch {
-        showLog({ ok: false, error: 'JSON inválido en objetivos o competencias.' });
-        return;
-      }
-
-      const splitLines = (val) => String(val || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      const tipoSeleccionado = String(fd.get('tipo_recurso') || '').trim();
-      const duracionRaw = String(fd.get('acomp_duracion_minutos') || '').trim();
-
-      const payload = {
-        documentId: fd.get('documentId'),
-        slug: fd.get('slug'),
-        titulo: fd.get('titulo'),
-        tipo_recurso: tipoSeleccionado,
-        modalidad_entrega: fd.get('modalidad_entrega'),
-        licencia_tipo: fd.get('licencia_tipo') || null,
-        estado_editorial: fd.get('estado_editorial'),
-        madurez_tecnica: fd.get('madurez_tecnica'),
-        marcaDocumentId: fd.get('marcaDocumentId'),
-        modalidad_ayuda_inmediata: fd.get('modalidad_ayuda_inmediata'),
-        momentos_necesidad: fd.getAll('momentos_necesidad'),
-        contextos_uso: fd.getAll('contextos_uso'),
-        actores_objetivo: fd.getAll('actores_objetivo'),
-        anclas_sitio: fd.getAll('anclas_sitio'),
-        objetivos_aplicacion_json: objetivos,
-        competencias_tags_json: competencias,
-        ...(tipoSeleccionado === 'acompanamiento'
-          ? {
-              acompanamiento_json: {
-                subtipo: String(fd.get('acomp_subtipo') || '').trim() || null,
-                formato_participacion: String(fd.get('acomp_formato_participacion') || 'individual').trim(),
-                modo_agendamiento: String(fd.get('acomp_modo_agendamiento') || '').trim() || null,
-                momento_reserva: String(fd.get('acomp_momento_reserva') || 'despues_compra').trim(),
-                patron_prestacion: String(fd.get('acomp_patron_prestacion') || 'encuentro_unico').trim(),
-                modo_comercial: String(fd.get('acomp_modo_comercial') || 'autonomo').trim(),
-                duracion_minutos: duracionRaw ? Number(duracionRaw) : null,
-                responsable_curaduria: String(fd.get('acomp_responsable_curaduria') || '').trim() || null,
-                alcance: String(fd.get('acomp_alcance') || '').trim() || null,
-                metodologia: String(fd.get('acomp_metodologia') || '').trim() || null,
-                objetivos: splitLines(fd.get('acomp_objetivos')),
-                limites: splitLines(fd.get('acomp_limites')),
-                politica_servicio: String(fd.get('acomp_politica_servicio') || '').trim() || null,
-              },
-            }
-          : {}),
-      };
-
-      const res = await fetch('/api/operacion/recursos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json().catch(() => ({}));
-      showLog(json);
-      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
-    });
-
-    document.getElementById('form-relacion-add')?.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      const res = await fetch('/api/operacion/recursos/relaciones', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          origenSlug: recursoSlug,
-          destinoSlug: fd.get('destinoSlug'),
-          tipo_relacion: fd.get('tipo_relacion'),
-          orden: Number(fd.get('orden') || 1),
-          notas: fd.get('notas'),
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      showLog(json);
-      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 500);
-    });
-
-    document.querySelectorAll('.del-rel-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const res = await fetch('/api/operacion/recursos/relaciones', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ documentId: btn.getAttribute('data-rel-id') }),
+      function setStep(stepNum) {
+        const safe = Math.max(1, Math.min(4, Number(stepNum || 1)));
+        document.querySelectorAll('[data-step-panel]').forEach((panel) => {
+          panel.classList.toggle('hidden', Number(panel.getAttribute('data-step-panel')) !== safe);
         });
-        const json = await res.json().catch(() => ({}));
-        showLog(json);
-        if (res.ok && json.ok) setTimeout(() => window.location.reload(), 400);
-      });
-    });
-
-    document.getElementById('form-edicion-recurso')?.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      const rawAgenda = String(fd.get('agenda_sesiones_json') || '').trim();
-      let agendaParsed = [];
-      if (rawAgenda) {
+        document.querySelectorAll('[data-step-btn]').forEach((btn) => {
+          const active = Number(btn.getAttribute('data-step-btn')) === safe;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.classList.toggle('border-[var(--color-brand)]', active);
+          btn.classList.toggle('bg-[var(--color-brand)]', active);
+          btn.classList.toggle('text-[var(--color-on-brand)]', active);
+          btn.classList.toggle('border-[var(--color-border)]', !active);
+          btn.classList.toggle('bg-[var(--color-surface-raised)]', !active);
+          btn.classList.toggle('text-[var(--color-text)]', !active);
+        });
         try {
-          agendaParsed = JSON.parse(rawAgenda);
+          const u = new URL(window.location.href);
+          u.searchParams.set('paso', String(safe));
+          window.history.replaceState({}, '', u.toString());
+        } catch {}
+      }
+
+      document.querySelectorAll('[data-step-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => setStep(btn.getAttribute('data-step-btn')));
+      });
+      document.querySelectorAll('[data-jump-step]').forEach((btn) => {
+        btn.addEventListener('click', () => setStep(btn.getAttribute('data-jump-step')));
+      });
+      setStep(initialStep);
+
+      const tipoRecursoSelect = document.querySelector('#form-recurso-meta select[name="tipo_recurso"]');
+      const acompFieldset = document.getElementById('fieldset-acompanamiento');
+      tipoRecursoSelect?.addEventListener('change', () => {
+        acompFieldset?.classList.toggle('hidden', tipoRecursoSelect.value !== 'acompanamiento');
+      });
+
+      document.getElementById('form-recurso-meta')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const form = ev.target;
+        const fd = new FormData(form);
+        let objetivos = [];
+        let competencias = [];
+        try {
+          objetivos = JSON.parse(String(fd.get('objetivos_aplicacion_json') || '[]'));
+          competencias = JSON.parse(String(fd.get('competencias_tags_json') || '[]'));
         } catch {
-          showLog({ ok: false, error: 'agenda_sesiones_json inválido.' });
+          showToast('Revisa las listas de objetivos o competencias; deben tener formato JSON válido.', 'danger');
           return;
         }
-      }
-      const res = await fetch('/api/operacion/recursos/ediciones', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'create',
-          recursoDocumentId: fd.get('recursoDocumentId'),
-          recursoSlug: fd.get('recursoSlug'),
-          codigo: fd.get('codigo'),
+
+        const splitLines = (val) => String(val || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        const tipoSeleccionado = String(fd.get('tipo_recurso') || '').trim();
+        const duracionRaw = String(fd.get('acomp_duracion_minutos') || '').trim();
+
+        const payload = {
+          documentId: fd.get('documentId'),
+          slug: fd.get('slug'),
           titulo: fd.get('titulo'),
-          tipo_evento: fd.get('tipo_evento'),
-          modalidad: fd.get('modalidad'),
-          cupo_maximo: fd.get('cupo_maximo'),
-          fecha_inicio: fd.get('fecha_inicio'),
-          fecha_fin: fd.get('fecha_fin'),
-          horario_texto: fd.get('horario_texto'),
-          ubicacion_o_url: fd.get('ubicacion_o_url'),
-          instructor_nombre: fd.get('instructor_nombre'),
-          reservas_recurso_slug: fd.get('reservas_recurso_slug'),
-          agenda_sesiones_json: agendaParsed,
-          syncReservas: fd.get('syncReservas') === 'true',
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      showLog(json);
-      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
-    });
+          resumen: fd.get('resumen'),
+          tipo_recurso: tipoSeleccionado,
+          modalidad_entrega: fd.get('modalidad_entrega'),
+          licencia_tipo: fd.get('licencia_tipo') || null,
+          estado_editorial: fd.get('estado_editorial'),
+          madurez_tecnica: fd.get('madurez_tecnica'),
+          marcaDocumentId: fd.get('marcaDocumentId'),
+          modalidad_ayuda_inmediata: fd.get('modalidad_ayuda_inmediata'),
+          momentos_necesidad: fd.getAll('momentos_necesidad'),
+          contextos_uso: fd.getAll('contextos_uso'),
+          actores_objetivo: fd.getAll('actores_objetivo'),
+          anclas_sitio: fd.getAll('anclas_sitio'),
+          objetivos_aplicacion_json: objetivos,
+          competencias_tags_json: competencias,
+          ...(tipoSeleccionado === 'acompanamiento'
+            ? {
+                acompanamiento_json: {
+                  ...acompJsonInitial,
+                  subtipo: String(fd.get('acomp_subtipo') || '').trim() || null,
+                  formato_participacion: String(fd.get('acomp_formato_participacion') || 'individual').trim(),
+                  modo_agendamiento: String(fd.get('acomp_modo_agendamiento') || 'disponibilidad').trim() || null,
+                  momento_reserva: String(fd.get('acomp_momento_reserva') || 'despues_compra').trim(),
+                  patron_prestacion: String(fd.get('acomp_patron_prestacion') || 'paquete').trim(),
+                  modo_comercial: String(fd.get('acomp_modo_comercial') || 'autonomo').trim(),
+                  duracion_minutos: duracionRaw ? Number(duracionRaw) : null,
+                  responsable_curaduria: String(fd.get('acomp_responsable_curaduria') || '').trim() || null,
+                  alcance: String(fd.get('acomp_alcance') || '').trim() || null,
+                  metodologia: String(fd.get('acomp_metodologia') || '').trim() || null,
+                  objetivos: splitLines(fd.get('acomp_objetivos')),
+                  limites: splitLines(fd.get('acomp_limites')),
+                  politica_servicio: String(fd.get('acomp_politica_servicio') || '').trim() || null,
+                },
+              }
+            : {}),
+        };
 
-    document.getElementById('btn-retry-sync-recurso')?.addEventListener('click', async () => {
-      const res = await fetch('/api/operacion/sync-reservas', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recursoSlug }),
+        const res = await fetch('/api/operacion/recursos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          showToast('Descripción guardada correctamente. Pasando al Paso 2...', 'success');
+          setTimeout(() => {
+            window.location.href = `/operacion/recursos/${encodeURIComponent(recursoSlug)}?paso=2`;
+          }, 500);
+        } else {
+          showToast(json.error || 'No se pudo guardar la descripción.', 'danger');
+        }
       });
-      const json = await res.json().catch(() => ({}));
-      showLog(json);
-      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
-    });
 
-    document.querySelectorAll('.sync-ed-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const res = await fetch('/api/operacion/recursos/ediciones', {
+      document.getElementById('btn-quick-version')?.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/recursos/versiones', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            action: 'sync',
-            recursoSlug,
-            edicionDocumentId: btn.getAttribute('data-sync-ed-id'),
+            recursoDocumentId: recursoDocId,
+            semver: '1.0.0',
+            estado: 'publicada',
+            es_vigente: true,
+            changelog: 'Versión inicial',
           }),
         });
-        const json = await res.json().catch(() => ({}));
-        showLog(json);
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showToast('Versión inicial 1.0.0 activada.', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } else {
+          showToast(j.error || 'No se pudo activar la versión inicial.', 'danger');
+        }
       });
-    });
 
-    document.querySelectorAll('.del-ed-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const res = await fetch('/api/operacion/recursos/ediciones', {
+      document.getElementById('form-version-create')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const res = await fetch('/api/operacion/recursos/versiones', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            action: 'delete',
-            recursoSlug,
-            edicionDocumentId: btn.getAttribute('data-del-ed-id'),
+            recursoDocumentId: fd.get('recursoDocumentId'),
+            semver: fd.get('semver'),
+            estado: 'publicada',
+            es_vigente: true,
+            changelog: fd.get('changelog'),
           }),
         });
-        const json = await res.json().catch(() => ({}));
-        showLog(json);
-        if (res.ok && json.ok) setTimeout(() => window.location.reload(), 400);
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showToast('Versión publicada y marcada como vigente.', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } else {
+          showToast(j.error || 'Error guardando la versión.', 'danger');
+        }
       });
-    });
 
-    const collectGateCriteria = () => {
-      const form = document.getElementById('form-gobernanza-compuerta');
-      const criteria = {};
-      if (!form) return criteria;
-      form.querySelectorAll('input[type="checkbox"][name^="gate_"]').forEach((el) => {
-        const key = el.name.replace(/^gate_/, '');
-        criteria[key] = Boolean(el.checked);
+      const habSelect = document.getElementById('sel-existing-hab');
+      const espIdInput = document.getElementById('inp-acomp-esp-id');
+      const prestadorInput = document.getElementById('inp-acomp-prestador-id');
+      const espNombreInput = document.getElementById('inp-acomp-esp-nombre');
+      const tzInput = document.getElementById('inp-acomp-tz');
+      habSelect?.addEventListener('change', () => {
+        const opt = habSelect.selectedOptions?.[0];
+        if (!opt || !opt.value) return;
+        if (espIdInput) espIdInput.value = opt.getAttribute('data-subject') || '';
+        if (prestadorInput) prestadorInput.value = opt.getAttribute('data-prestador') || '';
+        if (espNombreInput) espNombreInput.value = opt.getAttribute('data-nombre') || '';
+        if (tzInput) tzInput.value = opt.getAttribute('data-tz') || 'America/Bogota';
       });
-      return criteria;
-    };
 
-    document.getElementById('form-gobernanza-compuerta')?.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      const res = await fetch('/api/operacion/recursos/gobernanza', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'save_checklist',
-          recursoSlug,
-          criteriosPedagogicos: collectGateCriteria(),
-          criteriosTecnicos: fd.get('criteriosTecnicos'),
-          observaciones: fd.get('observacionesChecklist'),
-          fichaProduccion22: {
-            autor_responsable: fd.get('f22_autor_responsable'),
-            fuente_original: fd.get('f22_fuente_original'),
-            proyecto_experimento_ref: fd.get('f22_proyecto_experimento_ref'),
-            evidencia_validacion: fd.get('f22_evidencia_validacion'),
-            criterios_revision_tecnica: fd.get('criteriosTecnicos'),
+      document.getElementById('form-assign-specialist')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const espId = String(espIdInput?.value || '').trim();
+        const prestadorId = String(prestadorInput?.value || '').trim();
+        const espNombre = String(espNombreInput?.value || '').trim();
+        const responsable = String(document.getElementById('inp-acomp-responsable')?.value || '').trim();
+        const tz = String(tzInput?.value || 'America/Bogota').trim();
+        const politica = String(document.getElementById('inp-acomp-politica')?.value || '').trim();
+
+        const nextAcomp = {
+          ...(acompJsonInitial && typeof acompJsonInitial === 'object' ? acompJsonInitial : {}),
+          responsable_curaduria: responsable,
+          politica_servicio: politica,
+          especialista_habilitado: {
+            habilitado: true,
+            especialista_id: espId,
+            prestador_id: prestadorId,
+            nombre: espNombre,
+            vigencia_hasta: '2027-12-31T23:59:59Z',
           },
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      showLog(json);
-      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
-    });
+          capacidad_operativa: {
+            verificada: true,
+            zona_horaria: tz,
+            prestador_id: prestadorId,
+          },
+        };
 
-    document.querySelectorAll('.gov-slug-tr-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const toState = btn.getAttribute('data-tr-to');
-        const notesEl = document.getElementById('gov-tr-notes');
-        const criteriosTecnicosEl = document.querySelector('#form-gobernanza-compuerta textarea[name="criteriosTecnicos"]');
+        const res = await fetch('/api/operacion/recursos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            documentId: recursoDocId,
+            slug: recursoSlug,
+            titulo: recursoTitulo,
+            tipo_recurso: recursoTipo,
+            modalidad_entrega: recursoModalidad,
+            licencia_tipo: recursoLicencia,
+            estado_editorial: recursoEstado,
+            madurez_tecnica: recursoMadurez,
+            marcaDocumentId: recursoMarcaId,
+            acompanamiento_json: nextAcomp,
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showToast('Especialista y reglas guardados correctamente.', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } else {
+          showToast(j.error || 'No se pudo asignar el especialista.', 'danger');
+        }
+      });
+
+      const perfilSelect = document.getElementById('hab-perfil-select');
+      const habSubInput = document.getElementById('hab-subject');
+      const habPrestInput = document.getElementById('hab-prestador');
+      perfilSelect?.addEventListener('change', () => {
+        const opt = perfilSelect.selectedOptions?.[0];
+        if (!opt || !opt.value) return;
+        const sub = opt.getAttribute('data-subject') || '';
+        const pre = opt.getAttribute('data-prestador') || '';
+        if (sub && habSubInput) habSubInput.value = sub;
+        if (pre && habPrestInput) habPrestInput.value = pre;
+      });
+
+      document.getElementById('form-new-habilitacion')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const subjectKey = String(fd.get('especialista_subject_key') || '').trim();
+        const prestadorId = String(fd.get('prestador_operativo_id') || '').trim();
+        if (subjectKey.includes('@')) {
+          showToast('El identificador estable no puede ser un correo; usa un código o nombre de usuario.', 'danger');
+          return;
+        }
+        const perfilId = String(fd.get('perfilProductorDocumentId') || '').trim();
+        const modalidadHab = String(fd.get('modalidad_hab') || 'sincronico');
+
+        const res = await fetch('/api/operacion/recursos/habilitaciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recursoDocumentId: recursoDocId,
+            recursoSlug,
+            marcaDocumentId: recursoMarcaId || undefined,
+            marcaSlug: recursoMarcaSlug || undefined,
+            ...(perfilId ? { perfilProductorDocumentId: perfilId } : {}),
+            especialista_subject_key: subjectKey,
+            prestador_operativo_id: prestadorId,
+            estado: 'activa',
+            subtipos_habilitados_json: [acompJsonInitial?.subtipo || 'asesoria_tecnica'],
+            modalidades_habilitadas_json: [modalidadHab],
+            vigencia_desde: new Date().toISOString(),
+            vigencia_hasta: new Date(Date.now() + 365 * 86400000).toISOString(),
+            zona_horaria: String(fd.get('zona_horaria') || 'America/Bogota').trim(),
+            criterios_curaduria_json: { aprobado_tecnico: true, aprobado_editorial: true },
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          if (espIdInput) espIdInput.value = subjectKey;
+          if (prestadorInput) prestadorInput.value = prestadorId;
+          if (espNombreInput && !espNombreInput.value.trim()) espNombreInput.value = subjectKey;
+          showToast('Habilitación activada. Ahora haz clic en "Guardar especialista y reglas" para vincularla a este servicio.', 'success');
+        } else {
+          showToast(j.error || 'No se pudo activar la habilitación.', 'danger');
+        }
+      });
+
+      document.getElementById('form-asset-upload')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const res = await fetch('/api/operacion/recursos/activos/upload', { method: 'POST', body: fd });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showToast('Archivo subido correctamente.', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } else {
+          showToast(j.error || 'No se pudo subir el archivo.', 'danger');
+        }
+      });
+
+      document.getElementById('form-relacion-add')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const res = await fetch('/api/operacion/recursos/relaciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            origenSlug: recursoSlug,
+            destinoSlug: fd.get('destinoSlug'),
+            tipo_relacion: fd.get('tipo_relacion'),
+            orden: Number(fd.get('orden') || 1),
+            notas: fd.get('notas'),
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showToast('Contenido vinculado a la ruta.', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } else {
+          showToast(j.error || 'No se pudo vincular el contenido.', 'danger');
+        }
+      });
+
+      document.querySelectorAll('.del-rel-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const res = await fetch('/api/operacion/recursos/relaciones', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ documentId: btn.getAttribute('data-rel-id') }),
+          });
+          if (res.ok) window.location.reload();
+        });
+      });
+
+      document.getElementById('form-edicion-recurso')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const res = await fetch('/api/operacion/recursos/ediciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'create',
+            recursoDocumentId: fd.get('recursoDocumentId'),
+            recursoSlug: fd.get('recursoSlug'),
+            codigo: fd.get('codigo'),
+            titulo: fd.get('titulo'),
+            tipo_evento: fd.get('tipo_evento'),
+            modalidad: fd.get('modalidad'),
+            cupo_maximo: fd.get('cupo_maximo'),
+            fecha_inicio: fd.get('fecha_inicio'),
+            fecha_fin: fd.get('fecha_fin'),
+            horario_texto: fd.get('horario_texto'),
+            ubicacion_o_url: fd.get('ubicacion_o_url'),
+            instructor_nombre: fd.get('instructor_nombre'),
+            reservas_recurso_slug: fd.get('reservas_recurso_slug'),
+            agenda_sesiones_json: [],
+            syncReservas: fd.get('syncReservas') === 'true',
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showToast('Fecha creada correctamente.', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } else {
+          showToast(j.error || 'No se pudo crear la fecha.', 'danger');
+        }
+      });
+
+      document.querySelectorAll('.sync-ed-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const res = await fetch('/api/operacion/recursos/ediciones', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'sync', recursoSlug, edicionDocumentId: btn.getAttribute('data-sync-ed-id') }),
+          });
+          const j = await res.json().catch(() => ({}));
+          showToast(j.ok ? 'Cupos sincronizados con Reservas.' : (j.error || 'Error al sincronizar.'), j.ok ? 'success' : 'danger');
+        });
+      });
+
+      document.querySelectorAll('.del-ed-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const res = await fetch('/api/operacion/recursos/ediciones', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete', recursoSlug, edicionDocumentId: btn.getAttribute('data-del-ed-id') }),
+          });
+          if (res.ok) window.location.reload();
+        });
+      });
+
+      const chkGratis = document.getElementById('chk-oferta-gratis');
+      const wrapPrecio = document.getElementById('wrap-oferta-precio');
+      const inpPrecio = document.getElementById('inp-oferta-precio');
+      const syncGratisUi = () => {
+        const isFree = Boolean(chkGratis?.checked);
+        wrapPrecio?.classList.toggle('opacity-50', isFree);
+        if (inpPrecio) inpPrecio.disabled = isFree;
+      };
+      chkGratis?.addEventListener('change', syncGratisUi);
+      syncGratisUi();
+
+      document.getElementById('form-oferta-recurso')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const esGratuita = fd.has('es_gratuita');
+        const res = await fetch('/api/operacion/recursos/ofertas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recursoSlug: fd.get('recursoSlug'),
+            codigo: fd.get('codigo'),
+            titulo: fd.get('titulo'),
+            es_gratuita: esGratuita,
+            precio_cop: esGratuita ? 0 : Number(fd.get('precio_cop') || 0),
+            disponibilidad_comercial: fd.get('disponibilidad_comercial'),
+            version_scope: fd.get('version_scope'),
+            reservas_recurso_slug: fd.get('reservas_recurso_slug'),
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showToast('Oferta guardada. Pasando al Paso 4...', 'success');
+          setTimeout(() => {
+            window.location.href = `/operacion/recursos/${encodeURIComponent(recursoSlug)}?paso=4`;
+          }, 500);
+        } else {
+          showToast(j.error || 'No se pudo guardar la oferta.', 'danger');
+        }
+      });
+
+      document.getElementById('btn-retry-sync-recurso')?.addEventListener('click', async () => {
+        const res = await fetch('/api/operacion/sync-reservas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recursoSlug }),
+        });
+        const j = await res.json().catch(() => ({}));
+        showToast(j.ok ? 'Sincronización completada.' : (j.error || 'Error al sincronizar.'), j.ok ? 'success' : 'danger');
+        if (res.ok && j.ok) setTimeout(() => window.location.reload(), 500);
+      });
+
+      const collectGateCriteria = () => {
+        const form = document.getElementById('form-gobernanza-compuerta');
+        const criteria = {};
+        if (!form) return criteria;
+        form.querySelectorAll('input[type="checkbox"][name^="gate_"]').forEach((el) => {
+          criteria[el.name.replace(/^gate_/, '')] = Boolean(el.checked);
+        });
+        return criteria;
+      };
+
+      document.getElementById('form-gobernanza-compuerta')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
         const res = await fetch('/api/operacion/recursos/gobernanza', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            action: 'transition_editorial',
+            action: 'save_checklist',
             recursoSlug,
-            toState,
-            observaciones: notesEl ? notesEl.value.trim() : '',
             criteriosPedagogicos: collectGateCriteria(),
-            criteriosTecnicos: criteriosTecnicosEl ? criteriosTecnicosEl.value.trim() : '',
+            criteriosTecnicos: fd.get('criteriosTecnicos'),
+            observaciones: fd.get('observacionesChecklist'),
+            fichaProduccion22: {
+              autor_responsable: fd.get('f22_autor_responsable'),
+              fuente_original: fd.get('f22_fuente_original'),
+              proyecto_experimento_ref: fd.get('f22_proyecto_experimento_ref'),
+              evidencia_validacion: fd.get('f22_evidencia_validacion'),
+              criterios_revision_tecnica: fd.get('criteriosTecnicos'),
+            },
           }),
         });
-        const json = await res.json().catch(() => ({}));
-        showLog(json);
-        if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
+        const j = await res.json().catch(() => ({}));
+        showToast(j.ok ? 'Checklist guardado.' : (j.error || 'No se pudo guardar el checklist.'), j.ok ? 'success' : 'danger');
+        if (res.ok && j.ok) setTimeout(() => window.location.reload(), 500);
       });
-    });
 
-    document.getElementById('form-gov-maturity')?.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      const res = await fetch('/api/operacion/recursos/gobernanza', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'update_maturity',
-          recursoSlug,
-          madurez_tecnica: fd.get('madurez_tecnica'),
-          observaciones: fd.get('observaciones'),
-        }),
+      document.querySelectorAll('.gov-slug-tr-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const toState = btn.getAttribute('data-tr-to');
+          const notesEl = document.getElementById('gov-tr-notes');
+          const criteriosTecnicosEl = document.querySelector('#form-gobernanza-compuerta textarea[name="criteriosTecnicos"]');
+          const res = await fetch('/api/operacion/recursos/gobernanza', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'transition_editorial',
+              recursoSlug,
+              toState,
+              observaciones: notesEl ? notesEl.value.trim() : '',
+              criteriosPedagogicos: collectGateCriteria(),
+              criteriosTecnicos: criteriosTecnicosEl ? criteriosTecnicosEl.value.trim() : '',
+            }),
+          });
+          const j = await res.json().catch(() => ({}));
+          showToast(j.ok ? 'Estado editorial actualizado.' : (j.error || 'No se pudo cambiar el estado.'), j.ok ? 'success' : 'danger');
+          if (res.ok && j.ok) setTimeout(() => window.location.reload(), 500);
+        });
       });
-      const json = await res.json().catch(() => ({}));
-      showLog(json);
-      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
-    });
 
-    document.getElementById('form-gov-production')?.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(ev.target);
-      const res = await fetch('/api/operacion/recursos/gobernanza', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'update_production',
-          recursoSlug,
-          estado_produccion: fd.get('estado_produccion'),
-          observaciones: fd.get('observaciones'),
-        }),
+      document.getElementById('form-gov-maturity')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const res = await fetch('/api/operacion/recursos/gobernanza', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update_maturity',
+            recursoSlug,
+            madurez_tecnica: fd.get('madurez_tecnica'),
+            observaciones: fd.get('observaciones'),
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        showToast(j.ok ? 'Madurez técnica actualizada.' : (j.error || 'No se pudo actualizar la madurez.'), j.ok ? 'success' : 'danger');
+        if (res.ok && j.ok) setTimeout(() => window.location.reload(), 500);
       });
-      const json = await res.json().catch(() => ({}));
-      showLog(json);
-      if (res.ok && json.ok) setTimeout(() => window.location.reload(), 600);
-    });
+
+      document.getElementById('form-gov-production')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const res = await fetch('/api/operacion/recursos/gobernanza', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update_production',
+            recursoSlug,
+            estado_produccion: fd.get('estado_produccion'),
+            observaciones: fd.get('observaciones'),
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        showToast(j.ok ? 'Estado de producción actualizado.' : (j.error || 'Error actualizando producción.'), j.ok ? 'success' : 'danger');
+        if (res.ok && j.ok) setTimeout(() => window.location.reload(), 500);
+      });
+    })();
   </script>
 </PortalLayout>

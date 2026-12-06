@@ -1,125 +1,117 @@
 ---
 import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
+import ActionLink from '../../components/ui/ActionLink.astro';
 import Container from '../../components/ui/Container.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
-import ActionLink from '../../components/ui/ActionLink.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
-import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
-import { GOVERNANCE_CAPABILITIES, hasOperatorCapability, normalizeEditorialRoles } from '../../lib/kh-governance-core.mjs';
-import { helpAttrs } from '../../lib/operacion-help.mjs';
+import { resolveStudioSession } from '../../lib/auth';
+import {
+  EDITORIAL_ROLE_LABELS,
+  GOVERNANCE_CAPABILITIES,
+  hasOperatorCapability,
+  normalizeEditorialRoles,
+} from '../../lib/kh-governance-core.mjs';
+import { buildOperatorWorkQueue, isSpecialistOnlySession } from '../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
-const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
-const session = await getAdminSession(token);
+const session = await resolveStudioSession(Astro.request.headers.get('cookie'), { allowPortalSpecialist: true });
 if (!session) {
   return Astro.redirect('/operacion/login');
 }
+
+if (isSpecialistOnlySession(session)) {
+  return Astro.redirect('/operacion/acompanamientos');
+}
+
 const isSuperadmin = session.role === 'superadmin';
 const roles = normalizeEditorialRoles(session);
+const roleLabels = roles.map((r: string) => EDITORIAL_ROLE_LABELS[r] || r);
 const can = (cap: string) => hasOperatorCapability(session as any, cap);
 const canCreate = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+const canEdit = canCreate || can(GOVERNANCE_CAPABILITIES.EDIT_FICHA_22);
 const canReview = can(GOVERNANCE_CAPABILITIES.APPROVE_TECHNICAL_REVIEW) || can(GOVERNANCE_CAPABILITIES.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH);
 const canOperate = can(GOVERNANCE_CAPABILITIES.OPERATE_EDITIONS);
-const canCurate = can(GOVERNANCE_CAPABILITIES.CURATE_RELATIONS) || can(GOVERNANCE_CAPABILITIES.MANAGE_OFFERS);
-const canGovern = can(GOVERNANCE_CAPABILITIES.VIEW_GOVERNANCE) || isSuperadmin;
+const canOperateAcomp = canOperate || can(GOVERNANCE_CAPABILITIES.OPERATE_OWN_ACOMPANAMIENTOS) || isSuperadmin;
 
 const stats = {
   marcas: 0,
   programas: 0,
+  recursosPublicados: 0,
   estudiantes: 0,
   matriculas: 0,
-  entregas: 0,
-  eventos: 0,
+  entregasPendientes: 0,
+  expedientesActivos: 0,
+  eventosPago: 0,
 };
 
+let recursosDrafts: Array<Record<string, any>> = [];
+
 try {
-  const [m, p, e, mat, ent, ev] = await Promise.all([
+  const [m, p, recDraft, recPub, e, mat, ent, exp, ev] = await Promise.all([
     strapiFetch('marcas-origen', { status: 'published', pagination: { pageSize: 1 } }),
     strapiFetch('programas', { status: 'published', pagination: { pageSize: 1 } }),
+    strapiFetch('recursos-conocimiento', {
+      status: 'draft',
+      fields: ['slug', 'titulo', 'estado_editorial', 'tipo_recurso'],
+      populate: ['marca'],
+      pagination: { pageSize: 100 },
+    }),
+    strapiFetch('recursos-conocimiento', { status: 'published', pagination: { pageSize: 1 } }),
     strapiFetch('estudiantes', { pagination: { pageSize: 1 } }),
     strapiFetch('matriculas', { pagination: { pageSize: 1 } }),
-    strapiFetch('entregas-practicas', { pagination: { pageSize: 1 } }),
+    strapiFetch('entregas-practicas', {
+      filters: { estado_revision: { $eq: 'pendiente' } },
+      pagination: { pageSize: 1 },
+    }),
+    strapiFetch('expedientes-acompanamiento', {
+      filters: { estado_prestacion: { $in: ['preparacion', 'en_curso'] } },
+      pagination: { pageSize: 1 },
+    }).catch(() => ({ meta: { pagination: { total: 0 } }, data: [] })),
     strapiFetch('eventos-inbox', { pagination: { pageSize: 1 } }),
   ]);
+
   stats.marcas = m.meta?.pagination?.total ?? m.data.length;
   stats.programas = p.meta?.pagination?.total ?? p.data.length;
+  stats.recursosPublicados = recPub.meta?.pagination?.total ?? recPub.data.length;
   stats.estudiantes = e.meta?.pagination?.total ?? e.data.length;
   stats.matriculas = mat.meta?.pagination?.total ?? mat.data.length;
-  stats.entregas = ent.meta?.pagination?.total ?? ent.data.length;
-  stats.eventos = ev.meta?.pagination?.total ?? ev.data.length;
+  stats.entregasPendientes = ent.meta?.pagination?.total ?? ent.data.length;
+  stats.expedientesActivos = exp.meta?.pagination?.total ?? (exp.data?.length || 0);
+  stats.eventosPago = ev.meta?.pagination?.total ?? ev.data.length;
+  recursosDrafts = recDraft.data || [];
 } catch {
-  // graceful fallback
+  // fallback silencioso si Strapi tarda
 }
 
-const workflowStages = [
-  canCreate && {
-    step: '1. Creación y Estructura',
-    role: 'Diseño Curricular',
-    tone: 'success',
-    desc: 'Da de alta nuevos programas en el Marketplace, define su categoría temática e importa temarios en Markdown.',
-    actions: [
-      { label: '+ Crear nuevo curso', href: '/operacion/cursos?accion=nuevo', primary: true },
-      { label: 'Catálogo de cursos', href: '/operacion/cursos', primary: false },
-      { label: 'Studio Recursos y Misiones', href: '/operacion/recursos', primary: false },
-    ],
-  },
-  canCreate && {
-    step: '2. Edición Pedagógica',
-    role: 'Autor / Editor de Contenidos',
-    tone: 'info',
-    desc: 'Configura ficha maestra, portada, módulos/lecciones y redacta contenidos con fórmulas, imágenes, checklists y quizzes.',
-    actions: [
-      { label: 'Abrir Estudio de Cursos', href: '/operacion/cursos', primary: true },
-      { label: 'Explorar vitrina pública ↗', href: '/explorar', primary: false, external: true },
-    ],
-  },
-  canOperate && {
-    step: '3. Divulgación y Cupos',
-    role: 'Marketing / Comercial',
-    tone: 'warning',
-    desc: 'Programa ediciones/cohortes presenciales, sincroniza cupos con Reservas y verifica el catálogo del Marketplace.',
-    actions: [
-      { label: 'Sync → Reservas', action: 'sync', primary: true },
-      { label: 'Gestionar ediciones', href: '/operacion/cursos', primary: false },
-    ],
-  },
-  (canOperate || session.canReviewEvidencias) && {
-    step: '4. Seguimiento y Acompañamiento',
-    role: 'Tutor / Facilitador de Campo',
-    tone: 'info',
-    desc: 'Registra asistencia presencial mediante código QR, evalúa entregas prácticas y acompaña el avance por estudiante.',
-    actions: [
-      { label: 'Check-in Asistencia QR', href: '/operacion/asistencia', primary: true },
-      { label: 'Revisar entregas', href: '/operacion/entregas', primary: false },
-    ],
-  },
-  canGovern && {
-    step: '5. Certificación y Gobernanza',
-    role: 'Secretaría Académica / Soporte',
-    tone: 'neutral',
-    desc: 'Otorga becas o matrículas manuales, emite certificados verificables con QR y audita eventos de pago HMAC.',
-    actions: [
-      { label: 'Gobernanza Editorial KH-07', href: '/operacion/gobernanza', primary: true },
-      { label: 'Matrículas y Certificados', href: '/operacion/matriculas', primary: false },
-      isSuperadmin ? { label: 'CMS Técnico Strapi ↗', href: '/admin', primary: false, external: true } : null,
-    ].filter(Boolean),
-  },
-].filter(Boolean);
+const workQueue = buildOperatorWorkQueue({
+  operatorSession: session,
+  recursos: recursosDrafts,
+  entregasPendientes: stats.entregasPendientes,
+  expedientesActivos: stats.expedientesActivos,
+});
+
+const quickActions = [
+  canCreate && { label: '+ Crear contenido', href: '/operacion/nuevo', primary: true, desc: 'Asistente guiado por tipo' },
+  (canEdit || canReview) && { label: 'Abrir catálogo', href: '/operacion/recursos', primary: false, desc: 'Cursos, guías, talleres y acompañamientos' },
+  canReview && { label: 'Revisiones', href: '/operacion/gobernanza', primary: false, desc: 'Aprobar calidad y publicar' },
+  canOperateAcomp && { label: 'Acompañamientos', href: '/operacion/acompanamientos', primary: false, desc: 'Sesiones, salas virtuales y expedientes' },
+  canOperate && { label: 'Asistencia QR', href: '/operacion/asistencia', primary: false, desc: 'Control de ingreso en talleres' },
+  session.canReviewEvidencias && { label: 'Evaluar entregas', href: '/operacion/entregas', primary: false, desc: 'Prácticas enviadas por aprendices' },
+].filter(Boolean) as Array<{ label: string; href: string; primary: boolean; desc: string }>;
 ---
 
-<PortalLayout title="Operación · Formación Hub" activeNav="operacion">
-  <Container class="py-10 space-y-6">
+<PortalLayout title="Mi trabajo · Studio de Operación" activeNav="operacion">
+  <Container class="py-8 space-y-6">
     <PageHeader
-      title="Panel Operativo de Formación"
-      description="Flujo de trabajo organizado por etapas y roles — tu navegación lateral se filtra según tus capacidades editoriales."
+      eyebrow={`Studio · ${roleLabels.join(' · ')}`}
+      title="Mi trabajo"
+      description="Aquí ves tus tareas pendientes y las herramientas activas para tu rol, organizadas en pasos simples."
       class="pb-5 border-b border-[var(--color-border)]"
     >
       <div class="flex flex-wrap items-center gap-2 pt-1">
         {canCreate && (
-          <ActionLink href="/operacion/cursos?accion=nuevo" {...helpAttrs('nav_nuevo_curso')}>
-            + Nuevo Curso
-          </ActionLink>
+          <ActionLink href="/operacion/nuevo">+ Crear contenido</ActionLink>
         )}
         <button id="op-logout" type="button" class="ui-button-secondary cursor-pointer">
           Salir
@@ -127,105 +119,112 @@ const workflowStages = [
       </div>
     </PageHeader>
 
-    <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
-      <div class="ui-card p-4" {...helpAttrs('kpi_marcas')}>
-        <p class="text-xs text-[var(--color-text-muted)]">Marcas Hub <span class="help-badge" tabindex="0" {...helpAttrs('kpi_marcas')}>?</span></p>
-        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.marcas}</p>
-      </div>
-      <div class="ui-card p-4" {...helpAttrs('kpi_programas')}>
-        <p class="text-xs text-[var(--color-text-muted)]">Programas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_programas')}>?</span></p>
-        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.programas}</p>
-      </div>
-      <div class="ui-card p-4">
-        <p class="text-xs text-[var(--color-text-muted)]">Estudiantes</p>
-        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.estudiantes}</p>
-      </div>
-      <div class="ui-card p-4" {...helpAttrs('kpi_matriculas')}>
-        <p class="text-xs text-[var(--color-text-muted)]">Matrículas <span class="help-badge" tabindex="0" {...helpAttrs('kpi_matriculas')}>?</span></p>
-        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.matriculas}</p>
-      </div>
-      <div class="ui-card p-4">
-        <p class="text-xs text-[var(--color-text-muted)]">Entregas prácticas</p>
-        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.entregas}</p>
-      </div>
-      <div class="ui-card p-4">
-        <p class="text-xs text-[var(--color-text-muted)]">Eventos Inbox</p>
-        <p class="mt-1.5 text-2xl font-bold text-[var(--color-text)]">{stats.eventos}</p>
-      </div>
-    </div>
-
-    <p id="sync-msg" class="ui-alert text-sm hidden"></p>
-
-    {isSuperadmin && (
-      <div id="diag-card" class="ui-card p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-[var(--color-text)]">Salud Operativa e Integraciones</h2>
-            <p class="text-xs text-[var(--color-text-muted)]">
-              Distingue plataforma caída, error de terceros, trabajo pendiente y módulos desactivados por configuración (Ola 2).
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="diag-refresh-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
-              Actualizar diagnóstico
-            </button>
-            <button id="diag-qdrant-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
-              Reindexar Qdrant
-            </button>
-          </div>
-        </div>
-        <div id="diag-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-          <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 text-[var(--color-text-muted)] col-span-full">
-            Cargando diagnóstico operativo...
-          </div>
-        </div>
-      </div>
-    )}
-
-    <div class="space-y-3">
-      <div>
-        <h2 class="text-lg font-bold text-[var(--color-text)]">Flujo de Operación por Etapas y Roles</h2>
-        <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
-          Cada bloque agrupa las herramientas según el momento del ciclo de vida del programa y el equipo responsable.
-        </p>
+    <section aria-labelledby="queue-heading" class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="queue-heading" class="text-lg font-bold text-[var(--color-text)]">Pendientes y tareas para ti</h2>
+        <span class="text-xs text-[var(--color-text-muted)]">{workQueue.length} tarjeta(s)</span>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {workflowStages.map((stage) => (
+        {workQueue.map((task) => (
           <article class="ui-card p-5 flex flex-col justify-between gap-4">
-            <div>
-              <StatusBadge tone={stage.tone}>{stage.role}</StatusBadge>
-              <h3 class="mt-2.5 text-base font-bold text-[var(--color-text)]">{stage.step}</h3>
-              <p class="mt-1.5 text-xs text-[var(--color-text-muted)] leading-relaxed">{stage.desc}</p>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <StatusBadge tone={task.tone}>
+                  {task.count !== null ? `${task.count} pendiente(s)` : 'Acceso directo'}
+                </StatusBadge>
+              </div>
+              <h3 class="text-base font-bold text-[var(--color-text)]">{task.title}</h3>
+              <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">{task.detail}</p>
             </div>
-
-            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--color-border)]">
-              {stage.actions.map((act) =>
-                act.action === 'sync' ? (
-                  <button
-                    id="sync-reservas-btn"
-                    type="button"
-                    class="ui-button-secondary text-xs cursor-pointer"
-                    {...helpAttrs('sync_reservas_global')}
-                  >
-                    {act.label}
-                  </button>
-                ) : (
-                  <a
-                    href={act.href}
-                    target={act.external ? '_blank' : undefined}
-                    rel={act.external ? 'noopener noreferrer' : undefined}
-                    class={act.primary ? 'ui-button text-xs' : 'ui-button-secondary text-xs'}
-                  >
-                    {act.label}
-                  </a>
-                ),
-              )}
+            <div class="pt-3 border-t border-[var(--color-border)]">
+              <a href={task.href} class="ui-button-secondary text-xs w-full justify-center">
+                {task.ctaLabel} →
+              </a>
             </div>
           </article>
         ))}
       </div>
-    </div>
+    </section>
+
+    <section aria-labelledby="actions-heading" class="space-y-3">
+      <h2 id="actions-heading" class="text-base font-bold text-[var(--color-text)]">Accesos rápidos según tu rol</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {quickActions.map((act) => (
+          <a
+            href={act.href}
+            class={`ui-card p-4 transition hover:-translate-y-0.5 hover:shadow-sm ${
+              act.primary ? 'border-[var(--color-brand)]/50 bg-[var(--color-brand)]/5' : ''
+            }`}
+          >
+            <p class={`text-sm font-bold ${act.primary ? 'text-[var(--brand-primary)]' : 'text-[var(--color-text)]'}`}>
+              {act.label}
+            </p>
+            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{act.desc}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section aria-labelledby="kpi-heading" class="space-y-3">
+      <h2 id="kpi-heading" class="text-sm font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Resumen de la escuela</h2>
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+        <div class="ui-card p-4">
+          <p class="text-xs text-[var(--color-text-muted)]">Marcas / Escuelas</p>
+          <p class="mt-1 text-2xl font-bold text-[var(--color-text)]">{stats.marcas}</p>
+        </div>
+        <div class="ui-card p-4">
+          <p class="text-xs text-[var(--color-text-muted)]">Cursos publicados</p>
+          <p class="mt-1 text-2xl font-bold text-[var(--color-text)]">{stats.programas}</p>
+        </div>
+        <div class="ui-card p-4">
+          <p class="text-xs text-[var(--color-text-muted)]">Recursos publicados</p>
+          <p class="mt-1 text-2xl font-bold text-[var(--color-text)]">{stats.recursosPublicados}</p>
+        </div>
+        <div class="ui-card p-4">
+          <p class="text-xs text-[var(--color-text-muted)]">Estudiantes</p>
+          <p class="mt-1 text-2xl font-bold text-[var(--color-text)]">{stats.estudiantes}</p>
+        </div>
+        <div class="ui-card p-4">
+          <p class="text-xs text-[var(--color-text-muted)]">Inscripciones</p>
+          <p class="mt-1 text-2xl font-bold text-[var(--color-text)]">{stats.matriculas}</p>
+        </div>
+        <div class="ui-card p-4">
+          <p class="text-xs text-[var(--color-text-muted)]">Activaciones de pago</p>
+          <p class="mt-1 text-2xl font-bold text-[var(--color-text)]">{stats.eventosPago}</p>
+        </div>
+      </div>
+    </section>
+
+    <p id="sync-msg" class="ui-alert text-sm hidden"></p>
+
+    {isSuperadmin && (
+      <details class="ui-card p-5">
+        <summary class="cursor-pointer select-none text-sm font-bold text-[var(--color-text)]">
+          Diagnóstico técnico del sistema e integraciones (solo administración)
+        </summary>
+        <div id="diag-card" class="mt-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-[var(--color-text-muted)]">
+              Estado de conexiones con base de datos, Reservas, buscador semántico y correo.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="diag-refresh-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
+                Actualizar diagnóstico
+              </button>
+              <button id="diag-qdrant-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
+                Reindexar buscador IA
+              </button>
+            </div>
+          </div>
+          <div id="diag-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 text-[var(--color-text-muted)] col-span-full">
+              Cargando diagnóstico operativo...
+            </div>
+          </div>
+        </div>
+      </details>
+    )}
 
     <HelpSectionCard sectionKey="panel_operativo" />
   </Container>
@@ -236,25 +235,10 @@ const workflowStages = [
       window.location.href = '/operacion/login';
     });
 
-    const syncBtn = document.getElementById('sync-reservas-btn');
-    const syncMsg = document.getElementById('sync-msg');
-    syncBtn?.addEventListener('click', async () => {
-      syncBtn.setAttribute('disabled', 'true');
-      syncBtn.textContent = 'Sincronizando...';
-      try {
-        const r = await fetch('/api/operacion/sync-reservas', { method: 'POST' });
-        const j = await r.json().catch(() => ({}));
-        syncMsg.textContent = `Sincronizados: ${(j.synced || []).length} · Omitidos (gratis/no presencial): ${(j.skipped || []).length} · Errores: ${(j.errors || []).length}`;
-        syncMsg.classList.remove('hidden');
-      } finally {
-        syncBtn.removeAttribute('disabled');
-        syncBtn.textContent = 'Sync → Reservas';
-      }
-    });
-
     const diagGrid = document.getElementById('diag-grid');
     const diagRefreshBtn = document.getElementById('diag-refresh-btn');
     const diagQdrantBtn = document.getElementById('diag-qdrant-btn');
+    const syncMsg = document.getElementById('sync-msg');
 
     function statusBadgeStyle(status) {
       if (status === 'ok') return 'border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]';
@@ -266,8 +250,8 @@ const workflowStages = [
     function statusLabel(status) {
       if (status === 'ok') return 'OK';
       if (status === 'pending_work') return 'Pendiente';
-      if (status === 'disabled_by_config') return 'Desactivado (Ola 2)';
-      if (status === 'missing_collection') return 'Sin colección';
+      if (status === 'disabled_by_config') return 'Desactivado';
+      if (status === 'missing_collection') return 'Sin índice';
       return 'Degradado';
     }
 
@@ -283,26 +267,22 @@ const workflowStages = [
         const entries = [
           ['Strapi', data.subsystems.strapi?.status, ''],
           ['Redis', data.subsystems.redis?.status, ''],
-          ['Archivos Privados', data.subsystems.privateFiles?.status, ''],
+          ['Archivos privados', data.subsystems.privateFiles?.status, ''],
           ['Reservas API', data.subsystems.reservas?.status, `HTTP ${data.subsystems.reservas?.httpStatus || 0}`],
           [
-            'Sync Reservas',
+            'Sincronización Reservas',
             data.subsystems.reservasSync?.status,
             `Err: ${(data.subsystems.reservasSync?.offersError || 0) + (data.subsystems.reservasSync?.editionsError || 0)} · Pend: ${(data.subsystems.reservasSync?.offersPending || 0) + (data.subsystems.reservasSync?.editionsPending || 0)}`,
           ],
           [
-            'Outbox / Inbox',
+            'Cola de pagos',
             data.subsystems.outboxAndInbox?.status,
-            `Pend: ${data.subsystems.outboxAndInbox?.outboxCounts?.pending ?? '-'} · Inbox: ${data.subsystems.outboxAndInbox?.inboxTotal ?? '-'}`,
+            `Pend: ${data.subsystems.outboxAndInbox?.outboxCounts?.pending ?? '-'} · Recibidos: ${data.subsystems.outboxAndInbox?.inboxTotal ?? '-'}`,
           ],
-          [
-            'Qdrant RAG',
-            data.subsystems.qdrant?.status,
-            `${data.subsystems.qdrant?.pointsCount ?? 0} pts`,
-          ],
-          ['SMTP Correo', data.subsystems.smtp?.status, data.subsystems.smtp?.host || ''],
-          ['n8n Webhook', data.subsystems.n8n?.status, ''],
-          ['Home Assistant', data.subsystems.homeAssistant?.status, ''],
+          ['Buscador IA', data.subsystems.qdrant?.status, `${data.subsystems.qdrant?.pointsCount ?? 0} fragmentos`],
+          ['Correo SMTP', data.subsystems.smtp?.status, data.subsystems.smtp?.host || ''],
+          ['Automatizaciones', data.subsystems.n8n?.status, ''],
+          ['Domótica / Alertas', data.subsystems.homeAssistant?.status, ''],
           ['Puente BioCorral', data.subsystems.bridgeBioCorral?.status, ''],
           ['Puente Espacios+', data.subsystems.bridgeEspaciosPlus?.status, ''],
         ];
@@ -334,13 +314,13 @@ const workflowStages = [
         });
         const j = await res.json().catch(() => ({}));
         if (syncMsg) {
-          syncMsg.textContent = `Qdrant (${j.collection || ''}): ${j.indexedResources ?? 0}/${j.totalResources ?? 0} recursos indexados (${j.totalUpserted ?? 0} fragmentos).`;
+          syncMsg.textContent = `Buscador IA actualizado: ${j.indexedResources ?? 0}/${j.totalResources ?? 0} contenidos indexados (${j.totalUpserted ?? 0} fragmentos).`;
           syncMsg.classList.remove('hidden');
         }
         await loadDiagnostics();
       } finally {
         diagQdrantBtn.removeAttribute('disabled');
-        diagQdrantBtn.textContent = 'Reindexar Qdrant';
+        diagQdrantBtn.textContent = 'Reindexar buscador IA';
       }
     });
   </script>
