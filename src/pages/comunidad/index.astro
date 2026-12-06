@@ -71,16 +71,16 @@ const recursosOptions = recRes.data || [];
   <Hero
     size="band"
     image="/images/cursos/col-espacios.webp"
-    eyebrow="KH-09.2 · Comunidad de Práctica Curada (90-9-1)"
+    eyebrow="Comunidad de práctica"
     title="Preguntas de Campo, Aportes y Convocatorias"
-    description="Aportes moderados vinculados a recursos reales, sin rachas ni puntos punitivos (White Hat). Toda publicación requiere consentimiento revocable."
+    description="Aportes moderados vinculados a recursos reales, sin rachas ni rankings competitivos. Toda publicación requiere consentimiento revocable."
   />
   <Container class="py-8 sm:py-12 space-y-8">
     <div id="com-feedback" class="ui-alert text-sm hidden"></div>
 
     {session ? (
       <section class="ui-card p-5 space-y-4">
-        <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]"><Icon name="compartir" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Compartir pregunta, reporte EMT o convocatoria de proyecto</h2>
+        <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]"><Icon name="compartir" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Compartir pregunta, hallazgo técnico o convocatoria de proyecto</h2>
         <form id="form-com-aporte" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="ui-field">
             <label for="com-recurso">Recurso vinculado *</label>
@@ -115,7 +115,7 @@ const recursosOptions = recRes.data || [];
               name="contenido_md"
               rows="3"
               required
-              placeholder="Describe el hallazgo en campo/taller, falla encontrada (EMT) o pregunta contextual..."
+              placeholder="Describe el hallazgo en campo o taller, dificultad encontrada o pregunta práctica..."
               class="ui-control"
             ></textarea>
           </div>
@@ -136,7 +136,7 @@ const recursosOptions = recRes.data || [];
     ) : (
       <Alert tone="info">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <span>Inicia sesión para enviar preguntas, reportes EMT o agradecer aportes útiles.</span>
+          <span>Inicia sesión para enviar preguntas, hallazgos prácticos o agradecer aportes útiles.</span>
           <ActionLink href="/auth/login">Ingresar →</ActionLink>
         </div>
       </Alert>
@@ -160,7 +160,7 @@ const recursosOptions = recRes.data || [];
       {items.length === 0 ? (
         <EmptyState
           title="No hay contribuciones publicadas"
-          description="Pronto verás aquí preguntas, reportes EMT y convocatorias de la comunidad."
+          description="Pronto verás aquí preguntas, hallazgos prácticos y convocatorias de la comunidad."
         />
       ) : (
         <div class="space-y-3">

@@ -146,14 +146,13 @@ const formatBytes = (bytes?: number | null) => {
     image="/images/cursos/hero-ecosistema.webp"
     eyebrow="Mi aprendizaje"
     title={`Hola, ${session.nombre}`}
-    description="Retoma donde quedaste, revisa tus próximas sesiones y mantén tu progreso y certificados a mano."
+    description="Retoma tu lección activa, revisa tus próximas sesiones y accede a tus materiales."
   >
-    <a slot="actions" href={portalAprendizajeUrl} class="ui-button-secondary">Mi cuenta en Reservas</a>
     <a slot="actions" href="/explorar" class="ui-button">Explorar catálogo</a>
     <button slot="actions" id="logout-btn" type="button" class="ui-button-ghost">{PORTAL_LOGOUT_LABEL}</button>
   </Hero>
   <Container>
-    <div class="space-y-8 py-8 sm:py-10">
+    <div class="space-y-7 py-8 sm:py-10">
       {highlights.continueLearning ? (
         <section aria-labelledby="continue-learning-title" class="grid overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-md)] lg:grid-cols-[0.9fr_1.1fr]">
           <ResourceImage
@@ -167,9 +166,9 @@ const formatBytes = (bytes?: number | null) => {
           />
           <div class="flex flex-col justify-center gap-5 p-6 sm:p-8">
             <div>
-              <p class="ui-eyebrow"><Icon name="aprendizaje" class="h-4 w-4 shrink-0" />Continúa aprendiendo</p>
+              <p class="ui-eyebrow"><Icon name="aprendizaje" class="h-4 w-4 shrink-0" />Tu siguiente paso</p>
               <h2 id="continue-learning-title" class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-text)]">{highlights.continueLearning.title}</h2>
-              <p class="mt-2 text-sm text-[var(--color-text-muted)]">Tu curso está listo para retomar. Completa la lección y guarda tu avance.</p>
+              <p class="mt-2 text-sm text-[var(--color-text-muted)]">Retoma exactamente donde lo dejaste. Tu progreso se guarda automáticamente.</p>
             </div>
             <div>
               <div class="mb-2 flex items-center justify-between text-sm"><span class="text-[var(--color-text-muted)]">Progreso del programa</span><strong>{highlights.continueLearning.progress}%</strong></div>
@@ -191,51 +190,56 @@ const formatBytes = (bytes?: number | null) => {
         </section>
       )}
 
-      <section aria-label="Resumen de aprendizaje" class="grid gap-3 sm:grid-cols-3">
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="ui-card p-5" aria-labelledby="next-session-title">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="ui-eyebrow"><Icon name="agenda" class="h-4 w-4 shrink-0" />Próxima sesión</p>
+              <h2 id="next-session-title" class="mt-1.5 text-base font-bold text-[var(--color-text)]">{highlights.nextSession?.title || 'Sin sesiones programadas'}</h2>
+              <p class="mt-1 text-sm text-[var(--color-text-muted)]">{highlights.nextSession?.schedule || 'Cuando tengas una sesión en vivo o presencial, verás aquí su horario y pase QR.'}</p>
+            </div>
+            <a href="/mi-aprendizaje/agenda" class="ui-button-secondary shrink-0 text-xs">Ver agenda</a>
+          </div>
+        </section>
+        <section class="ui-card p-5" aria-labelledby="pending-title">
+          <p class="ui-eyebrow"><Icon name="requisitos" class="h-4 w-4 shrink-0" />Pendientes</p>
+          <h2 id="pending-title" class="mt-1.5 text-base font-bold text-[var(--color-text)]">{highlights.pendingTasks.length ? 'Entregas por revisar' : 'Todo al día'}</h2>
+          {highlights.pendingTasks.length ? (
+            <ul class="mt-3 space-y-2">
+              {highlights.pendingTasks.map((task) => (
+                <li><a href={task.href} class="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] px-3 py-2 text-sm font-semibold text-[var(--color-text)] hover:underline"><span>{task.title}</span><span class="ui-badge" data-tone={task.status === 'ajustes_solicitados' ? 'warning' : 'info'}>{task.status === 'ajustes_solicitados' ? 'Ajustes' : 'Enviada'}</span></a></li>
+              ))}
+            </ul>
+          ) : <p class="mt-1 text-sm text-[var(--color-text-muted)]">Tus prácticas enviadas y observaciones del tutor aparecerán aquí.</p>}
+        </section>
+      </div>
+
+      <section aria-label="Resumen de aprendizaje" class="grid gap-2.5 sm:grid-cols-3">
         {[
           { label: 'Accesos vigentes', value: highlights.activeCount, href: '/mi-aprendizaje?vista=vigentes' },
           { label: 'Programas completados', value: highlights.completedCount, href: '/mi-aprendizaje?vista=vigentes' },
           { label: 'Certificados', value: highlights.certificateCount, href: '/verificar' },
         ].map((metric) => (
-          <a href={metric.href} class="ui-card group p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
-            <span class="block text-3xl font-bold tracking-tight text-[var(--color-text)]">{metric.value}</span>
-            <span class="mt-1 flex items-center justify-between text-sm font-medium text-[var(--color-text-muted)]">{metric.label}<span aria-hidden="true" class="transition group-hover:translate-x-0.5">→</span></span>
+          <a href={metric.href} class="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3 transition hover:bg-[var(--color-surface-muted)]">
+            <span class="text-xs font-medium text-[var(--color-text-muted)]">{metric.label}</span>
+            <span class="text-lg font-bold tracking-tight text-[var(--color-text)]">{metric.value}</span>
           </a>
         ))}
       </section>
-
-      <div class="grid gap-4 lg:grid-cols-2">
-        <section class="ui-card p-5 sm:p-6" aria-labelledby="next-session-title">
-          <p class="ui-eyebrow"><Icon name="agenda" class="h-4 w-4 shrink-0" />Agenda</p>
-          <h2 id="next-session-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">{highlights.nextSession?.title || 'Sin sesiones programadas'}</h2>
-          <p class="mt-2 text-sm text-[var(--color-text-muted)]">{highlights.nextSession?.schedule || 'Cuando tengas una edición activa, encontrarás aquí su horario y ubicación.'}</p>
-          <a href="/mi-aprendizaje/agenda" class="ui-button-secondary mt-4">Ver agenda y pases QR</a>
-        </section>
-        <section class="ui-card p-5 sm:p-6" aria-labelledby="pending-title">
-          <p class="ui-eyebrow"><Icon name="requisitos" class="h-4 w-4 shrink-0" />Pendientes</p>
-          <h2 id="pending-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">{highlights.pendingTasks.length ? 'Evidencias por revisar' : 'No tienes evidencias pendientes'}</h2>
-          {highlights.pendingTasks.length ? (
-            <ul class="mt-3 space-y-2">
-              {highlights.pendingTasks.map((task) => (
-                <li><a href={task.href} class="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text)] hover:underline"><span>{task.title}</span><span class="ui-badge" data-tone={task.status === 'ajustes_solicitados' ? 'warning' : 'info'}>{task.status === 'ajustes_solicitados' ? 'Ajustes' : 'Enviada'}</span></a></li>
-              ))}
-            </ul>
-          ) : <p class="mt-2 text-sm text-[var(--color-text-muted)]">Las entregas enviadas y sus observaciones aparecerán en este espacio.</p>}
-        </section>
-      </div>
 
       <section aria-labelledby="library-views-title" class="space-y-4">
         <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div><p class="ui-eyebrow"><Icon name="biblioteca" class="h-4 w-4 shrink-0" />Tu biblioteca</p><h2 id="library-views-title" class="mt-1 text-xl font-bold text-[var(--color-text)]">Accesos, historial y colecciones</h2></div>
           <div class="flex flex-wrap gap-2">
-            <a href="/mi-aprendizaje/proyectos" class="ui-button-secondary">Proyectos y LTEM</a>
-            <a href="/mi-aprendizaje/licencias" class="ui-button-secondary">Licencias</a>
-            <a href="/portafolio" class="ui-button-ghost">Portafolio</a>
+            <a href="/mi-aprendizaje/proyectos" class="ui-button-secondary text-xs">Mis proyectos</a>
+            <a href="/mi-aprendizaje/licencias" class="ui-button-secondary text-xs">Licencias</a>
+            <a href="/portafolio" class="ui-button-ghost text-xs">Portafolio</a>
+            <a href={portalAprendizajeUrl} class="ui-button-ghost text-xs">Mi cuenta</a>
           </div>
         </div>
         <nav aria-label="Vistas de Mi Biblioteca" class="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
           {[
-            { key: 'vigentes', label: `Derechos vigentes (${activeGrantsItems.length + legacyExtraMatriculas.length})`, href: `/mi-aprendizaje?vista=vigentes${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}` },
+            { key: 'vigentes', label: `Mis accesos (${activeGrantsItems.length + legacyExtraMatriculas.length})`, href: `/mi-aprendizaje?vista=vigentes${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}` },
             { key: 'historial', label: `Historial (${historicalItems.length})`, href: `/mi-aprendizaje?vista=historial${tipoFilter ? `&tipo=${encodeURIComponent(tipoFilter)}` : ''}` },
             { key: 'colecciones', label: `Colecciones (${userCollections.length})`, href: '/mi-aprendizaje?vista=colecciones' },
           ].map((view) => (
@@ -282,6 +286,18 @@ const formatBytes = (bytes?: number | null) => {
               const qrKey = item.matricula?.codigo || item.recursoSlug;
               const qrDataUrl = qrKey ? qrByMatriculaCode.get(qrKey) : null;
               const icsRefCode = activeOrigin.grantCodigo || item.matricula?.codigo || null;
+              const firstDownloadAct = (item.versionesAccesibles || [])
+                .flatMap((v: any) => v.activos || [])
+                .find((a: any) => Boolean(a?.downloadUrl));
+              const hasExtraDetails = Boolean(
+                scopeLabel ||
+                activeOrigin.licenciaSnapshot ||
+                item.edicion ||
+                item.asistenciaConfirmadaAt ||
+                activeOrigin.expiraAt ||
+                (item.versionesAccesibles || []).length > 0 ||
+                qrDataUrl,
+              );
 
               return (
                 <article class="ui-card overflow-hidden flex flex-col justify-between">
@@ -308,34 +324,14 @@ const formatBytes = (bytes?: number | null) => {
 
                       {item.actualizacionDisponible && (
                         <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-info-soft)] px-3 py-2 text-xs text-[var(--color-text)]">
-                          Nueva versión publicada: <strong class="font-mono">v{item.ultimaVersionPublicada}</strong> (tu política actual: {scopeLabel}).
+                          Nueva versión publicada: <strong class="font-mono">v{item.ultimaVersionPublicada}</strong> (tu cobertura: {scopeLabel}).
                         </div>
                       )}
-
-                      <div class="text-xs text-[var(--color-text-muted)] space-y-1">
-                        {scopeLabel && <p><strong>Cobertura de versiones:</strong> {scopeLabel}</p>}
-                        {activeOrigin.licenciaSnapshot && <p><strong>Licencia:</strong> {activeOrigin.licenciaSnapshot}</p>}
-                        {item.edicion && (
-                          <p>
-                            <strong>Edición:</strong> {item.edicion.titulo || item.edicion.codigo}
-                            {item.edicion.horarioTexto ? ` · ${item.edicion.horarioTexto}` : ''}
-                            {item.edicion.ubicacion ? ` · ${item.edicion.ubicacion}` : ''}
-                          </p>
-                        )}
-                        {item.asistenciaConfirmadaAt && (
-                          <p class="text-[var(--color-success)] font-semibold">
-                            ✓ Asistencia confirmada ({new Date(item.asistenciaConfirmadaAt).toLocaleDateString('es-CO')})
-                          </p>
-                        )}
-                        {activeOrigin.expiraAt && (
-                          <p><strong>Vigencia hasta:</strong> {new Date(activeOrigin.expiraAt).toLocaleDateString('es-CO')}</p>
-                        )}
-                      </div>
 
                       {item.matricula && (
                         <div>
                           <div class="flex items-center justify-between text-xs text-[var(--color-text-muted)] mb-1">
-                            <span>Progreso académico ({item.matricula.codigo})</span>
+                            <span>Progreso del curso</span>
                             <span>{item.matricula.progresoPct ?? 0}%</span>
                           </div>
                           <div class="w-full h-2 rounded-full bg-[var(--color-surface-muted)] overflow-hidden">
@@ -344,49 +340,83 @@ const formatBytes = (bytes?: number | null) => {
                         </div>
                       )}
 
-                      {(item.versionesAccesibles || []).length > 0 && (
-                        <div class="pt-2 border-t border-[var(--color-border)] space-y-2">
-                          <p class="text-xs font-semibold text-[var(--color-text)]">Versiones y archivos autorizados</p>
-                          <div class="space-y-2">
-                            {item.versionesAccesibles.map((ver: any) => (
-                              <div class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-2.5 text-xs space-y-1.5">
-                                <div class="flex items-center justify-between">
-                                  <span class="font-mono font-semibold text-[var(--color-text)]">v{ver.semver}</span>
-                                  {ver.esVigente && (
-                                    <span class="px-2 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] text-[10px] font-semibold">Vigente</span>
-                                  )}
-                                </div>
-                                {(ver.activos || []).map((act: any) => (
-                                  <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[var(--color-text)] truncate">
-                                      {act.titulo} {formatBytes(act.tamanoBytes) ? `(${formatBytes(act.tamanoBytes)})` : ''}
-                                    </span>
-                                    {act.downloadUrl ? (
-                                      <a
-                                        href={act.downloadUrl}
-                                        class="px-2.5 py-1 rounded-lg font-semibold text-white shrink-0 hover:opacity-95"
-                                        style="background-color: var(--brand-primary);"
-                                      >
-                                        Descargar
-                                      </a>
-                                    ) : act.urlExterna ? (
-                                      <a href={act.urlExterna} target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text)] shrink-0">
-                                        Abrir
-                                      </a>
-                                    ) : null}
+                      {hasExtraDetails && (
+                        <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-3 py-2 text-xs">
+                          <summary class="cursor-pointer font-semibold text-[var(--color-text)] select-none">
+                            Ver archivos, vigencia y detalles
+                          </summary>
+                          <div class="mt-2.5 space-y-2.5 pt-2 border-t border-[var(--color-border)]">
+                            <div class="text-[var(--color-text-muted)] space-y-1">
+                              {scopeLabel && <p><strong>Cobertura de versiones:</strong> {scopeLabel}</p>}
+                              {activeOrigin.licenciaSnapshot && <p><strong>Licencia:</strong> {activeOrigin.licenciaSnapshot}</p>}
+                              {item.edicion && (
+                                <p>
+                                  <strong>Edición:</strong> {item.edicion.titulo || item.edicion.codigo}
+                                  {item.edicion.horarioTexto ? ` · ${item.edicion.horarioTexto}` : ''}
+                                  {item.edicion.ubicacion ? ` · ${item.edicion.ubicacion}` : ''}
+                                </p>
+                              )}
+                              {item.asistenciaConfirmadaAt && (
+                                <p class="text-[var(--color-success)] font-semibold">
+                                  ✓ Asistencia confirmada ({new Date(item.asistenciaConfirmadaAt).toLocaleDateString('es-CO')})
+                                </p>
+                              )}
+                              {activeOrigin.expiraAt && (
+                                <p><strong>Vigencia hasta:</strong> {new Date(activeOrigin.expiraAt).toLocaleDateString('es-CO')}</p>
+                              )}
+                            </div>
+
+                            {(item.versionesAccesibles || []).length > 0 && (
+                              <div class="space-y-2">
+                                <p class="font-semibold text-[var(--color-text)]">Archivos y versiones</p>
+                                {item.versionesAccesibles.map((ver: any) => (
+                                  <div class="rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-2 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                      <span class="font-mono font-semibold text-[var(--color-text)]">v{ver.semver}</span>
+                                      {ver.esVigente && (
+                                        <span class="px-2 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] text-[10px] font-semibold">Vigente</span>
+                                      )}
+                                    </div>
+                                    {(ver.activos || []).map((act: any) => (
+                                      <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[var(--color-text)] truncate">
+                                          {act.titulo} {formatBytes(act.tamanoBytes) ? `(${formatBytes(act.tamanoBytes)})` : ''}
+                                        </span>
+                                        {act.downloadUrl ? (
+                                          <a
+                                            href={act.downloadUrl}
+                                            class="px-2.5 py-1 rounded-lg font-semibold text-white shrink-0 hover:opacity-95"
+                                            style="background-color: var(--brand-primary);"
+                                          >
+                                            Descargar
+                                          </a>
+                                        ) : act.urlExterna ? (
+                                          <a href={act.urlExterna} target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg font-semibold bg-[var(--color-surface-muted)] border border-[var(--color-border)] text-[var(--color-text)] shrink-0">
+                                            Abrir
+                                          </a>
+                                        ) : null}
+                                      </div>
+                                    ))}
                                   </div>
                                 ))}
                               </div>
-                            ))}
+                            )}
+
+                            {qrDataUrl && (
+                              <div class="flex items-center gap-2.5 text-[11px] text-[var(--color-text-muted)]">
+                                <ResourceImage src={qrDataUrl} alt={`QR ${item.matricula?.codigo || activeOrigin.grantCodigo || item.recursoSlug}`} width={120} height={120} class="h-12 w-12 rounded border border-[var(--color-border)]" />
+                                <span>Pase QR de asistencia e identificación en campo.</span>
+                              </div>
+                            )}
                           </div>
-                        </div>
+                        </details>
                       )}
                     </div>
                   </div>
 
                   <div class="px-5 py-3.5 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-2">
-                      {firstLessonSlug && item.programaSlug && (
+                      {firstLessonSlug && item.programaSlug ? (
                         <a
                           href={`/aula/${item.programaSlug}/${firstLessonSlug}`}
                           class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white"
@@ -394,7 +424,15 @@ const formatBytes = (bytes?: number | null) => {
                         >
                           Entrar al aula →
                         </a>
-                      )}
+                      ) : firstDownloadAct?.downloadUrl ? (
+                        <a
+                          href={firstDownloadAct.downloadUrl}
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold text-white"
+                          style="background-color: var(--brand-primary);"
+                        >
+                          Descargar principal ↓
+                        </a>
+                      ) : null}
                       <a href={`/p/${item.recursoSlug}`} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-border)]">
                         Ver ficha
                       </a>
@@ -416,11 +454,6 @@ const formatBytes = (bytes?: number | null) => {
                         </a>
                       )}
                     </div>
-                    {qrDataUrl && (
-                      <div class="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)]">
-                        <ResourceImage src={qrDataUrl} alt={`QR ${item.matricula?.codigo || activeOrigin.grantCodigo || item.recursoSlug}`} width={120} height={120} class="h-10 w-10 rounded border border-[var(--color-border)]" />
-                      </div>
-                    )}
                   </div>
                 </article>
               );
@@ -470,7 +503,7 @@ const formatBytes = (bytes?: number | null) => {
       <div class="space-y-4">
         <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]"><Icon name="historial" class="h-4 w-4 shrink-0" />Historial / revocados / expirados</h2>
         <p class="text-xs text-[var(--color-text-muted)]">
-          Registro histórico de derechos revocados (p. ej. reembolso D-04) o expirados. El historial comercial, progreso académico y certificaciones obtenidas se conservan.
+          Registro histórico de accesos revocados (por ejemplo, reembolso) o expirados. Tu historial de aprendizaje y certificados obtenidos se conservan.
         </p>
         {displayedHistorial.length === 0 ? (
           <div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-8 text-center text-sm text-[var(--color-text-muted)]">

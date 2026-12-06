@@ -32,7 +32,7 @@ try {
   <Hero
     size="band"
     image="/images/cursos/frente-investigacion.webp"
-    eyebrow="Conocimiento Apropiado V3 · Consentimiento Revocable"
+    eyebrow="Portafolio abierto · Consentimiento revocable"
     title="Portafolio Abierto de Aplicaciones Reales"
     description="Ejemplos documentados en campo, finca o taller, aprobados bajo rúbrica de 4 niveles y publicados únicamente con autorización expresa y revocable de cada autor."
   >
@@ -68,7 +68,7 @@ try {
 
             {card.errorObservadoEmt && (
               <div class="rounded-[var(--radius-md)] bg-[var(--color-warning-soft)] border border-[#f5d89b] p-3 text-xs">
-                <p class="flex items-center gap-2 font-semibold text-[var(--color-warning)]"><Icon name="progreso" class="h-4 w-4 shrink-0" />Aprendizaje desde el error (EMT):</p>
+                <p class="flex items-center gap-2 font-semibold text-[var(--color-warning)]"><Icon name="progreso" class="h-4 w-4 shrink-0" />Aprendizaje desde el error:</p>
                 <p class="mt-1 text-[var(--color-text-muted)]">{card.errorObservadoEmt}</p>
               </div>
             )}
@@ -82,7 +82,7 @@ try {
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
               <span class="flex items-center gap-2">
-                <Icon name="resultados" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />Rúbrica Tier 6: <strong class="text-[var(--color-text)]">{card.rubricaNivelPromedio ? `${card.rubricaNivelPromedio}/4` : 'Aprobada'}</strong>
+                <Icon name="resultados" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />Rúbrica de desempeño: <strong class="text-[var(--color-text)]">{card.rubricaNivelPromedio ? `${card.rubricaNivelPromedio}/4` : 'Aprobada'}</strong>
                 {card.paresCount > 0 ? ` · ${card.paresCount} eval. pares` : ''}
               </span>
               {card.archivoPublicoUrl && (

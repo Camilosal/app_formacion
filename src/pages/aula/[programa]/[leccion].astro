@@ -5,6 +5,7 @@ import Container from '../../../components/ui/Container.astro';
 import Hero from '../../../components/ui/Hero.astro';
 import LessonNavigation from '../../../components/aula/LessonNavigation.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
+import { AULA_OFFLINE_DEBOUNCE_MS, buildAulaDraftKey } from '../../../lib/aula-offline-core.mjs';
 import { resolveExternalPracticeAppUrl } from '../../../lib/kh-ecosistema-core.mjs';
 import {
   evaluateLessonMinimums,
@@ -245,6 +246,10 @@ const meta10 =
     ? campo10Block.block10_editorial_meta_json
     : {};
 const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
+const aulaDraftKey = buildAulaDraftKey({
+  matriculaId: matricula?.documentId || 'anon',
+  leccionId: leccionActual?.documentId || leccionActual?.slug,
+});
 ---
 
 <PortalLayout
@@ -254,52 +259,96 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
   activeNav="mi-aprendizaje"
   loadKatex={needsKatex}
 >
-  {isOperator && !matricula && !isEmbed && (
-    <div class="bg-[var(--color-text)] text-white text-xs py-2 px-4 sm:px-6">
-      <div class="ui-container flex flex-wrap items-center justify-between gap-2">
-        <span>
-          Vista Previa Operador {isDraftPreview ? '(Borrador)' : ''} · Acceso habilitado para revisión sin matrícula.
-        </span>
-        <a href={`/operacion/cursos/${programa.slug}/lecciones/${leccionActual.documentId}`} class="font-semibold text-[var(--color-warning)] hover:underline">
-          ← Estructurar esta lección
-        </a>
+  <div data-aula-focus-hide>
+    {isOperator && !matricula && !isEmbed && (
+      <div class="bg-[var(--color-text)] text-white text-xs py-2 px-4 sm:px-6">
+        <div class="ui-container flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Vista Previa Operador {isDraftPreview ? '(Borrador)' : ''} · Acceso habilitado para revisión sin matrícula.
+          </span>
+          <a href={`/operacion/cursos/${programa.slug}/lecciones/${leccionActual.documentId}`} class="font-semibold text-[var(--color-warning)] hover:underline">
+            ← Estructurar esta lección
+          </a>
+        </div>
       </div>
-    </div>
-  )}
-  {!isEmbed && !matricula && !isOperator && leccionActual.es_preview_gratis && (
-    <div class="bg-[var(--color-success)] text-white text-xs py-2.5 px-4 sm:px-6">
-      <div class="ui-container flex flex-wrap items-center justify-between gap-2">
-        <span>Lección de vista previa gratuita · Inscríbete para desbloquear todas las lecciones y el certificado.</span>
-        <a href={`/p/${toPublicBioCorralSlug(programa.slug)}`} class="font-semibold text-[var(--color-success-soft)] hover:underline shrink-0">
-          Ver programa e inscribirme →
-        </a>
+    )}
+    {!isEmbed && !matricula && !isOperator && leccionActual.es_preview_gratis && (
+      <div class="bg-[var(--color-success)] text-white text-xs py-2.5 px-4 sm:px-6">
+        <div class="ui-container flex flex-wrap items-center justify-between gap-2">
+          <span>Lección de vista previa gratuita · Inscríbete para desbloquear todas las lecciones y el certificado.</span>
+          <a href={`/p/${toPublicBioCorralSlug(programa.slug)}`} class="font-semibold text-[var(--color-success-soft)] hover:underline shrink-0">
+            Ver programa e inscribirme →
+          </a>
+        </div>
       </div>
-    </div>
-  )}
+    )}
 
-  <Hero
-    size="band"
-    image={resolveProgramaCover(programa)}
-    eyebrow={`${leccionActual.modulo?.titulo || programa.titulo}${leccionActual.duracion_minutos ? ` · ${leccionActual.duracion_minutos} min` : ''}`}
-    title={leccionActual.titulo}
-  />
+    <Hero
+      size="band"
+      image={resolveProgramaCover(programa)}
+      eyebrow={`${leccionActual.modulo?.titulo || programa.titulo}${leccionActual.duracion_minutos ? ` · ${leccionActual.duracion_minutos} min` : ''}`}
+      title={leccionActual.titulo}
+    />
+  </div>
 
-  <Container class="grid grid-cols-1 lg:grid-cols-4 gap-8 py-8">
-    <aside class="lg:col-span-1 space-y-4">
-      <LessonNavigation
-        programaSlug={programa.slug}
-        programaTitulo={programa.titulo}
-        publicProgramaSlug={toPublicBioCorralSlug(programa.slug)}
-        reservasPublicUrl={reservasPublicUrl}
-        progresoPct={matricula ? (matricula.progreso_pct ?? 0) : null}
-        modulos={modulos}
-        leccionActualSlug={leccionActual.slug}
-        completadasSet={completadasSet}
-      />
-    </aside>
+  <Container class="py-6 sm:py-8">
+    <div class="aula-reading-stage space-y-5">
+      {!isEmbed && (
+        <div
+          id="aula-toolbar"
+          class="ui-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-4"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="aula-toggle-syllabus"
+              type="button"
+              aria-expanded="false"
+              aria-controls="aula-syllabus-drawer"
+              class="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-border)]/40 cursor-pointer"
+            >
+              <span>Temario</span>
+              <span class="rounded-full bg-[var(--color-surface-raised)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-brand)]">
+                {matricula ? `${matricula.progreso_pct ?? 0}%` : `${modulos.length} mód.`}
+              </span>
+            </button>
+            <span
+              id="aula-offline-status"
+              aria-live="polite"
+              class="hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-text-muted)]"
+            ></span>
+          </div>
 
-    <div class="lg:col-span-3 space-y-6">
-      <div class="ui-card p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="aula-focus-mode-btn"
+              type="button"
+              data-focus-mode-toggle
+              aria-pressed="false"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] cursor-pointer"
+            >
+              Modo enfoque
+            </button>
+            {matricula && (
+              <button
+                id="aula-toggle-copilot"
+                type="button"
+                aria-expanded="false"
+                aria-controls="aula-copilot-drawer"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-brand)]/40 bg-[var(--color-brand-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand)] hover:opacity-90 cursor-pointer"
+              >
+                Copiloto de estudio
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div
+        class="ui-card p-5 sm:p-8 space-y-6"
+        data-aula-workspace
+        data-draft-key={aulaDraftKey}
+        data-debounce-ms={AULA_OFFLINE_DEBOUNCE_MS}
+      >
         {activeStationDefs.length === 0 ? (
           <p class="text-sm text-[var(--color-text-muted)]">Esta lección aún no tiene estaciones de contenido configuradas.</p>
         ) : (
@@ -1031,58 +1080,6 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
           </div>
         )}
 
-        {matricula && (
-          <section id="asistente-pedagogico-panel" class="mt-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-sm font-bold text-[var(--color-text)]">Tutor Socrático de apoyo</h2>
-                <p class="text-xs text-[var(--color-text-muted)]">
-                  Te acompaña con preguntas orientadoras basadas en este curso. No resuelve evaluaciones ni entregas por ti.
-                </p>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[11px] font-medium text-[var(--color-brand)]">
-                Guía de criterio
-              </span>
-            </div>
-            <form
-              id="aula-rag-form"
-              class="space-y-2.5"
-              data-recurso-slug={programa?.recurso_conocimiento?.slug || programaSlug}
-              data-leccion-slug={leccionActual?.slug || leccionSlug}
-              data-leccion-titulo={leccionActual?.titulo || ''}
-            >
-              <div class="flex flex-wrap items-center gap-3 text-xs">
-                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input type="radio" name="ragMode" value="tutor_socratico" checked />
-                  <span>Tutor Socrático</span>
-                </label>
-                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input type="radio" name="ragMode" value="resistencia_calibrada" />
-                  <span>Desafío de criterio</span>
-                </label>
-              </div>
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="aula-rag-query"
-                  type="text"
-                  minlength="4"
-                  required
-                  placeholder="Describe tu hipótesis de campo o duda sobre esta lección..."
-                  class="flex-1 ui-card px-3 py-2 text-xs"
-                />
-                <button
-                  id="aula-rag-submit"
-                  type="submit"
-                  class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)]"
-                >
-                  Consultar guía
-                </button>
-              </div>
-            </form>
-            <div id="aula-rag-output" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs space-y-2"></div>
-          </section>
-        )}
-
         <div class="mt-8 pt-6 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-2">
             {prevLesson && (
@@ -1116,6 +1113,138 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
       </div>
     </div>
   </Container>
+
+  {!isEmbed && (
+    <>
+      <div
+        id="aula-drawer-backdrop"
+        class="hidden fixed inset-0 z-50 bg-black/40"
+        aria-hidden="true"
+      ></div>
+
+      <aside
+        id="aula-syllabus-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Temario del curso"
+        tabindex="-1"
+        class="ui-drawer ui-drawer--left hidden space-y-4"
+      >
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-border)]">
+          <p class="text-sm font-bold text-[var(--color-text)]">Temario del curso</p>
+          <button
+            type="button"
+            data-aula-drawer-close
+            aria-label="Cerrar temario"
+            class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-border)]/40 cursor-pointer"
+          >
+            Cerrar ✕
+          </button>
+        </div>
+        <LessonNavigation
+          programaSlug={programa.slug}
+          programaTitulo={programa.titulo}
+          publicProgramaSlug={toPublicBioCorralSlug(programa.slug)}
+          reservasPublicUrl={reservasPublicUrl}
+          progresoPct={matricula ? (matricula.progreso_pct ?? 0) : null}
+          modulos={modulos}
+          leccionActualSlug={leccionActual.slug}
+          completadasSet={completadasSet}
+          inDrawer={true}
+        />
+      </aside>
+
+      {matricula && (
+        <aside
+          id="aula-copilot-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Copiloto de estudio"
+          tabindex="-1"
+          class="ui-drawer hidden space-y-4"
+        >
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-border)]">
+            <p class="text-sm font-bold text-[var(--color-text)]">Copiloto de estudio</p>
+            <button
+              type="button"
+              data-aula-drawer-close
+              aria-label="Cerrar copiloto"
+              class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-border)]/40 cursor-pointer"
+            >
+              Cerrar ✕
+            </button>
+          </div>
+
+          <section id="asistente-pedagogico-panel" class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-[var(--color-text)]">Tutor de criterio</h2>
+                <p class="text-xs text-[var(--color-text-muted)]">
+                  Te acompaña con preguntas orientadoras basadas en este curso. No resuelve evaluaciones ni entregas por ti.
+                </p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[11px] font-medium text-[var(--color-brand)]">
+                Guía práctica
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5" aria-label="Consultas rápidas">
+              {[
+                '¿Cómo aplico esto en campo hoy?',
+                'Pon a prueba mi criterio con una pregunta',
+                '¿Qué error frecuente debo evitar aquí?',
+              ].map((promptText) => (
+                <button
+                  type="button"
+                  data-copilot-prompt={promptText}
+                  class="rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1 text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer text-left"
+                >
+                  {promptText}
+                </button>
+              ))}
+            </div>
+
+            <form
+              id="aula-rag-form"
+              class="space-y-2.5"
+              data-recurso-slug={programa?.recurso_conocimiento?.slug || programaSlug}
+              data-leccion-slug={leccionActual?.slug || leccionSlug}
+              data-leccion-titulo={leccionActual?.titulo || ''}
+            >
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="ragMode" value="tutor_socratico" checked />
+                  <span>Tutor Socrático</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="ragMode" value="resistencia_calibrada" />
+                  <span>Desafío de criterio</span>
+                </label>
+              </div>
+              <div class="flex flex-col gap-2">
+                <textarea
+                  id="aula-rag-query"
+                  rows="3"
+                  minlength="4"
+                  required
+                  placeholder="Describe tu hipótesis de campo o duda sobre esta lección..."
+                  class="w-full ui-card px-3 py-2 text-xs"
+                ></textarea>
+                <button
+                  id="aula-rag-submit"
+                  type="submit"
+                  class="w-full px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] cursor-pointer"
+                >
+                  Consultar guía
+                </button>
+              </div>
+            </form>
+            <div id="aula-rag-output" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 text-xs space-y-2"></div>
+          </section>
+        </aside>
+      )}
+    </>
+  )}
 
   <script is:inline>
     // Navegación libre por estaciones + vista completa de repaso
@@ -1182,10 +1311,162 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
       applyView();
     })();
 
+    // Paneles laterales retráctiles y Modo Enfoque
+    (function () {
+      const backdrop = document.getElementById('aula-drawer-backdrop');
+      const syllabusDrawer = document.getElementById('aula-syllabus-drawer');
+      const copilotDrawer = document.getElementById('aula-copilot-drawer');
+      const syllabusBtn = document.getElementById('aula-toggle-syllabus');
+      const copilotBtn = document.getElementById('aula-toggle-copilot');
+      const focusBtn = document.getElementById('aula-focus-mode-btn');
+      let lastTrigger = null;
+
+      function syncFocusUi(active) {
+        if (active) {
+          document.body.setAttribute('data-focus-mode', '1');
+        } else {
+          document.body.removeAttribute('data-focus-mode');
+        }
+        if (focusBtn) {
+          focusBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          focusBtn.textContent = active ? 'Salir de enfoque' : 'Modo enfoque';
+        }
+      }
+
+      focusBtn?.addEventListener('click', () => {
+        const next = document.body.getAttribute('data-focus-mode') !== '1';
+        syncFocusUi(next);
+      });
+
+      function closeDrawers() {
+        [syllabusDrawer, copilotDrawer].forEach((drawer) => drawer?.classList.add('hidden'));
+        backdrop?.classList.add('hidden');
+        syllabusBtn?.setAttribute('aria-expanded', 'false');
+        copilotBtn?.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('overflow-hidden');
+        if (lastTrigger && typeof lastTrigger.focus === 'function') {
+          lastTrigger.focus();
+          lastTrigger = null;
+        }
+      }
+
+      function openDrawer(drawer, trigger) {
+        if (!drawer) return;
+        closeDrawers();
+        lastTrigger = trigger || null;
+        backdrop?.classList.remove('hidden');
+        drawer.classList.remove('hidden');
+        trigger?.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('overflow-hidden');
+        drawer.focus();
+      }
+
+      syllabusBtn?.addEventListener('click', () => {
+        const isOpen = syllabusDrawer && !syllabusDrawer.classList.contains('hidden');
+        if (isOpen) closeDrawers();
+        else openDrawer(syllabusDrawer, syllabusBtn);
+      });
+
+      copilotBtn?.addEventListener('click', () => {
+        const isOpen = copilotDrawer && !copilotDrawer.classList.contains('hidden');
+        if (isOpen) closeDrawers();
+        else openDrawer(copilotDrawer, copilotBtn);
+      });
+
+      backdrop?.addEventListener('click', closeDrawers);
+      document.querySelectorAll('[data-aula-drawer-close]').forEach((btn) => {
+        btn.addEventListener('click', closeDrawers);
+      });
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Escape') return;
+        const anyOpen =
+          (syllabusDrawer && !syllabusDrawer.classList.contains('hidden')) ||
+          (copilotDrawer && !copilotDrawer.classList.contains('hidden'));
+        if (anyOpen) {
+          closeDrawers();
+          return;
+        }
+        if (document.body.getAttribute('data-focus-mode') === '1') {
+          syncFocusUi(false);
+        }
+      });
+
+      const ragInput = document.getElementById('aula-rag-query');
+      document.querySelectorAll('[data-copilot-prompt]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const text = chip.getAttribute('data-copilot-prompt') || '';
+          if (ragInput) {
+            ragInput.value = text;
+            ragInput.focus();
+          }
+        });
+      });
+    })();
+
+    const workspaceEl = document.querySelector('[data-aula-workspace]');
+    const draftKey = workspaceEl?.getAttribute('data-draft-key') || '';
+    const offlineDebounceMs = Number(workspaceEl?.getAttribute('data-debounce-ms') || 400);
+    const offlineStatusEl = document.getElementById('aula-offline-status');
     const cBtn = document.getElementById('complete-lesson-btn');
     const savedQuizRaw = cBtn?.getAttribute('data-saved-quiz');
     let latestQuizScore = savedQuizRaw !== null && savedQuizRaw !== '' ? Number(savedQuizRaw) : null;
     const isAlreadyCompleted = cBtn?.getAttribute('data-completed') === 'true';
+
+    function setOfflineStatus(text, tone) {
+      if (!offlineStatusEl) return;
+      if (!text) {
+        offlineStatusEl.classList.add('hidden');
+        offlineStatusEl.textContent = '';
+        return;
+      }
+      offlineStatusEl.textContent = text;
+      offlineStatusEl.classList.remove('hidden');
+      offlineStatusEl.className =
+        tone === 'warning'
+          ? 'rounded-full border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-warning)]'
+          : tone === 'success'
+            ? 'rounded-full border border-[var(--color-border)] bg-[var(--color-success-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-success)]'
+            : 'rounded-full border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-text-muted)]';
+    }
+
+    function readLocalDraft() {
+      if (!draftKey) return null;
+      try {
+        const raw = window.localStorage.getItem(draftKey);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function readEntregaValues() {
+      return {
+        evidenciaTexto: document.getElementById('entrega-texto')?.value || '',
+        errorObservadoEmt: document.getElementById('entrega-emt')?.value || '',
+        reflexionMetacognitiva: document.getElementById('entrega-reflexion')?.value || '',
+        externalPracticeRef: document.getElementById('entrega-ref')?.value || '',
+      };
+    }
+
+    function writeLocalDraft(patch) {
+      if (!draftKey) return;
+      try {
+        const prev = readLocalDraft() || {};
+        const next = {
+          version: 1,
+          checklist: collectChecklistKeys(),
+          checklistDirty: Boolean(prev.checklistDirty),
+          quizScore: latestQuizScore,
+          entrega: readEntregaValues(),
+          updatedAt: new Date().toISOString(),
+          ...patch,
+        };
+        window.localStorage.setItem(draftKey, JSON.stringify(next));
+      } catch {
+        // storage unavailable
+      }
+    }
 
     function collectChecklistKeys() {
       const checked = document.querySelectorAll('.lesson-checklist-item:checked');
@@ -1194,10 +1475,54 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
         .filter(Boolean);
     }
 
+    // Restaurar borrador local si quedó trabajo sin sincronizar
+    (function restoreLocalDraft() {
+      const draft = readLocalDraft();
+      if (!draft) return;
+      let restored = false;
+      if (draft.checklistDirty && Array.isArray(draft.checklist)) {
+        const savedSet = new Set(draft.checklist);
+        document.querySelectorAll('.lesson-checklist-item').forEach((cb) => {
+          const k = cb.getAttribute('data-check-key');
+          if (k) cb.checked = savedSet.has(k);
+        });
+        restored = true;
+      }
+      if (draft.entrega && document.getElementById('entrega-form')) {
+        const mapping = [
+          ['entrega-texto', 'evidenciaTexto'],
+          ['entrega-emt', 'errorObservadoEmt'],
+          ['entrega-reflexion', 'reflexionMetacognitiva'],
+          ['entrega-ref', 'externalPracticeRef'],
+        ];
+        for (const [elId, prop] of mapping) {
+          const el = document.getElementById(elId);
+          const draftVal = typeof draft.entrega[prop] === 'string' ? draft.entrega[prop] : '';
+          if (el && draftVal.trim() && !String(el.value || '').trim()) {
+            el.value = draftVal;
+            restored = true;
+          }
+        }
+      }
+      if (restored) {
+        setOfflineStatus(
+          navigator.onLine === false
+            ? 'Sin conexión · borrador restaurado en este dispositivo'
+            : 'Se restauró tu borrador guardado localmente',
+          navigator.onLine === false ? 'warning' : 'neutral',
+        );
+      }
+    })();
+
     async function savePartialProgress(extra) {
-      if (!cBtn) return;
+      if (!cBtn) return false;
+      if (navigator.onLine === false) {
+        writeLocalDraft({ checklistDirty: true });
+        setOfflineStatus('Sin conexión · avance guardado en este dispositivo', 'warning');
+        return false;
+      }
       try {
-        await fetch('/api/aula/progreso', {
+        const res = await fetch('/api/aula/progreso', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1208,8 +1533,18 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
             ...extra,
           }),
         });
+        if (!res.ok) {
+          writeLocalDraft({ checklistDirty: true });
+          setOfflineStatus('Respaldo local guardado · pendiente por sincronizar', 'warning');
+          return false;
+        }
+        writeLocalDraft({ checklistDirty: false });
+        setOfflineStatus('Avance sincronizado ✓', 'success');
+        return true;
       } catch {
-        // best-effort background save
+        writeLocalDraft({ checklistDirty: true });
+        setOfflineStatus('Sin conexión · avance guardado en este dispositivo', 'warning');
+        return false;
       }
     }
 
@@ -1218,9 +1553,40 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
       cb.addEventListener('change', () => {
         if (checklistSaveTimer) clearTimeout(checklistSaveTimer);
         checklistSaveTimer = setTimeout(() => {
+          writeLocalDraft({ checklistDirty: true });
           savePartialProgress(latestQuizScore !== null ? { puntajeQuiz: latestQuizScore } : {});
-        }, 500);
+        }, offlineDebounceMs);
       });
+    });
+
+    let entregaDraftTimer = null;
+    const entregaDraftInputs = ['entrega-texto', 'entrega-emt', 'entrega-reflexion', 'entrega-ref'];
+    entregaDraftInputs.forEach((elId) => {
+      const el = document.getElementById(elId);
+      el?.addEventListener('input', () => {
+        if (entregaDraftTimer) clearTimeout(entregaDraftTimer);
+        entregaDraftTimer = setTimeout(() => {
+          writeLocalDraft({});
+          setOfflineStatus(
+            navigator.onLine === false
+              ? 'Sin conexión · borrador guardado localmente'
+              : 'Borrador guardado en este dispositivo',
+            navigator.onLine === false ? 'warning' : 'neutral',
+          );
+        }, offlineDebounceMs);
+      });
+    });
+
+    window.addEventListener('online', () => {
+      const draft = readLocalDraft();
+      if (draft?.checklistDirty) {
+        savePartialProgress(latestQuizScore !== null ? { puntajeQuiz: latestQuizScore } : {});
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      writeLocalDraft({});
+      setOfflineStatus('Sin conexión · los cambios se guardan en este dispositivo', 'warning');
     });
 
     document.querySelectorAll('.lesson-quiz-block').forEach((quizEl) => {
@@ -1334,6 +1700,14 @@ const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
         });
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.ok) {
+          writeLocalDraft({
+            entrega: {
+              evidenciaTexto: '',
+              errorObservadoEmt: '',
+              reflexionMetacognitiva: '',
+              externalPracticeRef: '',
+            },
+          });
           if (entregaFb) {
             entregaFb.textContent = 'Entrega enviada. Actualizando estado...';
             entregaFb.className = 'text-xs font-medium text-[var(--color-success)]';

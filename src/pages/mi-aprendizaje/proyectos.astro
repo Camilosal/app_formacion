@@ -41,9 +41,9 @@ const libraryItems = workspace.libraryItems || [];
   <Container class="py-8 sm:py-12 space-y-6">
     <LearningSecondaryNav currentPath="/mi-aprendizaje/proyectos" />
     <PageHeader
-      eyebrow="Laboratorio Aplicado V3 · KH-08"
-      title="Mis Proyectos, Transferencia y Portafolio"
-      description="Lleva lo aprendido a un proyecto real, registra hitos en tus aplicaciones y verifica la transferencia a 30, 60 y 90 días."
+      eyebrow="Laboratorio práctico"
+      title="Mis Proyectos, Seguimiento y Portafolio"
+      description="Lleva lo aprendido a un proyecto real, registra hitos en tus aplicaciones y verifica tus avances a 30, 60 y 90 días."
     >
       <div class="mt-4 flex flex-wrap gap-2.5">
         <a href="/mi-aprendizaje" class="ui-button-secondary text-xs">Volver a Mi Aprendizaje</a>
@@ -51,37 +51,37 @@ const libraryItems = workspace.libraryItems || [];
       </div>
     </PageHeader>
 
-    <!-- 1. Tablero LTEM por capas diferenciadas (sin métricas de vanidad) -->
+    <!-- 1. Tablero de avance por etapas diferenciadas -->
     <section class="ui-card p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-bold text-[var(--color-text)]">Tablero de Evidencia y Transferencia (LTEM Tiers 1–8)</h2>
-          <p class="text-xs text-[var(--color-text-muted)]">{ltem.politicaAntiVanidad}</p>
+          <h2 class="text-base font-bold text-[var(--color-text)]">Tablero de avance y aplicación práctica</h2>
+          <p class="text-xs text-[var(--color-text-muted)]">La participación inicial y las evaluaciones teóricas se registran aparte y no sustituyen el desempeño validado en campo o taller.</p>
         </div>
         <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--color-surface-muted)] text-[var(--color-text)]">
-          Trazas xAPI internas: {workspace.xapiEvents.length}
+          Actividad registrada: {workspace.xapiEvents.length}
         </span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
         <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3.5 space-y-1">
-          <p class="font-bold text-[var(--color-text-muted)] uppercase tracking-wider text-[10px]">Capa 1 · Participación</p>
+          <p class="font-bold text-[var(--color-text-muted)] uppercase tracking-wider text-[10px]">Participación</p>
           <p class="text-lg font-bold text-[var(--color-text)]">{ltem.participacion.matriculasTotales} mat.</p>
           <p class="text-[var(--color-text-muted)]">Asistencia confirmada: {ltem.participacion.asistenciasConfirmadas}</p>
           <p class="text-[11px] text-[var(--color-warning)] font-medium">No valida competencia por sí sola</p>
         </div>
 
         <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-info-soft)]/50 p-3.5 space-y-1">
-          <p class="font-bold text-[var(--color-info)] uppercase tracking-wider text-[10px]">Capa 2 · Comprensión</p>
+          <p class="font-bold text-[var(--color-info)] uppercase tracking-wider text-[10px]">Comprensión</p>
           <p class="text-lg font-bold text-[var(--color-text)]">
             {ltem.comprension.promedioQuizPct !== null ? `${ltem.comprension.promedioQuizPct}%` : '—'}
           </p>
           <p class="text-[var(--color-text-muted)]">Quizzes registrados: {ltem.comprension.quizzesRegistrados}</p>
-          <p class="text-[11px] text-[var(--color-info)]">Compuerta Pre-Lab / diagnóstico</p>
+          <p class="text-[11px] text-[var(--color-info)]">Evaluación diagnóstica previa</p>
         </div>
 
         <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/60 p-3.5 space-y-1">
-          <p class="font-bold text-[var(--color-success)] uppercase tracking-wider text-[10px]">Capa 4 · Desempeño Tier 6</p>
+          <p class="font-bold text-[var(--color-success)] uppercase tracking-wider text-[10px]">Desempeño práctico</p>
           <p class="text-lg font-bold text-[var(--color-success)]">
             {ltem.desempenoObservable.entregasAprobadas} aprobadas
           </p>
@@ -92,7 +92,7 @@ const libraryItems = workspace.libraryItems || [];
         </div>
 
         <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/60 p-3.5 space-y-1">
-          <p class="font-bold text-[var(--color-brand)] uppercase tracking-wider text-[10px]">Capa 5 · Transferencia 30/60/90d</p>
+          <p class="font-bold text-[var(--color-brand)] uppercase tracking-wider text-[10px]">Seguimiento 30/60/90d</p>
           <p class="text-lg font-bold text-[var(--color-brand)]">{ltem.transferencia306090.checkinsRegistrados} chequeos</p>
           <p class="text-[var(--color-text)]">
             Autónoma: {ltem.transferencia306090.clasificacion.autonoma} · Asistida: {ltem.transferencia306090.clasificacion.asistida}
@@ -101,14 +101,14 @@ const libraryItems = workspace.libraryItems || [];
         </div>
 
         <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/60 p-3.5 space-y-1">
-          <p class="font-bold text-[var(--color-warning)] uppercase tracking-wider text-[10px]">Capa 6 · Impacto Tier 8</p>
+          <p class="font-bold text-[var(--color-warning)] uppercase tracking-wider text-[10px]">Impacto en campo</p>
           <p class="text-lg font-bold text-[var(--color-warning)]">{ltem.impacto.proyectosConImpactoDocumentado}</p>
           <p class="text-[var(--color-text)]">Proyectos con resultado medido en campo o taller</p>
         </div>
       </div>
     </section>
 
-    <!-- 2. Próximos pasos acotados (Regla École 42: máximo 3) -->
+    <!-- 2. Próximos pasos recomendados (máximo 3) -->
     {recomendaciones.length > 0 && (
       <section class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/40 p-5 space-y-3" aria-label="Siguientes pasos recomendados">
         <div>

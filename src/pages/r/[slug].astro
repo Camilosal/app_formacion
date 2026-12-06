@@ -206,7 +206,7 @@ const aulaLessonHref =
         )}
 
         {access.requiresAuthForProtected && (
-          <Alert tone="warning" title="Este recurso incluye activos privados bajo concesión (AccessGrant)">
+          <Alert tone="warning" title="Este recurso incluye archivos con acceso habilitado">
             <p class="text-xs">Inicia sesión en Mi Biblioteca o adquiere el acceso en la ficha del recurso para desbloquear los archivos completos.</p>
             <div class="flex flex-wrap gap-2 pt-2">
               <ActionLink href={`/p/${toPublicBioCorralSlug(recurso.slug)}`} variant="secondary">Ver ficha completa</ActionLink>

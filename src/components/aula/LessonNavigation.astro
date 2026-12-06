@@ -13,6 +13,7 @@ interface Props {
   modulos: Array<{ orden: number; titulo: string; lecciones: Array<{ slug: string; orden: number; titulo: string; documentId: string }> }>;
   leccionActualSlug: string;
   completadasSet: Set<string>;
+  inDrawer?: boolean;
 }
 const {
   programaTitulo,
@@ -22,6 +23,7 @@ const {
   modulos,
   leccionActualSlug,
   completadasSet,
+  inDrawer = false,
 } = Astro.props;
 const progreso = progresoPct ?? 0;
 ---
@@ -54,13 +56,12 @@ const progreso = progresoPct ?? 0;
   </div>
 )}
 <nav class="ui-card p-4" aria-label="Contenido del curso">
-  <!-- En móvil la lista va colapsada para no empujar el contenido; en escritorio siempre abierta -->
-  <details class="group lg:open" data-lesson-nav>
-    <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] lg:pointer-events-none lg:mb-2">
+  <details class="group lg:open" open={inDrawer ? true : undefined} data-lesson-nav>
+    <summary class={`flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] ${inDrawer ? 'pointer-events-none mb-2' : 'lg:pointer-events-none lg:mb-2'}`}>
       <span>Temario del curso</span>
-      <span class="lg:hidden" aria-hidden="true">▾</span>
+      {!inDrawer && <span class="lg:hidden" aria-hidden="true">▾</span>}
     </summary>
-    <div class="mt-3 space-y-4 lg:mt-0">
+    <div class={inDrawer ? 'space-y-4' : 'mt-3 space-y-4 lg:mt-0'}>
       {modulos.map((mod) => (
         <div>
           <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">{mod.orden}. {mod.titulo}</p>

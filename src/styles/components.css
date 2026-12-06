@@ -57,7 +57,9 @@
 .ui-table th, .ui-table td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: top; }
 .ui-table th { background: var(--color-surface-muted); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; }
 .ui-table tr:last-child td { border-bottom: 0; }
-.ui-drawer { position: fixed; inset-block: 0; right: 0; z-index: 60; width: min(22rem, 92vw); overflow-y: auto; background: var(--color-surface-raised); padding: var(--space-5); box-shadow: var(--shadow-md); }
+.ui-drawer { position: fixed; inset-block: 0; right: 0; z-index: 60; width: min(24rem, 92vw); overflow-y: auto; background: var(--color-surface-raised); padding: var(--space-5); box-shadow: var(--shadow-md); }
+.ui-drawer--left { right: auto; left: 0; width: min(22rem, 92vw); }
+.aula-reading-stage { width: 100%; max-width: 56rem; margin-inline: auto; }
 .ui-tooltip-trigger { display: inline-flex; width: 1.2rem; height: 1.2rem; align-items: center; justify-content: center; border-radius: 999px; color: var(--color-text-muted); transition: color var(--motion-fast), background var(--motion-fast); }
 .ui-tooltip-trigger:hover, .ui-tooltip-trigger:focus-visible { color: var(--color-text); background: var(--color-surface-muted); }
 /* Ayuda de campo: se despliega dentro del propio campo, en flujo normal. Una capa absoluta en una
@@ -70,3 +72,6 @@
 /* Modo embebido ( ?embed=1 ): la página se pide para verse dentro del modal de otra, así que el andamiaje
    del portal no debe pintarse. Fuera de la capa components para que ninguna utilidad lo vuelva a mostrar. */
 body[data-embed="1"] .ui-shell-chrome { display: none; }
+/* Modo enfoque en aula: oculta el encabezado, pie y cabecera hero para estudiar sin distracciones. */
+body[data-focus-mode="1"] .ui-shell-chrome,
+body[data-focus-mode="1"] [data-aula-focus-hide] { display: none; }

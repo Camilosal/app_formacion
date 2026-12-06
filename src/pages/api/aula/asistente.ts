@@ -78,8 +78,8 @@ export const POST: APIRoute = async ({ request }) => {
           code: searchRes.reason,
           error:
             searchRes.reason === 'no_active_access_grants'
-              ? 'No tienes concesiones de acceso vigentes (AccessGrant) para consultar fragmentos en RAG.'
-              : 'No cuentas con concesión de acceso vigente (AccessGrant) para consultar este recurso.',
+              ? 'No tienes accesos activos disponibles para consultar el copiloto.'
+              : 'No cuentas con acceso activo para consultar este contenido.',
         },
         403,
       );
