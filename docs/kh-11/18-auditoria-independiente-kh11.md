@@ -39,3 +39,35 @@
 - Sin compras reales ni activación pública de Wompi Sandbox.
 - Sin migraciones destructivas en Strapi ni alteración de `.env` / `docker-compose.yml`.
 - Sin implementación de orquestador de Fase 2 ni de Iwagé Conecta en esta orden.
+
+
+---
+
+## 4. Actualización Adenda KH-11.10-R1 — Correspondencia de imágenes desplegadas y Matriz V-01 a V-13
+
+### 4.1 Verificación efectiva de imágenes desplegadas vs. código
+
+| Servicio en producción | Imagen / Digest efectivo (`docker inspect`) | Fecha de creación imagen | Estado frente a la Adenda R1 |
+|---|---|---|---|
+| `formacion_web` | `negocio-formacion_app` (`sha256:984e213146e9847ae577a97d2b3faa613e1b5bf27702fdd0a46677837953456b`) | `2026-12-06T15:47:14Z` (`APP_GIT_SHA=5a762f1`) | No reconstruida durante R1 (despliegue pendiente de autorización). |
+| `formacion_strapi` | `negocio-formacion_strapi` (`sha256:d5d54dcd217b86cfe0d01cf85a1e338693ba080aec99996778279548149abf9b`) | `2026-12-06T12:52:27Z` | Conserva esquema estable; cambios del controlador de ledger requieren rebuild autorizado. |
+| `reservas_web` | `negocio-reservas_app` (`sha256:d3a0e536d2424487f15c1790100f7c0f45cc43f4856d4c24ff59cab995d23e04`) | `2026-12-06T03:04:24Z` (`e376a07`) | Commit `e376a07` ya publicado en GitHub; correcciones R1 (`3f3feda`) esperan autorización de rebuild. |
+| `reservas_strapi` | `node:20-alpine` (`sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293`) | `2026-12-06T03:00:11Z` | Requiere reinicio/rebuild autorizado para cargar el controlador y esquema aditivo de `reserva-acompanamiento`. |
+
+### 4.2 Matriz consolidada de hallazgos V-01 a V-13
+
+| ID | Severidad | Hallazgo | Resolución implementada | Evidencia / Cobertura | Estado |
+|---|---|---|---|---|---|
+| **V-01** | **P0** | Autorización débil e identidades confiadas del cliente en `expedientes.ts` | Resolución autoritativa en Reservas + Strapi; rechazo de reasignaciones y verificación de proyecto/hito/evidencia. | `kh11-r1-hardening-endpoints.test.mjs` | **Cerrado** |
+| **V-02** | **P0** | Autorización incompleta de agenda (`acompanamiento.ts` y `reserva-acompanamiento.ts`) | Verificación bilateral de titularidad (`beneficiarioSubjectKey`, `derechoId`), vigencia, modalidad y habilitación activa. | `kh11-r1-hardening-endpoints.test.mjs`, `kh11-r1-reservas-auth.test.mjs` | **Cerrado** |
+| **V-03** | **P0** | Manipulación posible de horas/fecha en cancelación desde el navegador | Cálculo estricto en servidor contra `inicio_iso` persistida en Reservas y reloj `Date.now()`. | `kh11-r1-hardening-endpoints.test.mjs` | **Cerrado** |
+| **V-04** | **P0** | Movimientos de ledger sobre saldos agregados sin correlación con retención/compromiso | `validateMovementCorrelation` y transición estricta por `baseOperacionId` y `reserva_ref` sin fallbacks silenciosos. | `kh11-r1-hardening-endpoints.test.mjs` | **Cerrado** |
+| **V-05** | **P0** | Falta de verificación de fallos en commit/release/cancelación de la saga | Manejo explícito y estado durable `202 pending_reconciliation` más cancelación idempotente bilateral. | `kh11-r1-hardening-endpoints.test.mjs` | **Cerrado** |
+| **V-06** | **P0** | Privacidad de evidencias, proyectos, notas y bloqueo de grabaciones en piloto | Guard de titularidad real y rechazo `422 recording_disabled_in_pilot` por defecto. | `kh11-r1-hardening-endpoints.test.mjs` | **Cerrado** |
+| **V-07** | **P1** | Desfase entre campos reales de `concesion-acceso` (`activo`, `expira_at`) y contrato de extensibilidad | Reconciliación con esquema real y descuento cuantitativo de unidades entre nodos sin doble asignación. | `kh11-r1-hardening-endpoints.test.mjs` | **Cerrado** |
+| **V-08** | **P1** | Validación insuficiente sobre endpoints HTTP compilados y navegador real | Pruebas HTTP sobre `dist/server/entry.mjs` y Playwright en Chromium real con identidades múltiples. | `tests/kh11-r1-*.test.mjs` | **Cerrado** |
+| **V-09** | **P1** | Desalineación entre GitHub (`663a82d`) y el commit de despliegue (`e376a07`) en Reservas | Código fuente publicado en `origin/main`; imágenes efectivas inventariadas (rebuild productivo pendiente de autorización). | `git ls-remote`, `docker inspect` | **Cerrado en fuente** (rebuild productivo sujeto a autorización) |
+| **V-10** | **P0** | Tope de 500 filas en consulta de conflictos y ausencia de validación de bloqueos/excepciones | Consulta temporal paginada sin límite de 500 + validación de `bloqueos`, `excepciones`, `bloques_disponibilidad`, duración y vigencia. | `kh11-r1-adenda-reservas.test.mjs`, `kh11-r1-adenda-events-availability.test.mjs` | **Cerrado** |
+| **V-11** | **P0** | Evento `prestacion` limitado a respuesta HTTP no durable sin outbox transaccional ni receptor | Outbox durable `eventos_outbox_json` en 7 transiciones transaccionales + `kh11-booking-events-dispatcher.mjs` + receptor `POST /api/integrations/reservas/booking-event`. | `kh11-r1-adenda-reservas.test.mjs`, `kh11-r1-adenda-events-availability.test.mjs` | **Cerrado** |
+| **V-12** | **P0** | Proyección volátil de sesiones entre vistas, especialista sin visibilidad previa y enlace Jitsi no sincronizado | `kh11-sessions-projection.ts` unifica Reservas + derechos + acuerdos compartidos para `/mi-aprendizaje/acompanamiento` y `/operacion/acompanamientos`, con alerta visible ante fallo. | `kh11-r1-adenda-playwright.test.mjs` (2 identidades + ajeno) | **Cerrado** |
+| **V-13** | **P0** | `kh11-reconciliacion.ts` silenciaba errores con `.catch` y usaba campos no alineados | Eliminación de `.catch` (`502 finance_upstream_query_failed`), esquema alineado con atribución/fechas/política, etapas de devolución explícitas y liquidación incremental idempotente. | `kh11-r1-adenda-reservas.test.mjs` | **Cerrado** |

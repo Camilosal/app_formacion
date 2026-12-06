@@ -61,3 +61,28 @@
 2. **Pruebas `payments/intents` contra PostgreSQL real omitidas en suite local (`3` de `169` en `app_reservas`):** permanecen marcadas `skip` cuando no se ejecuta contra un contenedor PostgreSQL de laboratorio (ya cubiertas históricamente en laboratorio EF-PG).
 3. **Comercialización pública y Wompi Sandbox:** se mantiene `WOMPI_ONLINE_ENABLED` bajo llaves `test` sin comercialización pública ni compras reales, fuera de alcance de R1.
 4. **Orquestador de rutas compuestas de Fase 2 (`DP-013`) e Iwagé Conecta:** diferidos fuera del alcance de Fase 1.
+
+
+---
+
+## 3. Adenda KH-11.10-R1 (R1-11 a R1-14) — Reconciliación bilateral complementaria
+
+### R1-11 — Disponibilidad efectiva del prestador y cobertura real de conflictos
+- **Validación completa de agenda (`app_formacion` y `app_reservas`):**
+  - `src/pages/api/mi-aprendizaje/acompanamiento.ts` valida habilitación activa para recurso y modalidad, duración exacta contratada (`duracion_minutos`), vigencia del derecho, bloqueos explícitos (`capacidad_json.bloqueos` → `422 specialist_blocked_slot`), excepciones por fecha (`capacidad_json.excepciones` → `422 outside_specialist_availability`) y franjas semanales en zona horaria IANA.
+  - En `app_reservas` (`reserva-acompanamiento.ts`), `findOverlappingActiveReservation` sustituyó la consulta limitada a `limit: 500` por paginación iterativa acotada temporalmente con margen `MAX_PROVIDER_BUFFER_MS` (`240 min`) y bloqueo transaccional `pg_advisory_xact_lock` por `prestador_operativo_id`.
+- **Cobertura documentada frente a verticales legacy e Iwagé Conecta:**
+  - Los conflictos transversales cubren **todas** las reservas activas (`confirmada`, `reprogramada`) de `reservas_acompanamiento` sin distinción de recurso, SKU o marca que compartan `prestador_operativo_id`.
+  - Las reservas históricas de alojamientos y experiencias en la colección legacy `reservas` (`disponibilidades` / `ocuparSlot` en `app_reservas/src/lib/disponibilidad.ts`) se indexan por `recurso_reservable` sin vínculo uniforme a `prestador_operativo_id`. La unificación transversal entre verticales queda preparada como frontera de integración futura para **Iwagé Conecta** mediante el identificador canónico `prestador_operativo_id` y el contrato de capacidad, **sin implementar Iwagé Conecta en esta fase**.
+
+### R1-12 — Eventos durables del ciclo de prestación
+- **Emisión transaccional en Reservas:** [`reserva-acompanamiento.ts`](../../../app_reservas/strapi/src/api/reserva-acompanamiento/controllers/reserva-acompanamiento.ts) persiste eventos `kh11.booking-event.v1` en `eventos_outbox_json` dentro de la misma transacción DB para los 7 hitos: `reserva.confirmada`, `reserva.reprogramada`, `reserva.cancelada_beneficiario`, `reserva.cancelada_especialista`, `reserva.no_show`, `reserva.prestada` y `reserva.sustituida`, conservando `reservationCodigo`, `derechoId`, `beneficiarioSubjectKey`, `operacionId`, `prestacionId` y `versionMonotonica`.
+- **Despacho y recepción idempotente:** [`kh11-booking-events-dispatcher.mjs`](../../../app_reservas/src/lib/kh11-booking-events-dispatcher.mjs) envía HMAC hacia [`POST /api/integrations/reservas/booking-event`](../../src/pages/api/integrations/reservas/booking-event.ts), marcando `delivered` solo tras confirmar HTTP `2xx` + `{ ok: true }`. En Formación, el receptor verifica firma, titularidad, idempotencia (`evt_<eventId>`) y monotonía antes de actualizar el ledger (`consumir`/`restituir`/`penalizar`/`comprometer`) y proyectar el estado en `expedientes-acompanamiento` sin emitir competencia por mera asistencia.
+
+### R1-13 — Persistencia y recuperación de sesiones en Mi Acompañamiento y Studio
+- [`kh11-sessions-projection.ts`](../../src/lib/kh11-sessions-projection.ts) consolida la lista viva de reservas desde Reservas (`action: 'listar'`), los derechos/retenciones pendientes en Formación y los acuerdos compartidos de `expedientes-acompanamiento`, conectándose tanto en `/mi-aprendizaje/acompanamiento` (`GET` API + SSR) como en `/operacion/acompanamientos`.
+- Permite al especialista visualizar sus reservas asignadas antes de crear expediente y crearlo en línea con notas compartidas vs. restringidas separadas; preserva visibilidad tras recarga/re-login/reinicio del servidor y expone estado recuperable visible (`syncStatus: 'degraded'`) ante fallos de consulta a Reservas.
+
+### R1-14 — Reconciliación financiera persistente
+- Esquema aditivo en `reserva-acompanamiento` (`orden_id`, `linea_id`, `componente_id`, `aliado_reservas_id`, `autor_id`, `unidad_consumida`, `fecha_compra_iso`, `prestada_at`, `periodo_liquidable`, `politica_economica_json`, `atribucion_economica_json`).
+- [`kh11-reconciliacion.ts`](../../../app_reservas/src/pages/api/admin/liquidaciones/kh11-reconciliacion.ts) falla explícitamente con `502 finance_upstream_query_failed` si Strapi falla, excluye pendientes, diferencia compra/reserva/prestación/período, distingue `simulacion`, `autorizacion`, `ejecucion` y `conciliacion` en devoluciones parciales e implementa `action: 'liquidar'` idempotente preservando liquidaciones pagadas intactas.

@@ -8,11 +8,11 @@ import {
 } from '../../../lib/kh11-booking-saga.mjs';
 import { resolveBaseOperacionId } from '../../../lib/kh11-entitlements-core.mjs';
 import {
-  extractBeneficiarySessions,
   extractEligibleSpecialistsForEntitlement,
   groupEntitlementsByAcquisition,
 } from '../../../lib/kh11-mi-acompanamiento-core.mjs';
 import { callReservasPrepaidBooking } from '../../../lib/kh11-reservas-client';
+import { loadBeneficiaryPersistentSessions } from '../../../lib/kh11-sessions-projection';
 import { evaluateHabilitacionEligibility } from '../../../lib/kh11-specialists-core.mjs';
 import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
 import { strapiAction, strapiFetch, strapiFetchOne } from '../../../lib/strapi';
@@ -153,26 +153,79 @@ function getLocalParts(ms: number, timeZone: string) {
   };
 }
 
-function isWithinSpecialistBlocks(
+function checkSpecialistAvailability(
   startMs: number,
   endMs: number,
   capacidadJson: Record<string, any> | null | undefined,
   zonaFallback: string,
-): boolean {
-  const blocks = Array.isArray(capacidadJson?.bloques_disponibilidad)
-    ? capacidadJson.bloques_disponibilidad
-    : [];
-  if (blocks.length === 0) return true;
+): { ok: true } | { ok: false; code: string; error: string } {
   const tz = String(capacidadJson?.zona_horaria || zonaFallback || 'America/Bogota').trim();
   const s = getLocalParts(startMs, tz);
   const e = getLocalParts(endMs, tz);
-  if (s.dateKey !== e.dateKey) return false;
-  return blocks.some((b: any) => {
+
+  // 1. Bloqueos explícitos de agenda del especialista
+  const bloqueos = Array.isArray(capacidadJson?.bloqueos) ? capacidadJson.bloqueos : [];
+  for (const blq of bloqueos) {
+    const bStart = Date.parse(String(blq?.inicio_iso || blq?.inicioIso || ''));
+    const bEnd = Date.parse(String(blq?.fin_iso || blq?.finIso || ''));
+    if (Number.isFinite(bStart) && Number.isFinite(bEnd) && startMs < bEnd && endMs > bStart) {
+      return {
+        ok: false,
+        code: 'specialist_blocked_slot',
+        error: 'El especialista bloqueó esa franja horaria y no admite reservas en ese intervalo.',
+      };
+    }
+  }
+
+  // 2. Excepciones puntuales por fecha (ej. día no disponible o horario extraordinario)
+  const excepciones = Array.isArray(capacidadJson?.excepciones) ? capacidadJson.excepciones : [];
+  const dayException = excepciones.find((ex: any) => String(ex?.fecha || '').trim() === s.dateKey);
+  if (dayException) {
+    if (dayException.disponible === false) {
+      return {
+        ok: false,
+        code: 'outside_specialist_availability',
+        error: 'El especialista registró una excepción de no disponibilidad en esa fecha.',
+      };
+    }
+    const exHi = String(dayException.hora_inicio || '').trim();
+    const exHf = String(dayException.hora_fin || '').trim();
+    if (exHi && exHf && (s.dateKey !== e.dateKey || s.hhmm < exHi || e.hhmm > exHf)) {
+      return {
+        ok: false,
+        code: 'outside_specialist_availability',
+        error: 'La franja elegida excede el horario especial habilitado para esa fecha.',
+      };
+    }
+    return { ok: true };
+  }
+
+  // 3. Bloques semanales regulares
+  const blocks = Array.isArray(capacidadJson?.bloques_disponibilidad)
+    ? capacidadJson.bloques_disponibilidad
+    : [];
+  if (blocks.length === 0) return { ok: true };
+  if (s.dateKey !== e.dateKey) {
+    return {
+      ok: false,
+      code: 'outside_specialist_availability',
+      error: 'La sesión debe iniciar y finalizar dentro del mismo día habilitado.',
+    };
+  }
+  const matchesBlock = blocks.some((b: any) => {
     const dia = Number(b?.dia_semana);
     const hi = String(b?.hora_inicio || '').trim();
     const hf = String(b?.hora_fin || '').trim();
     return dia === s.weekday && Boolean(hi) && Boolean(hf) && s.hhmm >= hi && e.hhmm <= hf;
   });
+  if (!matchesBlock) {
+    return {
+      ok: false,
+      code: 'outside_specialist_availability',
+      error: 'La franja elegida está fuera de los bloques de disponibilidad del especialista.',
+    };
+  }
+  return { ok: true };
 }
 
 function getAllowedModalitiesForResource(recurso: Record<string, any> | null | undefined): string[] {
@@ -278,7 +331,13 @@ export const GET: APIRoute = async ({ request }) => {
     const habilitaciones = habRes.data || [];
     const now = new Date();
     const adquisiciones = groupEntitlementsByAcquisition(derechos, { subjectKey, now });
-    const sesiones = extractBeneficiarySessions(derechos, { subjectKey, now });
+    const projected = await loadBeneficiaryPersistentSessions({
+      subjectKey,
+      derechos,
+      habilitaciones,
+      now,
+    });
+    const sesiones = projected.sesiones;
 
     const especialistasPorRecurso: Record<string, Array<Record<string, any>>> = {};
     for (const card of adquisiciones) {
@@ -297,6 +356,8 @@ export const GET: APIRoute = async ({ request }) => {
     return json({
       ok: true,
       bookingEnabled: isKh11FlagEnabled('KH11_BOOKING_ENABLED'),
+      syncStatus: projected.syncStatus,
+      ...(projected.syncError ? { syncError: projected.syncError } : {}),
       adquisiciones,
       sesiones,
       especialistasPorRecurso,
@@ -438,27 +499,23 @@ export const POST: APIRoute = async ({ request }) => {
         return json({ ok: false, code: habCheck.code, error: habCheck.error }, 403);
       }
 
-      if (
-        !isWithinSpecialistBlocks(
-          startMs,
-          endMs,
-          habCheck.habilitacion.capacidad_json,
-          String(habCheck.habilitacion.zona_horaria || 'America/Bogota'),
-        )
-      ) {
-        return json(
-          {
-            ok: false,
-            code: 'outside_specialist_availability',
-            error: 'La franja elegida está fuera de los bloques de disponibilidad del especialista.',
-          },
-          422,
-        );
+      const avail = checkSpecialistAvailability(
+        startMs,
+        endMs,
+        habCheck.habilitacion.capacidad_json,
+        String(habCheck.habilitacion.zona_horaria || 'America/Bogota'),
+      );
+      if (!avail.ok) {
+        return json({ ok: false, code: avail.code, error: avail.error }, 422);
       }
 
       const bufferAntesMin = Number(habCheck.habilitacion.capacidad_json?.buffer_antes_min ?? 0);
       const bufferDespuesMin = Number(habCheck.habilitacion.capacidad_json?.buffer_despues_min ?? 0);
       const operacionId = String(body.operacionId || `saga_${derechoDocumentId}_${randomUUID().slice(0, 8)}`).trim();
+      const condJson =
+        derecho.condiciones_congeladas_json && typeof derecho.condiciones_congeladas_json === 'object'
+          ? derecho.condiciones_congeladas_json
+          : null;
 
       const saga = await executePrepaidBookingSaga({
         derechoId: derechoDocumentId,
@@ -486,8 +543,21 @@ export const POST: APIRoute = async ({ request }) => {
             modalidad: modalidadReserva,
             inicioIso: sIso,
             finIso: eIso,
+            ...(expectedDurMin > 0 ? { expectedDurationMin: Math.round(expectedDurMin) } : {}),
             bufferAntesMin,
             bufferDespuesMin,
+            ...(derecho.orden_id ? { ordenId: derecho.orden_id } : {}),
+            ...(derecho.linea_id ? { lineaId: derecho.linea_id } : {}),
+            ...(derecho.componente_id ? { componenteId: derecho.componente_id } : {}),
+            ...(habCheck.habilitacion.aliado_reservas_id
+              ? { aliadoReservasId: habCheck.habilitacion.aliado_reservas_id }
+              : {}),
+            ...(derecho.createdAt ? { fechaCompraIso: derecho.createdAt } : {}),
+            valorEconomicoAtribuidoMinor: Number(condJson?.valor_unitario_minor ?? 0),
+            ...(condJson ? { politicaEconomicaJson: condJson } : {}),
+            ...(condJson?.atribucion_unitaria_json
+              ? { atribucionEconomicaJson: condJson.atribucion_unitaria_json }
+              : {}),
           });
           if (httpStatus >= 200 && httpStatus < 300 && data?.ok) {
             return { status: 'confirmed', reservation: data.reservation || null };
@@ -715,22 +785,14 @@ export const POST: APIRoute = async ({ request }) => {
       if (!habCheck.ok) {
         return json({ ok: false, code: habCheck.code, error: habCheck.error }, 403);
       }
-      if (
-        !isWithinSpecialistBlocks(
-          newStartMs,
-          newEndMs,
-          habCheck.habilitacion.capacidad_json,
-          String(habCheck.habilitacion.zona_horaria || 'America/Bogota'),
-        )
-      ) {
-        return json(
-          {
-            ok: false,
-            code: 'outside_specialist_availability',
-            error: 'La nueva franja está fuera de la disponibilidad habilitada del especialista.',
-          },
-          422,
-        );
+      const reschAvail = checkSpecialistAvailability(
+        newStartMs,
+        newEndMs,
+        habCheck.habilitacion.capacidad_json,
+        String(habCheck.habilitacion.zona_horaria || 'America/Bogota'),
+      );
+      if (!reschAvail.ok) {
+        return json({ ok: false, code: reschAvail.code, error: reschAvail.error }, 422);
       }
 
       const { httpStatus, data } = await callReservasPrepaidBooking({

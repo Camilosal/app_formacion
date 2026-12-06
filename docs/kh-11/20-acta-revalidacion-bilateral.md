@@ -52,3 +52,17 @@
    - Mantener `KH11_RECORDING_PILOT_ENABLED=false` (grabaciones deshabilitadas en piloto).
    - No habilitar comercialización pública con Wompi Sandbox ni ejecutar compras reales.
    - Mantener `dp-013`/`dp-014` y el orquestador de Fase 2 fuera de implementación hasta nuevo ADR.
+
+
+---
+
+## 5. Cierre de Adenda KH-11.10-R1 (R1-11 a R1-14 y matriz V-01 a V-13)
+
+- **Commits bilaterales actualizados en `origin/main`:**
+  - `app_reservas`: `3f3feda74bbf6719fc4281ea8a9397f0323f305e` (`3f3feda`, que sucede a `e4164a4`). Árbol limpio.
+  - `app_formacion`: commit de cierre de esta Adenda sobre `main` tras `837ac9c`.
+- **Resultados verificables finales (Adenda):**
+  - `app_reservas`: `npm run build` exitoso (`6.94s`); `tests/kh11*.test.mjs`: **`15/15` aprobadas** (incluye `tests/kh11-r1-adenda-reservas.test.mjs`); suite completa `tests/*.test.mjs`: **`168` aprobadas, `0` fallos, `3` omitidas** (las 3 de `payment-intents-api-postgres.test.mjs` que requieren contenedor PG dedicado).
+  - `app_formacion`: `npm run build` exitoso (`7.51s`); `tests/kh11-r1-adenda-events-availability.test.mjs` + `tests/kh11-r1-adenda-playwright.test.mjs`: **`3/3` pruebas aprobadas** (`2` suites, incluyendo reinicio completo del servidor Astro y flujo Playwright en Chromium con 2 identidades + usuario ajeno); suite completa `--test-concurrency=2 tests/*.test.mjs`: **`326/326` aprobadas (`7` suites), `0` fallos, `0` omitidas**.
+- **Estado V-01 a V-13:** **13/13 hallazgos verificados y cerrados en código fuente**; única salvedad operativa de despliegue es reconstruir las imágenes productivas previa autorización explícita del responsable y respaldo previo de ambas bases.
+- **Dictamen final:** **`GO CONDICIONADO`** a autorización separada para reconstruir y desplegar en producción, preservando `KH11_RECORDING_PILOT_ENABLED=false`, sin ventas públicas con Wompi Sandbox y sin implementar Iwagé Conecta ni orquestador de Fase 2.

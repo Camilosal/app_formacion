@@ -300,7 +300,9 @@ test('API y página /mi-aprendizaje/acompanamiento aplican sesión, ACL y bander
   const pageCode = read('src/pages/mi-aprendizaje/acompanamiento.astro');
   assert.match(pageCode, /LearningSecondaryNav currentPath="\/mi-aprendizaje\/acompanamiento"/);
   assert.match(pageCode, /groupEntitlementsByAcquisition/);
-  assert.match(pageCode, /extractBeneficiarySessions/);
+  assert.match(pageCode, /loadBeneficiaryPersistentSessions/);
+  const projectionCode = read('src/lib/kh11-sessions-projection.ts');
+  assert.match(projectionCode, /extractBeneficiarySessions/);
 
   const navCode = read('src/components/ui/LearningSecondaryNav.astro');
   assert.match(navCode, /href:\s*'\/mi-aprendizaje\/acompanamiento'/);

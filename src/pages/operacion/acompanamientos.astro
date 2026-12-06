@@ -7,6 +7,7 @@ import PageHeader from '../../components/ui/PageHeader.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken, resolveStudioSession } from '../../lib/auth';
 import { projectExpedienteForActor } from '../../lib/kh11-expediente-core.mjs';
+import { loadSpecialistAssignedReservations } from '../../lib/kh11-sessions-projection';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { isSpecialistOnlySession } from '../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../lib/strapi';
@@ -57,6 +58,27 @@ if (!superadminNeedsAuditReason) {
     expedientes = [];
   }
 }
+
+const specialistView = !superadminNeedsAuditReason
+  ? await loadSpecialistAssignedReservations({
+      specialistSubjectKey: verifiedSubjectKey,
+      prestadorOperativoIdFallback: (operatorSession as any).prestadorOperativoId || null,
+      expedientes,
+    })
+  : { reservasAsignadas: [], pendientesExpediente: [], syncStatus: 'ok' as const, syncError: null };
+const pendientesExpediente = specialistView.pendientesExpediente;
+const reservasByCodigo = new Map(specialistView.reservasAsignadas.map((r) => [r.codigo, r]));
+
+const fmtHorario = (iso?: string | null) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-CO', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'America/Bogota',
+  });
+};
 
 const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
   cerrada: 'success',
@@ -134,9 +156,88 @@ const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> 
       </section>
     )}
 
+    {specialistView.syncStatus === 'degraded' && (
+      <div
+        id="specialist-sync-degraded"
+        role="alert"
+        class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-4 py-3 text-xs text-[var(--color-warning)] flex flex-wrap items-center justify-between gap-2"
+      >
+        <span>
+          <strong>Agenda temporalmente no disponible:</strong> {specialistView.syncError || 'reintenta en unos segundos.'}
+        </span>
+        <button type="button" onclick="window.location.reload()" class="ui-button-secondary">
+          Reintentar
+        </button>
+      </div>
+    )}
+
     <div id="exp-feedback" class="hidden rounded-xl border px-4 py-3 text-xs" role="status"></div>
 
-    {!superadminNeedsAuditReason && expedientes.length === 0 ? (
+    {!superadminNeedsAuditReason && pendientesExpediente.length > 0 && (
+      <section class="space-y-3" aria-label="Reservas asignadas pendientes de expediente">
+        <h2 class="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+          <Icon name="agenda" class="h-4 w-4 text-[var(--brand-primary)]" />
+          <span>Reservas asignadas sin expediente previo ({pendientesExpediente.length})</span>
+        </h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {pendientesExpediente.map((resv) => (
+            <article class="ui-card p-5 space-y-3 text-xs" data-assigned-reserva={resv.codigo}>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono font-semibold text-[var(--color-text)]">{resv.codigo}</span>
+                <StatusBadge tone="info">{resv.estado}</StatusBadge>
+              </div>
+              <div class="space-y-1 text-[var(--color-text-muted)]">
+                <p><strong>Servicio:</strong> {resv.recursoSlug || 'Acompañamiento'}</p>
+                <p><strong>Inicio:</strong> {fmtHorario(resv.inicioIso)} · <strong>Fin:</strong> {fmtHorario(resv.finIso)}</p>
+                <p><strong>Beneficiario:</strong> <span class="font-mono">{resv.beneficiarioSubjectKey}</span> · <strong>Modalidad:</strong> {resv.modalidad}</p>
+              </div>
+              {resv.meetingAccess?.allowed && resv.meetingAccess?.url && (
+                <div>
+                  <a href={resv.meetingAccess.url} target="_blank" rel="noopener noreferrer" class="ui-button-secondary">
+                    Abrir sala de sesión
+                  </a>
+                </div>
+              )}
+              <form class="exp-prepare-form space-y-2.5 border-t border-[var(--color-border)] pt-3" data-reserva-ref={resv.codigo}>
+                <p class="font-semibold text-[var(--color-text)]">Preparar expediente de sesión</p>
+                <input
+                  name="objetivo"
+                  required
+                  placeholder="Objetivo de intervención"
+                  class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                />
+                <input
+                  name="alcance"
+                  required
+                  placeholder="Alcance acordado"
+                  class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                />
+                <input
+                  name="acuerdoCompartido"
+                  placeholder="Acuerdo inicial visible al participante"
+                  class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                />
+                <textarea
+                  name="notasCompartidas"
+                  rows="2"
+                  placeholder="Notas compartidas visibles al participante"
+                  class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                ></textarea>
+                <textarea
+                  name="notasRestringidas"
+                  rows="2"
+                  placeholder="Nota privada restringida (nunca visible al participante)"
+                  class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                ></textarea>
+                <button type="submit" class="ui-button">Crear expediente desde reserva</button>
+              </form>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {!superadminNeedsAuditReason && expedientes.length === 0 && pendientesExpediente.length === 0 ? (
       <EmptyState
         title="Sin acompañamientos asignados todavía"
         description={isSpecialistOnly
@@ -148,6 +249,7 @@ const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> 
         {expedientes.map((exp) => {
           const evidencias = Array.isArray(exp.evidencias_autorizadas_json) ? exp.evidencias_autorizadas_json : [];
           const acuerdos = Array.isArray(exp.acuerdos_compartidos_json) ? exp.acuerdos_compartidos_json : [];
+          const liveReserva = reservasByCodigo.get(String(exp.reserva_ref || '').trim());
           return (
             <article class="ui-card p-5 space-y-4" data-reserva-ref={exp.reserva_ref}>
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -156,6 +258,11 @@ const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> 
                   <span class="px-2 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-muted)]">
                     Reserva: {exp.reserva_ref}
                   </span>
+                  {liveReserva && (
+                    <span class="px-2 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-muted)]">
+                      {fmtHorario(liveReserva.inicioIso)} ({liveReserva.estado})
+                    </span>
+                  )}
                 </div>
                 <StatusBadge tone={TONE_BY_ESTADO[exp.estado_prestacion] || 'info'}>
                   {exp.estado_prestacion}
@@ -293,6 +400,41 @@ const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> 
         : 'rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)] px-4 py-3 text-xs';
       feedback.classList.remove('hidden');
     };
+
+    document.querySelectorAll('.exp-prepare-form').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget;
+        const fd = new FormData(f);
+        const acuerdo = String(fd.get('acuerdoCompartido') || '').trim();
+        const payload = {
+          action: 'preparar',
+          reserva_ref: f.getAttribute('data-reserva-ref') || '',
+          auditReason: auditReason || undefined,
+          objetivo_intervencion: String(fd.get('objetivo') || '').trim(),
+          alcance_intervencion: String(fd.get('alcance') || '').trim(),
+          acuerdos_compartidos_json: acuerdo ? [acuerdo] : [],
+          notas_compartidas: String(fd.get('notasCompartidas') || '').trim() || undefined,
+          notas_restringidas: String(fd.get('notasRestringidas') || '').trim() || undefined,
+        };
+        try {
+          const res = await fetch('/api/operacion/recursos/expedientes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showFeedback(data.error || 'No fue posible preparar el expediente.', false);
+            return;
+          }
+          showFeedback('Expediente creado desde la reserva asignada.', true);
+          setTimeout(() => window.location.reload(), 500);
+        } catch {
+          showFeedback('Error de red al preparar expediente.', false);
+        }
+      });
+    });
 
     document.querySelectorAll('.exp-closure-form').forEach((form) => {
       form.addEventListener('submit', async (e) => {
