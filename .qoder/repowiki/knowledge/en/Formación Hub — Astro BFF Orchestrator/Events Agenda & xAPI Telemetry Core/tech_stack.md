@@ -1,1 +1,0 @@
-Astro `APIRoute` (TypeScript) serving RFC 5545 `.ics` files; pure ESM modules under `src/lib/*.mjs` consumed as ES modules; Strapi content-types `concesiones-acceso` and `matriculas` queried via `strapiFetch`; xAPI verb/object/channel enums aligned with Tinymove LRS conventions.

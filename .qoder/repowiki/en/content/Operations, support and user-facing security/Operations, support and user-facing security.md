@@ -16,6 +16,10 @@
 - [src/lib/downloads-acl.mjs](file://src/lib/downloads-acl.mjs)
 - [src/pages/api/operacion/cursos/lecciones/subir-recurso.ts](file://src/pages/api/operacion/cursos/lecciones/subir-recurso.ts)
 - [src/pages/api/operacion/cursos/lecciones/subir-imagen.ts](file://src/pages/api/operacion/cursos/lecciones/subir-imagen.ts)
+- [src/pages/api/integrations/reservas/booking-event.ts](file://src/pages/api/integrations/reservas/booking-event.ts)
+- [src/lib/kh11-booking-saga.mjs](file://src/lib/kh11-booking-saga.mjs)
+- [src/lib/hmac.mjs](file://src/lib/hmac.mjs)
+- [src/lib/kh11-reservas-client.ts](file://src/lib/kh11-reservas-client.ts)
 - [tests/private-storage.test.mjs](file://tests/private-storage.test.mjs)
 </cite>
 
@@ -28,8 +32,8 @@ For learners, the product promises that private materials are never public: down
 This document focuses on three user-facing concerns:
 
 1. The editorial operations panel layout, workflow stages and help system.
-2. Support flows for login, cohort synchronization, attendance, evidence review and certificate issuance.
-3. Trust commitments visible to users: verified access, private storage, integrity checks and data protection boundaries.
+2. Support flows for login, cohort synchronization, attendance, evidence review, certificate issuance and durable Reservas booking lifecycle updates.
+3. Trust commitments visible to users: verified access, private storage, integrity checks, HMAC webhook authentication and data protection boundaries.
 
 **Section sources**
 - [src/pages/operacion/index.astro:43-96](file://src/pages/operacion/index.astro#L43-L96)
@@ -47,7 +51,7 @@ The operations dashboard presents five lifecycle stages mapped to roles:
 | Pedagogical editing | Author or content editor | Configure program metadata, modules, lessons and visual block layouts. |
 | Promotion and seats | Marketing or sales | Manage editions and cohorts, synchronize availability with Reservas Hub, verify the public catalog. |
 | Tracking and field support | Tutor or field facilitator | Record QR attendance, review practical submissions, monitor progress per student. |
-| Certification and governance | Academic secretary or support | Grant manual enrollments or scholarships, emit verifiable certificates, audit HMAC inbox events. |
+| Certification and governance | Academic secretary or support | Grant manual enrollments or scholarships, emit verifiable certificates, audit HMAC inbox events and durable booking events. |
 
 The dashboard also shows KPIs for brands, published programs, students, enrollments, practical submissions and inbox events. Superadmins can refresh an operational diagnostics view and trigger Qdrant reindexing.
 
@@ -190,6 +194,76 @@ Sidebar-->>Operator : Inline status message
 **Section sources**
 - [src/pages/operacion/index.astro:239-253](file://src/pages/operacion/index.astro#L239-L253)
 - [src/components/OperacionSidebar.astro:400-422](file://src/components/OperacionSidebar.astro#L400-L422)
+
+### Durable Reservas booking event reception
+
+Reservas sends durable lifecycle events over an HMAC-secured webhook. The Formación service validates the signature, enforces an allow-list of seven booking events, verifies monotonic versioning, prevents duplicate processing and applies idempotent ledger updates to the entitlement movement history.
+
+Allowed events are:
+
+| Event | Meaning | Ledger effect when an open commitment exists |
+|---|---|---|
+| `reserva.confirmada` | Beneficiary session confirmed | Converts a matching pending hold into a committed unit. |
+| `reserva.reprogramada` | Session rescheduled | Updates Reservas correlation without changing entitlement balance. |
+| `reserva.cancelada_beneficiario` | Beneficiary cancellation | Applies a restitución or penalización based on frozen notice policy. |
+| `reserva.cancelada_especialista` | Specialist cancellation | Restitutes the held unit automatically. |
+| `reserva.no_show` | Registered no-show | Penalizes the held unit. |
+| `reserva.prestada` | Session delivered | Consumes one unit. |
+| `reserva.sustituida` | Specialist substitution | Optionally updates the assigned specialist projection. |
+
+```mermaid
+flowchart TD
+Webhook["POST /api/integrations/reservas/booking-event"] --> ReadBody["Read raw body and URL"]
+ReadBody --> VerifyHMAC["verifyCanonicalRequest using FORMACION_RESERVAS_HMAC_SECRET"]
+VerifyHMAC --> Valid{"Signature, timestamp and headers valid?"}
+Valid --> |No| Unauthorized["Return 401 unauthorized"]
+Valid --> |Yes| ParseJSON["Parse JSON payload"]
+ParseJSON --> ValidateFields["Validate eventId, eventType, reservationCodigo, derechoId, beneficiarioSubjectKey, versionMonotonica >= 1"]
+ValidateFields --> Allowed{"eventType in allowed set?"}
+Allowed --> |No| InvalidPayload["Return 400 invalid_booking_event_payload"]
+Allowed --> |Yes| FetchEntitlement["Fetch derechos-acompanamiento with movimientos"]
+FetchEntitlement --> Found{"Entitlement found?"}
+Found --> |No| NotFound["Return 404 entitlement_not_found"]
+Found --> |Yes| MatchBeneficiary{"beneficiario_subject_key matches?"}
+MatchBeneficiary --> |No| Mismatch["Return 403 beneficiary_entitlement_mismatch"]
+MatchBeneficiary --> |Yes| Idempotency{"Already processed or existing operacion_id?"}
+Idempotency --> |Yes| Duplicate["Return ok with duplicate flag"]
+Idempotency --> |No| Monotonic{"validateMonotonicBookingEvent accepts version?"}
+Monotonic --> |No| OutOfOrder["Return ignoredOutOfOrder with reviewRequired"]
+Monotonic --> |Yes| Dispatch{"Dispatch by eventType"}
+Dispatch --> Confirmada["reserva.confirmada: commit pending hold"]
+Dispatch --> CanceladaEspecialista["reserva.cancelada_especialista: restituir"]
+Dispatch --> NoShow["reserva.no_show: penalizar"]
+Dispatch --> CanceladaBeneficiario["reserva.cancelada_beneficiario: evaluateCancellationPolicy"]
+Dispatch --> Prestada["reserva.prestada: consumir"]
+Dispatch --> Sustituida["reserva.sustituida: update specialist projection"]
+Confirmada --> Persist["Persist processed_booking_events and booking_versions"]
+CanceladaEspecialista --> Persist
+NoShow --> Persist
+CanceladaBeneficiario --> Persist
+Prestada --> Persist
+Sustituida --> Persist
+Persist --> OptionalExpediente["Optionally patch expediente_acompanamiento projection"]
+OptionalExpendiente --> Success["Return ok, eventId, nextVersion and ledgerOutcome"]
+```
+
+**Diagram sources**
+- [src/pages/api/integrations/reservas/booking-event.ts:8-16](file://src/pages/api/integrations/reservas/booking-event.ts#L8-L16)
+- [src/pages/api/integrations/reservas/booking-event.ts:39-75](file://src/pages/api/integrations/reservas/booking-event.ts#L39-L75)
+- [src/pages/api/integrations/reservas/booking-event.ts:77-126](file://src/pages/api/integrations/reservas/booking-event.ts#L77-L126)
+- [src/pages/api/integrations/reservas/booking-event.ts:128-225](file://src/pages/api/integrations/reservas/booking-event.ts#L128-L225)
+- [src/pages/api/integrations/reservas/booking-event.ts:227-282](file://src/pages/api/integrations/reservas/booking-event.ts#L227-L282)
+- [src/lib/kh11-booking-saga.mjs:216-260](file://src/lib/kh11-booking-saga.mjs#L216-L260)
+- [src/lib/hmac.mjs:21-56](file://src/lib/hmac.mjs#L21-L56)
+
+**Section sources**
+- [src/pages/api/integrations/reservas/booking-event.ts:8-16](file://src/pages/api/integrations/reservas/booking-event.ts#L8-L16)
+- [src/pages/api/integrations/reservas/booking-event.ts:39-75](file://src/pages/api/integrations/reservas/booking-event.ts#L39-L75)
+- [src/pages/api/integrations/reservas/booking-event.ts:77-126](file://src/pages/api/integrations/reservas/booking-event.ts#L77-L126)
+- [src/pages/api/integrations/reservas/booking-event.ts:128-225](file://src/pages/api/integrations/reservas/booking-event.ts#L128-L225)
+- [src/pages/api/integrations/reservas/booking-event.ts:227-282](file://src/pages/api/integrations/reservas/booking-event.ts#L227-L282)
+- [src/lib/kh11-booking-saga.mjs:216-260](file://src/lib/kh11-booking-saga.mjs#L216-L260)
+- [src/lib/hmac.mjs:21-56](file://src/lib/hmac.mjs#L21-L56)
 
 ### Private download flow
 
@@ -358,7 +432,7 @@ Private storage sanitizes filenames and segments, rejects traversal attempts and
 | Detect MIME by extension | Correct download type | Unknown extensions fall back to `application/octet-stream`. |
 
 **Section sources**
-- [src/lib/private-storage.mjs:23-47](file://src/lib/private-storage.mjs#L23-L47)
+- [src/lib/private-storage.mjs:23-47](file://src/lib/private-storage.mjs#L23-47)
 - [src/lib/private-storage.mjs:49-110](file://src/lib/private-storage.mjs#L49-L110)
 - [src/lib/private-storage.mjs:112-169](file://src/lib/private-storage.mjs#L112-L169)
 - [tests/private-storage.test.mjs:13-68](file://tests/private-storage.test.mjs#L13-L68)
@@ -376,6 +450,28 @@ Editors upload large resources to private storage and images to Strapi. Both end
 **Section sources**
 - [src/pages/api/operacion/cursos/lecciones/subir-recurso.ts:35-93](file://src/pages/api/operacion/cursos/lecciones/subir-recurso.ts#L35-L93)
 - [src/pages/api/operacion/cursos/lecciones/subir-imagen.ts:28-62](file://src/pages/api/operacion/cursos/lecciones/subir-imagen.ts#L28-L62)
+
+### Durable Reservas webhook receiver
+
+The `/api/integrations/reservas/booking-event` endpoint is the durable integration boundary between Reservas and the Formación entitlement ledger. It is not an operator-facing page; it is an internal service-to-service channel secured by HMAC and guarded by strict payload validation.
+
+| Responsibility | User value | Acceptance criteria |
+|---|---|---|
+| Authenticate webhook origin | Prevent replay or spoofed booking events | Rejects missing or expired timestamps, wrong signatures and unknown secrets. |
+| Allow only known lifecycle events | Limit side effects to approved booking transitions | Rejects any `eventType` outside the seven supported values. |
+| Enforce monotonic versions | Avoid regressions from reordered or retried events | Returns `ignoredOutOfOrder` and `reviewRequired` instead of mutating state. |
+| Deduplicate events | Guarantee exactly-once ledger semantics | Reuses `processed_booking_events` and existing `operacion_id` movements. |
+| Apply cancellation policy | Honor frozen notice windows | Uses `evaluateCancellationPolicy` for beneficiary cancellations. |
+| Update pedagogical projections | Keep expedientes consistent | Patches `estado_prestacion`, consumption flags and specialist assignment when applicable. |
+
+**Section sources**
+- [src/pages/api/integrations/reservas/booking-event.ts:8-16](file://src/pages/api/integrations/reservas/booking-event.ts#L8-L16)
+- [src/pages/api/integrations/reservas/booking-event.ts:39-75](file://src/pages/api/integrations/reservas/booking-event.ts#L39-L75)
+- [src/pages/api/integrations/reservas/booking-event.ts:77-126](file://src/pages/api/integrations/reservas/booking-event.ts#L77-L126)
+- [src/pages/api/integrations/reservas/booking-event.ts:128-225](file://src/pages/api/integrations/reservas/booking-event.ts#L128-L225)
+- [src/pages/api/integrations/reservas/booking-event.ts:227-282](file://src/pages/api/integrations/reservas/booking-event.ts#L227-L282)
+- [src/lib/kh11-booking-saga.mjs:216-260](file://src/lib/kh11-booking-saga.mjs#L216-L260)
+- [src/lib/hmac.mjs:21-56](file://src/lib/hmac.mjs#L21-L56)
 
 ## Data & State
 
@@ -442,6 +538,23 @@ Private files are written under deterministic but randomized subdirectories:
 - [src/lib/private-storage.mjs:112-135](file://src/lib/private-storage.mjs#L112-L135)
 - [src/lib/private-storage.mjs:137-169](file://src/lib/private-storage.mjs#L137-L169)
 
+### Entitlement booking event state
+
+Durable booking events are recorded inside the entitlement’s frozen conditions. Two maps protect idempotency and ordering:
+
+| Field | Location | Purpose |
+|---|---|---|
+| `processed_booking_events` | `condiciones_congeladas_json.processed_booking_events` | Maps `eventId` to processed metadata so repeated webhooks do not mutate the ledger twice. |
+| `booking_versions` | `condiciones_congeladas_json.booking_versions` | Tracks the highest accepted monotonic version per `reservationCodigo`. |
+| `movimientos` | `derecho.movimientos` | Stores each consumed, committed, restituted or penalized unit with `operacion_id`, `reserva_ref` and `metadata_json`. |
+
+The endpoint treats an already processed event or an existing movement with the same `evt_<eventId>` operation identifier as a successful duplicate. Out-of-order events are acknowledged but marked `ignoredOutOfOrder` and `reviewRequired` instead of being silently applied.
+
+**Section sources**
+- [src/pages/api/integrations/reservas/booking-event.ts:93-126](file://src/pages/api/integrations/reservas/booking-event.ts#L93-L126)
+- [src/pages/api/integrations/reservas/booking-event.ts:213-225](file://src/pages/api/integrations/reservas/booking-event.ts#L213-L225)
+- [src/lib/kh11-booking-saga.mjs:242-260](file://src/lib/kh11-booking-saga.mjs#L242-L260)
+
 ## Key Constraints & Boundaries
 
 ### Authentication and authorization boundaries
@@ -451,12 +564,15 @@ Private files are written under deterministic but randomized subdirectories:
 - Logout destroys the session and clears the cookie.
 - Download endpoints accept both portal sessions and operator sessions, but enforce different rules.
 - Evidence endpoints require either ownership or scoped operator review permission.
+- The Reservas webhook endpoint requires a valid HMAC signature, fresh timestamp and matching `FORMACION_RESERVAS_HMAC_SECRET`.
 
 **Section sources**
 - [src/pages/operacion/index.astro:8-12](file://src/pages/operacion/index.astro#L8-L12)
 - [src/pages/api/operacion/login.ts:8-33](file://src/pages/api/operacion/login.ts#L8-L33)
 - [src/pages/api/operacion/logout.ts:8-19](file://src/pages/api/operacion/logout.ts#L8-L19)
 - [src/lib/auth.ts:104-145](file://src/lib/auth.ts#L104-L145)
+- [src/pages/api/integrations/reservas/booking-event.ts:42-54](file://src/pages/api/integrations/reservas/booking-event.ts#L42-L54)
+- [src/lib/hmac.mjs:21-56](file://src/lib/hmac.mjs#L21-L56)
 
 ### Private material boundary
 
@@ -476,6 +592,29 @@ Private materials are never exposed through public URLs. All private files are s
 - [src/pages/api/evidencias/[entregaId]/archivo.ts:62-80](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L62-L80)
 - [src/pages/api/assets/[assetKey]/download.ts:98-128](file://src/pages/api/assets/[assetKey]/download.ts#L98-L128)
 
+### Webhook and durable event boundary
+
+The Reservas webhook is a service-to-service channel, not a browser endpoint. Its trust boundary is defined by:
+
+- A shared `FORMACION_RESERVAS_HMAC_SECRET`.
+- Canonical signing over method, path, query and raw body.
+- Timestamp skew validation.
+- Timing-safe signature comparison.
+- Strict allow-list of seven booking lifecycle events.
+- Mandatory monotonic versioning per reservation.
+- Idempotent deduplication by event identifier and movement operation identifier.
+- Frozen cancellation policy evaluation.
+- Audit entries recorded through `buildExpedienteAuditEntry`.
+
+**Section sources**
+- [src/pages/api/integrations/reservas/booking-event.ts:42-54](file://src/pages/api/integrations/reservas/booking-event.ts#L42-L54)
+- [src/pages/api/integrations/reservas/booking-event.ts:63-75](file://src/pages/api/integrations/reservas/booking-event.ts#L63-L75)
+- [src/pages/api/integrations/reservas/booking-event.ts:104-126](file://src/pages/api/integrations/reservas/booking-event.ts#L104-L126)
+- [src/pages/api/integrations/reservas/booking-event.ts:181-193](file://src/pages/api/integrations/reservas/booking-event.ts#L181-L193)
+- [src/pages/api/integrations/reservas/booking-event.ts:257-268](file://src/pages/api/integrations/reservas/booking-event.ts#L257-L268)
+- [src/lib/hmac.mjs:10-56](file://src/lib/hmac.mjs#L10-L56)
+- [src/lib/kh11-booking-saga.mjs:216-260](file://src/lib/kh11-booking-saga.mjs#L216-L260)
+
 ### Data protection commitments
 
 | Commitment | Implementation boundary |
@@ -486,6 +625,10 @@ Private materials are never exposed through public URLs. All private files are s
 | Path safety | Input sanitization, root containment and symlink rejection protect the private directory. |
 | Limited operator scope | Operators can be restricted by brand, program and explicit evidence-review permission. |
 | Session hygiene | Admin sessions use HttpOnly cookies, Redis storage and a 24-hour TTL. |
+| Durable webhook authenticity | HMAC canonical signing, timestamp skew limits and timing-safe comparison protect booking events. |
+| Exactly-once ledger updates | Processed event identifiers and monotonic reservation versions prevent duplicate or regressive mutations. |
+| Policy-bound cancellations | Frozen `min_notice_hours` determine whether beneficiary cancellations restitute or penalize. |
+| Auditable projections | Booking events append structured audit entries to related expedientes when available. |
 
 **Section sources**
 - [src/lib/auth.ts:6-10](file://src/lib/auth.ts#L6-L10)
@@ -495,3 +638,9 @@ Private materials are never exposed through public URLs. All private files are s
 - [src/lib/private-storage.mjs:49-110](file://src/lib/private-storage.mjs#L49-L110)
 - [src/lib/evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
 - [src/pages/api/assets/[assetKey]/download.ts:107-111](file://src/pages/api/assets/[assetKey]/download.ts#L107-L111)
+- [src/pages/api/integrations/reservas/booking-event.ts:42-54](file://src/pages/api/integrations/reservas/booking-event.ts#L42-L54)
+- [src/pages/api/integrations/reservas/booking-event.ts:104-126](file://src/pages/api/integrations/reservas/booking-event.ts#L104-L126)
+- [src/pages/api/integrations/reservas/booking-event.ts:181-193](file://src/pages/api/integrations/reservas/booking-event.ts#L181-L193)
+- [src/pages/api/integrations/reservas/booking-event.ts:257-268](file://src/pages/api/integrations/reservas/booking-event.ts#L257-L268)
+- [src/lib/hmac.mjs:21-56](file://src/lib/hmac.mjs#L21-L56)
+- [src/lib/kh11-booking-saga.mjs:216-260](file://src/lib/kh11-booking-saga.mjs#L216-L260)

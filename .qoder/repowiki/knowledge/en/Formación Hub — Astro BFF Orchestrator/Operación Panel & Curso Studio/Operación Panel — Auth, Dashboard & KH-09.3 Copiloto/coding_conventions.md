@@ -1,5 +1,0 @@
-- Server-side session guard: each protected page extracts the token via `getAdminSessionToken(Astro.request.headers.get('cookie'))` and calls `getAdminSession(token)`, redirecting to `/operacion/login` when absent.
-- Client-side actions use inline `<script is:inline>` blocks that attach event listeners to DOM nodes by id and post JSON payloads to `/api/operacion/*` BFF endpoints via `fetch`.
-- Strapi reads go through `strapiFetch` with explicit `populate`, `sort`, and `pagination.pageSize` options, and failures are absorbed with `.catch(() => ({ data: [] }))` so the page degrades gracefully.
-- Brand scoping is applied at render time by filtering fetched records through `operatorMatchesResourceBrand(session, { marca })` rather than by separate routes.
-- UI state feedback uses a consistent pattern: an element with a `hidden` class toggled via `classList.add/remove('hidden')`, styled with Tailwind color tokens (emerald/amber/rose) to convey success/warning/error.

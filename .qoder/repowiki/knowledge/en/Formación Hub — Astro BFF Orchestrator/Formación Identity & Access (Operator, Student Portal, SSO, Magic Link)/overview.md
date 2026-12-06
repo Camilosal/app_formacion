@@ -1,1 +1,0 @@
-Astro API routes and session libraries that authenticate operators/admins via password, students via magic links or HMAC-signed SSO from Reservas/IwaGranja/BioCorral, and persist sessions in Redis with Strapi-backed identity reconciliation.

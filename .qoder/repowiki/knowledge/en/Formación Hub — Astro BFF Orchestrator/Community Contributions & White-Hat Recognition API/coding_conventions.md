@@ -1,5 +1,0 @@
-- Domain vocabularies are exported as top-level constants (`CONTRIBUTION_TYPES`, `MODERATION_STATES`, `PARTICIPANT_ROLES`) alongside label maps used by both the route and the core.
-- Input/output normalization goes through a small `cleanStr` helper plus explicit allow-list checks before any value reaches Strapi or the response.
-- Mutating actions return a `{ ok, code?, error?, status? }` envelope so the route can map it directly to a JSON HTTP response without try/catch branches.
-- Idempotency is expressed by returning `{ ok, idempotent }` from core functions and persisting only when `idempotent === false`.
-- Public visibility is computed centrally via `isContributionPublic` and applied consistently in both GET projection and the recognize flow.

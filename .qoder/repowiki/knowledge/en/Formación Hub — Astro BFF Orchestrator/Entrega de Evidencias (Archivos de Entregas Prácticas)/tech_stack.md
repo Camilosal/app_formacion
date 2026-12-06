@@ -1,1 +1,0 @@
-Astro `APIRoute` handlers (ESM `.ts`), Node `fetch` for Strapi media proxy, environment variables `STRAPI_URL` / `STRAPI_TOKEN` defaulting to `http://formacion_strapi:1337`.

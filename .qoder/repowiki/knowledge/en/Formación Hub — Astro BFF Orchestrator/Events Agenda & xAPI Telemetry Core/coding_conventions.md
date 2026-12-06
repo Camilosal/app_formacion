@@ -1,6 +1,0 @@
-- Validation helpers return a uniform `{ ok: boolean, value?: any, error?: string }` envelope rather than throwing, so callers branch on `ok` before using `value`.
-- Date/time values are normalized through `America/Bogota` via `Intl.DateTimeFormat` with `timeZone: 'America/Bogota'` and ISO day numbering where Sunday maps to 7.
-- String booleans accept `'true' | '1' | 'on' | 'si' | 'sí'` (and lowercase variants) when parsing configuration fields, falling back to a provided default.
-- JSON configuration fields arrive as strings and are parsed via the local `parseJsonInput` helper, which returns `{ ok, value }` and rejects malformed input with a Spanish error message.
-- ICS text is escaped through `escapeIcsText` (backslash, newline, comma, semicolon) and timestamps are emitted as UTC `YYYYMMDDTHHMMSSZ` via `formatIcsUtc`.
-- xAPI inputs accept both camelCase and snake_case field names (`actorSubjectKey`/`actor_subject_key`, `objectType`/`object_type`) and normalize them into a single canonical shape.

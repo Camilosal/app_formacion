@@ -1,1 +1,0 @@
-Node.js ESM (`.mjs`) with hand-written `.d.mts` declarations; uses `node:crypto` for SHA-256 digests and random nonces; TypeScript-only facade (`kh-governance-audit.ts`) imports the ESM core via dynamic import path.

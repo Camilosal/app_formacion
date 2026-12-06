@@ -1,0 +1,6 @@
+- Business logic modules in `src/lib/` are published as ESM `.mjs` files with a hand-written co-located `*.d.mts` declaration file rather than relying on TS transpilation of the module itself.
+- API route handlers in `src/pages/api/` validate incoming requests with `verifyCanonicalRequest` from `lib/hmac.mjs` before parsing JSON, returning `{ ok: false, error }` responses for auth failures.
+- Durable webhook handlers implement idempotency by tracking `processedEvents[eventId]` inside `condiciones_congeladas_json` and rejecting duplicates with `{ ok: true, duplicate: true }`.
+- Monotonic event ordering is enforced via `validateMonotonicBookingEvent` from `kh11-booking-saga.mjs`, which returns `ignoredOutOfOrder` and `reviewRequired` flags instead of failing the request.
+- Remote calls to Strapi or the Reservas service wrap failures in a `syncStatus: 'ok' | 'degraded'` result object so the caller can render degraded UI without hiding data.
+- Strapi mutations go through the shared helpers `strapiFetch`, `strapiFetchOne`, `strapiUpdate`, and `strapiAction` from `lib/strapi.ts` rather than raw `fetch` calls.

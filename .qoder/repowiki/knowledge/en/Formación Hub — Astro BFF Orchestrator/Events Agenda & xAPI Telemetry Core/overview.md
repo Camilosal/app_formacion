@@ -1,1 +1,0 @@
-Implements the personal agenda and .ics calendar export for event editions, plus shared validation helpers for event editions and xAPI learning telemetry.

@@ -1,6 +1,0 @@
-- Strapi content types are queried through `strapiFetch` with explicit `status`, `populate`, `filters`, `sort` and `pagination.pageSize` options rather than raw fetch calls.
-- Catalog data is assembled in `kh-catalog-loader.ts` and projected to the public shape via `projectPublicResource` from `kh-catalog-core.mjs`, keeping endpoints free of Strapi-to-frontend mapping.
-- Partner brand visibility is enforced centrally with `isPartnerBrandPublic` before a resource or program is included in the public response.
-- Active resource version is selected by preferring `es_vigente === true && estado === 'publicada'`, falling back to any `es_vigente`, then the first entry, and versions are sorted with `compareSemver`.
-- Draft previews are opt-in via `{ allowDraft: true }` and surfaced to callers through the `isDraftPreview` boolean on the returned object.
-- Filter facets (`actor`, `ancla`, `objetivo`, `ayuda`, etc.) are applied through `filterPublicResources` in `kh-catalog-core.mjs` against the already-projected items.

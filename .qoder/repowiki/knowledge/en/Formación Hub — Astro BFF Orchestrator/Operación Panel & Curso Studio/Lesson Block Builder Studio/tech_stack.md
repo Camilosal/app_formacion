@@ -1,1 +1,0 @@
-Astro server-rendered pages with `is:inline` scripts; Tailwind utility classes throughout; KaTeX loaded from `/vendor/katex/katex.min.js` for LaTeX math; Strapi content types `programas` and `lecciones` accessed via `lib/strapi`; BFF endpoints `/api/operacion/cursos/lecciones/{subir-imagen|subir-recurso|bloques}`.

@@ -1,1 +1,0 @@
-Astro 7 with `@astrojs/node` standalone adapter, React 19 via `@astrojs/react`, Tailwind CSS v4 via Vite plugin, TypeScript with strict config, ioredis for sessions/outbox, pdf-lib + qrcode for certificates, nodemailer for notifications, bcryptjs for password hashing, katex for math rendering; Node >= 26 required.

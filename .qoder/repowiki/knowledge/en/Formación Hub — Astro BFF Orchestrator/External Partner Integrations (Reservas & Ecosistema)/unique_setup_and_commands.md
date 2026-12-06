@@ -1,1 +1,0 @@
-Core modules are validated with `node --test tests/*.test.mjs`; partner endpoints are served through the Astro dev server under `/api/integrations/<partner>/<route>`.

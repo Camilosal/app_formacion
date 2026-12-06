@@ -1,1 +1,0 @@
-Astro `.astro` pages with Tailwind CSS classes; ESM helpers in `src/lib` using `.mjs` extension with hand-written `.d.mts` declarations; help metadata is consumed via `data-help-*` attributes rather than a separate runtime library.

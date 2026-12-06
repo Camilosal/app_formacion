@@ -8,11 +8,21 @@
 - [src/pages/p/[slug].astro](file://src/pages/p/[slug].astro)
 - [src/pages/r/[slug].astro](file://src/pages/r/[slug].astro)
 - [src/components/recurso/ResourceCard.astro](file://src/components/recurso/ResourceCard.astro)
-- [src/components/recurso/AdaptiveResourceDetail.astro](file://src/components/recurso/AdaptiveResourceDetail.astro)
+- [src/components/recurso/ResourceHero.astro](file://src/components/recurso/ResourceHero.astro)
+- [src/components/recurso/ResourceContents.astro](file://src/components/recurso/ResourceContents.astro)
+- [src/components/recurso/ResourceVersions.astro](file://src/components/recurso/ResourceVersions.astro)
+- [src/components/recurso/ResourceAccessPanel.astro](file://src/components/recurso/ResourceAccessPanel.astro)
+- [src/components/recurso/ResourceCollectionsPanel.astro](file://src/components/recurso/ResourceCollectionsPanel.astro)
+- [src/components/recurso/ResourceCommunityTabs.astro](file://src/components/recurso/ResourceCommunityTabs.astro)
+- [src/components/recurso/ResourceMediaShowcase.astro](file://src/components/recurso/ResourceMediaShowcase.astro)
+- [src/components/recurso/ResourceProvenance.astro](file://src/components/recurso/ResourceProvenance.astro)
+- [src/components/recurso/ResourceRecommendations.astro](file://src/components/recurso/ResourceRecommendations.astro)
+- [src/components/recurso/ResourceSharePanel.astro](file://src/components/recurso/ResourceSharePanel.astro)
 - [src/lib/kh-catalog-core.mjs](file://src/lib/kh-catalog-core.mjs)
 - [src/lib/kh-catalog-loader.ts](file://src/lib/kh-catalog-loader.ts)
 - [src/lib/categorias-marketplace.mjs](file://src/lib/categorias-marketplace.mjs)
 - [src/lib/kh-domain-core.mjs](file://src/lib/kh-domain-core.mjs)
+- [src/lib/ficha-derivaciones.mjs](file://src/lib/ficha-derivaciones.mjs)
 - [src/pages/api/public/recursos/index.ts](file://src/pages/api/public/recursos/index.ts)
 - [src/pages/api/public/programas.ts](file://src/pages/api/public/programas.ts)
 - [strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json](file://strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json)
@@ -33,7 +43,7 @@ The catalog is not only a list. Each item carries:
 - A canonical link for field QR stations and long-term sharing.
 - Declared target actors and site anchors that connect the resource to specific audience roles and pages of the wider Iwagé app.
 
-The home page introduces the ecosystem, categories, immediate needs, and featured items. The explore page provides full filtering and faceted counts. Brand pages group programs and resources by origin brand. Resource detail pages show description, versions, deliverables, academic structure, related resources, access options, enrollment or reservation flows, declared target actors, and site anchors. QR station pages provide quick field help while respecting private assets and grants.
+The home page introduces the ecosystem, categories, immediate needs, and featured items. The explore page provides full filtering and faceted counts. Brand pages group programs and resources by origin brand. Resource detail pages now render a modular ficha composed of a hero banner, media showcase, structured contents, provenance, cross-selling recommendations, community tabs, access panel, collections, share dialog, and version history. QR station pages provide quick field help while respecting private assets and grants.
 
 Target users are learners, producers, allied institutions, and operators who need to find, compare, and acquire the right practical knowledge for field, workshop, office, or digital contexts.
 
@@ -41,7 +51,7 @@ Target users are learners, producers, allied institutions, and operators who nee
 - [src/pages/index.astro:1-184](file://src/pages/index.astro#L1-L184)
 - [src/pages/explorar.astro:1-291](file://src/pages/explorar.astro#L1-L291)
 - [src/pages/marca/[marca].astro:1-170](file://src/pages/marca/[marca].astro#L1-L170)
-- [src/pages/p/[slug].astro:1-250](file://src/pages/p/[slug].astro#L1-L250)
+- [src/pages/p/[slug].astro:1-394](file://src/pages/p/[slug].astro#L1-L394)
 - [src/pages/r/[slug].astro:1-232](file://src/pages/r/[slug].astro#L1-L232)
 
 ## Core Business Flows
@@ -112,7 +122,18 @@ FetchResources --> Render["Render brand theme, producers, and cards"]
 
 ### Resource detail flow
 
-A visitor opens a resource detail page. The loader resolves the published resource, optional draft preview for operators, versions, offers, cohort editions, relations, and associated program with modules and lessons. The adaptive detail component renders presentation-specific sections: description, target audience, expected results, requirements, deliverables, academic structure, contextual usage, related resources, access badge, pricing, edition list, QR shortcut, favorites, collections, and enrollment or reservation actions.
+A visitor opens a resource detail page. The loader resolves the published resource, optional draft preview for operators, versions, offers, cohort editions, relations, and associated program with modules and lessons. The page composes a modular ficha instead of a single adaptive component:
+
+- `ResourceHero` renders operator banners, access warnings, breadcrumb navigation, title, subtitle, license, brand badge, availability, and owned-resource actions.
+- `ResourceMediaShowcase` renders images, videos, posters, thumbnails, and an image lightbox.
+- `ResourceContents` renders structured sections, description, deliverables, academic structure, contextual usage, and related classroom links.
+- `ResourceProvenance` renders editorial brand, producers, original authorship, maturity, and license.
+- `ResourceRecommendations` renders low-barrier alternatives, complementary resources, and other options.
+- `ResourceCommunityTabs` renders real cases and clinic threads.
+- `ResourceAccessPanel` renders price, acquisition options, owned-access actions, and open editions.
+- `ResourceCollectionsPanel` renders favorites and collection navigation.
+- `ResourceSharePanel` renders copyable links, social shares, and a field QR code.
+- `ResourceVersions` renders current semver, change notes, and accessible version history.
 
 ```mermaid
 sequenceDiagram
@@ -120,20 +141,56 @@ participant Visitor as "Visitor"
 participant DetailPage as "Resource detail page"
 participant Loader as "Public resource loader"
 participant Strapi as "Strapi data"
-participant Component as "Adaptive detail component"
+participant Hero as "ResourceHero"
+participant Showcase as "ResourceMediaShowcase"
+participant Contents as "ResourceContents"
+participant Provenance as "ResourceProvenance"
+participant Recommendations as "ResourceRecommendations"
+participant Community as "ResourceCommunityTabs"
+participant Access as "ResourceAccessPanel"
+participant Collections as "ResourceCollectionsPanel"
+participant Share as "ResourceSharePanel"
+participant Versions as "ResourceVersions"
 Visitor->>DetailPage : Open /p/ : slug
 DetailPage->>Loader : Load detail by slug
 Loader->>Strapi : Fetch resource, versions, offers, editions, relations, program
 Strapi-->>Loader : Raw data
 Loader-->>DetailPage : Projected public resource
-DetailPage->>Component : Render adaptive detail
-Component-->>Visitor : Description, structure, access, and actions
+DetailPage->>Hero : Render banner and owned actions
+DetailPage->>Showcase : Render visual preview
+DetailPage->>Contents : Render description, structure, and deliverables
+DetailPage->>Provenance : Render trust and production attribution
+DetailPage->>Recommendations : Render cross-selling
+DetailPage->>Community : Render cases and clinic tabs
+DetailPage->>Access : Render price and enrollment
+DetailPage->>Collections : Render favorites
+DetailPage->>Share : Render share dialog and QR
+DetailPage->>Versions : Render version history
+Hero-->>Visitor : Title, badges, and primary actions
+Showcase-->>Visitor : Media gallery
+Contents-->>Visitor : Content and structure
+Provenance-->>Visitor : Origin and license
+Recommendations-->>Visitor : Alternatives and complements
+Community-->>Visitor : Cases and questions
+Access-->>Visitor : Acquisition and editions
+Collections-->>Visitor : Favorites
+Share-->>Visitor : Links and QR
+Versions-->>Visitor : Version details
 ```
 
 **Diagram sources**
-- [src/pages/p/[slug].astro:1-250](file://src/pages/p/[slug].astro#L1-L250)
+- [src/pages/p/[slug].astro:1-394](file://src/pages/p/[slug].astro#L1-L394)
 - [src/lib/kh-catalog-loader.ts:127-301](file://src/lib/kh-catalog-loader.ts#L127-L301)
-- [src/components/recurso/AdaptiveResourceDetail.astro:1-800](file://src/components/recurso/AdaptiveResourceDetail.astro#L1-L800)
+- [src/components/recurso/ResourceHero.astro:1-76](file://src/components/recurso/ResourceHero.astro#L1-L76)
+- [src/components/recurso/ResourceMediaShowcase.astro:1-367](file://src/components/recurso/ResourceMediaShowcase.astro#L1-L367)
+- [src/components/recurso/ResourceContents.astro:1-672](file://src/components/recurso/ResourceContents.astro#L1-L672)
+- [src/components/recurso/ResourceProvenance.astro:1-21](file://src/components/recurso/ResourceProvenance.astro#L1-L21)
+- [src/components/recurso/ResourceRecommendations.astro:1-195](file://src/components/recurso/ResourceRecommendations.astro#L1-L195)
+- [src/components/recurso/ResourceCommunityTabs.astro:1-185](file://src/components/recurso/ResourceCommunityTabs.astro#L1-L185)
+- [src/components/recurso/ResourceAccessPanel.astro:1-71](file://src/components/recurso/ResourceAccessPanel.astro#L1-L71)
+- [src/components/recurso/ResourceCollectionsPanel.astro:1-48](file://src/components/recurso/ResourceCollectionsPanel.astro#L1-L48)
+- [src/components/recurso/ResourceSharePanel.astro:1-183](file://src/components/recurso/ResourceSharePanel.astro#L1-L183)
+- [src/components/recurso/ResourceVersions.astro:1-63](file://src/components/recurso/ResourceVersions.astro#L1-L63)
 
 ### QR station flow
 
@@ -207,9 +264,11 @@ Track --> End["End or continue in classroom"]
 
 ### Resource detail page
 
-**Responsibility:** Present the authoritative public view of a resource, including metadata, versions, deliverables, academic structure, contextual usage, relations, access, acquisition actions, declared target actors, and site anchors.
+**Responsibility:** Compose the authoritative public view of a resource through focused components rather than one monolithic adaptive component.
 
-**User value:** Learners decide whether the resource fits their situation, understand license and update policy, see cohorts or sessions, and enroll, reserve, download, or save it.
+**Updated** The ficha no longer uses `AdaptiveResourceDetail.astro`. The page imports and arranges `ResourceHero`, `ResourceMediaShowcase`, `ResourceContents`, `ResourceProvenance`, `ResourceRecommendations`, `ResourceCommunityTabs`, `ResourceAccessPanel`, `ResourceCollectionsPanel`, `ResourceSharePanel`, and `ResourceVersions`. Presentation, modality, and acquisition decisions still come from `ficha-derivaciones.mjs` so panels and dialogs stay consistent with the page.
+
+**User value:** Learners decide whether the resource fits their situation, understand license and update policy, see cohorts or sessions, enroll, reserve, download, save, share, or review versions.
 
 **Acceptance criteria:**
 
@@ -219,10 +278,22 @@ Track --> End["End or continue in classroom"]
 - Free offers show “free access” instead of a price.
 - Presencial or event resources expose cohort selection and reservation slots when available.
 - Favorites and collections do not grant access; they only organize the learner’s library.
+- Cross-selling recommendations, community tabs, and share dialog are optional and degrade gracefully when empty.
+- Structured resource sections render a step navigator when two or more blueprint sections are active.
 
 **Section sources**
-- [src/pages/p/[slug].astro:1-250](file://src/pages/p/[slug].astro#L1-L250)
-- [src/components/recurso/AdaptiveResourceDetail.astro:1-800](file://src/components/recurso/AdaptiveResourceDetail.astro#L1-L800)
+- [src/pages/p/[slug].astro:1-394](file://src/pages/p/[slug].astro#L1-L394)
+- [src/components/recurso/ResourceHero.astro:1-76](file://src/components/recurso/ResourceHero.astro#L1-L76)
+- [src/components/recurso/ResourceMediaShowcase.astro:1-367](file://src/components/recurso/ResourceMediaShowcase.astro#L1-L367)
+- [src/components/recurso/ResourceContents.astro:1-672](file://src/components/recurso/ResourceContents.astro#L1-L672)
+- [src/components/recurso/ResourceProvenance.astro:1-21](file://src/components/recurso/ResourceProvenance.astro#L1-L21)
+- [src/components/recurso/ResourceRecommendations.astro:1-195](file://src/components/recurso/ResourceRecommendations.astro#L1-L195)
+- [src/components/recurso/ResourceCommunityTabs.astro:1-185](file://src/components/recurso/ResourceCommunityTabs.astro#L1-L185)
+- [src/components/recurso/ResourceAccessPanel.astro:1-71](file://src/components/recurso/ResourceAccessPanel.astro#L1-L71)
+- [src/components/recurso/ResourceCollectionsPanel.astro:1-48](file://src/components/recurso/ResourceCollectionsPanel.astro#L1-L48)
+- [src/components/recurso/ResourceSharePanel.astro:1-183](file://src/components/recurso/ResourceSharePanel.astro#L1-L183)
+- [src/components/recurso/ResourceVersions.astro:1-63](file://src/components/recurso/ResourceVersions.astro#L1-L63)
+- [src/lib/ficha-derivaciones.mjs](file://src/lib/ficha-derivaciones.mjs)
 
 ### Brand landing page
 
@@ -348,7 +419,7 @@ Discovery is mostly read-only for learners. The important state transitions happ
 **Section sources**
 - [src/lib/kh-catalog-core.mjs:169-368](file://src/lib/kh-catalog-core.mjs#L169-L368)
 - [src/lib/kh-catalog-loader.ts:127-301](file://src/lib/kh-catalog-loader.ts#L127-L301)
-- [src/components/recurso/AdaptiveResourceDetail.astro:556-653](file://src/components/recurso/AdaptiveResourceDetail.astro#L556-L653)
+- [src/components/recurso/ResourceAccessPanel.astro:1-71](file://src/components/recurso/ResourceAccessPanel.astro#L1-L71)
 
 ## Key Constraints & Boundaries
 
@@ -388,7 +459,7 @@ Empty or failing catalog loads must not crash the page. The explore page shows r
 - [src/lib/kh-catalog-loader.ts:82-87](file://src/lib/kh-catalog-loader.ts#L82-L87)
 - [src/pages/api/public/recursos/index.ts:5-23](file://src/pages/api/public/recursos/index.ts#L5-L23)
 - [src/pages/api/public/programas.ts:6-24](file://src/pages/api/public/programas.ts#L6-L24)
-- [src/pages/p/[slug].astro:55-65](file://src/pages/p/[slug].astro#L55-L65)
+- [src/pages/p/[slug].astro:74-84](file://src/pages/p/[slug].astro#L74-L84)
 - [src/pages/marca/[marca].astro:46-48](file://src/pages/marca/[marca].astro#L46-L48)
 - [src/lib/kh-domain-core.mjs:54-64](file://src/lib/kh-domain-core.mjs#L54-L64)
 - [src/lib/kh-domain-core.mjs:322-332](file://src/lib/kh-domain-core.mjs#L322-L332)

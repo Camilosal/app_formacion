@@ -1,6 +1,0 @@
-- Session tokens are generated with `nanoid(48)` and stored in Redis under `${REDIS_KEY_PREFIX}<type>:${token}` with an explicit `'EX'` TTL (24h for admin, 7d for portal, 15m for magic, 120s for SSO nonce).
-- Cookies are built by dedicated helpers (`adminSessionCookie`/`clearAdminCookie`, `portalSessionCookie`/`clearPortalSessionCookie`) that derive the `Secure` flag from `process.env.APP_URL.startsWith('https://')` and use `HttpOnly; SameSite=Lax; Path=/`.
-- API route handlers wrap responses in a local `json(body, status)` helper returning `{ Content-Type: 'application/json', Cache-Control: 'no-store' }` and validate inputs with regex/email checks before touching Redis or Strapi.
-- External identities are reconciled through `resolveIdentityCandidate` from `kh-grant-core.mjs`, which returns `{ action: 'create'|'link'|'conflict' }`; conflicts throw `IdentityConflictError` rather than silently merging.
-- SSO flows verify HMAC signatures via `verifySsoPayload` from `hmac.mjs` and reject replay attacks using a Redis `set(key, '1', 'EX', N, 'NX')` nonce guard keyed by source and claim.nonce.
-- Redirect targets are always sanitized through `sanitizeRedirectPath(value, '/mi-aprendizaje')` before being stored in Redis or returned to clients.

@@ -1,4 +1,0 @@
-- Each route validates `params.entregaId` first and returns a `400` with `Cache-Control: private, no-store` when missing.
-- All error responses are plain `Response` bodies with explicit `Cache-Control` headers (`private, no-store` for authenticated route, `no-store` for public route) and `X-Content-Type-Options: nosniff` on successful file responses.
-- Filenames are always passed through `sanitizeFilename` before being emitted in `Content-Disposition`, and MIME types are resolved by preferring `entrega.archivo_privado_mime` / upstream `content-type`, falling back to `detectMimeType`.
-- ACL decisions return a structured `{ allowed, status, actor?, reason? }` object consumed directly by the caller to map to HTTP status codes rather than throwing exceptions.

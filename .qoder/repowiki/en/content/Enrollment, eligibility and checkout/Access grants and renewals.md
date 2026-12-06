@@ -8,6 +8,11 @@
 - [access-grant.ts](file://src/pages/api/integrations/reservas/access-grant.ts)
 - [reservas-grant-handler.ts](file://src/lib/reservas-grant-handler.ts)
 - [free-acquisition-handler.ts](file://src/lib/free-acquisition-handler.ts)
+- [kh11-entitlements-core.mjs](file://src/lib/kh11-entitlements-core.mjs)
+- [kh11-v2-grant-core.mjs](file://src/lib/kh11-v2-grant-core.mjs)
+- [derecho-acompanamiento.ts](file://strapi/src/api/derecho-acompanamiento/controllers/derecho-acompanamiento.ts)
+- [movimiento-derecho schema.json](file://strapi/src/api/movimiento-derecho/content-types/movimiento-derecho/schema.json)
+- [reservas-sync.ts](file://src/lib/reservas-sync.ts)
 - [ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md](file://docs/kh-00/adr/v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md)
 </cite>
 
@@ -31,6 +36,7 @@ For business users, the important facts are:
 - Renewal means issuing another valid concession; it does not automatically extend the previous one.
 - When access expires, the concession becomes expired and the learner can no longer download private materials or continue gated learning until a new valid concession exists.
 - If a program enrollment depends on multiple resources, revocation or expiration of one concession only ends the enrollment if no other valid concession remains.
+- Accompanamiento entitlements are now tracked separately as consumable rights with their own ledger, while legacy access concessions still control gated content and program enrollment.
 
 This document explains how concessions are created, how long they last, how renewals behave, and what happens when access expires.
 
@@ -46,6 +52,7 @@ A concession is activated by an event rather than by a direct user action. The m
 1. **Paid enrollment webhook.** The reservations system calls the integration endpoint, which verifies the request signature and forwards the event to the Strapi controller.
 2. **Free acquisition.** The portal validates eligibility, selects a free offer, checks edition capacity, creates or links the learner, and then calls the same event processor.
 3. **Administrative or partner sources.** Events may also originate from administrative actions or partner entitlements such as an IwaGranja subscription.
+4. **KH-11 v2 accompanamiento entitlements.** Signed `enrollment.paid`, `grant.activated`, `enrollment.refunded`, `grant.revoked`, or `enrollment.cancelled` events are translated into idempotent `otorgar` or `revocar` operations on the accompanamiento entitlement ledger.
 
 The controller resolves the learner strictly by external identifiers and email. It never silently merges two different learners. If identifiers conflict, the event is placed in review instead of creating or changing access.
 
@@ -182,6 +189,80 @@ Its most relevant business attributes are:
 **Section sources**
 - [schema.json:1-137](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json#L1-L137)
 
+### KH-11 entitlements ledger
+
+Accompanamiento entitlements are now modeled as consumable rights with an append-only movement ledger. Each entitlement tracks units granted, available, held, committed, consumed, penalized, revoked, and expired.
+
+The ledger supports these movements:
+
+| Movement | Business effect |
+|---|---|
+| `otorgar` | Grants units and increases available balance |
+| `retener` | Moves units from available to held |
+| `comprometer` | Moves units from held to committed |
+| `liberar` | Returns held units to available |
+| `consumir` | Settles a committed reservation |
+| `penalizar` | Penalizes a commitment or falls back to held or available balances |
+| `restituir` | Restores committed, penalized, or consumed units |
+| `expirar` | Expires available units |
+| `revocar` | Revokes available units |
+| `ajustar` | Adjusts granted and available totals |
+
+Each operation is idempotent through a combination of entitlement identifier and operation identifier. Operations are validated against prior movements so that holds, commitments, and reservations cannot be double-settled.
+
+```mermaid
+flowchart TD
+Operation["Entitlement operation"] --> Validate["Validate origin, quantity, and movement type"]
+Validate --> Correlate["Correlate hold, commitment, or reservation"]
+Correlate --> Transition["Apply balance transition"]
+Transition --> Invariant["Check balance invariant"]
+Invariant --> Record["Record movement and update entitlement state"]
+Record --> Done["Return updated entitlement and movement"]
+```
+
+**Diagram sources**
+- [kh11-entitlements-core.mjs:255-437](file://src/lib/kh11-entitlements-core.mjs#L255-L437)
+- [derecho-acompanamiento.ts:425-677](file://strapi/src/api/derecho-acompanamiento/controllers/derecho-acompanamiento.ts#L425-L677)
+
+**Section sources**
+- [kh11-entitlements-core.mjs:3-36](file://src/lib/kh11-entitlements-core.mjs#L3-L36)
+- [kh11-entitlements-core.mjs:46-89](file://src/lib/kh11-entitlements-core.mjs#L46-L89)
+- [kh11-entitlements-core.mjs:116-253](file://src/lib/kh11-entitlements-core.mjs#L116-L253)
+- [kh11-entitlements-core.mjs:255-437](file://src/lib/kh11-entitlements-core.mjs#L255-L437)
+- [kh11-entitlements-core.mjs:439-530](file://src/lib/kh11-entitlements-core.mjs#L439-L530)
+- [derecho-acompanamiento.ts:7-31](file://strapi/src/api/derecho-acompanamiento/controllers/derecho-acompanamiento.ts#L7-L31)
+- [derecho-acompanamiento.ts:425-677](file://strapi/src/api/derecho-acompanamiento/controllers/derecho-acompanamiento.ts#L425-L677)
+- [movimiento-derecho schema.json:1-71](file://strapi/src/api/movimiento-derecho/content-types/movimiento-derecho/schema.json#L1-L71)
+
+### V2 entitlement receiver
+
+The v2 entitlement receiver translates signed KH-11 v2 events from the reservations outbox into idempotent entitlement operations. It accepts events with `identityVersion` `v2` or `schemaVersion` `kh11.event.v2`.
+
+For `enrollment.paid` or `grant.activated` events, the receiver plans an `otorgar` operation with computed validity windows, frozen policy conditions, and an operation identifier derived from the event. For refund, revocation, or cancellation events, it plans a `revocar` operation.
+
+Legacy events or events without a valid accompanamiento component return `null` and do not alter legacy access concessions. Email addresses are rejected as beneficiary identifiers.
+
+```mermaid
+flowchart TD
+Event["KH-11 v2 event"] --> VersionCheck["Check identity or schema version"]
+VersionCheck --> ComponentCheck["Check accompanamiento component and units"]
+ComponentCheck --> Valid{"Valid v2 accompanamiento event?"}
+Valid --> |No| Ignore["Return null; leave legacy grants unchanged"]
+Valid --> |Yes| Plan["Plan otorgar or revocar operation"]
+Plan --> Execute["Call derecho-acompanamiento otorgar or operar"]
+Execute --> Result["Return entitlement result alongside access grant result"]
+```
+
+**Diagram sources**
+- [kh11-v2-grant-core.mjs:40-164](file://src/lib/kh11-v2-grant-core.mjs#L40-L164)
+- [reservas-grant-handler.ts:128-169](file://src/lib/reservas-grant-handler.ts#L128-L169)
+
+**Section sources**
+- [kh11-v2-grant-core.mjs:3-21](file://src/lib/kh11-v2-grant-core.mjs#L3-L21)
+- [kh11-v2-grant-core.mjs:27-34](file://src/lib/kh11-v2-grant-core.mjs#L27-L34)
+- [kh11-v2-grant-core.mjs:40-164](file://src/lib/kh11-v2-grant-core.mjs#L40-L164)
+- [reservas-grant-handler.ts:128-169](file://src/lib/reservas-grant-handler.ts#L128-L169)
+
 ### Duration and version scope
 
 Duration is not always a fixed number of days. It depends on the offer and the resource type.
@@ -255,6 +336,18 @@ If a grant is revoked, expired, or suspended, the fallback legacy enrollment pat
 **Section sources**
 - [kh-grant-core.mjs:310-404](file://src/lib/kh-grant-core.mjs#L310-L404)
 
+### Sync and reservations integration
+
+The sync layer maps formation resources, offers, and editions into reservations payloads. It computes SKU identifiers, publication readiness, availability configuration, commission overrides, and public URLs before calling the reservations API.
+
+Sync outcomes are persisted on the offering and edition documents so operators can inspect synchronization status, errors, and generated slugs. Missing tokens, missing slugs, HTTP failures, and connection errors are recorded rather than silently dropped.
+
+**Section sources**
+- [reservas-sync.ts:10-35](file://src/lib/reservas-sync.ts#L10-L35)
+- [reservas-sync.ts:146-182](file://src/lib/reservas-sync.ts#L146-L182)
+- [reservas-sync.ts:184-361](file://src/lib/reservas-sync.ts#L184-L361)
+- [reservas-sync.ts:363-483](file://src/lib/reservas-sync.ts#L363-L483)
+
 ## Data & State
 
 ### Access grant lifecycle
@@ -275,6 +368,22 @@ Revocado --> [*] : "Final state"
 - [schema.json:75-79](file://strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json#L75-L79)
 - [concesion-acceso.ts:670-798](file://strapi/src/api/concesion-acceso/controllers/concesion-acceso.ts#L670-L798)
 
+### Entitlement lifecycle
+
+An accompanamiento entitlement begins as `activo` when units are granted. Its final state is derived from the aggregate of available, held, committed, consumed, penalized, revoked, and expired units.
+
+| Condition | Derived state |
+|---|---|
+| No available, held, or committed units remain | `agotado` |
+| Only revoked units remain | `revocado` |
+| Only expired units remain | `expirado` |
+| Any usable balance remains | `activo` |
+| Operational review is required | `en_revision` |
+
+**Section sources**
+- [kh11-entitlements-core.mjs:91-102](file://src/lib/kh11-entitlements-core.mjs#L91-L102)
+- [derecho-acompanamiento.ts:86-105](file://strapi/src/api/derecho-acompanamiento/controllers/derecho-acompanamiento.ts#L86-L105)
+
 ### Key state transitions
 
 | Transition | Trigger | Effect |
@@ -290,6 +399,7 @@ Revocado --> [*] : "Final state"
 
 - Identity, authentication, checkout, orders, availability, and reservations belong to the reservations system.
 - Access rights belong to the formación system through `concesion-acceso`.
+- Consumable accompanamiento entitlements belong to the entitlement ledger through `derecho-acompanamiento` and `movimiento-derecho`.
 - Learning progress, evidence, and certificates belong to the learning domain and survive expiration.
 - The grant is the shared truth between the learning portal and the account portal.
 
@@ -301,11 +411,13 @@ Revocado --> [*] : "Final state"
 
 ### Non-functional requirements
 
-- Events are processed inside a transaction so that grants, enrollments, and inbox records stay consistent.
-- Events are idempotent through `event_id` and `origin_dedup_key`.
+- Events are processed inside a transaction so that grants, enrollments, inbox records, entitlements, and movements stay consistent.
+- Events are idempotent through `event_id`, `origin_dedup_key`, entitlement origin keys, and operation idempotency keys.
 - Identity resolution rejects ambiguous matches and requires manual review instead of silent merging.
 - Paid events validate currency and amount against the resolved offer, not untrusted client input.
 - Private assets require a verified grant; legacy enrollment fallback cannot bypass revoked or expired grants for migrated resources.
+- Entitlement operations reject negative quantities, zero or invalid amounts, unsupported movements, and balance invariant violations.
+- Movement correlation enforces that holds, commitments, and reservations are settled against the correct base operation or reservation reference.
 
 ### Integration boundaries
 
@@ -313,6 +425,8 @@ Revocado --> [*] : "Final state"
 - Free acquisition uses the same event processor as paid activation.
 - Partner subscriptions are restricted to configured slugs or routes with explicit entitlement.
 - The controller delegates resource, program, edition, offer, and version resolution to Strapi documents.
+- KH-11 v2 events are translated into entitlement operations only when they carry a valid accompanamiento component and non-email beneficiary identifier.
+- Sync operations persist success, error, or omitted outcomes on offerings and editions.
 
 ### Business constraints
 
@@ -322,6 +436,8 @@ Revocado --> [*] : "Final state"
 - Enrollment state reflects the aggregate of all valid grants for the same program.
 - Time-boxed offers compute expiration from the offer unless an explicit expiration is provided.
 - Version scope determines whether later resource versions remain accessible after the original grant date.
+- Consumable entitlements track unit-level usage, penalties, restitutions, and expiry separately from access concessions.
+- Balance invariants must hold after every entitlement transition.
 
 **Section sources**
 - [concesion-acceso.ts:129-179](file://strapi/src/api/concesion-acceso/controllers/concesion-acceso.ts#L129-L179)
@@ -331,4 +447,9 @@ Revocado --> [*] : "Final state"
 - [kh-grant-core.mjs:113-140](file://src/lib/kh-grant-core.mjs#L113-L140)
 - [kh-grant-core.mjs:142-206](file://src/lib/kh-grant-core.mjs#L142-L206)
 - [kh-grant-core.mjs:310-404](file://src/lib/kh-grant-core.mjs#L310-L404)
+- [kh11-entitlements-core.mjs:116-253](file://src/lib/kh11-entitlements-core.mjs#L116-L253)
+- [kh11-entitlements-core.mjs:255-437](file://src/lib/kh11-entitlements-core.mjs#L255-L437)
+- [kh11-v2-grant-core.mjs:40-164](file://src/lib/kh11-v2-grant-core.mjs#L40-L164)
+- [derecho-acompanamiento.ts:425-677](file://strapi/src/api/derecho-acompanamiento/controllers/derecho-acompanamiento.ts#L425-L677)
 - [reservas-grant-handler.ts:7-43](file://src/lib/reservas-grant-handler.ts#L7-L43)
+- [reservas-sync.ts:146-361](file://src/lib/reservas-sync.ts#L146-L361)

@@ -1,1 +1,0 @@
-No parent-level command; each file under `src/pages/api/public/` is deployed as an Astro serverless function, while `src/lib/kh-catalog-loader.ts` is imported by those handlers at runtime.

@@ -1,1 +1,0 @@
-Astro API routes exposing Reservas partner integrations for enrollment grants, personal library lookup, and enrolled courses with HMAC-signed request verification.

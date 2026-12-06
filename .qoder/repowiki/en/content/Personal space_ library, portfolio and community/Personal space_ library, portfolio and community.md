@@ -7,14 +7,20 @@
 - [src/pages/mi-aprendizaje/licencias.astro](file://src/pages/mi-aprendizaje/licencias.astro)
 - [src/pages/mi-aprendizaje/proyectos.astro](file://src/pages/mi-aprendizaje/proyectos.astro)
 - [src/pages/portafolio/index.astro](file://src/pages/portafolio/index.astro)
+- [src/pages/portafolio/[id].astro](file://src/pages/portafolio/[id].astro)
 - [src/pages/comunidad/index.astro](file://src/pages/comunidad/index.astro)
+- [src/components/recurso/ResourceCommunityTabs.astro](file://src/components/recurso/ResourceCommunityTabs.astro)
 - [src/lib/mi-biblioteca-loader.ts](file://src/lib/mi-biblioteca-loader.ts)
 - [src/lib/kh-events-core.mjs](file://src/lib/kh-events-core.mjs)
 - [src/lib/kh-portfolio-core.mjs](file://src/lib/kh-portfolio-core.mjs)
 - [src/lib/kh-comunidad-core.mjs](file://src/lib/kh-comunidad-core.mjs)
 - [src/lib/kh-projects-core.mjs](file://src/lib/kh-projects-core.mjs)
-- [src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts)
+- [src/lib/comunidad-tabs-core.mjs](file://src/lib/comunidad-tabs-core.mjs)
+- [src/lib/resource-showcase-core.mjs](file://src/lib/resource-showcase-core.mjs)
+- [src/lib/ui-iconos.mjs](file://src/lib/ui-iconos.mjs)
+- [src/lib/ui-share.mjs](file://src/lib/ui-share.mjs)
 - [src/pages/api/comunidad/index.ts](file://src/pages/api/comunidad/index.ts)
+- [src/pages/api/comunidad/directorio.ts](file://src/pages/api/comunidad/directorio.ts)
 - [src/pages/api/mi-aprendizaje/proyectos.ts](file://src/pages/api/mi-aprendizaje/proyectos.ts)
 </cite>
 
@@ -31,6 +37,8 @@ Applicable scenarios include:
 - A learner creates a real-world project, records milestones and 30/60/90-day follow-up checks.
 - A learner chooses whether practical evidence stays private, becomes anonymized, or is published with attribution.
 - A learner contributes questions, field reports or solutions to the curated community and can revoke publication consent at any time.
+- A learner browses a filterable portfolio gallery with visual PDF and media previews, then shares canonical links or station QR codes.
+- A learner participates in four community tabs: encounters, field clinic, territorial directory and open portfolio cross-links.
 
 This page describes capabilities, user flows and business rules rather than implementation details. Technical references are limited to file paths when needed for traceability.
 
@@ -105,9 +113,11 @@ Ltem --> PortfolioConsent["Evidence privacy remains revocable"]
 - [src/pages/mi-aprendizaje/proyectos.astro:138-316](file://src/pages/mi-aprendizaje/proyectos.astro#L138-L316)
 - [src/lib/kh-projects-core.mjs:251-356](file://src/lib/kh-projects-core.mjs#L251-L356)
 
-### Portfolio consent flow
+### Portfolio consent and gallery flow
 
 Every practical delivery starts private. Only after rubric approval and explicit learner authorization does it become eligible for the open portfolio. The learner can revoke consent at any time, which hides the contribution even if it was previously approved.
+
+The portfolio now exposes a filterable gallery and a detailed case view. Public cards show program title, brand, rubric level, peer review count, optional highlighted status and privacy mode. The detail page renders documented evidence, error-based learning notes, metacognitive reflection, rubric scores and authorized attachments. Visual showcase metadata supports images, tool captures, sample pages and videos up to twelve normalized items. Canonical sharing links and station QR-style short links are generated separately so shared text stays stable while field scans still record reads.
 
 ```mermaid
 stateDiagram-v2
@@ -122,9 +132,21 @@ AuthorizedAttributedPortfolio --> PrivateOwner : "Revoke consent"
 - [src/lib/kh-portfolio-core.mjs:16-89](file://src/lib/kh-portfolio-core.mjs#L16-L89)
 - [src/pages/mi-aprendizaje/proyectos.astro:322-369](file://src/pages/mi-aprendizaje/proyectos.astro#L322-L369)
 
+**Updated** Added filterable gallery presentation, per-case detail rendering, visual showcase normalization and canonical share endpoints.
+
+**Section sources**
+- [src/pages/portafolio/index.astro:8-23](file://src/pages/portafolio/index.astro#L8-L23)
+- [src/pages/portafolio/index.astro:40-100](file://src/pages/portafolio/index.astro#L40-L100)
+- [src/pages/portafolio/[id].astro:17-37](file://src/pages/portafolio/[id].astro#L17-L37)
+- [src/pages/portafolio/[id].astro:80-194](file://src/pages/portafolio/[id].astro#L80-L194)
+- [src/lib/resource-showcase-core.mjs:52-180](file://src/lib/resource-showcase-core.mjs#L52-L180)
+- [src/lib/ui-share.mjs:8-34](file://src/lib/ui-share.mjs#L8-L34)
+
 ### Community participation flow
 
 Community contributions are linked to real published resources. They require explicit consent before moderation. Contributions enter moderation, then become public only when published or resolved. Learners can recognize useful contributions without self-recognition, and authors can revoke consent to hide their own contribution.
+
+The community section now uses four logical tabs: encounters, field clinic, territorial directory and open portfolio cross-linking. Encounters show workshops, live clinics and field days with reservation integration. The field clinic accepts questions, applied answers, field findings and mentor responses filtered by resource. The territorial directory is opt-in by default, stores region, vertical lines of practice and collaboration interests, and allows revocation. A weekly sustainable pulse unlocks priority seats when enrollment progress and approved deliveries justify it. Resource-level tabs also render approved real cases and threaded clinic discussions directly on resource cards.
 
 ```mermaid
 sequenceDiagram
@@ -148,6 +170,20 @@ Api->>Strapi : Hide contribution
 - [src/pages/comunidad/index.astro:95-150](file://src/pages/comunidad/index.astro#L95-L150)
 - [src/pages/api/comunidad/index.ts:77-163](file://src/pages/api/comunidad/index.ts#L77-L163)
 - [src/pages/api/comunidad/index.ts:165-215](file://src/pages/api/comunidad/index.ts#L165-L215)
+
+**Updated** Added tab routing, encounter card generation, opt-in directory profile normalization, weekly pulse calculation, resource-level community tabs and canonical sharing utilities.
+
+**Section sources**
+- [src/pages/comunidad/index.astro:31-173](file://src/pages/comunidad/index.astro#L31-L173)
+- [src/pages/comunidad/index.astro:228-245](file://src/pages/comunidad/index.astro#L228-L245)
+- [src/pages/comunidad/index.astro:249-316](file://src/pages/comunidad/index.astro#L249-L316)
+- [src/pages/comunidad/index.astro:318-481](file://src/pages/comunidad/index.astro#L318-L481)
+- [src/pages/comunidad/index.astro:483-597](file://src/pages/comunidad/index.astro#L483-L597)
+- [src/lib/comunidad-tabs-core.mjs:3-44](file://src/lib/comunidad-tabs-core.mjs#L3-L44)
+- [src/lib/comunidad-tabs-core.mjs:46-113](file://src/lib/comunidad-tabs-core.mjs#L46-L113)
+- [src/lib/comunidad-tabs-core.mjs:115-185](file://src/lib/comunidad-tabs-core.mjs#L115-L185)
+- [src/components/recurso/ResourceCommunityTabs.astro:28-103](file://src/components/recurso/ResourceCommunityTabs.astro#L28-L103)
+- [src/components/recurso/ResourceCommunityTabs.astro:105-185](file://src/components/recurso/ResourceCommunityTabs.astro#L105-L185)
 
 **Section sources**
 - [src/pages/mi-aprendizaje/index.astro:107-221](file://src/pages/mi-aprendizaje/index.astro#L107-L221)
@@ -247,11 +283,19 @@ Acceptance criteria:
 - Anonymous mode hides the author name.
 - Authorized attribution shows the public alias when provided.
 - Public attachments are served through a controlled endpoint.
+- Filterable gallery surfaces program, brand, highlight and privacy filters.
+- Per-case detail page renders evidence, rubric levels, peer evaluations and authorized attachments.
+- Visual showcase media is normalized to safe image, capture, document or video types.
+- Canonical and station share URLs are generated separately.
 
 **Section sources**
 - [src/pages/portafolio/index.astro:8-23](file://src/pages/portafolio/index.astro#L8-L23)
 - [src/pages/portafolio/index.astro:40-100](file://src/pages/portafolio/index.astro#L40-L100)
+- [src/pages/portafolio/[id].astro:17-37](file://src/pages/portafolio/[id].astro#L17-L37)
+- [src/pages/portafolio/[id].astro:80-194](file://src/pages/portafolio/[id].astro#L80-L194)
 - [src/lib/kh-portfolio-core.mjs:74-129](file://src/lib/kh-portfolio-core.mjs#L74-L129)
+- [src/lib/resource-showcase-core.mjs:52-180](file://src/lib/resource-showcase-core.mjs#L52-L180)
+- [src/lib/ui-share.mjs:8-34](file://src/lib/ui-share.mjs#L8-L34)
 
 ### Community module
 
@@ -266,12 +310,26 @@ Acceptance criteria:
 - Contributions enter moderation before becoming public.
 - Authors cannot recognize their own contribution.
 - Consent revocation hides the contribution.
+- Tab routing resolves encounters, field clinic, directory and clinic filters.
+- Encounter cards validate open or in-progress editions and compute availability.
+- Directory opt-in requires region and at least one vertical line of practice.
+- Weekly pulse computes priority-seat eligibility from progress and deliveries.
+- Resource-level tabs display approved real cases and threaded clinic threads.
 
 **Section sources**
 - [src/pages/comunidad/index.astro:95-150](file://src/pages/comunidad/index.astro#L95-L150)
 - [src/pages/comunidad/index.astro:158-225](file://src/pages/comunidad/index.astro#L158-L225)
+- [src/pages/comunidad/index.astro:228-245](file://src/pages/comunidad/index.astro#L228-L245)
+- [src/pages/comunidad/index.astro:249-316](file://src/pages/comunidad/index.astro#L249-L316)
+- [src/pages/comunidad/index.astro:318-481](file://src/pages/comunidad/index.astro#L318-L481)
+- [src/pages/comunidad/index.astro:483-597](file://src/pages/comunidad/index.astro#L483-L597)
 - [src/lib/kh-comunidad-core.mjs:71-106](file://src/lib/kh-comunidad-core.mjs#L71-L106)
 - [src/lib/kh-comunidad-core.mjs:111-142](file://src/lib/kh-comunidad-core.mjs#L111-L142)
+- [src/lib/comunidad-tabs-core.mjs:3-44](file://src/lib/comunidad-tabs-core.mjs#L3-L44)
+- [src/lib/comunidad-tabs-core.mjs:46-113](file://src/lib/comunidad-tabs-core.mjs#L46-L113)
+- [src/lib/comunidad-tabs-core.mjs:115-185](file://src/lib/comunidad-tabs-core.mjs#L115-L185)
+- [src/components/recurso/ResourceCommunityTabs.astro:28-103](file://src/components/recurso/ResourceCommunityTabs.astro#L28-L103)
+- [src/components/recurso/ResourceCommunityTabs.astro:105-185](file://src/components/recurso/ResourceCommunityTabs.astro#L105-L185)
 
 ## Data & State
 
@@ -286,6 +344,8 @@ Acceptance criteria:
 | Portfolio cards | Public audience | Only approved and consented deliveries |
 | Community contributions | Author | Moderated, then public only with consent |
 | Institutional licenses | Organization and assigned beneficiary | Seat-based activation and coordination |
+| Territorial directory | Opt-in participant | Hidden by default; visible only with active consent |
+| Visual showcase media | Resource producer | Normalized, capped and URL-safe before rendering |
 
 ### Key state transitions
 
@@ -297,6 +357,8 @@ Acceptance criteria:
 - Follow-up check: future → next → completed or overdue.
 - Evidence: private → anonymized portfolio → authorized attributed portfolio → private on revocation.
 - Community contribution: pending → published or resolved → hidden on revocation.
+- Directory profile: hidden → opted in → revoked.
+- Showcase media: raw input → validated → normalized ordered item.
 
 ### Data ownership model
 
@@ -327,7 +389,7 @@ PROYECTO_USUARIO ||--|| ESTUDIANTE : owned_by
 
 ### Consent-driven visibility
 
-Private materials never have public URLs. Downloads use asset keys routed through controlled endpoints. Portfolio artifacts require both rubric approval and explicit revocable consent. Community contributions require explicit consent before moderation and remain hidden after revocation.
+Private materials never have public URLs. Downloads use asset keys routed through controlled endpoints. Portfolio artifacts require both rubric approval and explicit revocable consent. Community contributions require explicit consent before moderation and remain hidden after revocation. Directory profiles start hidden and require explicit opt-in.
 
 ### Authentication boundary
 
@@ -344,6 +406,10 @@ Practical evidence remains private until the titular authorizes publication. The
 - Recommendations are capped at three to avoid cognitive overload.
 - Calendar generation follows RFC 5545 conventions.
 - Error handling uses graceful fallbacks for failed data loads.
+- Visual showcase galleries are capped at twelve items.
+- Video embeds are validated against supported providers.
+- Icon names resolve safely to empty strings instead of breaking rendering.
+- Share URLs separate canonical chat links from station scan links.
 
 ### Integration boundaries
 
@@ -352,6 +418,9 @@ Practical evidence remains private until the titular authorizes publication. The
 - Community depends on Strapi contributions and knowledge resources.
 - Agenda integrates with reservation references when present.
 - Learning events are emitted for project creation, milestone completion, transfer follow-up, portfolio consent changes and community submissions.
+- Community tabs depend on encounter editions, contributor metadata and directory profiles.
+- Portfolio detail pages depend on approved deliveries, rubric scores and authorized attachments.
+- Showcase media depends on validated URLs, provider identifiers and poster images.
 
 **Section sources**
 - [src/pages/mi-aprendizaje/index.astro:19-22](file://src/pages/mi-aprendizaje/index.astro#L19-L22)
@@ -359,5 +428,8 @@ Practical evidence remains private until the titular authorizes publication. The
 - [src/pages/mi-aprendizaje/licencias.astro:11-15](file://src/pages/mi-aprendizaje/licencias.astro#L11-L15)
 - [src/pages/mi-aprendizaje/proyectos.astro:19-22](file://src/pages/mi-aprendizaje/proyectos.astro#L19-L22)
 - [src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts:15-44](file://src/pages/api/mi-aprendizaje/evidencias/consentimiento.ts#L15-L44)
-- [src/pages/api/comunidad/index.ts:57-68](file://src/pages/api/comunidad/index.ts#L57-L68)
+- [src/pages/api/comunidad/index.ts:57-68](file://src/pages/api/comunidad/index.ts#L57-68)
 - [src/pages/api/mi-aprendizaje/proyectos.ts:46-70](file://src/pages/api/mi-aprendizaje/proyectos.ts#L46-L70)
+- [src/lib/resource-showcase-core.mjs:52-180](file://src/lib/resource-showcase-core.mjs#L52-L180)
+- [src/lib/ui-iconos.mjs:59-67](file://src/lib/ui-iconos.mjs#L59-L67)
+- [src/lib/ui-share.mjs:8-34](file://src/lib/ui-share.mjs#L8-L34)

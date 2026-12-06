@@ -1,1 +1,0 @@
-Node.js native `node:crypto` for random code generation and SHA-256 hashing of institutional redemption codes; pure ES modules (`.mjs`) with no framework dependencies.

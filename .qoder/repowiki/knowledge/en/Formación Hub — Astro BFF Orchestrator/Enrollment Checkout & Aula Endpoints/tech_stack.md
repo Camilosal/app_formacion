@@ -1,1 +1,0 @@
-Astro API Routes (`APIRoute` type) running on Node; HTTP clients use native `fetch` with `AbortSignal.timeout`; HMAC verification via `hmac.mjs`; Strapi access through `strapiFetch`/`strapiAction`; Qdrant vector search via `kh-rag-qdrant`; xAPI telemetry via `kh-xapi`; Reservas Hub integration over HTTP with HMAC-signed webhooks.

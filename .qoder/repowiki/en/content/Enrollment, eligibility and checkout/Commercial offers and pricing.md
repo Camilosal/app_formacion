@@ -14,6 +14,11 @@
 - [programas.ts](file://src/pages/api/public/programas.ts)
 - [kh-domain-core.mjs](file://src/lib/kh-domain-core.mjs)
 - [kh-events-core.mjs](file://src/lib/kh-events-core.mjs)
+- [kh-catalog-core.mjs](file://src/lib/kh-catalog-core.mjs)
+- [ficha-derivaciones.mjs](file://src/lib/ficha-derivaciones.mjs)
+- [ficha-derivaciones.d.mts](file://src/lib/ficha-derivaciones.d.mts)
+- [kh11-v2-grant-core.mjs](file://src/lib/kh11-v2-grant-core.mjs)
+- [kh11-v2-grant-core.d.mts](file://src/lib/kh11-v2-grant-core.d.mts)
 </cite>
 
 ## Product Overview
@@ -29,10 +34,14 @@ The product exposes four main experiences:
 
 Offers are not global prices. Each offer belongs to a knowledge resource or program, may be scoped to a specific cohort edition, and carries its own price, currency, version policy, availability state, and optional commission override. Free acquisition is a separate flow from paid checkout, but both flows resolve the same offer data server-side so that pricing and eligibility cannot be manipulated from the browser.
 
+Pricing is now derived centrally for public resource views through `ficha-derivaciones`, while KH-11 v2 entitlements apply a frozen pilot policy with a default validity of 90 days, a minimum notice of 24 hours, and deterministic distribution ratios. The commercial offer lifecycle also supports paused offers that can be activated when their parent resource is published.
+
 **Section sources**
 - [schema.json:1-102](file://strapi/src/api/oferta-comercial/content-types/oferta-comercial/schema.json#L1-L102)
 - [kh-resource-loader.ts:14-121](file://src/lib/kh-resource-loader.ts#L14-L121)
 - [programas.ts:43-82](file://src/pages/api/public/programas.ts#L43-L82)
+- [ficha-derivaciones.mjs:10-78](file://src/lib/ficha-derivaciones.mjs#L10-L78)
+- [kh11-v2-grant-core.mjs:3-21](file://src/lib/kh11-v2-grant-core.mjs#L3-L21)
 
 ## Core Business Flows
 
@@ -256,6 +265,68 @@ Business rules:
 - [kh-events-core.mjs:84-136](file://src/lib/kh-events-core.mjs#L84-L136)
 - [kh-events-core.mjs:433-469](file://src/lib/kh-events-core.mjs#L433-L469)
 
+### Centralized public ficha pricing and acquisition options
+
+Public resource pages derive pricing, primary offer, free status, edition metadata, and acquisition options from a single central function instead of duplicating logic across panels and dialogs.
+
+Behavior:
+
+- `derivarFicha` normalizes presentation type, offers, primary offer, free status, and open editions.
+- `precioFicha` returns a formatted price when present, `Acceso gratuito` when the primary offer is free, or the availability label otherwise.
+- `derivarOpcionesAdquisicion` separates base offers from additional accompaniment offers, blocks implicit repurchase when access already exists, and reports exhausted sessions when rights balance is zero or less.
+- UI status codes map to localized titles, messages, tones, and roles for enrollment outcomes.
+
+This module does not replace backend offer resolution; it ensures the displayed price and enrollment panel agree with the same input data.
+
+**Section sources**
+- [ficha-derivaciones.mjs:10-78](file://src/lib/ficha-derivaciones.mjs#L10-L78)
+- [ficha-derivaciones.mjs:149-159](file://src/lib/ficha-derivaciones.mjs#L149-L159)
+- [ficha-derivaciones.d.mts:1-46](file://src/lib/ficha-derivaciones.d.mts#L1-L46)
+
+### KH-11 v2 grant core and frozen pilot policy
+
+KH-11 v2 entitlements translate signed Reservas webhook events into idempotent grant operations. The frozen pilot policy defines default validity, minimum notice, refund behavior, retention, distribution ratios, and meeting provider.
+
+Policy defaults:
+
+- Default validity is 90 days when `vigenciaDias` is missing, invalid, or below one.
+- Minimum notice is 24 hours when `minNoticeHours` is missing or invalid.
+- No-show and late cancellation liquidation are disabled for the pilot.
+- Distribution ratios are 15% platform, 15% author, 20% ally, and 50% provider, totaling 10000 basis points.
+- Partial refunds are limited to approved manual methods.
+- Meeting provider defaults to Jitsi.
+
+Activation behavior:
+
+- `enrollment.paid` and `grant.activated` produce an `otorgar` operation.
+- `enrollment.refunded`, `grant.revoked`, and `enrollment.cancelled` produce a `revocar` operation.
+- Legacy or unsupported events return `null`.
+- Validated payloads carry frozen conditions, including policy version, notice window, validity, splits, and refund methods.
+
+```mermaid
+flowchart TD
+Webhook["Reservas webhook"] --> Identity{"identityVersion or schemaVersion is v2?"}
+Identity --> |No| Ignore["Return null"]
+Identity --> |Yes| Units{"unidades >= 1 and integer?"}
+Units --> |No| Ignore
+Units --> |Yes| Type{"eventType"}
+Type --> |paid or activated| Grant["Compute vigenciaHasta using vigenciaDias or 90 days"]
+Grant --> Notice["Apply minNoticeHours or 24 hours"]
+Notice --> Frozen["Attach frozen pilot conditions"]
+Frozen --> Otorgar["Return otorgar operation"]
+Type --> |refunded, revoked, cancelled| Revoke["Return revocar operation"]
+Type --> |other| Ignore
+```
+
+**Diagram sources**
+- [kh11-v2-grant-core.mjs:3-21](file://src/lib/kh11-v2-grant-core.mjs#L3-L21)
+- [kh11-v2-grant-core.mjs:40-164](file://src/lib/kh11-v2-grant-core.mjs#L40-L164)
+
+**Section sources**
+- [kh11-v2-grant-core.mjs:3-21](file://src/lib/kh11-v2-grant-core.mjs#L3-L21)
+- [kh11-v2-grant-core.mjs:40-164](file://src/lib/kh11-v2-grant-core.mjs#L40-L164)
+- [kh11-v2-grant-core.d.mts:1-28](file://src/lib/kh11-v2-grant-core.d.mts#L1-L28)
+
 ## Data & State
 
 ### Offer data model
@@ -332,6 +403,8 @@ After activation, access is governed by grant state, expiration, and version sco
 
 Price, currency, free status, and version policy are authoritative only in the backend. Frontend displays are derived from loaded offer data and must never be trusted as the source of truth. Any attempt to bypass offer resolution is rejected by the free acquisition and checkout handlers.
 
+Public ficha views use `ficha-derivaciones` to compute a single consistent price and acquisition option set. That derivation reads the same resource and offer fields used by the catalog projection, but it does not authorize purchases.
+
 ### Presale restriction
 
 Presale is explicitly disabled in V1. Both the free acquisition handler, the paid checkout handler, and the operations endpoint reject presale offers.
@@ -361,3 +434,5 @@ Offer changes require operator authentication and governance capability scoped t
 - [ofertas.ts:29-39](file://src/pages/api/operacion/recursos/ofertas.ts#L29-L39)
 - [programas.ts:34-41](file://src/pages/api/public/programas.ts#L34-L41)
 - [kh-domain-core.mjs:235-246](file://src/lib/kh-domain-core.mjs#L235-L246)
+- [ficha-derivaciones.mjs:10-78](file://src/lib/ficha-derivaciones.mjs#L10-L78)
+- [kh11-v2-grant-core.mjs:3-21](file://src/lib/kh11-v2-grant-core.mjs#L3-L21)

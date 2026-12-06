@@ -1,1 +1,0 @@
-Astro API routes exposing HMAC-verified partner integrations for Reservas and Ecosistema, backed by shared Node.js cores that sanitize, authorize, and embed content consumed by those endpoints.

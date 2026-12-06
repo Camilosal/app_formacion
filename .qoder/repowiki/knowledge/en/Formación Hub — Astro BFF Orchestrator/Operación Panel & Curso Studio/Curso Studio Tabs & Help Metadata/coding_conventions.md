@@ -1,6 +1,0 @@
-- Each tab component starts with `<HelpSectionCard sectionKey="tab_<name>" />` to render the per-section narrative block.
-- Every user-facing input receives `{...helpAttrs('<field-key>')}` so the help overlay can read `data-help-title` / `data-help-text` / `data-help-example`.
-- Form submissions use `FormData` (for multipart like `programa-form`) or `JSON.stringify({ action: 'create'|'update'|'delete'|'reorder', ... })` payloads posted to `/api/operacion/cursos/*`.
-- UI feedback is routed through the shared `showBanner(el, msg, isError)` helper which sets a green/emerald banner or red/rose error banner and then hides it after a timeout.
-- Tab visibility is controlled by toggling the `hidden` class on fixed panel IDs (`tab-panel-ficha|curriculo|ediciones|estudiantes`) and persisting the active tab in `window.location.search.tab`.
-- Selects for enums iterate over `VALID_*` arrays from `cursos-studio-core.mjs` and map values through `*_LABELS` objects rather than hard-coding option strings.

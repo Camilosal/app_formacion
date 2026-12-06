@@ -8,6 +8,19 @@
 - [roles-reflejo.ts](file://src/lib/roles-reflejo.ts)
 - [sync-reservas.ts](file://src/pages/api/operacion/sync-reservas.ts)
 - [PortalLayout.astro](file://src/components/PortalLayout.astro)
+- [ShellFrame.astro](file://src/components/shells/ShellFrame.astro)
+- [PublicShell.astro](file://src/components/shells/PublicShell.astro)
+- [AuthShell.astro](file://src/components/shells/AuthShell.astro)
+- [LearningShell.astro](file://src/components/shells/LearningShell.astro)
+- [OperationsShell.astro](file://src/components/shells/OperationsShell.astro)
+- [Button.astro](file://src/components/ui/Button.astro)
+- [Alert.astro](file://src/components/ui/Alert.astro)
+- [Container.astro](file://src/components/ui/Container.astro)
+- [Field.astro](file://src/components/ui/Field.astro)
+- [Hero.astro](file://src/components/ui/Hero.astro)
+- [Icon.astro](file://src/components/ui/Icon.astro)
+- [tokens.css](file://src/styles/tokens.css)
+- [tema-contraste.mjs](file://src/lib/tema-contraste.mjs)
 - [operacion/index.astro](file://src/pages/operacion/index.astro)
 - [OperacionSidebar.astro](file://src/components/OperacionSidebar.astro)
 - [explorar.astro](file://src/pages/explorar.astro)
@@ -32,10 +45,17 @@ Four differentiated user experiences are supported:
 
 The product does not treat these roles as separate applications. Instead, one portal renders different navigation, actions, and data visibility depending on whether the visitor is anonymous, authenticated as a student, authenticated as an operator, or authenticated as a partner with limited governance scope.
 
+A new shell system now wraps every page with a consistent chrome. `PublicShell`, `AuthShell`, `LearningShell`, and `OperationsShell` delegate rendering to `ShellFrame`, which selects header, mobile menu, sidebar, and footer behavior based on the active shell. The same shell selection logic also drives the operator-only navigation shown by `PortalLayout`.
+
 Partner brands can also receive synchronized role metadata from the Reservas system. The operation panel triggers this synchronization during global Reservas sync, so partner roles remain close to the authoritative source while still being available locally for auditing and filtering.
 
 **Section sources**
-- [PortalLayout.astro:26-38](file://src/components/PortalLayout.astro#L26-L38)
+- [PortalLayout.astro:34-45](file://src/components/PortalLayout.astro#L34-L45)
+- [ShellFrame.astro:12-49](file://src/components/shells/ShellFrame.astro#L12-L49)
+- [PublicShell.astro:1-6](file://src/components/shells/PublicShell.astro#L1-L6)
+- [AuthShell.astro:1-6](file://src/components/shells/AuthShell.astro#L1-L6)
+- [LearningShell.astro:1-6](file://src/components/shells/LearningShell.astro#L1-L6)
+- [OperationsShell.astro:1-6](file://src/components/shells/OperationsShell.astro#L1-L6)
 - [operacion/index.astro:43-96](file://src/pages/operacion/index.astro#L43-L96)
 - [explorar.astro:74-88](file://src/pages/explorar.astro#L74-L88)
 - [mi-aprendizaje/index.astro:19-22](file://src/pages/mi-aprendizaje/index.astro#L19-L22)
@@ -133,7 +153,7 @@ Operator-->>Partner : "Operation panel restricted to partner brands"
 ```
 
 **Diagram sources**
-- [portal-auth.ts:313-339](file://src/lib/portal-auth.ts#L313-L339)
+- [portal-auth.ts:313-339](file://src/lib/portal-auth.ts#L313-339)
 
 **Section sources**
 - [portal-auth.ts:229-347](file://src/lib/portal-auth.ts#L229-L347)
@@ -197,6 +217,48 @@ Published --> Retired["Retired"]
 - [kh-governance-core.mjs:43-118](file://src/lib/kh-governance-core.mjs#L43-L118)
 - [kh-governance-core.mjs:207-293](file://src/lib/kh-governance-core.mjs#L207-L293)
 - [kh-governance-core.mjs:298-450](file://src/lib/kh-governance-core.mjs#L298-L450)
+
+## Shell System and Visual Design
+
+The UI redesign replaces ad hoc layout markup with four focused shells and a shared frame. `ShellFrame` owns the sticky header, skip link, primary navigation, mobile drawer, optional operator sidebar, main content region, and footer. It derives visible navigation items from the `navigation` object passed by `PortalLayout`, hides the operator label except in the operations shell, and exposes a compact secondary navigation bar for the learning shell.
+
+| Shell | Intended audience | Header behavior | Sidebar | Footer |
+|---|---|---|---|---|
+| `public` | Anonymous and authenticated students | Shows logo, primary links, and mobile menu | None | Always present |
+| `auth` | Users signing in | Minimal header without primary navigation | None | Hidden |
+| `learning` | Enrolled students | Logo, lesson-focused secondary navigation, and mobile menu | None | Hidden |
+| `operations` | Operators and partners | Logo, top-level operation links, inline help toggle, and logout button | Full `OperacionSidebar` | Hidden |
+
+The design tokens layer defines semantic color, typography, spacing, radius, shadow, container width, control height, and motion variables. Components consume semantic tokens such as `--color-surface`, `--color-text`, `--color-brand`, and `--color-border` instead of hard-coded colors. A contrast helper computes readable foreground text and derived brand tokens so dark brand backgrounds keep white text and light surfaces keep dark text.
+
+Reusable components now standardize common interactions:
+
+| Component | Purpose | Accessibility note |
+|---|---|---|
+| `Button` | Primary, secondary, and ghost action buttons | Delegates all attributes to the native `<button>` element |
+| `Alert` | Info, success, warning, and danger messages | Uses `role="alert"` for danger and `role="status"` otherwise |
+| `Container` | Consistent page, small, medium, large, and extra-large widths | Renders the requested HTML tag with a CSS variable width |
+| `Field` | Labelled form fields with optional hint text | Generates stable IDs and associates labels with inputs |
+| `Hero` | Eyebrow, title, description, image or video background, and actions | Treats media as decorative and exposes accessible title slots |
+| `Icon` | Decorative stroke icons resolved by registered name | Omits empty SVG output when no icon is found |
+
+**Updated** Added shell routing, shared chrome, semantic tokens, contrast helpers, and reusable UI components.
+
+**Section sources**
+- [ShellFrame.astro:1-77](file://src/components/shells/ShellFrame.astro#L1-L77)
+- [PortalLayout.astro:34-64](file://src/components/PortalLayout.astro#L34-L64)
+- [PublicShell.astro:1-6](file://src/components/shells/PublicShell.astro#L1-L6)
+- [AuthShell.astro:1-6](file://src/components/shells/AuthShell.astro#L1-L6)
+- [LearningShell.astro:1-6](file://src/components/shells/LearningShell.astro#L1-L6)
+- [OperationsShell.astro:1-6](file://src/components/shells/OperationsShell.astro#L1-L6)
+- [tokens.css:1-75](file://src/styles/tokens.css#L1-L75)
+- [tema-contraste.mjs:1-21](file://src/lib/tema-contraste.mjs#L1-L21)
+- [Button.astro:1-7](file://src/components/ui/Button.astro#L1-L7)
+- [Alert.astro:1-9](file://src/components/ui/Alert.astro#L1-L9)
+- [Container.astro:1-7](file://src/components/ui/Container.astro#L1-L7)
+- [Field.astro:1-11](file://src/components/ui/Field.astro#L1-L11)
+- [Hero.astro:1-64](file://src/components/ui/Hero.astro#L1-L64)
+- [Icon.astro:1-12](file://src/components/ui/Icon.astro#L1-L12)
 
 ## Feature Module List
 
@@ -402,7 +464,7 @@ Error --> |"No"| Normalize
 - Individual resource synchronization requires the operator’s brand-scoped offer-management capability.
 
 **Section sources**
-- [PortalLayout.astro:26-38](file://src/components/PortalLayout.astro#L26-L38)
+- [PortalLayout.astro:34-45](file://src/components/PortalLayout.astro#L34-L45)
 - [operacion/index.astro:8-12](file://src/pages/operacion/index.astro#L8-L12)
 - [kh-governance-core.mjs:253-293](file://src/lib/kh-governance-core.mjs#L253-L293)
 - [kh-governance-core.mjs:617-737](file://src/lib/kh-governance-core.mjs#L617-L737)
@@ -434,6 +496,8 @@ Error --> |"No"| Normalize
 - SSO requests reject replayed nonces.
 - Partner role synchronization is idempotent: unchanged roles are skipped, preventing unnecessary writes.
 - Partner role synchronization uses a short network timeout and records the first encountered error without stopping subsequent brand processing.
+- All shells expose a skip link, keyboard-trapped mobile menus, focusable navigation items, and consistent semantic tokens.
+- Brand themes derive accessible foreground, soft, border, and focus-ring tokens from the configured primary color.
 
 **Section sources**
 - [explorar.astro:23-31](file://src/pages/explorar.astro#L23-L31)
@@ -441,3 +505,6 @@ Error --> |"No"| Normalize
 - [portal-auth.ts:250-259](file://src/lib/portal-auth.ts#L250-L259)
 - [mi-aprendizaje/index.astro:476-566](file://src/pages/mi-aprendizaje/index.astro#L476-L566)
 - [roles-reflejo.ts:17-57](file://src/lib/roles-reflejo.ts#L17-L57)
+- [ShellFrame.astro:12-76](file://src/components/shells/ShellFrame.astro#L12-L76)
+- [tokens.css:1-75](file://src/styles/tokens.css#L1-L75)
+- [tema-contraste.mjs:1-21](file://src/lib/tema-contraste.mjs#L1-L21)

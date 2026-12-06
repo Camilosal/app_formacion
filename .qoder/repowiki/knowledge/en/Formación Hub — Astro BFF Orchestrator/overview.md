@@ -1,1 +1,0 @@
-Astro Node adapter application that wires per-domain API routes and pages to shared ESM cores, Strapi content-types, and Redis session/outbox state across all business domains.

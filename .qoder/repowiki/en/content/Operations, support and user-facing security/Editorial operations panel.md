@@ -11,33 +11,51 @@
 - [src/pages/operacion/entregas.astro](file://src/pages/operacion/entregas.astro)
 - [src/pages/operacion/asistencia.astro](file://src/pages/operacion/asistencia.astro)
 - [src/pages/operacion/comunidad.astro](file://src/pages/operacion/comunidad.astro)
+- [src/pages/operacion/acompanamientos.astro](file://src/pages/operacion/acompanamientos.astro)
 - [src/lib/kh-governance-core.mjs](file://src/lib/kh-governance-core.mjs)
 - [src/lib/kh-governance-audit.ts](file://src/lib/kh-governance-audit.ts)
 - [src/lib/operacion-recursos-auth.ts](file://src/lib/operacion-recursos-auth.ts)
 - [src/pages/api/operacion/recursos/gobernanza.ts](file://src/pages/api/operacion/recursos/gobernanza.ts)
 - [src/lib/ui-navigation.mjs](file://src/lib/ui-navigation.mjs)
-- [tests/ui-navigation.test.mjs](file://tests/ui-navigation.test.mjs)
+- [src/lib/studio-ux-core.mjs](file://src/lib/studio-ux-core.mjs)
+- [src/lib/kh11-sessions-projection.ts](file://src/lib/kh11-sessions-projection.ts)
+- [src/components/operacion/studio/StudioCurriculoTab.astro](file://src/components/operacion/studio/StudioCurriculoTab.astro)
+- [src/components/operacion/studio/StudioFichaTab.astro](file://src/components/operacion/studio/StudioFichaTab.astro)
+- [src/components/operacion/studio/StudioEstudiantesTab.astro](file://src/components/operacion/studio/StudioEstudiantesTab.astro)
+- [src/components/operacion/studio/StudioEdicionesTab.astro](file://src/components/operacion/studio/StudioEdicionesTab.astro)
+- [src/components/operacion/studio/StudioScripts.astro](file://src/components/operacion/studio/StudioScripts.astro)
+- [tests/e2e-studio-playwright.test.mjs](file://tests/e2e-studio-playwright.test.mjs)
+- [tests/e2e/operations-flows.spec.ts](file://tests/e2e/operations-flows.spec.ts)
 </cite>
+
+## Update Summary
+**Changes Made**
+- Added specialist-assigned reservation handling before expediente creation to the accompaniment operational view.
+- Integrated `loadSpecialistAssignedReservations` from the session projection system into `/operacion/acompanamientos`.
+- Introduced a dedicated section for reservations without an existing expediente, including preparation form and live meeting access.
+- Enhanced availability validation through meeting link evaluation and degraded-sync warnings when Reservas is temporarily unavailable.
+- Updated empty-state logic so specialists see pending assigned reservations even when no expediente exists yet.
 
 ## Product Overview
 
-The editorial operations panel is the internal workspace for the Hub Iwage Formación team that creates, curates, publishes and operates learning programs. It is not a public catalog: it is an authenticated backoffice where curriculum designers, content authors, marketing and sales operators, field tutors, academic secretaries and governance reviewers collaborate around the same data.
+The editorial operations panel is the internal workspace for the Hub Iwage Formación team that creates, curates, publishes and operates learning programs. It has been completely redesigned with a guided assistant workflow that transforms complex editorial tasks into clear, step-by-step processes. The panel is not a public catalog: it is an authenticated backoffice where curriculum designers, content authors, marketing and sales operators, field tutors, academic secretaries, governance reviewers and specialists collaborate around the same data.
 
-The panel is organized by operational stages rather than by technical tables. A user starts at the dashboard, moves through curriculum creation, pedagogical editing, cohort publication, student follow-up and certification, and can always return to the sidebar or dashboard. The product’s value is that these roles share one consistent workflow instead of switching between unrelated tools.
+The redesigned panel organizes work by operational stages rather than technical tables. A user starts at the guided dashboard, moves through structured curriculum design, pedagogical editing with visual tabs, cohort publication, student follow-up and certification. The new guided assistant workflow provides clear language and contextual help throughout the process, eliminating technical jargon while maintaining full functionality.
 
 Target users are:
 
 | Role | Primary responsibility | Typical entry point |
 |---|---|---|
-| Curriculum designer | Create programs, assign brands, categories and modalities | `/operacion/cursos` |
-| Content author / editor | Edit program metadata, modules, lessons and lesson blocks | `/operacion/cursos/[slug]` |
+| Curriculum designer | Create programs using guided templates, assign brands, categories and modalities | `/operacion/nuevo` → `/operacion/cursos` |
+| Content author / editor | Edit program metadata, modules, lessons and lesson blocks with visual tabs | `/operacion/cursos/[slug]` |
 | Marketing or sales operator | Publish editions, sync quotas and payments with Reservas | `/operacion/cursos/[slug]?tab=ediciones` |
 | Field tutor or facilitator | Record attendance, review practical submissions and track progress | `/operacion/asistencia`, `/operacion/entregas` |
 | Academic secretary or support | Manually activate enrollments, issue certificates and audit events | `/operacion/matriculas` |
 | Governance reviewer | Review editorial states, maturity, transitions and audit history | `/operacion/gobernanza` |
 | Community mediator | Curate contributions and assign Peer Mentor roles within brand scope | `/operacion/comunidad` |
+| Specialist | Manage accompaniment sessions with guided workflows and pre-expediente reservation preparation | `/operacion/acompanamientos` |
 
-The panel integrates with the public marketplace, Strapi CMS, private storage, payment and reservation systems, email, event outbox/inbox and Qdrant RAG. These integrations appear as operational actions such as “Sync → Reservas”, certificate emission, inbox inspection and diagnostics, not as developer endpoints.
+The panel integrates with the public marketplace, Strapi CMS, private storage, payment and reservation systems, email, event outbox/inbox and Qdrant RAG. These integrations appear as operational actions such as "Sync → Reservas", certificate emission, inbox inspection and diagnostics, not as developer endpoints.
 
 Navigation rendering is now centralized in `ui-navigation.mjs`. That module builds presentation-only navigation structures from the current path, search parameters, operator session, portal session and active navigation context. Route authorization remains on each server page; the navigation layer only decides which links, groups and shell should be shown.
 
@@ -46,21 +64,22 @@ Navigation rendering is now centralized in `ui-navigation.mjs`. That module buil
 - [src/pages/operacion/login.astro:12-43](file://src/pages/operacion/login.astro#L12-L43)
 - [src/components/OperacionSidebar.astro:38-237](file://src/components/OperacionSidebar.astro#L38-L237)
 - [src/lib/ui-navigation.mjs:44-121](file://src/lib/ui-navigation.mjs#L44-L121)
+- [src/lib/studio-ux-core.mjs:128-132](file://src/lib/studio-ux-core.mjs#L128-L132)
 
 ## Core Business Flows
 
-### Operational lifecycle flow
+### Guided operational lifecycle flow
 
-The panel models the product lifecycle as five stages. Each stage has a responsible role, a short description and direct actions.
+The panel models the product lifecycle as five stages with guided assistance at each step. Each stage has a responsible role, clear descriptions and direct actions with contextual help.
 
 ```mermaid
 flowchart TD
-Start["Operational Dashboard"] --> Creation["1. Creation and Structure<br/>Curriculum design"]
-Creation --> Editing["2. Pedagogical Editing<br/>Author and editor"]
-Editing --> Publishing["3. Promotion and Quotas<br/>Marketing and sales"]
-Publishing --> FollowUp["4. Tracking and Fieldwork<br/>Tutor and facilitator"]
-FollowUp --> Certification["5. Certification and Governance<br/>Academic secretary and governance"]
-Certification --> End["Verified certificate and closed cohort"]
+Start["Guided Operations Dashboard"] --> Creation["1. Guided Creation<br/>Template selection & structure"]
+Creation --> Editing["2. Pedagogical Editing<br/>Visual tabs & live validation"]
+Editing --> Publishing["3. Promotion & Quotas<br/>Reservas sync & availability"]
+Publishing --> FollowUp["4. Tracking & Fieldwork<br/>QR check-in & rubrics"]
+FollowUp --> Certification["5. Certification & Governance<br/>Automated eligibility checks"]
+Certification --> End["Verified certificate & closed cohort"]
 ```
 
 [No sources needed since this diagram shows conceptual workflow, not actual code structure]
@@ -96,11 +115,41 @@ AuthAPI-->>Sidebar : Result or redirect
 - [src/pages/operacion/index.astro:1-13](file://src/pages/operacion/index.astro#L1-L13)
 - [src/components/OperacionSidebar.astro:400-427](file://src/components/OperacionSidebar.astro#L400-L427)
 
-### Course creation and studio flow
+### Guided course creation and studio flow
 
-A curriculum designer opens the course catalog, optionally filters by brand, category, modality or status, and creates a new program. The form collects title, slug, marketplace category, brand, modality, level, access level and initial publication state. On success, the user is redirected into the course studio.
+The new guided creation system starts at `/operacion/nuevo` where users select from clear templates: Course or Path, Guide/Template/Kit, Workshop or Live Event, and Accompaniment with Specialist. Each template provides contextual hints about when to use it and guides the user through appropriate fields.
 
-Inside the studio, the designer can edit the master card, organize modules and lessons, import Markdown, preview the public vitrine and manage editions. The sidebar highlights the active tab and action so the operator always knows whether they are viewing the catalog, curriculum tree, edition list, student grades or lesson builder.
+After template selection, users complete a short initial form with title, summary and license selection. The system automatically generates slugs and creates the appropriate resource type. For downloadable resources and accompaniments, the system creates the initial version automatically, saving a technical step.
+
+Inside the studio, the designer works through four guided steps: identity and audience, delivery and team, price and access, and review and publication. Each step includes a live checklist showing "What's missing to publish?" with actionable items that link directly to where they need to go.
+
+```mermaid
+flowchart TD
+Template["Select Template"] --> InitialForm["Complete Initial Form"]
+InitialForm --> Validate["Validate & Create Resource"]
+Validate --> Studio["Open Guided Studio"]
+Studio --> Step1["Step 1: Identity & Audience"]
+Step1 --> Step2["Step 2: Delivery & Team"]
+Step2 --> Step3["Step 3: Price & Access"]
+Step3 --> Step4["Step 4: Review & Publication"]
+Step4 --> Published["Published Resource"]
+```
+
+**Diagram sources**
+- [src/lib/studio-ux-core.mjs:53-106](file://src/lib/studio-ux-core.mjs#L53-106)
+- [src/lib/studio-ux-core.mjs:255-378](file://src/lib/studio-ux-core.mjs#L255-378)
+- [tests/e2e-studio-playwright.test.mjs:56-245](file://tests/e2e-studio-playwright.test.mjs#L56-245)
+
+**Section sources**
+- [src/lib/studio-ux-core.mjs:53-106](file://src/lib/studio-ux-core.mjs#L53-106)
+- [src/lib/studio-ux-core.mjs:255-378](file://src/lib/studio-ux-core.mjs#L255-378)
+- [tests/e2e-studio-playwright.test.mjs:56-245](file://tests/e2e-studio-playwright.test.mjs#L56-245)
+
+### Structured curriculum design with visual tabs
+
+The curriculum tab provides structured curriculum design with visual organization. Designers can import from Markdown templates, create modules inline, and organize lessons with drag-and-drop reordering. Each lesson shows completion status for the required 4 stations minimum (introduction, capsule, verification, challenge).
+
+The curriculum tab includes real-time validation showing incomplete lessons before publication, helping designers understand what needs to be completed. Lessons can be marked as free previews, assigned different access levels, and organized into logical modules.
 
 ```mermaid
 flowchart TD
@@ -115,14 +164,15 @@ Studio --> Preview["Preview Public Vitrine"]
 ```
 
 **Diagram sources**
-- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-L265)
-- [src/pages/operacion/cursos/index.astro:446-492](file://src/pages/operacion/cursos/index.astro#L446-L492)
-- [src/components/OperacionSidebar.astro:54-126](file://src/components/OperacionSidebar.astro#L54-L126)
+- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-265)
+- [src/pages/operacion/cursos/index.astro:446-492](file://src/pages/operacion/cursos/index.astro#L446-492)
+- [src/components/operacion/studio/StudioCurriculoTab.astro:33-464](file://src/components/operacion/studio/StudioCurriculoTab.astro#L33-464)
 
 **Section sources**
 - [src/pages/operacion/cursos/index.astro:22-149](file://src/pages/operacion/cursos/index.astro#L22-L149)
-- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-L265)
-- [src/pages/operacion/cursos/index.astro:446-492](file://src/pages/operacion/cursos/index.astro#L446-L492)
+- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-265)
+- [src/pages/operacion/cursos/index.astro:446-492](file://src/pages/operacion/cursos/index.astro#L446-492)
+- [src/components/operacion/studio/StudioCurriculoTab.astro:33-464](file://src/components/operacion/studio/StudioCurriculoTab.astro#L33-464)
 
 ### Knowledge resource and release readiness flow
 
@@ -197,7 +247,7 @@ Table->>Secretary : Show verified certificate link
 ```
 
 **Diagram sources**
-- [src/pages/operacion/matriculas.astro:53-71](file://src/pages/operacion/matriculas.astro#L53-L71)
+- [src/pages/operacion/matriculas.astro:53-71](file://src/pages/operacion/matriculas.astro#L53-71)
 - [src/pages/operacion/matriculas.astro:135-174](file://src/pages/operacion/matriculas.astro#L135-L174)
 
 **Section sources**
@@ -226,6 +276,44 @@ Role --> Refresh["Reload Moderation Queue"]
 - [src/pages/operacion/comunidad.astro:1-39](file://src/pages/operacion/comunidad.astro#L1-L39)
 - [src/pages/operacion/comunidad.astro:47-114](file://src/pages/operacion/comunidad.astro#L47-L114)
 
+### Specialist-assigned reservation and pre-expediente flow
+
+The accompaniment view now handles specialist-assigned reservations before an expediente exists. When a beneficiary reserves a session with a specialist, the system loads those assignments from Reservas and separates them into two views: reservations already linked to an expediente and reservations still waiting for expediente creation.
+
+For pending reservations, the specialist sees service details, start and end times, beneficiary subject key, modality, and an optional meeting room link when access is allowed. The specialist fills in intervention objective, agreed scope, optional shared agreement, optional shared notes and restricted private notes, then submits a preparation payload to `/api/operacion/recursos/expedientes`. On success, the page reloads and the reservation becomes part of the normal expediente list.
+
+If the Reservas integration is temporarily unavailable, the page shows a degraded-agenda warning instead of silently hiding assignments. The warning includes the reported error and a retry button. Existing expedientes also show the live reservation time and state when a matching reservation reference is found.
+
+```mermaid
+flowchart TD
+Load["Load expedientes and specialist assignments"] --> Reservas["Query assigned reservations from Reservas"]
+Reservas --> Dedup["Deduplicate by reservation code"]
+Dedup --> Split{"Expediente exists?"}
+Split --> |Yes| Existing["Show in existing expediente list"]
+Split --> |No| Pending["Show in pending-expediente section"]
+Pending --> Prepare["Fill objective, scope and privacy-aware notes"]
+Prepare --> Submit["POST preparar action to expediente API"]
+Submit --> Success["Show confirmation and reload"]
+Existing --> Live["Display live reservation time and state"]
+Reservas --> Degraded{"Reservas unavailable?"}
+Degraded --> |Yes| Warning["Show degraded agenda warning"]
+Degraded --> |No| Continue["Continue normal view"]
+```
+
+**Diagram sources**
+- [src/pages/operacion/acompanamientos.astro:62-81](file://src/pages/operacion/acompanamientos.astro#L62-L81)
+- [src/pages/operacion/acompanamientos.astro:159-237](file://src/pages/operacion/acompanamientos.astro#L159-L237)
+- [src/pages/operacion/acompanamientos.astro:249-265](file://src/pages/operacion/acompanamientos.astro#L249-L265)
+- [src/pages/operacion/acompanamientos.astro:404-437](file://src/pages/operacion/acompanamientos.astro#L404-L437)
+- [src/lib/kh11-sessions-projection.ts:196-309](file://src/lib/kh11-sessions-projection.ts#L196-L309)
+
+**Section sources**
+- [src/pages/operacion/acompanamientos.astro:1-91](file://src/pages/operacion/acompanamientos.astro#L1-L91)
+- [src/pages/operacion/acompanamientos.astro:159-237](file://src/pages/operacion/acompanamientos.astro#L159-L237)
+- [src/pages/operacion/acompanamientos.astro:240-265](file://src/pages/operacion/acompanamientos.astro#L240-L265)
+- [src/pages/operacion/acompanamientos.astro:404-437](file://src/pages/operacion/acompanamientos.astro#L404-L437)
+- [src/lib/kh11-sessions-projection.ts:196-309](file://src/lib/kh11-sessions-projection.ts#L196-L309)
+
 ## Navigation Contexts and Capability Model
 
 ### Presentation-only navigation building
@@ -246,9 +334,11 @@ Route authorization is intentionally separate from navigation rendering. The mod
 **Section sources**
 - [src/lib/ui-navigation.mjs:44-121](file://src/lib/ui-navigation.mjs#L44-L121)
 
-### Operator capability checks
+### Specialist role and guided capability checks
 
 Operator navigation is derived from editorial roles through `normalizeEditorialRoles` and `hasOperatorCapability`. The module computes local capability helpers for create, edit, review, operate and curate actions, then maps them to navigation groups.
+
+Specialist-only sessions are detected through `isSpecialistOnlySession`, which identifies operators whose roles consist entirely of `especialista_acompanamiento`. These users get a focused experience centered on accompaniment sessions without access to the full catalog or pricing features.
 
 Key capability decisions include:
 
@@ -268,21 +358,22 @@ Evidence review is therefore not purely role-based. An operator may have general
 **Section sources**
 - [src/lib/ui-navigation.mjs:57-114](file://src/lib/ui-navigation.mjs#L57-L114)
 - [src/lib/kh-governance-core.mjs:43-118](file://src/lib/kh-governance-core.mjs#L43-L118)
-- [tests/ui-navigation.test.mjs:41-65](file://tests/ui-navigation.test.mjs#L41-L65)
+- [src/lib/studio-ux-core.mjs:128-132](file://src/lib/studio-ux-core.mjs#L128-L132)
+- [tests/ui-navigation.test.mjs:41-65](file://tests/ui-navigation.test.mjs#L41-65)
 
 ### Portal sessions and public navigation
 
-Public navigation adapts to whether a portal session exists. Without a portal session, visitors see explore, portfolio and community links plus login and registration entry points. With a portal session, the visitor sees “Mi aprendizaje” instead of conversion prompts.
+Public navigation adapts to whether a portal session exists. Without a portal session, visitors see explore, portfolio and community links plus login and registration entry points. With a portal session, the visitor sees "Mi aprendizaje" instead of conversion prompts.
 
-When both an operator session and a portal session exist, the operations shell includes a context switcher with “Operación” and “Mi aprendizaje”. This supports dual identities where the same browser session can move between editorial work and learner views without losing either identity.
+When both an operator session and a portal session exist, the operations shell includes a context switcher with "Operación" and "Mi aprendizaje". This supports dual identities where the same browser session can move between editorial work and learner views without losing either identity.
 
 Learning navigation is returned when the path matches `/mi-aprendizaje` or `/aula`, or when `activeNav` is `mi-aprendizaje`. Anonymous visitors cannot use the learning shell unless the active navigation context forces it.
 
 **Section sources**
 - [src/lib/ui-navigation.mjs:20-42](file://src/lib/ui-navigation.mjs#L20-L42)
 - [src/lib/ui-navigation.mjs:116-121](file://src/lib/ui-navigation.mjs#L116-L121)
-- [tests/ui-navigation.test.mjs:19-39](file://tests/ui-navigation.test.mjs#L19-L39)
-- [tests/ui-navigation.test.mjs:90-100](file://tests/ui-navigation.test.mjs#L90-L100)
+- [tests/ui-navigation.test.mjs:19-39](file://tests/ui-navigation.test.mjs#L19-39)
+- [tests/ui-navigation.test.mjs:90-100](file://tests/ui-navigation.test.mjs#L90-100)
 
 ### Active route resolution
 
@@ -298,7 +389,7 @@ This matters for the operations panel because many routes share `/operacion/curs
 
 ### Operations dashboard
 
-The dashboard shows KPIs for brands, programs, students, enrollments, practical submissions and Inbox events. It presents the five-stage workflow with role labels and quick actions. Superadmins can refresh subsystem diagnostics and reindex Qdrant. It also exposes global “Sync → Reservas” and logout actions.
+The dashboard shows KPIs for brands, programs, students, enrollments, practical submissions and Inbox events. It presents the five-stage workflow with role labels and quick actions. Superadmins can refresh subsystem diagnostics and reindex Qdrant. It also exposes global "Sync → Reservas" and logout actions.
 
 User value: immediate situational awareness and fast navigation to the next step in the operational lifecycle.
 
@@ -332,11 +423,13 @@ Acceptance criteria:
 - [src/components/OperacionSidebar.astro:38-237](file://src/components/OperacionSidebar.astro#L38-L237)
 - [src/components/OperacionSidebar.astro:356-429](file://src/components/OperacionSidebar.astro#L356-L429)
 
-### Course catalog and studio
+### Guided course catalog and studio
 
 The catalog merges published and draft programs, counts modules and lessons, resolves marketplace category, shows price and access level, and provides client-side filtering by search term, category, brand, modality and publication state. The create form validates required fields and redirects to the course studio after successful creation.
 
-User value: one place to discover, filter, create and enter the curriculum studio without leaving the portal.
+The studio now uses visual tabs for different aspects of course management: Ficha (master card), Currículo (curriculum structure), Ediciones (editions and cohorts), and Estudiantes (students and grades). Each tab provides focused functionality with contextual help and validation.
+
+User value: one place to discover, filter, create and enter the curriculum studio without leaving the portal, with guided workflows that eliminate confusion.
 
 Acceptance criteria:
 
@@ -345,11 +438,13 @@ Acceptance criteria:
 - Slug generation is automatic but editable.
 - Filters work without network requests after initial load.
 - Creation posts to the program API and navigates on success.
+- Tab switching maintains URL state and panel visibility.
 
 **Section sources**
 - [src/pages/operacion/cursos/index.astro:22-149](file://src/pages/operacion/cursos/index.astro#L22-L149)
-- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-L265)
+- [src/pages/operacion/cursos/index.astro:173-265](file://src/pages/operacion/cursos/index.astro#L173-265)
 - [src/pages/operacion/cursos/index.astro:406-530](file://src/pages/operacion/cursos/index.astro#L406-L530)
+- [src/components/operacion/studio/StudioScripts.astro:17-41](file://src/components/operacion/studio/StudioScripts.astro#L17-L41)
 
 ### Knowledge resource studio
 
@@ -435,7 +530,7 @@ User value: safe curation of learner contributions with explicit consent handlin
 
 Acceptance criteria:
 
-- Items outside the operator’s brand scope are excluded server-side.
+- Items outside the operator's brand scope are excluded server-side.
 - Consent badge reflects active consent and absence of revocation.
 - Publish and resolve actions require active consent.
 - All moderation actions call the same community API with different payloads.
@@ -444,6 +539,33 @@ Acceptance criteria:
 **Section sources**
 - [src/pages/operacion/comunidad.astro:1-25](file://src/pages/operacion/comunidad.astro#L1-L25)
 - [src/pages/operacion/comunidad.astro:47-114](file://src/pages/operacion/comunidad.astro#L47-L114)
+
+### Specialist accompaniment and pre-expediente reservation preparation
+
+The accompaniment page loads authorized expedientes for the current actor and now also loads specialist-assigned reservations from Reservas through `loadSpecialistAssignedReservations`. Assignments are separated into existing expedientes and pending reservations without an expediente.
+
+Pending reservations show reservation code, service slug, start and end time, beneficiary subject key, modality and status. When meeting access is allowed, the specialist can open the session room directly. The preparation form collects intervention objective, agreed scope, optional shared agreement, optional shared notes and restricted private notes. Submission posts a `preparar` action to the expediente API and reloads the page on success.
+
+Existing expedientes gain live reservation context when a matching reservation code is found. The page also warns when the Reservas agenda is temporarily degraded and allows retry by reloading.
+
+User value: specialists can prepare accompaniment expedientes directly from assigned reservations without switching systems, while preserving privacy boundaries between shared and restricted notes.
+
+Acceptance criteria:
+
+- Assigned reservations are loaded even when no expediente exists yet.
+- Pending reservations are filtered by existing `reserva_ref` values.
+- Meeting access is evaluated using the session projection system.
+- Preparation payload includes audit reason when present.
+- Network errors show a user-visible feedback message.
+- Degraded Reservas status shows a warning instead of hiding assignments.
+- Empty state appears only when there are no expedientes and no pending reservations.
+
+**Section sources**
+- [src/pages/operacion/acompanamientos.astro:62-81](file://src/pages/operacion/acompanamientos.astro#L62-L81)
+- [src/pages/operacion/acompanamientos.astro:159-237](file://src/pages/operacion/acompanamientos.astro#L159-L237)
+- [src/pages/operacion/acompanamientos.astro:240-265](file://src/pages/operacion/acompanamientos.astro#L240-L265)
+- [src/pages/operacion/acompanamientos.astro:404-437](file://src/pages/operacion/acompanamientos.astro#L404-L437)
+- [src/lib/kh11-sessions-projection.ts:196-309](file://src/lib/kh11-sessions-projection.ts#L196-L309)
 
 ## Data & State
 
@@ -553,6 +675,8 @@ RECURSO_CONOCIMIENTO ||--o{ REGISTRO_EDITORIAL : "audited_by"
 | Certificate | Not issued, Issued | Secretary emission when eligible |
 | Community Contribution | Pending, Published, Resolved, Hidden | Moderator action and consent |
 | Audit Record | Created | Governance action |
+| Reservation | Assigned, Confirmed, Cancelled, No-show | Reservas booking and cancellation flows |
+| Expediente | Prepared, In Progress, Closed | Specialist preparation and closure forms |
 
 ### Data ownership boundaries
 
@@ -560,7 +684,7 @@ Brand scoping is central to editorial operations. An operator session carries us
 
 This means:
 
-- A curator assigned to one brand cannot edit another brand’s resources unless explicitly allowed.
+- A curator assigned to one brand cannot edit another brand's resources unless explicitly allowed.
 - Community moderation only shows contributions linked to allowed resources.
 - Governance dashboards expose transitions and history only for resources the operator can see.
 - Audit logs are returned filtered by brand scope rather than exposing all records.
@@ -584,7 +708,7 @@ Authorization follows three layers:
 2. Brand or program scope.
 3. Editorial role capability.
 
-If a user lacks the required capability, the API returns a forbidden response describing the missing capability and the operator’s current role.
+If a user lacks the required capability, the API returns a forbidden response describing the missing capability and the operator's current role.
 
 Navigation rendering is intentionally decoupled from this enforcement. `buildNavigation` assumes the caller has already decided whether the operator session is valid for the requested route. The module documents that route authorization remains in each server page.
 
@@ -600,11 +724,14 @@ Private assets and evidence files are accessed through permission-checked endpoi
 
 Certificates are issued through a dedicated API and exposed publicly by verification code, not by guessing IDs.
 
+Accompaniment preparation preserves three privacy levels: administrative notes, shared notes visible to the participant and restricted notes that never become participant-visible. Restricted notes are passed through the preparation payload but are documented as private and are not surfaced in public views.
+
 **Section sources**
 - [src/pages/operacion/entregas.astro:18-30](file://src/pages/operacion/entregas.astro#L18-L30)
 - [src/pages/operacion/entregas.astro:107-115](file://src/pages/operacion/entregas.astro#L107-L115)
 - [src/pages/operacion/comunidad.astro:19-25](file://src/pages/operacion/comunidad.astro#L19-L25)
 - [src/pages/operacion/matriculas.astro:100-114](file://src/pages/operacion/matriculas.astro#L100-L114)
+- [src/pages/operacion/acompanamientos.astro:201-233](file://src/pages/operacion/acompanamientos.astro#L201-L233)
 
 ### Integration boundaries
 
@@ -618,6 +745,7 @@ The panel depends on several external systems, but its UI treats them as operati
 | Email | Notifications and certificate channels | SMTP health appears in diagnostics |
 | Qdrant RAG | Indexing and assistant retrieval | Reindex is superadmin-only and reports points indexed |
 | Event outbox/inbox | Payment and integration audit | Listed for HMAC inspection |
+| Session projection | Specialist assignment and meeting-link availability | Returns degraded status instead of hiding assignments |
 
 Diagnostics distinguish healthy services, missing collections, disabled-by-config features, pending work and degraded connections. This lets operations distinguish platform failure from third-party failure.
 
@@ -625,12 +753,13 @@ Diagnostics distinguish healthy services, missing collections, disabled-by-confi
 - [src/pages/operacion/index.astro:24-41](file://src/pages/operacion/index.astro#L24-L41)
 - [src/pages/operacion/index.astro:255-345](file://src/pages/operacion/index.astro#L255-L345)
 - [src/components/OperacionSidebar.astro:400-421](file://src/components/OperacionSidebar.astro#L400-L421)
+- [src/lib/kh11-sessions-projection.ts:239-259](file://src/lib/kh11-sessions-projection.ts#L239-L259)
 
 ### Editorial governance constraints
 
 Governance is enforced through editorial roles, capability matrices, brand scoping and audit recording. The governance dashboard shows canonical roles, capabilities, available transitions, required observations and last transition. Audit records include action, resource, brand and timestamp, and are listed sorted by most recent occurrence.
 
-Business constraint: editorial transitions are not free-form edits. They must be valid for the current state, respect the operator’s capability and brand scope, and produce an audit record.
+Business constraint: editorial transitions are not free-form edits. They must be valid for the current state, respect the operator's capability and brand scope, and produce an audit record.
 
 The navigation layer mirrors part of this model by mapping `CAP.VIEW_GOVERNANCE` and administrative roles to the governance group. However, hiding the link is not equivalent to enforcing governance access. Backend controllers and ACL functions remain the authoritative boundary.
 
@@ -655,3 +784,28 @@ Navigation rendering is lightweight and synchronous. It does not perform network
 - [src/components/OperacionSidebar.astro:400-427](file://src/components/OperacionSidebar.astro#L400-L427)
 - [src/lib/ui-navigation.mjs:9-18](file://src/lib/ui-navigation.mjs#L9-L18)
 - [src/lib/ui-navigation.mjs:47-56](file://src/lib/ui-navigation.mjs#L47-L56)
+
+### Enhanced studio UX constraints
+
+The redesigned studio enforces clear language throughout, replacing technical jargon with plain Spanish descriptions. Each form field includes contextual help attributes that explain purpose and format. The guided workflow prevents common mistakes by validating inputs early and providing specific error messages.
+
+The visual tab system ensures operators always know which aspect of course management they're working on. Tab state persists in URL parameters, allowing bookmarking and sharing of specific views. Client-side scripts handle all interactions without requiring page reloads for basic operations.
+
+The guided creation system provides template-specific validation and auto-completion. For courses, it ensures minimum lesson requirements are met. For downloadable resources, it validates file uploads and metadata. For accompaniments, it verifies specialist assignments and capacity settings.
+
+**Section sources**
+- [src/components/operacion/studio/StudioScripts.astro:1-608](file://src/components/operacion/studio/StudioScripts.astro#L1-L608)
+- [src/components/operacion/studio/StudioCurriculoTab.astro:1-464](file://src/components/operacion/studio/StudioCurriculoTab.astro#L1-L464)
+- [src/components/operacion/studio/StudioFichaTab.astro:1-394](file://src/components/operacion/studio/StudioFichaTab.astro#L1-L394)
+- [src/components/operacion/studio/StudioEstudiantesTab.astro:1-251](file://src/components/operacion/studio/StudioEstudiantesTab.astro#L1-L251)
+- [src/components/operacion/studio/StudioEdicionesTab.astro:1-268](file://src/components/operacion/studio/StudioEdicionesTab.astro#L1-L268)
+
+### Comprehensive E2E testing coverage
+
+The studio now includes comprehensive Playwright E2E tests covering the complete guided creation workflow, curriculum editing, lesson structure validation, and public resource viewing. Tests verify template selection, form validation, API interactions, and final resource publication.
+
+Tests ensure the guided assistant properly handles all resource types, validates minimum requirements, and provides appropriate error messages. The test suite covers both course creation and downloadable resource workflows, including file uploads, offer configuration, and governance transitions.
+
+**Section sources**
+- [tests/e2e-studio-playwright.test.mjs:1-452](file://tests/e2e-studio-playwright.test.mjs#L1-L452)
+- [tests/e2e/operations-flows.spec.ts:1-51](file://tests/e2e/operations-flows.spec.ts#L1-L51)

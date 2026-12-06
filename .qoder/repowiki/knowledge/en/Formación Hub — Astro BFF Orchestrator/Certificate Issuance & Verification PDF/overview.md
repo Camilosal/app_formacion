@@ -1,1 +1,0 @@
-Issues verifiable certificates for completed enrollments, persists them in Strapi, and serves on-demand A4 PDFs with integrity hashes and Open Badges.

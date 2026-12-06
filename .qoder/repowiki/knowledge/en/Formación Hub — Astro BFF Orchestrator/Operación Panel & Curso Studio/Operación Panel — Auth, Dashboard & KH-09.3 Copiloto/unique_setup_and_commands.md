@@ -1,1 +1,0 @@
-No build or test command is specific to these pages; they are served as part of the Astro application. Authentication requires a valid admin cookie set by the `/api/operacion/login` endpoint, and the dashboard's diagnostic card calls `/api/operacion/diagnostico` which depends on Redis, Strapi, Qdrant, SMTP, n8n, Home Assistant, and the IwaGranja/Espacios+ bridges being reachable.

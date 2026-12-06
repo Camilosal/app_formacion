@@ -1,0 +1,1 @@
+Astro server-rendered portal (formacion.iwage.co) that exposes the Iwagé knowledge catalog, classroom, operations studio, and booking/integration APIs backed by a Strapi content hub.

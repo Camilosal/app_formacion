@@ -8,6 +8,7 @@
 - [private-storage.mjs](file://src/lib/private-storage.mjs)
 - [archivo.ts (evidencias)](file://src/pages/api/evidencias/[entregaId]/archivo.ts)
 - [archivo.ts (portafolio público)](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts)
+- [download.ts](file://src/pages/api/assets/[assetKey]/download.ts)
 - [kh-portfolio-core.mjs](file://src/lib/kh-portfolio-core.mjs)
 - [kh-competencias-rubrica.mjs](file://src/lib/kh-competencias-rubrica.mjs)
 - [schema.json (entrega-practica)](file://strapi/src/api/entrega-practica/content-types/entrega-practica/schema.json)
@@ -31,6 +32,8 @@ This page explains how a learner’s practical submission is reviewed, how the a
 3. **Operator or authorized reviewer.** Reviews the same evidence with access to the owner’s identity when needed, applies the official four-level rubric, and records the final outcome.
 
 The system keeps private files out of public URLs. Only the evidence owner, an authorized operator, or a verified public portfolio link can read the file. The learner’s consent controls whether their work appears publicly and whether the attachment is downloadable by others.
+
+Private storage now supports versioned resource paths and safer inline previews. Evidence artifacts are stored under subject-scoped directories, while resource assets use `recursos/<slug>/<semver>` paths. Asset downloads accept an optional `disposicion=inline` parameter but still enforce authentication, grant checks, and SHA-256 integrity verification before serving the file. Only safe preview formats such as PDFs, images, plain text, and CSV are allowed to render inline; everything else becomes a download even if the client asked for inline display.
 
 ## Core Business Flows
 
@@ -124,6 +127,8 @@ Two endpoints serve evidence files:
 - **Authenticated evidence download.** Requires a portal session or an authorized operator session. The owner always has access. Operators need explicit review permission and must match the brand or program scope.
 - **Public portfolio evidence download.** Requires that the delivery is approved, has public portfolio eligibility, and is set to `publicable_autorizada`. Anonymized evidence can appear in the portfolio but cannot expose the private file.
 
+Resource asset downloads now share the same security model as evidence downloads but add version-aware grant evaluation and controlled inline preview behavior. The endpoint accepts `disposicion=inline`, but only safe MIME types are rendered inside the page. All other formats remain downloads. Authentication, grant validation, and SHA-256 integrity checks run regardless of the requested disposition.
+
 ```mermaid
 flowchart TD
 Request["GET evidence file"] --> Auth{"Portal session or operator session?"}
@@ -139,11 +144,24 @@ PublicEligible --> |Yes| FileAuth{"File explicitly authorized?"}
 FileAuth --> |No| Deny403File["Return 403"]
 FileAuth --> |Yes| ReadPrivate2["Read private file safely"]
 ReadPrivate2 --> Serve2["Serve inline with safe filename and no-store headers"]
+Request3["GET resource asset"] --> SessionOrGrant{"Portal session or operator grant?"}
+SessionOrGrant --> |No| Deny401Asset["Return 401 or 403"]
+SessionOrGrant --> |Yes| VersionLoad["Load activo, version, recurso, grants"]
+VersionLoad --> AccessCheck{"evaluateAssetDownloadAccess passes?"}
+AccessCheck --> |No| Deny403Asset["Return access-denied response"]
+AccessCheck --> |Yes| Integrity["Verify SHA-256 against stored hash"]
+Integrity --> |Mismatch| IntegrityError["Return integrity_mismatch"]
+Integrity --> |Match| Disposition{"disposicion=inline and safe MIME?"}
+Disposition --> |No| Download["attachment download"]
+Disposition --> |Yes| Inline["inline preview"]
+Download --> SafeHeaders["Safe filename, no-store, nosniff, ETag"]
+Inline --> SafeHeaders
 ```
 
 **Diagram sources**
 - [archivo.ts (evidencias):11-118](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L11-L118)
 - [archivo.ts (portafolio público):9-93](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L9-L93)
+- [download.ts:21-132](file://src/pages/api/assets/[assetKey]/download.ts#L21-L132)
 - [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
 - [kh-portfolio-core.mjs:74-90](file://src/lib/kh-portfolio-core.mjs#L74-L90)
 
@@ -204,21 +222,28 @@ ReadPrivate2 --> Serve2["Serve inline with safe filename and no-store headers"]
 - [evidencias-acl.mjs:1-77](file://src/lib/evidencias-acl.mjs#L1-L77)
 - [evidencias-acl.test.mjs:1-85](file://tests/evidencias-acl.test.mjs#L1-L85)
 
-### Private storage module
+### Private storage and asset download module
 
-**Responsibility.** Sanitize filenames and segments, resolve safe relative paths, prevent directory traversal, reject symlinks, and read only files inside the configured private directory.
+**Responsibility.** Sanitize filenames and segments, resolve safe relative paths, prevent directory traversal, reject symlinks, read only files inside the configured private directory, compute MIME types, and generate safe `Content-Disposition` headers. Resource asset downloads also authenticate the caller, validate active grants, verify the stored SHA-256 hash, and support controlled inline previews for safe MIME types.
 
-**User value.** Private evidence files are stored under controlled directories and served with safe filenames and strict cache headers.
+**User value.** Private evidence and resource assets are stored under controlled directories and served with safe filenames, strict cache headers, integrity verification, and predictable download or preview behavior.
 
 **Acceptance criteria.**
-- Rejects absolute paths, null bytes, backslashes, and parent-directory traversal.
-- Rejects symbolic links and non-files.
+- Rejects absolute paths, null bytes, backslashes, parent-directory traversal, symbolic links, and non-files.
 - Verifies resolved target remains inside the base directory.
 - Detects MIME type from extension and falls back to binary.
 - Writes unique private filenames with SHA-256 metadata.
+- Stores resources under `recursos/<slug>/<semver>` and evidence under `evidencias/<subject>/<entrega>`.
+- Serves resource assets only after successful portal or operator grant evaluation.
+- Honors `disposicion=inline` only for safe preview MIME types.
+- Falls back to `attachment` for unsafe or unsupported formats.
+- Includes `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, and an `ETag` derived from the file content.
 
 **Section sources**
-- [private-storage.mjs:1-170](file://src/lib/private-storage.mjs#L1-L170)
+- [private-storage.mjs:23-59](file://src/lib/private-storage.mjs#L23-L59)
+- [private-storage.mjs:82-143](file://src/lib/private-storage.mjs#L82-L143)
+- [private-storage.mjs:170-202](file://src/lib/private-storage.mjs#L170-L202)
+- [download.ts:21-132](file://src/pages/api/assets/[assetKey]/download.ts#L21-L132)
 
 ### Portfolio privacy and public visibility module
 
@@ -302,11 +327,14 @@ Aprobada --> Pendiente : "Resubmission replaces previous pending state"
 - Superadmins bypass brand and program scoping.
 - Public portfolio visibility depends on approval, privacy level, and active consent.
 - Private files are never exposed through public URLs; every download passes through an access check.
+- Resource asset downloads depend on the active `version`, linked `recurso`, and evaluated grants.
+- Inline previews do not weaken authentication, grant checks, or SHA-256 verification.
 
 **Section sources**
 - [evidencias-acl.mjs:26-76](file://src/lib/evidencias-acl.mjs#L26-L76)
 - [archivo.ts (evidencias):54-60](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L54-L60)
 - [archivo.ts (portafolio público):30-35](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L30-L35)
+- [download.ts:31-99](file://src/pages/api/assets/[assetKey]/download.ts#L31-L99)
 
 ## Key Constraints & Boundaries
 
@@ -318,11 +346,17 @@ Aprobada --> Pendiente : "Resubmission replaces previous pending state"
 - Downloads use `Cache-Control: private, no-store` or `no-store`.
 - Content-Type detection uses extension mapping and falls back to binary.
 - Public portfolio files require both portfolio eligibility and explicit authorization.
+- Resource asset downloads require a valid portal session, operator grant, or equivalent access.
+- SHA-256 mismatches return an integrity error instead of serving the file.
+- Only safe preview MIME types are allowed to render inline.
+- Unsafe formats become downloads even when `disposicion=inline` is requested.
 
 **Section sources**
-- [private-storage.mjs:28-110](file://src/lib/private-storage.mjs#L28-L110)
+- [private-storage.mjs:28-59](file://src/lib/private-storage.mjs#L28-L59)
+- [private-storage.mjs:82-143](file://src/lib/private-storage.mjs#L82-L143)
 - [archivo.ts (evidencias):62-111](file://src/pages/api/evidencias/[entregaId]/archivo.ts#L62-L111)
 - [archivo.ts (portafolio público):37-81](file://src/pages/api/portafolio/evidencias/[entregaId]/archivo.ts#L37-L81)
+- [download.ts:21-132](file://src/pages/api/assets/[assetKey]/download.ts#L21-L132)
 
 ### Peer review constraints
 
