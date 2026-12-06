@@ -388,8 +388,53 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       const refreshedLoaded = await loadEditableResourceBundle({ recursoDocumentId: rec.documentId });
-      const oferta = refreshedLoaded ? selectOfferForRequest(refreshedLoaded.bundle) : null;
-      const readiness = refreshedLoaded ? evaluateBundleReadiness(refreshedLoaded.bundle, oferta) : null;
+      let oferta = refreshedLoaded ? selectOfferForRequest(refreshedLoaded.bundle) : null;
+      let readiness = refreshedLoaded ? evaluateBundleReadiness(refreshedLoaded.bundle, oferta) : null;
+      let ofertaActivada = false;
+      let ofertaActivadaWarning: string | null = null;
+
+      if (
+        toState === 'publicado' &&
+        Boolean(body.activarOfertaAlPublicar) &&
+        refreshedLoaded &&
+        oferta?.documentId &&
+        oferta.disponibilidad_comercial === 'pausada'
+      ) {
+        const candidateReadiness = evaluateBundleReadiness(refreshedLoaded.bundle, {
+          ...oferta,
+          disponibilidad_comercial: 'disponible',
+        });
+        if (candidateReadiness.eligible) {
+          const updatedOferta = await strapiUpdate<Record<string, any>>('ofertas-comerciales', oferta.documentId, {
+            disponibilidad_comercial: 'disponible',
+          });
+          oferta = updatedOferta.data || { ...oferta, disponibilidad_comercial: 'disponible' };
+          readiness = candidateReadiness;
+          ofertaActivada = true;
+          await recordGovernanceAudit(
+            {
+              recurso: refreshedLoaded.bundle.recurso,
+              operatorSession: auth.session,
+              accion: 'cambio_oferta',
+              estadoEditorialAnterior: toState,
+              estadoEditorialNuevo: toState,
+              observaciones: 'Activación automática de oferta comercial (pausada → disponible) al publicar',
+              metadata: {
+                ofertaDocumentId: oferta.documentId,
+                disponibilidadAnterior: 'pausada',
+                disponibilidadNueva: 'disponible',
+                automaticaAlPublicar: true,
+              },
+            },
+            { strict: false },
+          );
+        } else {
+          const blockerList = Array.isArray(candidateReadiness.blockers) ? candidateReadiness.blockers : [];
+          ofertaActivadaWarning =
+            'El recurso se publicó, pero la oferta siguió pausada porque aún faltan requisitos' +
+            (blockerList.length > 0 ? `: ${blockerList.join(', ')}` : '.');
+        }
+      }
 
       let reservasSync: Record<string, any> | null = null;
       if (refreshedLoaded && oferta && (!oferta.es_gratuita || oferta.reservas_recurso_slug)) {
@@ -404,6 +449,9 @@ export const POST: APIRoute = async ({ request }) => {
         ok: true,
         action: evalRes.transition.action,
         recurso: updated.data,
+        oferta,
+        ofertaActivada,
+        ofertaActivadaWarning,
         readiness,
         reservasSync,
         auditRecord: audit.record,

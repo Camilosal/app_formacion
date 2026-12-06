@@ -956,8 +956,14 @@ const STEPS = [
                 <label class="block">
                   <span class="font-semibold">Estado comercial de la oferta</span>
                   <select name="disponibilidad_comercial" class="mt-1 w-full ui-control">
-                    <option value="disponible" selected={rec.estado_editorial === 'publicado' || ofertaPrincipal?.disponibilidad_comercial === 'disponible'}>
-                      Disponible inmediatamente
+                    <option
+                      value="disponible"
+                      disabled={rec.estado_editorial !== 'publicado'}
+                      selected={rec.estado_editorial === 'publicado' && (!ofertaPrincipal || ofertaPrincipal?.disponibilidad_comercial === 'disponible')}
+                    >
+                      {rec.estado_editorial === 'publicado'
+                        ? 'Disponible inmediatamente'
+                        : 'Disponible inmediatamente (se activa al publicar)'}
                     </option>
                     <option value="pausada" selected={rec.estado_editorial !== 'publicado' && (!ofertaPrincipal || ofertaPrincipal?.disponibilidad_comercial === 'pausada')}>
                       Pausada (mientras se publica el recurso)
@@ -989,7 +995,7 @@ const STEPS = [
 
               {rec.estado_editorial !== 'publicado' && (
                 <p class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-3 py-2 text-[11px] text-[var(--color-warning)]">
-                  Consejo: mientras el recurso siga en Borrador o Revisión, guarda la oferta como <strong>Pausada</strong>; una vez publicado el recurso en el Paso 4, podrás activarla como Disponible.
+                  Consejo: mientras el recurso siga en Borrador o Revisión, guarda la oferta como <strong>Pausada</strong>; en el Paso 4 podrás marcar la casilla para activarla automáticamente como Disponible al publicar, sin tener que volver aquí.
                 </p>
               )}
 
@@ -1084,6 +1090,15 @@ const STEPS = [
                     <span class="font-semibold text-[var(--color-text)]">Nota o motivo (obligatorio al devolver o archivar)</span>
                     <textarea id="gov-tr-notes" rows="2" placeholder="Escribe aquí si solicitas ajustes o apruebas" class="mt-1 w-full ui-control"></textarea>
                   </label>
+                  {rec.estado_editorial !== 'publicado' && ofertaPrincipal?.disponibilidad_comercial === 'pausada' && (
+                    <label class="flex items-start gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-3 py-2 text-[11px] cursor-pointer">
+                      <input id="gov-activate-offer-on-publish" type="checkbox" checked class="mt-0.5" />
+                      <span>
+                        <strong class="text-[var(--color-text)]">Activar oferta comercial como disponible automáticamente al publicar</strong>
+                        <span class="block text-[var(--color-text-muted)]">Tu oferta está pausada; al aprobar la publicación pasará a Disponible en un solo paso.</span>
+                      </span>
+                    </label>
+                  )}
                   <div class="flex flex-wrap gap-2">
                     {allowedTransitions.length === 0 ? (
                       <span class="text-[11px] text-[var(--color-text-muted)]">No tienes acciones de transición disponibles desde el estado actual.</span>
@@ -1707,6 +1722,7 @@ const STEPS = [
           const toState = btn.getAttribute('data-tr-to');
           const notesEl = document.getElementById('gov-tr-notes');
           const criteriosTecnicosEl = document.querySelector('#form-gobernanza-compuerta textarea[name="criteriosTecnicos"]');
+          const activateOfferEl = document.getElementById('gov-activate-offer-on-publish');
           const res = await fetch('/api/operacion/recursos/gobernanza', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1717,10 +1733,19 @@ const STEPS = [
               observaciones: notesEl ? notesEl.value.trim() : '',
               criteriosPedagogicos: collectGateCriteria(),
               criteriosTecnicos: criteriosTecnicosEl ? criteriosTecnicosEl.value.trim() : '',
+              activarOfertaAlPublicar: toState === 'publicado' && Boolean(activateOfferEl && activateOfferEl.checked),
             }),
           });
           const j = await res.json().catch(() => ({}));
-          showToast(j.ok ? 'Estado editorial actualizado.' : (j.error || 'No se pudo cambiar el estado.'), j.ok ? 'success' : 'danger');
+          let toastMsg = j.ok ? 'Estado editorial actualizado.' : (j.error || 'No se pudo cambiar el estado.');
+          let toastTone = j.ok ? 'success' : 'danger';
+          if (j.ok && j.ofertaActivada) {
+            toastMsg = 'Recurso publicado y oferta activada como disponible.';
+          } else if (j.ok && j.ofertaActivadaWarning) {
+            toastMsg = j.ofertaActivadaWarning;
+            toastTone = 'warning';
+          }
+          showToast(toastMsg, toastTone);
           if (res.ok && j.ok) setTimeout(() => window.location.reload(), 500);
         });
       });
