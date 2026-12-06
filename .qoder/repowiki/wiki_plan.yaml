@@ -37,11 +37,11 @@ repowiki:
       author: knowledge-plan
     - text: "Compromisos de confianza hacia el usuario: los materiales privados (evidencias y descargas) nunca tienen URLs publicas y solo se acceden con permiso verificado; los certificados son verificables por terceros; el consentimiento del estudiante gobierna la visibilidad de su portafolio."
       author: knowledge-plan
-    - text: "La calidad y el alcance se gobiernan por incrementos KH-01 a KH-09 con gates de evidencia en docs/kh-00/; presenta el roadmap y los gates como compromiso de producto, no como tareas tecnicas."
+    - text: "La calidad y el alcance se gobiernan por incrementos KH-01 a KH-12 con gates de evidencia: KH-01 a KH-10 en docs/kh-00/GATE-KH-0X-EVIDENCIAS.md y KH-11 y KH-12 en sus propios paquetes docs/kh-11/ y docs/kh-12/. KH-13 es el programa editorial (docs/kh-13/), aun en planificacion. Presenta el roadmap y los gates como compromiso de producto, no como tareas tecnicas."
       author: knowledge-plan
-    - text: "Idioma del wiki: ingles (el IDE solo genera en-US o zh-CN; la copia en espanol preexistente en .qoder/repowiki/es/ se conserva como referencia bilingue). Manten sin traducir identificadores de codigo, rutas de archivo, nombres de content-types de Strapi y variables de entorno."
+    - text: "Idioma del wiki: ingles (el IDE solo genera en-US o zh-CN). No se mantiene copia en espanol: la generacion preexistente en .qoder/repowiki/es/ estaba incompleta desde su creacion y se retiro del repositorio; si se necesita, se regenera desde este plan. Manten sin traducir identificadores de codigo, rutas de archivo, nombres de content-types de Strapi y variables de entorno."
       author: knowledge-plan
-    - text: "Estado real entregado: el producto esta en V3 activa; los incrementos KH-01 a KH-09 estan implementados y sus gates pasados (evidencias en docs/kh-00/GATE-KH-01-EVIDENCIAS.md a GATE-KH-09-EVIDENCIAS.md; pruebas en tests/kh08-*.test.mjs y tests/kh09-*.test.mjs). Los documentos de planificacion (PLAN-MAESTRO.md, ROADMAP.md, PLAN-PROMOCION-PRODUCCION-V2.md y -V3.md) son planes base escritos antes de la implementacion: NO presentes los incrementos como pendientes ni el alcance como solo V1; describe las capacidades como ya entregadas y los gates como cumplidos."
+    - text: "Estado real entregado: el producto esta en V3 activa; los incrementos KH-01 a KH-12 estan implementados y sus gates pasados (evidencias en docs/kh-00/GATE-KH-01-EVIDENCIAS.md a GATE-KH-10-EVIDENCIAS.md y en docs/kh-11/GATE-KH-11-EVIDENCIAS.md y docs/kh-12/GATE-KH-12-EVIDENCIAS.md; pruebas en tests/kh08-*.test.mjs, tests/kh09-*.test.mjs, tests/kh10-*, tests/kh11-* y tests/kh12-*). KH-13 (capa editorial) esta en planificacion: no lo presentes como entregado. Los documentos de planificacion (PLAN-MAESTRO.md, ROADMAP.md, PLAN-PROMOCION-PRODUCCION-V2.md y -V3.md) son planes base escritos antes de la implementacion: NO presentes los incrementos como pendientes ni el alcance como solo V1; describe las capacidades como ya entregadas y los gates como cumplidos."
       author: knowledge-plan
     - text: "Fuente de verdad = codigo, no planes: deriva cada capacidad, regla de negocio y alcance de lo implementado en src/, strapi/ y tests/. Usa docs/kh-00/PLAN-MAESTRO.md, ROADMAP.md y PLAN-PROMOCION-*.md solo como procedencia historica (nombrar incrementos o ADRs), nunca para afirmar alcance o estado actual; para estado cita tests/ y GATE-KH-0X-EVIDENCIAS.md. Si existe codigo, test o verifier de una funcionalidad (comunidad, aliados, licencias, openbadges, proyectos y evidencias), describela como entregada, jamas como pendiente o futura."
       author: knowledge-plan
@@ -51,7 +51,7 @@ repowiki:
     - title: "Product vision and value proposition"
       goal: "Explain what the Iwage training portal is, which audiences it serves and the value of each capability, framed by the Plan Maestro and the living-missions pedagogical model."
       parent: ""
-      hints: "docs/Plan Maestro de Iwagé Conocimiento.md, docs/kh-ped-01/, src/pages/index.astro"
+      hints: "docs/kh-00/PLAN-MAESTRO.md, docs/kh-ped-01/, src/pages/index.astro"
     - title: "User roles and experiences"
       goal: "Describe the four differentiated experiences (student, editorial/operations team, partners and institutions, governance) and what each can see and do."
       parent: ""
@@ -72,6 +72,9 @@ repowiki:
       parent: "Catalog and discovery"
     - title: "Origin brands and public pages"
       goal: "Describe how origin brands shape public presentation and landing pages."
+      parent: "Catalog and discovery"
+    - title: "Applied Knowledge Routes: Route Aggregation System"
+      goal: "Explain goal-oriented knowledge routes as aggregators that combine lessons, milestones, services and events into one objective the learner can follow, buy and track, and how they differ from programs."
       parent: "Catalog and discovery"
     - title: "Enrollment, eligibility and checkout"
       goal: "Explain how a learner enrolls: eligibility rules, commercial offers, pricing, checkout with the Hub reservations system, and what access they receive."
@@ -113,7 +116,7 @@ repowiki:
       goal: "Describe institutional licensing, cohorts for organizations and integration with the wider Hub ecosystem from a business standpoint."
       parent: ""
     - title: "Governance, quality and roadmap (KH increments)"
-      goal: "Present the KH-01 to KH-09 increments and their evidence gates as product quality commitments and the roadmap as product direction."
+      goal: "Present the KH-01 to KH-12 increments and their evidence gates as product quality commitments, KH-13 as editorial planning in progress, and the roadmap as product direction."
       parent: ""
     - title: "Operations, support and user-facing security"
       goal: "Describe the editorial operations panel, support flows and the trust commitments visible to users (private materials never public, verified access, data protection)."

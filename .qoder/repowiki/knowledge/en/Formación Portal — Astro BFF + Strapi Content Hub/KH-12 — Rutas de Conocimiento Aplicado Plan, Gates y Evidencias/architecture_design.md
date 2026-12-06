@@ -1,4 +1,4 @@
-Módulo de documentación técnica bajo `docs/kh-12/` organizado como un paquete de gobierno de una release (`KH-12`) sobre la Fase 2 consolidada de `KH-11`, con dependencia directa al ADR rector `../kh-00/adr/ADR-010-routes-conocido-aplicado-como-agregadores.md`.
+Módulo de documentación técnica bajo `docs/kh-12/` organizado como un paquete de gobierno de una release (`KH-12`) sobre la Fase 2 consolidada de `KH-11`, con dependencia directa al ADR rector `docs/ADR/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md`.
 
 Estructura interna:
 - `README.md`: índice del mapa documental, estado vigente, fecha de corte (`2026-12-06`), sistemas involucrados (`app_formacion`, `app_reservas`, tiendas/portales) y reglas operativas (no ejecutar sin `GATE-ENTRADA-KH12.md`, secuencia estricta 2A→2B→2C, preservación de autonomía de recursos individuales).
