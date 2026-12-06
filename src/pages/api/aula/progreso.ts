@@ -3,6 +3,7 @@ import { resolveSubjectKey } from '../../../lib/evidencias-acl.mjs';
 import { emitLearningEvent } from '../../../lib/kh-xapi';
 import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
 import { notificarEventoFormacion } from '../../../lib/notificar';
+import { VALID_NATIVE_TOOL_IDS } from '../../../lib/native-calculators-core.mjs';
 import { strapiCreate, strapiFetch, strapiFetchOne, strapiUpdate } from '../../../lib/strapi';
 
 export const POST: APIRoute = async ({ request }) => {
@@ -29,6 +30,12 @@ export const POST: APIRoute = async ({ request }) => {
   const estado = body?.estado === 'en_progreso' ? 'en_progreso' : 'completada';
   const checklistMarcado = Array.isArray(body?.checklistMarcado) ? body.checklistMarcado : undefined;
   const puntajeQuiz = Number.isFinite(Number(body?.puntajeQuiz)) ? Math.max(0, Math.min(100, Math.round(Number(body.puntajeQuiz)))) : undefined;
+  const herramientaEjecutada =
+    typeof body?.herramientaEjecutada === 'string' && /^[a-z0-9_-]{2,40}$/.test(body.herramientaEjecutada.trim())
+      ? body.herramientaEjecutada.trim()
+      : '';
+  const herramientaResumen =
+    typeof body?.herramientaResumen === 'string' ? body.herramientaResumen.trim().slice(0, 240) : '';
 
   if (!matriculaDocumentId || !leccionDocumentId) {
     return json({ ok: false, error: 'matriculaDocumentId y leccionDocumentId son requeridos' }, 400);
@@ -54,16 +61,29 @@ export const POST: APIRoute = async ({ request }) => {
       pagination: { pageSize: 1 },
     });
 
+    const existingRecord = existingProg.data[0];
+    let nextChecklist = checklistMarcado;
+    if (herramientaEjecutada) {
+      const baseChecks = Array.isArray(checklistMarcado)
+        ? checklistMarcado
+        : Array.isArray(existingRecord?.checklist_marcado_json)
+          ? existingRecord.checklist_marcado_json
+          : [];
+      const mergedChecks = new Set(baseChecks.map((k: any) => String(k || '').trim()).filter(Boolean));
+      mergedChecks.add(`herramienta:${herramientaEjecutada}`);
+      nextChecklist = Array.from(mergedChecks);
+    }
+
     const nowIso = new Date().toISOString();
     const progPayload: Record<string, unknown> = {
       estado,
-      ...(checklistMarcado !== undefined ? { checklist_marcado_json: checklistMarcado } : {}),
+      ...(nextChecklist !== undefined ? { checklist_marcado_json: nextChecklist } : {}),
       ...(puntajeQuiz !== undefined ? { puntaje_quiz: puntajeQuiz } : {}),
       ...(estado === 'completada' ? { completada_at: nowIso } : {}),
     };
 
-    if (existingProg.data[0]?.documentId) {
-      await strapiUpdate('progresos-lecciones', existingProg.data[0].documentId, progPayload);
+    if (existingRecord?.documentId) {
+      await strapiUpdate('progresos-lecciones', existingRecord.documentId, progPayload);
     } else {
       await strapiCreate('progresos-lecciones', {
         ...progPayload,
@@ -120,8 +140,15 @@ export const POST: APIRoute = async ({ request }) => {
     const subjectKey = resolveSubjectKey(matricula.estudiante) || session.subjectKey;
     emitLearningEvent({
       actorSubjectKey: subjectKey,
-      verb: puntajeQuiz !== undefined ? 'diagnosed' : estado === 'completada' ? 'completed' : 'attempted',
-      objectType: 'leccion',
+      verb:
+        puntajeQuiz !== undefined
+          ? 'diagnosed'
+          : herramientaEjecutada
+            ? 'attempted'
+            : estado === 'completada'
+              ? 'completed'
+              : 'attempted',
+      objectType: herramientaEjecutada ? 'herramienta' : 'leccion',
       objectId: leccionDocumentId,
       objectSlug: matricula.programa?.slug || null,
       channel: 'aula_web',
@@ -129,6 +156,13 @@ export const POST: APIRoute = async ({ request }) => {
         progresoPct,
         estado,
         ...(puntajeQuiz !== undefined ? { quizScore: puntajeQuiz } : {}),
+        ...(herramientaEjecutada
+          ? {
+              herramientaEjecutada,
+              nativa: VALID_NATIVE_TOOL_IDS.includes(herramientaEjecutada as any),
+              ...(herramientaResumen ? { resumen: herramientaResumen } : {}),
+            }
+          : {}),
       },
       estudianteDocumentId: matricula.estudiante?.documentId || session.estudianteDocumentId,
     }).catch(() => {});

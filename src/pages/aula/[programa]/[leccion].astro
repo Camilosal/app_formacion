@@ -4,6 +4,7 @@ import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
 import Hero from '../../../components/ui/Hero.astro';
 import LessonNavigation from '../../../components/aula/LessonNavigation.astro';
+import NativeLessonToolHost from '../../../components/aula/tools/NativeLessonToolHost';
 import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
 import { AULA_OFFLINE_DEBOUNCE_MS, buildAulaDraftKey } from '../../../lib/aula-offline-core.mjs';
 import { resolveExternalPracticeAppUrl } from '../../../lib/kh-ecosistema-core.mjs';
@@ -607,7 +608,15 @@ const aulaDraftKey = buildAulaDraftKey({
                             {est.herramienta.instrucciones}
                           </div>
                         )}
-                        {est.herramienta.modo === 'iframe' ? (
+                        {est.herramienta.modo === 'nativa' && est.herramienta.herramienta_nativa ? (
+                          <NativeLessonToolHost
+                            client:load
+                            toolId={est.herramienta.herramienta_nativa}
+                            matriculaDocumentId={matricula?.documentId || null}
+                            leccionDocumentId={leccionActual?.documentId || null}
+                            isPreview={!matricula}
+                          />
+                        ) : est.herramienta.modo === 'iframe' ? (
                           <div class="space-y-2">
                             <div class="rounded-xl overflow-hidden border border-[var(--color-border)]">
                               <iframe

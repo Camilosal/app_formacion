@@ -10,6 +10,7 @@ import {
 import {
   evaluateLessonMinimums,
   LESSON_STATIONS,
+  NATIVE_TOOLS_CATALOG,
   resolveLessonStructure,
 } from '../../../../../lib/lesson-structure-core.mjs';
 import { FIELD_HELP } from '../../../../../lib/operacion-help.mjs';
@@ -79,6 +80,7 @@ const serializedPayload = JSON.stringify({
     videoProviders: VALID_VIDEO_PROVIDERS,
     recursoTipos: VALID_RECURSO_TIPOS,
     referenciaFuentes: VALID_REFERENCIA_FUENTES,
+    nativeTools: NATIVE_TOOLS_CATALOG,
   },
 }).replace(/<\//g, '<\\/');
 ---
@@ -336,7 +338,11 @@ const serializedPayload = JSON.stringify({
           return false;
         });
         const descCount = (Array.isArray(desc.items) ? desc.items.length : 0) + (Array.isArray(desc.enlaces) ? desc.enlaces.length : 0);
-        const herOk = Boolean(her.activo && isSafeUrl(her.url));
+        const nativeIds = (enums.nativeTools || []).map((t) => t.id);
+        const herOk = Boolean(
+          her.activo &&
+            (her.modo === 'nativa' ? nativeIds.includes(her.herramienta_nativa) : isSafeUrl(her.url)),
+        );
         const evOk = Boolean(ev.activo && Array.isArray(ev.preguntas) && ev.preguntas.length > 0);
         const entOk = Boolean(ent.activo && hasText(ent.consigna));
         const verifOk = evOk || entOk;
@@ -1310,8 +1316,20 @@ const serializedPayload = JSON.stringify({
         }
 
         if (activeStationKey === 'herramienta') {
-          const her = est.herramienta || { activo: false, titulo: '', descripcion: '', modo: 'enlace_app', url: '', alto_px: 520, instrucciones: '' };
+          const nativeTools = Array.isArray(enums.nativeTools) ? enums.nativeTools : [];
+          const her = est.herramienta || {
+            activo: false,
+            titulo: '',
+            descripcion: '',
+            modo: 'enlace_app',
+            herramienta_nativa: '',
+            url: '',
+            alto_px: 520,
+            instrucciones: '',
+          };
           est.herramienta = her;
+          const isNativeMode = her.modo === 'nativa';
+          const selectedNativeTool = nativeTools.find((t) => t.id === her.herramienta_nativa) || null;
           panelEl.innerHTML = `
             ${headerHtml}
             <div class="space-y-4 text-xs">
@@ -1321,26 +1339,47 @@ const serializedPayload = JSON.stringify({
               </label>
               <div class="${her.activo ? 'space-y-3' : 'opacity-60 pointer-events-none space-y-3'}">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block font-medium mb-1">Tipo de integración</label>
+                    <select id="her-modo" class="w-full ui-control">
+                      <option value="nativa" ${isNativeMode ? 'selected' : ''}>Calculadora nativa integrada</option>
+                      <option value="enlace_app" ${her.modo === 'enlace_app' ? 'selected' : ''}>Botón a herramienta externa</option>
+                      <option value="iframe" ${her.modo === 'iframe' ? 'selected' : ''}>Marco web embebido</option>
+                    </select>
+                  </div>
                   <div class="md:col-span-2">
                     <label class="block font-medium mb-1">Nombre de la herramienta o simulador *</label>
                     <input id="her-titulo" type="text" value="${escAttr(her.titulo || '')}" placeholder="Ej. Calculadora de ración diaria" class="w-full ui-control text-sm" />
                   </div>
-                  <div>
-                    <label class="block font-medium mb-1">¿Cómo se abre en el Aula?</label>
-                    <select id="her-modo" class="w-full ui-control">
-                      <option value="enlace_app" ${her.modo !== 'iframe' ? 'selected' : ''}>Botón a herramienta externa</option>
-                      <option value="iframe" ${her.modo === 'iframe' ? 'selected' : ''}>Integrado dentro de la lección</option>
-                    </select>
-                  </div>
-                  <div class="md:col-span-2">
-                    <label class="block font-medium mb-1">URL segura (https://... o /...) *</label>
-                    <input id="her-url" type="text" value="${escAttr(her.url || '')}" placeholder="https://... o /herramienta" class="w-full ui-control font-mono" />
-                  </div>
-                  <div>
-                    <label class="block font-medium mb-1">Alto integrado (px)</label>
-                    <input id="her-alto" type="number" min="280" max="900" value="${escAttr(her.alto_px || 520)}" class="w-full ui-control" />
-                  </div>
                 </div>
+
+                ${
+                  isNativeMode
+                    ? `<div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/30 p-3.5 space-y-2">
+                        <label for="her-nativa" class="block font-semibold text-[var(--color-text)]">Calculadora compilada en el portal *</label>
+                        <select id="her-nativa" class="w-full ui-control text-xs">
+                          <option value="">Selecciona una calculadora...</option>
+                          ${nativeTools
+                            .map(
+                              (tool) =>
+                                `<option value="${escAttr(tool.id)}" ${her.herramienta_nativa === tool.id ? 'selected' : ''}>${escAttr(tool.label)}</option>`,
+                            )
+                            .join('')}
+                        </select>
+                        ${selectedNativeTool ? `<p class="text-[11px] text-[var(--color-text-muted)]">${escAttr(selectedNativeTool.description)}</p>` : ''}
+                      </div>`
+                    : `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="md:col-span-2">
+                          <label class="block font-medium mb-1">URL segura (https://... o /...) *</label>
+                          <input id="her-url" type="text" value="${escAttr(her.url || '')}" placeholder="https://... o /herramienta" class="w-full ui-control font-mono" />
+                        </div>
+                        <div>
+                          <label class="block font-medium mb-1">Alto integrado (px)</label>
+                          <input id="her-alto" type="number" min="280" max="900" value="${escAttr(her.alto_px || 520)}" class="w-full ui-control" />
+                        </div>
+                      </div>`
+                }
+
                 <div>
                   <label class="block font-medium mb-1">Instrucciones de uso para el estudiante</label>
                   <textarea id="her-inst" rows="3" placeholder="Explica qué datos ingresar y qué interpretar..." class="w-full ui-control">${escAttr(her.instrucciones || '')}</textarea>
@@ -1354,7 +1393,24 @@ const serializedPayload = JSON.stringify({
             renderStationPanel();
           });
           panelEl.querySelector('#her-titulo')?.addEventListener('input', (ev) => { her.titulo = ev.target.value; markDirty(); });
-          panelEl.querySelector('#her-modo')?.addEventListener('change', (ev) => { her.modo = ev.target.value; markDirty(); });
+          panelEl.querySelector('#her-modo')?.addEventListener('change', (ev) => {
+            her.modo = ev.target.value;
+            if (her.modo === 'nativa' && !her.herramienta_nativa && nativeTools[0]) {
+              her.herramienta_nativa = nativeTools[0].id;
+              if (!her.titulo) her.titulo = nativeTools[0].label;
+            }
+            markDirty();
+            renderStationPanel();
+          });
+          panelEl.querySelector('#her-nativa')?.addEventListener('change', (ev) => {
+            her.herramienta_nativa = ev.target.value;
+            const matched = nativeTools.find((t) => t.id === her.herramienta_nativa);
+            if (matched && (!her.titulo || nativeTools.some((t) => t.label === her.titulo))) {
+              her.titulo = matched.label;
+            }
+            markDirty();
+            renderStationPanel();
+          });
           panelEl.querySelector('#her-url')?.addEventListener('input', (ev) => { her.url = ev.target.value; markDirty(); });
           panelEl.querySelector('#her-alto')?.addEventListener('input', (ev) => { her.alto_px = Number(ev.target.value || 520); markDirty(); });
           panelEl.querySelector('#her-inst')?.addEventListener('input', (ev) => { her.instrucciones = ev.target.value; markDirty(); });

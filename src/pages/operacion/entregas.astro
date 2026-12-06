@@ -7,6 +7,7 @@ import EmptyState from '../../components/ui/EmptyState.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
 import { canAccessEvidencia } from '../../lib/evidencias-acl.mjs';
+import { computeFacilitator3DAnalytics, isFeaturedEntrega } from '../../lib/facilitator-analytics-core.mjs';
 import { RUBRIC_DIMENSIONS, RUBRIC_LEVELS } from '../../lib/kh-competencias-rubrica.mjs';
 import { helpAttrs } from '../../lib/operacion-help.mjs';
 import { strapiFetch } from '../../lib/strapi';
@@ -17,41 +18,167 @@ if (!operatorSession) {
   return Astro.redirect('/operacion/login');
 }
 
+const estadoFilter = (Astro.url.searchParams.get('estado') || 'todas').trim();
+
 let entregas: any[] = [];
+let matriculas: any[] = [];
+let progresos: any[] = [];
+let proyectos: any[] = [];
+
 try {
-  const res = await strapiFetch<Record<string, any>>('entregas-practicas', {
-    populate: {
-      matricula: { populate: { estudiante: true, programa: { populate: ['marca'] } } },
-      leccion: true,
-      archivo: true,
-    },
-    sort: ['createdAt:desc'],
-    pagination: { pageSize: 100 },
-  });
-  entregas = (res.data || []).filter((ent) => canAccessEvidencia({ entrega: ent, operatorSession }).allowed);
+  const [entRes, matRes, progRes, pryRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('entregas-practicas', {
+      populate: {
+        matricula: { populate: { estudiante: true, programa: { populate: ['marca'] } } },
+        leccion: true,
+        archivo: true,
+      },
+      sort: ['createdAt:desc'],
+      pagination: { pageSize: 100 },
+    }),
+    strapiFetch<Record<string, any>>('matriculas', {
+      populate: {
+        programa: { populate: { marca: true, modulos: { populate: ['lecciones'] } } },
+        estudiante: true,
+      },
+      sort: ['createdAt:desc'],
+      pagination: { pageSize: 120 },
+    }).catch(() => ({ data: [] })),
+    strapiFetch<Record<string, any>>('progresos-lecciones', {
+      populate: {
+        matricula: { populate: { programa: { populate: ['marca'] }, estudiante: true } },
+        leccion: true,
+      },
+      pagination: { pageSize: 200 },
+    }).catch(() => ({ data: [] })),
+    strapiFetch<Record<string, any>>('proyectos-usuario', {
+      populate: {
+        matricula: { populate: { programa: { populate: ['marca'] }, estudiante: true } },
+        hitos: true,
+      },
+      pagination: { pageSize: 100 },
+    }).catch(() => ({ data: [] })),
+  ]);
+
+  entregas = (entRes.data || []).filter((ent) => canAccessEvidencia({ entrega: ent, operatorSession }).allowed);
+  matriculas = (matRes.data || []).filter((mat) => canAccessEvidencia({ entrega: { matricula: mat }, operatorSession }).allowed);
+  progresos = (progRes.data || []).filter((prog) => canAccessEvidencia({ entrega: { matricula: prog.matricula }, operatorSession }).allowed);
+  proyectos = (pryRes.data || []).filter((pry) => !pry.matricula || canAccessEvidencia({ entrega: { matricula: pry.matricula }, operatorSession }).allowed);
 } catch {
   // graceful fallback
 }
+
+const analytics = computeFacilitator3DAnalytics({ entregas, progresos, matriculas, proyectos });
+
+const filteredEntregas = entregas.filter((ent) => {
+  if (estadoFilter === 'destacadas') return isFeaturedEntrega(ent);
+  if (estadoFilter === 'pendiente' || estadoFilter === 'ajustes_solicitados' || estadoFilter === 'aprobada') {
+    return ent.estado_revision === estadoFilter;
+  }
+  return true;
+});
 ---
 
 <PortalLayout title="Entregas Prácticas · Operación" activeNav="operacion">
   <Container class="py-10 space-y-6">
     <PageHeader
-      title={`Revisión de Entregas Prácticas (${entregas.length})`}
-      description="Evalúa evidencias reales de desempeño en 4 niveles (1–4) y verifica la reflexión individual para habilitar certificados."
+      title={`Consola de Seguimiento y Entregas (${entregas.length})`}
+      description="Analiza consumo, uso real de herramientas y aplicación práctica por programa, evalúa evidencias con rúbrica de 4 niveles y destaca casos ejemplares."
       class="pb-4 border-b border-[var(--color-border)]"
     >
-      <a href="/operacion" class="inline-block text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">← Panel Operativo</a>
+      <a href="/operacion" class="inline-block text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">← Mi trabajo</a>
     </PageHeader>
+
+    <section aria-label="Analítica tridimensional de formación" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="ui-card p-4 space-y-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">1. Acceso activo</p>
+          <p class="text-2xl font-bold text-[var(--color-text)]">{analytics.global.matriculasCount} mat.</p>
+          <p class="text-xs text-[var(--color-text-muted)]">{analytics.byProgram.length} programas con cohorte activa</p>
+        </div>
+        <div class="ui-card p-4 space-y-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">2. Consumo y consulta</p>
+          <p class="text-2xl font-bold text-[var(--color-brand)]">{analytics.global.consumoPct}%</p>
+          <p class="text-xs text-[var(--color-text-muted)]">Avance medio de lecciones y guías</p>
+        </div>
+        <div class="ui-card p-4 space-y-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">3. Uso y ejecución</p>
+          <p class="text-2xl font-bold text-[var(--color-info)]">{analytics.global.usoPct}%</p>
+          <p class="text-xs text-[var(--color-text-muted)]">{analytics.global.totalToolRuns} usos simuladores · {analytics.global.totalQuizCount} evals</p>
+        </div>
+        <div class="ui-card p-4 space-y-1">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">4. Aplicación en campo</p>
+          <p class="text-2xl font-bold text-[var(--color-success)]">{analytics.global.aplicacionPct}%</p>
+          <p class="text-xs text-[var(--color-text-muted)]">{analytics.global.totalAprobadas}/{analytics.global.totalEntregas} aprobadas · {analytics.global.totalDestacados} destacadas</p>
+        </div>
+      </div>
+
+      {analytics.byProgram.length > 0 && (
+        <details class="ui-card p-4" open>
+          <summary class="cursor-pointer text-sm font-bold text-[var(--color-text)] select-none">
+            Panorama por programa (Consumo · Uso · Aplicación)
+          </summary>
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {analytics.byProgram.map((prog) => (
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-3.5 space-y-2.5 text-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="font-bold text-[var(--color-text)] leading-snug">{prog.titulo}</p>
+                  <span class="shrink-0 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-muted)]">
+                    {prog.matriculasCount} mat.
+                  </span>
+                </div>
+                <div class="space-y-1.5">
+                  <div>
+                    <div class="flex justify-between text-[11px] mb-0.5"><span>Consumo</span><span class="font-semibold">{prog.consumoPct}%</span></div>
+                    <div class="h-1.5 rounded-full bg-[var(--color-border)] overflow-hidden"><div class="h-full bg-[var(--color-brand)]" style={`width:${prog.consumoPct}%`} /></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-[11px] mb-0.5"><span>Uso</span><span class="font-semibold">{prog.usoPct}%</span></div>
+                    <div class="h-1.5 rounded-full bg-[var(--color-border)] overflow-hidden"><div class="h-full bg-[var(--color-info)]" style={`width:${prog.usoPct}%`} /></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-[11px] mb-0.5"><span>Aplicación</span><span class="font-semibold">{prog.aplicacionPct}%</span></div>
+                    <div class="h-1.5 rounded-full bg-[var(--color-border)] overflow-hidden"><div class="h-full bg-[var(--color-success)]" style={`width:${prog.aplicacionPct}%`} /></div>
+                  </div>
+                </div>
+                <p class="text-[11px] text-[var(--color-text-muted)] pt-1 border-t border-[var(--color-border)]">
+                  {prog.toolRunsCount} simuladores · {prog.quizCount} evals · {prog.entregasAprobadas}/{prog.entregasTotal} entregas apr.
+                  {prog.hitosTotales > 0 ? ` · ${prog.hitosCompletados}/${prog.hitosTotales} hitos 30-90d` : ''}
+                </p>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </section>
 
     <HelpSectionCard sectionKey="entregas_global" />
 
-    {entregas.length === 0 ? (
-      <EmptyState title="Sin entregas registradas" description="Aún no hay entregas prácticas registradas en el aula." />
+    <nav aria-label="Filtrar cola de entregas" class="flex flex-wrap gap-2">
+      {[
+        { key: 'todas', label: `Todas (${analytics.global.totalEntregas})` },
+        { key: 'pendiente', label: `Pendientes (${analytics.global.totalPendientes})` },
+        { key: 'ajustes_solicitados', label: `Con ajustes (${analytics.global.totalAjustes})` },
+        { key: 'aprobada', label: `Aprobadas (${analytics.global.totalAprobadas})` },
+        { key: 'destacadas', label: `Casos destacados (${analytics.global.totalDestacados})` },
+      ].map((f) => (
+        <a
+          href={f.key === 'todas' ? '/operacion/entregas' : `/operacion/entregas?estado=${f.key}`}
+          aria-current={estadoFilter === f.key ? 'page' : undefined}
+          class={`ui-nav-link text-xs ${estadoFilter === f.key ? '!bg-[var(--color-brand)] !text-white' : ''}`}
+        >
+          {f.label}
+        </a>
+      ))}
+    </nav>
+
+    {filteredEntregas.length === 0 ? (
+      <EmptyState title="Sin entregas para este filtro" description="No hay evidencias prácticas que coincidan con el filtro seleccionado." />
     ) : (
       <div class="space-y-4">
-        {entregas.map((ent) => {
+        {filteredEntregas.map((ent) => {
           const prevScores = ent.rubrica_evaluacion_json?.scores || {};
+          const featured = isFeaturedEntrega(ent);
           return (
             <article class="ui-card p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -64,9 +191,16 @@ try {
                     <span class="ml-2 font-mono text-[var(--color-text-muted)]">({ent.matricula.codigo})</span>
                   )}
                 </div>
-                <StatusBadge tone={ent.estado_revision === 'aprobada' ? 'success' : ent.estado_revision === 'ajustes_solicitados' ? 'warning' : 'info'}>
-                  {ent.estado_revision}
-                </StatusBadge>
+                <div class="flex flex-wrap items-center gap-2">
+                  {featured && (
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-warning-soft)] text-[var(--color-warning)] border border-[var(--color-border)]">
+                      ★ Caso destacado
+                    </span>
+                  )}
+                  <StatusBadge tone={ent.estado_revision === 'aprobada' ? 'success' : ent.estado_revision === 'ajustes_solicitados' ? 'warning' : 'info'}>
+                    {ent.estado_revision}
+                  </StatusBadge>
+                </div>
               </div>
 
               <p class="text-xs text-[var(--color-text-muted)]">
@@ -84,7 +218,7 @@ try {
                 <div class="grid sm:grid-cols-2 gap-3 text-xs">
                   {ent.error_observado_emt && (
                     <div class="rounded-xl p-3" style="background: var(--color-warning-soft);">
-                      <p class="font-semibold text-[var(--color-warning)]">Error observado / corrección (EMT):</p>
+                      <p class="font-semibold text-[var(--color-warning)]">Error observado o ajuste realizado:</p>
                       <p class="mt-1 text-[var(--color-text)] whitespace-pre-line">{ent.error_observado_emt}</p>
                     </div>
                   )}
@@ -111,15 +245,26 @@ try {
               <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span class="font-bold text-[var(--color-text)]">Criterios de evaluación práctica (4 niveles · Ejecución ≥ 3, resto ≥ 2)</span>
-                  <label class="flex items-center gap-1.5 text-[var(--color-danger)] font-medium cursor-pointer">
-                    <input
-                      type="checkbox"
-                      class="rubric-safety-flag h-3.5 w-3.5 rounded border-[var(--color-border)]"
-                      data-entrega-id={ent.documentId}
-                      checked={Boolean(ent.rubrica_evaluacion_json?.faltaSeguridadCritica)}
-                    />
-                    <span>Falta crítica de seguridad / bioseguridad</span>
-                  </label>
+                  <div class="flex flex-wrap items-center gap-4">
+                    <label class="flex items-center gap-1.5 text-[var(--color-warning)] font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        class="rubric-featured-flag h-3.5 w-3.5 rounded border-[var(--color-border)]"
+                        data-entrega-id={ent.documentId}
+                        checked={featured}
+                      />
+                      <span>Destacar como caso ejemplar</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 text-[var(--color-danger)] font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        class="rubric-safety-flag h-3.5 w-3.5 rounded border-[var(--color-border)]"
+                        data-entrega-id={ent.documentId}
+                        checked={Boolean(ent.rubrica_evaluacion_json?.faltaSeguridadCritica)}
+                      />
+                      <span>Falta crítica de seguridad / bioseguridad</span>
+                    </label>
+                  </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                   {RUBRIC_DIMENSIONS.map((dim) => {
@@ -153,7 +298,7 @@ try {
                   data-entrega-id={ent.documentId}
                   {...helpAttrs('op_feedback_entrega')}
                 />
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     data-entrega-id={ent.documentId}
@@ -171,6 +316,14 @@ try {
                     {...helpAttrs('gb_entrega_review')}
                   >
                     Solicitar ajustes
+                  </button>
+                  <button
+                    type="button"
+                    data-entrega-id={ent.documentId}
+                    data-featured={featured ? 'true' : 'false'}
+                    class="toggle-featured-btn ui-button-ghost text-xs cursor-pointer"
+                  >
+                    {featured ? 'Quitar destacado' : '★ Destacar caso'}
                   </button>
                 </div>
               </div>
@@ -196,18 +349,44 @@ try {
         });
         const safetyCb = document.querySelector(`.rubric-safety-flag[data-entrega-id="${entregaDocumentId}"]`);
         rubricaScores.faltaSeguridadCritica = Boolean(safetyCb && safetyCb.checked);
+        const featuredCb = document.querySelector(`.rubric-featured-flag[data-entrega-id="${entregaDocumentId}"]`);
+        const casoDestacado = Boolean(featuredCb && featuredCb.checked);
 
         btn.setAttribute('disabled', 'true');
         const res = await fetch('/api/operacion/entregas/revisar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entregaDocumentId, estadoRevision, feedbackInstructor, rubricaScores }),
+          body: JSON.stringify({ entregaDocumentId, estadoRevision, feedbackInstructor, rubricaScores, casoDestacado }),
         });
         if (res.ok) {
           window.location.reload();
         } else {
           const j = await res.json().catch(() => ({}));
           alert(j.error || 'No se pudo guardar la revisión.');
+          btn.removeAttribute('disabled');
+        }
+      });
+    });
+
+    document.querySelectorAll('.toggle-featured-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const entregaDocumentId = btn.getAttribute('data-entrega-id');
+        const currentFeatured = btn.getAttribute('data-featured') === 'true';
+        btn.setAttribute('disabled', 'true');
+        const res = await fetch('/api/operacion/entregas/revisar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'toggle_featured',
+            entregaDocumentId,
+            casoDestacado: !currentFeatured,
+          }),
+        });
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          const j = await res.json().catch(() => ({}));
+          alert(j.error || 'No se pudo actualizar el caso destacado.');
           btn.removeAttribute('disabled');
         }
       });

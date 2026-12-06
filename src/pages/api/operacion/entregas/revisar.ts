@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getAdminSession, getAdminSessionToken } from '../../../../lib/auth';
 import { canAccessEvidencia, resolveSubjectKey } from '../../../../lib/evidencias-acl.mjs';
+import { applyFeaturedToRubricPayload } from '../../../../lib/facilitator-analytics-core.mjs';
 import { evaluateFourLevelRubric } from '../../../../lib/kh-competencias-rubrica.mjs';
 import { emitLearningEvent } from '../../../../lib/kh-xapi';
 import { notificarEventoFormacion } from '../../../../lib/notificar';
@@ -27,15 +28,21 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const entregaDocumentId = typeof body?.entregaDocumentId === 'string' ? body.entregaDocumentId.trim() : '';
+  const action = typeof body?.action === 'string' ? body.action.trim() : 'review';
   const requestedEstado =
     body?.estadoRevision === 'aprobada' || body?.estadoRevision === 'ajustes_solicitados'
       ? body.estadoRevision
       : '';
   const feedbackInstructor = typeof body?.feedbackInstructor === 'string' ? body.feedbackInstructor.trim() : '';
   const rawRubrica = body?.rubricaScores && typeof body.rubricaScores === 'object' ? body.rubricaScores : null;
+  const hasFeaturedFlag = typeof body?.casoDestacado === 'boolean';
+  const requestedFeatured = Boolean(body?.casoDestacado);
 
-  if (!entregaDocumentId || !requestedEstado) {
+  if (!entregaDocumentId || (action !== 'toggle_featured' && !requestedEstado)) {
     return json({ ok: false, error: 'entregaDocumentId y estadoRevision válidos son requeridos.' }, 400);
+  }
+  if (action === 'toggle_featured' && !hasFeaturedFlag) {
+    return json({ ok: false, error: 'casoDestacado booleano es requerido para destacar entrega.' }, 400);
   }
 
   try {
@@ -52,6 +59,19 @@ export const POST: APIRoute = async ({ request }) => {
     const acl = canAccessEvidencia({ entrega, operatorSession });
     if (!acl.allowed) {
       return json({ ok: false, error: 'No tienes permisos para revisar entregas fuera de tu alcance.' }, 403);
+    }
+
+    if (action === 'toggle_featured') {
+      const updatedRubric = applyFeaturedToRubricPayload(entrega.rubrica_evaluacion_json, requestedFeatured);
+      await strapiUpdate('entregas-practicas', entregaDocumentId, {
+        rubrica_evaluacion_json: updatedRubric,
+      });
+      return json({
+        ok: true,
+        entregaDocumentId,
+        casoDestacado: Boolean(updatedRubric.casoDestacado),
+        rubrica: updatedRubric,
+      });
     }
 
     const reglas = entrega.matricula?.programa?.reglas_certificado_json || {};
@@ -85,7 +105,7 @@ export const POST: APIRoute = async ({ request }) => {
         {
           ok: false,
           code: 'rubric_required',
-          error: 'Este programa exige evaluación por Rúbrica de 4 Niveles (D-PED-04) antes de aprobar la entrega.',
+          error: 'Este programa exige evaluación por rúbrica práctica de 4 niveles antes de aprobar la entrega.',
         },
         422,
       );
@@ -93,12 +113,20 @@ export const POST: APIRoute = async ({ request }) => {
 
     const finalEstado = rubricResult && !rubricResult.aprobada ? 'ajustes_solicitados' : requestedEstado;
     const revisadoAt = new Date().toISOString();
+    const resolvedFeatured = hasFeaturedFlag
+      ? requestedFeatured
+      : Boolean(entrega.rubrica_evaluacion_json?.casoDestacado);
+    const rubricToSave = rubricResult
+      ? applyFeaturedToRubricPayload(rubricResult, resolvedFeatured)
+      : hasFeaturedFlag
+        ? applyFeaturedToRubricPayload(entrega.rubrica_evaluacion_json, resolvedFeatured)
+        : null;
 
     await strapiUpdate('entregas-practicas', entregaDocumentId, {
       estado_revision: finalEstado,
       feedback_instructor: feedbackInstructor || null,
       revisado_at: revisadoAt,
-      ...(rubricResult ? { rubrica_evaluacion_json: rubricResult } : {}),
+      ...(rubricToSave ? { rubrica_evaluacion_json: rubricToSave } : {}),
     });
 
     notificarEventoFormacion({

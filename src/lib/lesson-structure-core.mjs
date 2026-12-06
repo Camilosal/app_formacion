@@ -1,4 +1,5 @@
 import { extractVideoId, VALID_RECURSO_TIPOS, VALID_REFERENCIA_FUENTES } from './bloques-builder-core.mjs';
+import { getNativeToolDefinition, NATIVE_TOOLS_CATALOG, VALID_NATIVE_TOOL_IDS } from './native-calculators-core.mjs';
 import { resolvePrivateFilePath } from './private-storage.mjs';
 import { hasRichContent, looksLikeHtml, sanitizeRichHtml } from './rich-text-core.mjs';
 
@@ -64,7 +65,8 @@ export const LESSON_STATIONS = [
 export const VALID_CAPSULA_ITEM_TYPES = ['texto', 'video', 'audio', 'animacion'];
 export const VALID_EVALUACION_MODALIDADES = ['conceptos', 'casos', 'mixta'];
 export const VALID_ENTREGABLE_FORMATOS = ['texto', 'archivo', 'enlace'];
-export const VALID_HERRAMIENTA_MODOS = ['iframe', 'enlace_app'];
+export const VALID_HERRAMIENTA_MODOS = ['nativa', 'iframe', 'enlace_app'];
+export { NATIVE_TOOLS_CATALOG, VALID_NATIVE_TOOL_IDS };
 
 function optStr(val) {
   if (val === undefined || val === null) return null;
@@ -138,6 +140,7 @@ export function createEmptyLessonStructure() {
         titulo: '',
         descripcion: '',
         modo: 'enlace_app',
+        herramienta_nativa: '',
         url: '',
         alto_px: 520,
         instrucciones: '',
@@ -522,16 +525,24 @@ export function validateAndNormalizeLessonStructure(raw) {
   // 4. Herramienta / Simulador
   const herRaw = estRaw.herramienta && typeof estRaw.herramienta === 'object' ? estRaw.herramienta : {};
   const herActivo = Boolean(herRaw.activo);
+  const herModo = VALID_HERRAMIENTA_MODOS.includes(herRaw.modo) ? herRaw.modo : 'enlace_app';
+  const herNativa = optStr(herRaw.herramienta_nativa || herRaw.tipo_herramienta) || '';
   const herUrl = optStr(herRaw.url) || '';
-  if (herActivo && !isSafeHttpOrRelativeUrl(herUrl)) {
+  if (herActivo && herModo === 'nativa') {
+    if (!VALID_NATIVE_TOOL_IDS.includes(herNativa)) {
+      return { ok: false, error: 'Herramienta / Simulador: selecciona una calculadora nativa válida.' };
+    }
+  } else if (herActivo && !isSafeHttpOrRelativeUrl(herUrl)) {
     return { ok: false, error: 'Herramienta / Simulador: cuando está activa debes indicar una URL válida (https:// o /).' };
   }
+  const nativeToolDef = herModo === 'nativa' ? getNativeToolDefinition(herNativa) : null;
   out.estaciones.herramienta = {
     activo: herActivo,
-    titulo: optStr(herRaw.titulo) || (herActivo ? 'Herramienta interactiva' : ''),
+    titulo: optStr(herRaw.titulo) || (nativeToolDef ? nativeToolDef.label : herActivo ? 'Herramienta interactiva' : ''),
     descripcion: optStr(herRaw.descripcion) || '',
-    modo: VALID_HERRAMIENTA_MODOS.includes(herRaw.modo) ? herRaw.modo : 'enlace_app',
-    url: herUrl && isSafeHttpOrRelativeUrl(herUrl) ? herUrl : '',
+    modo: herModo,
+    herramienta_nativa: VALID_NATIVE_TOOL_IDS.includes(herNativa) ? herNativa : '',
+    url: herModo !== 'nativa' && herUrl && isSafeHttpOrRelativeUrl(herUrl) ? herUrl : '',
     alto_px: clampPx(herRaw.alto_px, 520),
     instrucciones: optStr(herRaw.instrucciones) || '',
   };
@@ -767,7 +778,12 @@ export function evaluateLessonMinimums(leccionOrStructure, options = {}) {
     (Array.isArray(est.descargables.items) && est.descargables.items.length > 0) ||
     (Array.isArray(est.descargables.enlaces) && est.descargables.enlaces.length > 0);
 
-  const herramientaOk = Boolean(est.herramienta.activo && isSafeHttpOrRelativeUrl(est.herramienta.url));
+  const herramientaOk = Boolean(
+    est.herramienta.activo &&
+      (est.herramienta.modo === 'nativa'
+        ? VALID_NATIVE_TOOL_IDS.includes(est.herramienta.herramienta_nativa)
+        : isSafeHttpOrRelativeUrl(est.herramienta.url)),
+  );
   const evaluacionOk = Boolean(
     est.evaluacion.activo && Array.isArray(est.evaluacion.preguntas) && est.evaluacion.preguntas.length > 0,
   );

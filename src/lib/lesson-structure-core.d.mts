@@ -7,10 +7,14 @@ export const LESSON_STATIONS: Array<{
   requiredGroup: string | null;
 }>;
 
+import type { NativeToolDefinition, NativeToolId } from './native-calculators-core.mjs';
+
 export const VALID_CAPSULA_ITEM_TYPES: string[];
 export const VALID_EVALUACION_MODALIDADES: string[];
 export const VALID_ENTREGABLE_FORMATOS: string[];
 export const VALID_HERRAMIENTA_MODOS: string[];
+export const NATIVE_TOOLS_CATALOG: NativeToolDefinition[];
+export const VALID_NATIVE_TOOL_IDS: NativeToolId[];
 
 export function isSafeHttpOrRelativeUrl(rawUrl: unknown, options?: { allowHttp?: boolean }): boolean;
 export function createEmptyLessonStructure(): Record<string, any>;
