@@ -87,6 +87,22 @@ export default {
         baseAction: 'api::leccion.leccion.update',
         customAction: `api::microleccion-contextual.microleccion-contextual.${op}`,
       })),
+      ...['find', 'findOne', 'create', 'update', 'delete', 'otorgar', 'operar'].map((op) => ({
+        baseAction: 'api::concesion-acceso.concesion-acceso.update',
+        customAction: `api::derecho-acompanamiento.derecho-acompanamiento.${op}`,
+      })),
+      ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
+        baseAction: 'api::concesion-acceso.concesion-acceso.update',
+        customAction: `api::movimiento-derecho.movimiento-derecho.${op}`,
+      })),
+      ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
+        baseAction: 'api::recurso-conocimiento.recurso-conocimiento.update',
+        customAction: `api::habilitacion-especialista.habilitacion-especialista.${op}`,
+      })),
+      ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
+        baseAction: 'api::recurso-conocimiento.recurso-conocimiento.update',
+        customAction: `api::expediente-acompanamiento.expediente-acompanamiento.${op}`,
+      })),
     ];
 
     for (const { baseAction, customAction } of tokenActionGrants) {
