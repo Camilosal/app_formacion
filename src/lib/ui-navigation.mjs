@@ -141,6 +141,7 @@ export function buildNavigation({
       const contentItems = [];
       if (canEdit || canReview || canCurate) {
         contentItems.push(make('Catálogo', '/operacion/recursos'));
+        contentItems.push(make('Rutas', '/operacion/rutas'));
       }
       if (showGovernance) {
         contentItems.push(make('Revisiones', '/operacion/gobernanza'));

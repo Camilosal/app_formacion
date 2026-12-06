@@ -10,15 +10,24 @@ import Icon from '../components/ui/Icon.astro';
 import { agruparPorCategoria, filterPublicResources } from '../lib/kh-catalog-core.mjs';
 import { iconoCategoria } from '../lib/ui-iconos.mjs';
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
+import { loadPublishedRoutesCatalog } from '../lib/kh12-routes-loader';
 import { CATEGORIA_BY_SLUG } from '../lib/tema-marca';
 
 const values = Object.fromEntries(['q', 'marca', 'categoria', 'tipo', 'subtipo', 'modalidad', 'acceso', 'disponibilidad', 'momento', 'contexto', 'objetivo'].map((key) => [key, (Astro.url.searchParams.get(key) || '').trim()]));
 const { q: qParam, marca: marcaParam, categoria: categoriaParam, tipo: tipoParam, modalidad: modalidadParam, acceso: accesoParam, disponibilidad: disponibilidadParam, momento: momentoParam, contexto: contextoParam, objetivo: objetivoParam } = values;
 let allItems: Array<Record<string, any>> = [];
+let publishedRoutes: Array<Record<string, any>> = [];
 let facets: Record<string, Array<{ value: string; label: string; count: number }>> = {};
 let catalogLoadError = false;
-try { const result = await loadPublicCatalog(); allItems = result.items || []; facets = result.facets || {}; }
-catch { catalogLoadError = true; Astro.response.status = 503; Astro.response.headers.set('Cache-Control', 'no-store'); }
+try {
+  const [result, routesList] = await Promise.all([
+    loadPublicCatalog(),
+    loadPublishedRoutesCatalog().catch(() => []),
+  ]);
+  allItems = result.items || [];
+  facets = result.facets || {};
+  publishedRoutes = routesList || [];
+} catch { catalogLoadError = true; Astro.response.status = 503; Astro.response.headers.set('Cache-Control', 'no-store'); }
 const filtered = filterPublicResources(allItems, values);
 const grupos = agruparPorCategoria(filtered);
 const activeCategoria = categoriaParam ? CATEGORIA_BY_SLUG[categoriaParam] || null : null;
@@ -54,6 +63,32 @@ const filtrosParaBusqueda = Object.entries(values).filter(([key, value]) => key 
         <CatalogFilterForm idPrefix="desktop" {...filterProps} />
       </aside>
       <div class="min-w-0">
+        {!hasActiveFilters && publishedRoutes.length > 0 && (
+          <section aria-labelledby="explorar-rutas-title" class="mb-8 rounded-2xl border border-[var(--color-brand)]/35 bg-[var(--color-brand)]/5 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="ui-eyebrow">Colecciones por objetivo</p>
+                <h2 id="explorar-rutas-title" class="text-lg font-bold text-[var(--color-text)]">Rutas de conocimiento aplicado</h2>
+              </div>
+              <a href="/rutas" class="text-xs font-semibold text-[var(--color-brand)] hover:underline">Ver todas las rutas →</a>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              {publishedRoutes.slice(0, 4).map((ruta) => {
+                const etapasCount = Array.isArray(ruta.etapas) ? ruta.etapas.length : 0;
+                return (
+                  <a href={`/rutas/${ruta.slug}`} class="ui-card p-4 transition hover:border-[var(--color-brand)]/60">
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-muted)]">
+                      <span class="ui-badge" data-tone="brand">Ruta</span>
+                      <span>{etapasCount} {etapasCount === 1 ? 'etapa' : 'etapas'}</span>
+                    </div>
+                    <h3 class="mt-2 text-base font-bold text-[var(--color-text)]">{ruta.titulo}</h3>
+                    <p class="mt-1 text-xs text-[var(--color-text-muted)] line-clamp-2">{ruta.objetivo_central}</p>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
           <p class="text-sm text-[var(--color-text-muted)]" role="status"><strong class="text-[var(--color-text)]">{filtered.length}</strong> de {allItems.length} recursos</p>
           <button id="catalog-filter-open" type="button" aria-controls="catalog-filter-dialog" class="ui-button-secondary lg:hidden">Filtros {activeFilters.length ? `(${activeFilters.length})` : ''}</button>

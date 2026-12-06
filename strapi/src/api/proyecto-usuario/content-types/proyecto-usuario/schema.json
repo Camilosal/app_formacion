@@ -79,6 +79,12 @@
       "relation": "manyToOne",
       "target": "api::recurso-conocimiento.recurso-conocimiento"
     },
+    "ruta_conocimiento": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::ruta-conocimiento.ruta-conocimiento",
+      "inversedBy": "proyectos_usuario"
+    },
     "matricula": {
       "type": "relation",
       "relation": "manyToOne",

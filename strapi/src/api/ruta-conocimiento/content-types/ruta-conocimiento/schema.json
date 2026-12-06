@@ -1,0 +1,126 @@
+{
+  "kind": "collectionType",
+  "collectionName": "rutas_conocimiento",
+  "info": {
+    "singularName": "ruta-conocimiento",
+    "pluralName": "rutas-conocimiento",
+    "displayName": "Ruta de Conocimiento Aplicado",
+    "description": "Agregador por etapas orientado a objetivo real (KH-12 / ADR-010)"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "titulo",
+      "required": true
+    },
+    "subtitulo": {
+      "type": "string"
+    },
+    "objetivo_central": {
+      "type": "text",
+      "required": true
+    },
+    "resultado_esperado": {
+      "type": "text",
+      "required": true
+    },
+    "resumen": {
+      "type": "text"
+    },
+    "portada": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
+    },
+    "categoria_slug": {
+      "type": "enumeration",
+      "enum": [
+        "agroecologia-meliponicultura",
+        "arquitectura-mobiliario-espacios",
+        "cafe-gastronomia-origen",
+        "turismo-hospitalidad-naturaleza",
+        "tierras-finanzas-gestion-rural",
+        "tecnologia-ia-sistemas"
+      ]
+    },
+    "nivel": {
+      "type": "enumeration",
+      "enum": ["basico", "intermedio", "avanzado", "todos"],
+      "default": "todos"
+    },
+    "duracion_estimada_texto": {
+      "type": "string"
+    },
+    "estado_editorial": {
+      "type": "enumeration",
+      "enum": [
+        "borrador",
+        "revision_tecnica",
+        "revision_editorial",
+        "publicado",
+        "en_actualizacion",
+        "archivado",
+        "retirado"
+      ],
+      "default": "borrador"
+    },
+    "madurez_tecnica": {
+      "type": "enumeration",
+      "enum": [
+        "experimental",
+        "preliminar",
+        "revisado",
+        "validado",
+        "consolidado"
+      ],
+      "default": "preliminar"
+    },
+    "momentos_necesidad": {
+      "type": "json"
+    },
+    "contextos_uso": {
+      "type": "json"
+    },
+    "actores_objetivo": {
+      "type": "json",
+      "default": []
+    },
+    "competencias_tags_json": {
+      "type": "json"
+    },
+    "etiquetas_json": {
+      "type": "json"
+    },
+    "gobernanza_json": {
+      "type": "json"
+    },
+    "oferta_paquete_json": {
+      "type": "json"
+    },
+    "marca": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::marca-origen.marca-origen"
+    },
+    "etapas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::etapa-ruta.etapa-ruta",
+      "mappedBy": "ruta"
+    },
+    "proyectos_usuario": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::proyecto-usuario.proyecto-usuario",
+      "mappedBy": "ruta_conocimiento"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "kind": "collectionType",
+  "collectionName": "nodos_ruta",
+  "info": {
+    "singularName": "nodo-ruta",
+    "pluralName": "nodos-ruta",
+    "displayName": "Nodo de Ruta",
+    "description": "Elemento referenciado dentro de una etapa de ruta (KH-12)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "orden": {
+      "type": "integer",
+      "required": true,
+      "default": 1,
+      "min": 1
+    },
+    "tipo_nodo": {
+      "type": "enumeration",
+      "enum": [
+        "recurso_interno",
+        "acompanamiento",
+        "bien_fisico_tienda",
+        "servicio_fisico_tienda",
+        "hito_aplicacion",
+        "cierre_logro"
+      ],
+      "required": true
+    },
+    "criticidad": {
+      "type": "enumeration",
+      "enum": ["obligatorio", "recomendado", "opcional"],
+      "default": "obligatorio"
+    },
+    "titulo_override": {
+      "type": "string"
+    },
+    "rol_en_ruta": {
+      "type": "text",
+      "required": true
+    },
+    "etapa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::etapa-ruta.etapa-ruta",
+      "inversedBy": "nodos"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    },
+    "reserva_recurso_slug": {
+      "type": "string"
+    },
+    "reserva_recurso_id": {
+      "type": "string"
+    },
+    "reserva_origen": {
+      "type": "string"
+    },
+    "reserva_subgrupo": {
+      "type": "enumeration",
+      "enum": ["bien_fisico_2a", "servicio_fisico_2b"]
+    },
+    "config_json": {
+      "type": "json"
+    }
+  }
+}

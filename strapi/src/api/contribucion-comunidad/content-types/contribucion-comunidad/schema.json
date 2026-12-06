@@ -22,6 +22,11 @@
       "target": "api::recurso-conocimiento.recurso-conocimiento",
       "inversedBy": "contribuciones"
     },
+    "ruta_conocimiento": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::ruta-conocimiento.ruta-conocimiento"
+    },
     "hito": {
       "type": "relation",
       "relation": "manyToOne",

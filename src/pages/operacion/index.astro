@@ -94,6 +94,7 @@ const workQueue = buildOperatorWorkQueue({
 const quickActions = [
   canCreate && { label: '+ Crear contenido', href: '/operacion/nuevo', primary: true, desc: 'Asistente guiado por tipo' },
   (canEdit || canReview) && { label: 'Abrir catálogo', href: '/operacion/recursos', primary: false, desc: 'Cursos, guías, talleres y acompañamientos' },
+  (canEdit || canReview) && { label: 'Rutas agregadoras', href: '/operacion/rutas', primary: false, desc: 'Articular etapas, tiendas e hitos por objetivo' },
   canReview && { label: 'Revisiones', href: '/operacion/gobernanza', primary: false, desc: 'Aprobar calidad y publicar' },
   canOperateAcomp && { label: 'Acompañamientos', href: '/operacion/acompanamientos', primary: false, desc: 'Sesiones, salas virtuales y expedientes' },
   canOperate && { label: 'Asistencia QR', href: '/operacion/asistencia', primary: false, desc: 'Control de ingreso en talleres' },

@@ -1,0 +1,744 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Alert from '../../components/ui/Alert.astro';
+import Container from '../../components/ui/Container.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import {
+  EXTERNAL_SERVICE_NODE_STATES,
+  EXTERNAL_STORE_NODE_STATES,
+  hydrateRoutePersonalStatus,
+  ROUTE_NODE_TYPE_LABELS,
+} from '../../lib/kh12-routes-core.mjs';
+import { loadKnowledgeResourceBundle } from '../../lib/kh-resource-loader';
+import { quoteRouteAcquisition } from '../../lib/kh12-commerce-core.mjs';
+import { loadRouteDetailBySlug } from '../../lib/kh12-routes-loader';
+import { loadUserRouteHydrationSources } from '../../lib/kh12-personal-routes';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { CATEGORIA_BY_SLUG } from '../../lib/tema-marca';
+
+const slug = String(Astro.params.slug || '').trim();
+const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
+
+const detail = await loadRouteDetailBySlug(slug);
+if (!detail.ruta) {
+  Astro.response.status = 404;
+}
+
+const ruta = detail.ruta;
+let personalSources = null;
+if (ruta && session) {
+  personalSources = await loadUserRouteHydrationSources({
+    subjectKey: session.subjectKey,
+    estudianteDocumentId: session.estudianteDocumentId,
+    email: session.email,
+  }).catch(() => null);
+}
+
+const activeProject =
+  ruta && personalSources
+    ? personalSources.proyectos.find((p) => String(p?.ruta_conocimiento?.documentId || '') === String(ruta.documentId)) || null
+    : null;
+
+const hydrated = ruta
+  ? hydrateRoutePersonalStatus({
+      ruta,
+      etapas: detail.etapas,
+      reservasCatalogBySlug: detail.reservasMap,
+      concesiones: personalSources?.concesiones || [],
+      derechos: personalSources?.derechos || [],
+      matriculas: personalSources?.matriculas || [],
+      progresosLeccion: personalSources?.progresosLeccion || [],
+      proyectoUsuario: activeProject,
+      hitosProyecto: Array.isArray(activeProject?.hitos) ? activeProject.hitos : [],
+      entregas: personalSources?.entregas || [],
+    })
+  : null;
+
+const categoria = ruta?.categoria_slug ? CATEGORIA_BY_SLUG[ruta.categoria_slug] : null;
+const totalNodos = (hydrated?.etapas || []).reduce((acc, e) => acc + (e.nodos?.length || 0), 0);
+const loginRedirectHref = `/auth/login?volver=${encodeURIComponent(`/rutas/${slug}`)}`;
+const distinctDudaResources = Array.from(
+  new Map(
+    detail.clinicaDudas
+      .filter((d) => d.recursoSlug)
+      .map((d) => [d.recursoSlug, d.recursoTitulo || d.recursoSlug]),
+  ).entries(),
+);
+
+let routeQuote: Record<string, any> | null = null;
+if (ruta) {
+  const internalSlugs = new Set<string>();
+  for (const et of detail.etapas) {
+    for (const n of et.nodos || []) {
+      if ((n.tipo_nodo === 'recurso_interno' || n.tipo_nodo === 'acompanamiento') && n.recurso?.slug) {
+        internalSlugs.add(String(n.recurso.slug).trim());
+      }
+    }
+  }
+  const bundlesMap = new Map<string, any>();
+  if (internalSlugs.size > 0) {
+    await Promise.all(
+      Array.from(internalSlugs).map(async (rSlug) => {
+        const b = await loadKnowledgeResourceBundle({ recursoSlug: rSlug }).catch(() => null);
+        if (b) bundlesMap.set(rSlug, b);
+      }),
+    );
+  }
+  routeQuote = quoteRouteAcquisition({
+    ruta,
+    etapas: detail.etapas,
+    bundlesBySlug: bundlesMap,
+    concesionesPrevias: personalSources?.concesiones || [],
+    derechosPrevios: personalSources?.derechos || [],
+    allowUnpackagedCheckout: true,
+  });
+}
+
+const copFmt = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  maximumFractionDigits: 0,
+});
+const fmtCop = (v: number) => copFmt.format(Number(v || 0));
+---
+<PortalLayout title={ruta ? `${ruta.titulo} · Ruta Iwagé` : 'Ruta no encontrada · Iwagé Conocimiento'} activeNav="explorar">
+  {!ruta || !hydrated ? (
+    <Container class="py-16">
+      <EmptyState
+        title="Ruta no encontrada"
+        description="Esta ruta no existe o aún se encuentra en preparación editorial."
+        actionHref="/rutas"
+        actionLabel="Ver rutas disponibles"
+      />
+    </Container>
+  ) : (
+    <Container class="py-8 sm:py-10 space-y-8">
+      <nav aria-label="Migas de pan" class="text-xs text-[var(--color-text-muted)] flex flex-wrap items-center gap-2">
+        <a href="/explorar" class="hover:underline">Explorar</a>
+        <span>/</span>
+        <a href="/rutas" class="hover:underline">Rutas</a>
+        <span>/</span>
+        <span class="text-[var(--color-text)] font-medium">{ruta.titulo}</span>
+      </nav>
+
+      {detail.reservasDegraded && (
+        <Alert tone="warning" title="Catálogo de tienda externa temporalmente en actualización">
+          El detalle en vivo de los bienes o servicios físicos de Reservas no respondió en este instante. El mapa de etapas y tu avance académico siguen disponibles.
+        </Alert>
+      )}
+
+      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
+        <div class="space-y-6 min-w-0">
+          <header class="ui-card p-6 sm:p-8 space-y-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="ui-badge" data-tone="brand">Ruta de conocimiento aplicado</span>
+              {categoria && <span class="ui-badge" data-tone="neutral">{categoria.nombreCorto}</span>}
+              {ruta.duracion_estimada_texto && (
+                <span class="text-[var(--color-text-muted)]">Duración orientativa: <strong>{ruta.duracion_estimada_texto}</strong></span>
+              )}
+            </div>
+            <h1 class="ui-title">{ruta.titulo}</h1>
+            {ruta.subtitulo && <p class="text-base text-[var(--color-text-muted)]">{ruta.subtitulo}</p>}
+            <div class="grid gap-4 sm:grid-cols-2 pt-2">
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-4">
+                <p class="text-xs font-bold uppercase tracking-wide text-[var(--color-brand)]">Objetivo de la ruta</p>
+                <p class="mt-1 text-sm text-[var(--color-text)]">{ruta.objetivo_central}</p>
+              </div>
+              <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-4">
+                <p class="text-xs font-bold uppercase tracking-wide text-[var(--color-brand)]">Qué lograrás al completar</p>
+                <p class="mt-1 text-sm text-[var(--color-text)]">{ruta.resultado_esperado}</p>
+              </div>
+            </div>
+            <p class="text-xs text-[var(--color-text-muted)]">
+              Composición real: <strong>{hydrated.etapas.length}</strong> etapas · <strong>{totalNodos}</strong> elementos articulados
+            </p>
+          </header>
+
+          <!-- Tabs principales -->
+          <div class="border-b border-[var(--color-border)] flex flex-wrap gap-1" role="tablist" aria-label="Vistas de la ruta">
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-mapa"
+              id="tab-mapa"
+              data-route-tab="mapa"
+              class="px-4 py-2.5 text-sm font-semibold border-b-2 border-[var(--color-brand)] text-[var(--color-brand)] cursor-pointer"
+            >
+              Mapa de la ruta ({hydrated.etapas.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-proyectos"
+              id="tab-proyectos"
+              data-route-tab="proyectos"
+              class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
+            >
+              Proyectos y logros ({detail.proyectosPublicos.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-clinica"
+              id="tab-clinica"
+              data-route-tab="clinica"
+              class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
+            >
+              Clínica y dudas ({detail.clinicaDudas.length})
+            </button>
+          </div>
+
+          <!-- Panel 1: Mapa de etapas y nodos -->
+          <section id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" data-route-panel="mapa" class="space-y-6">
+            {hydrated.etapas.map((etapa: any) => (
+              <article class="ui-card p-5 sm:p-6 space-y-4">
+                <header class="border-b border-[var(--color-border)] pb-3 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-brand)]">Etapa {etapa.orden}</p>
+                    <h2 class="text-lg font-bold text-[var(--color-text)]">{etapa.titulo}</h2>
+                    {etapa.objetivo_etapa && <p class="mt-1 text-sm text-[var(--color-text-muted)]">{etapa.objetivo_etapa}</p>}
+                  </div>
+                  {etapa.duracion_estimada_texto && (
+                    <span class="ui-badge" data-tone="neutral">{etapa.duracion_estimada_texto}</span>
+                  )}
+                </header>
+
+                <div class="space-y-3">
+                  {(etapa.nodos || []).map((nodo: any) => {
+                    const isExternal = nodo.tipo_nodo === 'bien_fisico_tienda' || nodo.tipo_nodo === 'servicio_fisico_tienda';
+                    const extStates = nodo.tipo_nodo === 'bien_fisico_tienda' ? EXTERNAL_STORE_NODE_STATES : EXTERNAL_SERVICE_NODE_STATES;
+                    return (
+                      <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="space-y-1 min-w-0">
+                          <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span class="ui-badge" data-tone={isExternal ? 'warning' : nodo.tipo_nodo === 'cierre_logro' ? 'success' : 'neutral'}>
+                              {ROUTE_NODE_TYPE_LABELS[nodo.tipo_nodo] || nodo.tipo_nodo}
+                            </span>
+                            <span class="text-[var(--color-text-muted)]">{nodo.criticidad === 'obligatorio' ? 'Obligatorio' : nodo.criticidad}</span>
+                            {session && nodo.disponibleEnCuenta && (
+                              <span class="ui-badge" data-tone="success">Ya disponible en tu cuenta</span>
+                            )}
+                            {nodo.noDisponibleTemporalmente && (
+                              <span class="ui-badge" data-tone="warning">Elemento en actualización</span>
+                            )}
+                          </div>
+                          <h3 class="text-base font-bold text-[var(--color-text)]">{nodo.tituloVisible}</h3>
+                          <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">{nodo.rol_en_ruta}</p>
+                          {isExternal && (nodo.precioReferenciaCop !== null || nodo.disponibleTienda || nodo.estadoSincronizacionOrigen === 'webhook_reservas') && (
+                            <p class="text-[11px] text-[var(--color-text-muted)] flex flex-wrap items-center gap-2 pt-0.5">
+                              {nodo.precioReferenciaCop !== null && (
+                                <span class="font-semibold text-[var(--color-text)]">
+                                  Ref. {fmtCop(nodo.precioReferenciaCop)} {nodo.monedaReferencia || 'COP'}
+                                </span>
+                              )}
+                              {nodo.disponibleTienda && (
+                                <span class="text-emerald-700 font-medium">
+                                  · {nodo.tipo_nodo === 'bien_fisico_tienda' ? 'Disponible en tienda' : 'Disponible para reserva'}
+                                </span>
+                              )}
+                              {nodo.estadoSincronizacionOrigen === 'webhook_reservas' && (
+                                <span class="text-[var(--color-brand)] font-medium">· Sincronizado desde Reservas</span>
+                              )}
+                            </p>
+                          )}
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                          {isExternal && activeProject && (
+                            <select
+                              aria-label={`Estado para ${nodo.tituloVisible}`}
+                              data-ext-node-select={nodo.codigo}
+                              data-project-id={activeProject.documentId}
+                              class="ui-control text-xs !py-1.5"
+                            >
+                              {extStates.map((st) => (
+                                <option value={st} selected={nodo.estadoPersonal === st}>{st.replace(/_/g, ' ')}</option>
+                              ))}
+                            </select>
+                          )}
+
+                          {nodo.tipo_nodo === 'cierre_logro' && activeProject ? (
+                            nodo.canCloseLogro ? (
+                              <a href="#cierre-logro" class="ui-button text-xs">Publicar logro →</a>
+                            ) : (
+                              <span class="text-xs text-[var(--color-text-muted)]">Completa los hitos con evidencia para cerrar</span>
+                            )
+                          ) : nodo.href ? (
+                            <a
+                              href={nodo.href}
+                              target={isExternal && nodo.href.startsWith('http') ? '_blank' : undefined}
+                              rel={isExternal && nodo.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                              class="ui-button-secondary text-xs"
+                            >
+                              {isExternal ? 'Abrir en tienda / reservas ↗' : nodo.disponibleEnCuenta ? 'Abrir →' : 'Ver detalle →'}
+                            </a>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </article>
+            ))}
+
+            {activeProject && (
+              <section id="cierre-logro" class="ui-card p-6 space-y-4 border-[var(--color-brand)]/40">
+                <h2 class="text-lg font-bold text-[var(--color-text)]">Cierre del objetivo y publicación de logro</h2>
+                <p class="text-sm text-[var(--color-text-muted)]">
+                  Tu progreso por consumo de recursos no certifica logros por sí solo: cuando todos tus hitos obligatorios tengan evidencia verificada podrás consolidar aquí tu resumen y decidir si lo publicas en esta ruta.
+                </p>
+                {hydrated.progreso.canCloseLogro ? (
+                  <form id="form-publicar-logro" data-project-id={activeProject.documentId} class="space-y-3">
+                    <div>
+                      <label for="resumen-logro" class="block text-xs font-semibold mb-1">Resumen de implementación y aprendizajes</label>
+                      <textarea id="resumen-logro" rows="3" class="ui-control w-full text-sm" placeholder="Describe qué implementaste, resultados medidos y recomendaciones para otros participantes...">{activeProject.descripcion || ''}</textarea>
+                    </div>
+                    <label class="flex items-center gap-2 text-sm">
+                      <input type="checkbox" id="consent-publicar-ruta" checked={Boolean(activeProject.consentimiento_portafolio)} />
+                      <span>Autorizo publicar este logro en la galería pública de la ruta (consentimiento revocable).</span>
+                    </label>
+                    <button type="submit" class="ui-button">Guardar cierre de logro</button>
+                    <p id="msg-logro" class="text-xs hidden"></p>
+                  </form>
+                ) : (
+                  <p class="text-xs font-semibold text-amber-700">
+                    Hitos obligatorios verificados: {hydrated.progreso.hitosObligatoriosVerificados} de {hydrated.progreso.hitosObligatoriosTotal}. Registra tus evidencias en <a href="/mi-aprendizaje/proyectos" class="underline">Mis proyectos</a> para habilitar el cierre.
+                  </p>
+                )}
+              </section>
+            )}
+          </section>
+
+          <!-- Panel 2: Proyectos y logros agregados -->
+          <section id="panel-proyectos" role="tabpanel" aria-labelledby="tab-proyectos" data-route-panel="proyectos" class="hidden space-y-4">
+            {detail.proyectosPublicos.length === 0 ? (
+              <EmptyState
+                title="Aún no hay proyectos publicados en esta ruta"
+                description="Cuando los participantes completen sus hitos y autoricen compartir su resultado, aparecerán aquí."
+              />
+            ) : (
+              <div class="grid gap-4 sm:grid-cols-2">
+                {detail.proyectosPublicos.map((p: any) => (
+                  <article class="ui-card p-5 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span class="ui-badge" data-tone="success">{p.origenLabel}</span>
+                      <span class="text-[var(--color-text-muted)]">{p.hitosCompletados}/{p.hitosTotal} hitos</span>
+                    </div>
+                    <h3 class="text-base font-bold text-[var(--color-text)]">{p.titulo}</h3>
+                    <p class="text-xs text-[var(--color-text-muted)]">Por {p.autorNombre}</p>
+                    {p.descripcion && <p class="text-sm text-[var(--color-text-muted)] line-clamp-3">{p.descripcion}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <!-- Panel 3: Clínica de Campo y dudas agregadas -->
+          <section id="panel-clinica" role="tabpanel" aria-labelledby="tab-clinica" data-route-panel="clinica" class="hidden space-y-4">
+            {distinctDudaResources.length > 0 && (
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-[var(--color-text-muted)]">Filtrar por elemento:</span>
+                <select id="filtro-clinica-recurso" class="ui-control !py-1.5 text-xs">
+                  <option value="">Todos los elementos de la ruta</option>
+                  {distinctDudaResources.map(([rSlug, rTitle]) => (
+                    <option value={rSlug}>{rTitle}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {detail.clinicaDudas.length === 0 ? (
+              <EmptyState
+                title="Sin consultas publicadas aún"
+                description="Las dudas técnicas y soluciones compartidas en la Clínica de Campo de cada recurso de esta ruta aparecerán consolidadas aquí."
+              />
+            ) : (
+              <div class="space-y-3" id="lista-clinica-ruta">
+                {detail.clinicaDudas.map((d: any) => (
+                  <article class="ui-card p-5 space-y-2" data-clinica-slug={d.recursoSlug || ''}>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                      <span class="ui-badge" data-tone={d.estado_moderacion === 'resuelta' ? 'success' : 'info'}>{d.tipo}</span>
+                      {d.recursoTitulo && <span class="text-[var(--color-brand)] font-semibold">{d.recursoTitulo}</span>}
+                      <span class="text-[var(--color-text-muted)]">· {d.autor_alias_publico}</span>
+                    </div>
+                    <p class="text-sm text-[var(--color-text)] whitespace-pre-line">{d.contenido_md}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <!-- Barra lateral de estado del usuario -->
+        <aside class="ui-card p-6 space-y-5 lg:sticky lg:top-24">
+          <div class="space-y-2">
+            <h2 class="text-base font-bold text-[var(--color-text)]">Tu estado en esta ruta</h2>
+            {session ? (
+              activeProject ? (
+                <div class="space-y-3">
+                  <div>
+                    <div class="mb-1 flex items-center justify-between text-xs">
+                      <span>Avance obligatorio</span>
+                      <strong>{hydrated.progreso.porcentaje}%</strong>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]">
+                      <div class="h-full bg-[var(--color-brand)]" style={`width: ${hydrated.progreso.porcentaje}%`}></div>
+                    </div>
+                  </div>
+                  <p class="text-xs text-[var(--color-text-muted)]">
+                    Proyecto activo: <strong>{activeProject.titulo}</strong>
+                  </p>
+                  <a href="/mi-aprendizaje" class="ui-button-secondary w-full justify-center text-xs">Ir a Mi aprendizaje →</a>
+                </div>
+              ) : (
+                <div class="space-y-3">
+                  <p class="text-xs text-[var(--color-text-muted)]">
+                    Inicia la ruta para crear tu proyecto personal y llevar trazabilidad unificada de avances, insumos e hitos.
+                  </p>
+                  <button type="button" id="btn-iniciar-ruta" data-ruta-slug={ruta.slug} class="ui-button w-full justify-center">
+                    Iniciar ruta y crear mi proyecto
+                  </button>
+                  <p id="msg-iniciar-ruta" class="text-xs hidden"></p>
+                </div>
+              )
+            ) : (
+              <div class="space-y-3">
+                <p class="text-xs text-[var(--color-text-muted)]">
+                  Ingresa con tu cuenta para ver qué cursos o guías ya tienes disponibles y guardar tu avance por etapas.
+                </p>
+                <a href={loginRedirectHref} class="ui-button w-full justify-center">Ingresar para iniciar ruta</a>
+              </div>
+            )}
+          </div>
+
+          {routeQuote && (routeQuote.paquete?.habilitado || routeQuote.resumen.totalItemsConocimiento > 0) && (
+            <div class="border-t border-[var(--color-border)] pt-4 space-y-3 text-xs" id="route-package-box">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-[var(--color-text)]">Paquete incremental</h3>
+                {routeQuote.paquete?.habilitado && routeQuote.paquete.descuento_pct_aplicado > 0 && (
+                  <span class="ui-badge" data-tone="success">
+                    -{routeQuote.paquete.descuento_pct_aplicado}% faltantes
+                  </span>
+                )}
+              </div>
+
+              {routeQuote.includedAlreadyOwned.length > 0 && (
+                <div class="rounded-lg bg-emerald-50/70 border border-emerald-200 p-2.5 space-y-1">
+                  <p class="font-semibold text-emerald-900">
+                    Ya tienes {routeQuote.includedAlreadyOwned.length} · Excluido de cobro ($0)
+                  </p>
+                  <ul class="space-y-0.5 text-emerald-800">
+                    {routeQuote.includedAlreadyOwned.map((it: any) => (
+                      <li class="flex items-center justify-between gap-2">
+                        <span>✓ {it.titulo}</span>
+                        <span class="font-semibold">$0</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {(routeQuote.missingPaidItems.length > 0 || routeQuote.missingFreeItems.length > 0) && (
+                <div class="space-y-1">
+                  <p class="font-semibold text-[var(--color-text)]">
+                    Te faltan {routeQuote.missingPaidItems.length + routeQuote.missingFreeItems.length} elementos de formación
+                  </p>
+                  <ul class="space-y-1 text-[var(--color-text-muted)]">
+                    {routeQuote.missingPaidItems.map((it: any) => (
+                      <li class="flex items-center justify-between gap-2">
+                        <span>• {it.titulo}</span>
+                        <span class="font-semibold text-[var(--color-text)]">
+                          {it.descuentoCop > 0 ? (
+                            <span>
+                              <s class="text-[var(--color-text-muted)] font-normal mr-1">{fmtCop(it.precioCatalogoCop)}</s>
+                              {fmtCop(it.precioFinalCop)}
+                            </span>
+                          ) : (
+                            fmtCop(it.precioFinalCop)
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                    {routeQuote.missingFreeItems.map((it: any) => (
+                      <li class="flex items-center justify-between gap-2">
+                        <span>• {it.titulo}</span>
+                        <span class="font-semibold text-emerald-700">Gratis</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {routeQuote.excludedExternalItems.length > 0 && (
+                <p class="text-[11px] text-[var(--color-text-muted)]">
+                  {routeQuote.excludedExternalItems.length} insumos/servicios físicos de tienda se gestionan aparte en su etapa y no se suman al paquete.
+                </p>
+              )}
+
+              <div class="rounded-lg bg-[var(--color-surface-muted)] p-3 space-y-1">
+                {routeQuote.resumen.ahorroPreviosCop > 0 && (
+                  <div class="flex items-center justify-between text-[var(--color-text-muted)]">
+                    <span>Descuento por derechos previos</span>
+                    <span>-{fmtCop(routeQuote.resumen.ahorroPreviosCop)}</span>
+                  </div>
+                )}
+                {routeQuote.resumen.descuentoPaqueteCop > 0 && (
+                  <div class="flex items-center justify-between text-emerald-700 font-medium">
+                    <span>Ahorro por paquete</span>
+                    <span>-{fmtCop(routeQuote.resumen.descuentoPaqueteCop)}</span>
+                  </div>
+                )}
+                <div class="flex items-center justify-between text-sm font-bold text-[var(--color-text)] pt-1 border-t border-[var(--color-border)]">
+                  <span>Total incremental</span>
+                  <span data-package-total>{fmtCop(routeQuote.resumen.totalPagarCop)}</span>
+                </div>
+              </div>
+
+              {routeQuote.paquete?.habilitado && (
+                routeQuote.nadaPorPagar ? (
+                  <p class="text-xs font-semibold text-emerald-700">
+                    Ya cuentas con todo el contenido de conocimiento de esta ruta.
+                  </p>
+                ) : routeQuote.checkoutGratuito ? (
+                  session ? (
+                    <div class="space-y-2">
+                      <button
+                        type="button"
+                        id="btn-activar-paquete-ruta"
+                        data-ruta-slug={ruta.slug}
+                        class="ui-button w-full justify-center"
+                      >
+                        Activar faltantes gratuitos
+                      </button>
+                      <p id="msg-checkout-ruta" class="text-xs hidden"></p>
+                    </div>
+                  ) : (
+                    <a href={loginRedirectHref} class="ui-button-secondary w-full justify-center text-xs">
+                      Ingresa para activar los gratuitos
+                    </a>
+                  )
+                ) : (
+                  <form id="form-checkout-ruta" data-ruta-slug={ruta.slug} class="space-y-2">
+                    <input
+                      type="text"
+                      name="nombre"
+                      required
+                      placeholder="Nombre completo"
+                      value={session?.nombre || ''}
+                      class="ui-control text-xs"
+                    />
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      placeholder="Correo electrónico"
+                      value={session?.email || ''}
+                      class="ui-control text-xs"
+                    />
+                    <input
+                      type="tel"
+                      name="telefono"
+                      placeholder="WhatsApp / teléfono (opcional)"
+                      class="ui-control text-xs"
+                    />
+                    <button type="submit" id="btn-checkout-ruta" class="ui-button w-full justify-center">
+                      Adquirir faltantes · {fmtCop(routeQuote.resumen.totalPagarCop)}
+                    </button>
+                    <p id="msg-checkout-ruta" class="text-xs hidden"></p>
+                  </form>
+                )
+              )}
+            </div>
+          )}
+
+          {session && (
+            <div class="border-t border-[var(--color-border)] pt-4 space-y-3 text-xs">
+              <div>
+                <p class="font-bold text-[var(--color-text)]">Ya disponible en tu cuenta ({hydrated.resumenCuenta.yaDisponibles.length})</p>
+                {hydrated.resumenCuenta.yaDisponibles.length === 0 ? (
+                  <p class="mt-1 text-[var(--color-text-muted)]">Aún no tienes elementos previos de esta ruta.</p>
+                ) : (
+                  <ul class="mt-1.5 space-y-1 text-[var(--color-text-muted)]">
+                    {hydrated.resumenCuenta.yaDisponibles.map((item: any) => (
+                      <li>✓ {item.titulo}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <p class="font-bold text-[var(--color-text)]">Pendiente por adquirir o gestionar ({hydrated.resumenCuenta.pendientesAdquirir.length})</p>
+                {hydrated.resumenCuenta.pendientesAdquirir.length === 0 ? (
+                  <p class="mt-1 text-[var(--color-brand)] font-semibold">Tienes todos los elementos clave listos.</p>
+                ) : (
+                  <ul class="mt-1.5 space-y-1 text-[var(--color-text-muted)]">
+                    {hydrated.resumenCuenta.pendientesAdquirir.map((item: any) => (
+                      <li>• {item.titulo}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+    </Container>
+  )}
+
+  <script is:inline>
+    const tabBtns = document.querySelectorAll('[data-route-tab]');
+    const panels = document.querySelectorAll('[data-route-panel]');
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-route-tab');
+        tabBtns.forEach((b) => {
+          const active = b.getAttribute('data-route-tab') === key;
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+          b.classList.toggle('border-[var(--color-brand)]', active);
+          b.classList.toggle('text-[var(--color-brand)]', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-[var(--color-text-muted)]', !active);
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('hidden', p.getAttribute('data-route-panel') !== key);
+        });
+      });
+    });
+
+    const startBtn = document.getElementById('btn-iniciar-ruta');
+    startBtn?.addEventListener('click', async () => {
+      const rutaSlug = startBtn.getAttribute('data-ruta-slug');
+      const msgEl = document.getElementById('msg-iniciar-ruta');
+      startBtn.setAttribute('disabled', 'true');
+      try {
+        const res = await fetch('/api/mi-aprendizaje/rutas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'iniciar_ruta', rutaSlug }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.error || 'No se pudo iniciar la ruta');
+        window.location.reload();
+      } catch (err) {
+        if (msgEl) {
+          msgEl.textContent = err?.message || 'Error iniciando la ruta';
+          msgEl.className = 'text-xs text-red-600';
+          msgEl.classList.remove('hidden');
+        }
+        startBtn.removeAttribute('disabled');
+      }
+    });
+
+    document.querySelectorAll('[data-ext-node-select]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const nodoCodigo = sel.getAttribute('data-ext-node-select');
+        const proyectoDocumentId = sel.getAttribute('data-project-id');
+        const estado = sel.value;
+        await fetch('/api/mi-aprendizaje/rutas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'actualizar_nodo_externo', proyectoDocumentId, nodoCodigo, estado }),
+        });
+        window.location.reload();
+      });
+    });
+
+    const freePkgBtn = document.getElementById('btn-activar-paquete-ruta');
+    freePkgBtn?.addEventListener('click', async () => {
+      const rutaSlug = freePkgBtn.getAttribute('data-ruta-slug');
+      const msgEl = document.getElementById('msg-checkout-ruta');
+      freePkgBtn.setAttribute('disabled', 'true');
+      try {
+        const res = await fetch('/api/checkout/ruta', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rutaSlug }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.error || 'No se pudo activar el paquete');
+        window.location.reload();
+      } catch (err) {
+        if (msgEl) {
+          msgEl.textContent = err?.message || 'Error activando faltantes';
+          msgEl.className = 'text-xs text-red-600';
+          msgEl.classList.remove('hidden');
+        }
+        freePkgBtn.removeAttribute('disabled');
+      }
+    });
+
+    const pkgForm = document.getElementById('form-checkout-ruta');
+    pkgForm?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const rutaSlug = pkgForm.getAttribute('data-ruta-slug');
+      const msgEl = document.getElementById('msg-checkout-ruta');
+      const submitBtn = document.getElementById('btn-checkout-ruta');
+      submitBtn?.setAttribute('disabled', 'true');
+      const fd = new FormData(pkgForm);
+      try {
+        const res = await fetch('/api/checkout/ruta', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rutaSlug,
+            nombre: String(fd.get('nombre') || '').trim(),
+            email: String(fd.get('email') || '').trim(),
+            telefono: String(fd.get('telefono') || '').trim(),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.error || 'No se pudo iniciar el checkout');
+        if (json.checkoutUrl) {
+          window.location.href = json.checkoutUrl;
+          return;
+        }
+        if (json.nadaPorPagar || json.freeActivated) {
+          window.location.reload();
+          return;
+        }
+        if (msgEl) {
+          msgEl.textContent = json.pagoError || `Orden ${json.codigo || ''} registrada.`;
+          msgEl.className = 'text-xs text-emerald-700';
+          msgEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (msgEl) {
+          msgEl.textContent = err?.message || 'Error en checkout del paquete';
+          msgEl.className = 'text-xs text-red-600';
+          msgEl.classList.remove('hidden');
+        }
+        submitBtn?.removeAttribute('disabled');
+      }
+    });
+
+    document.getElementById('filtro-clinica-recurso')?.addEventListener('change', (e) => {
+      const val = e.target.value;
+      document.querySelectorAll('#lista-clinica-ruta > article').forEach((card) => {
+        const slug = card.getAttribute('data-clinica-slug') || '';
+        card.classList.toggle('hidden', Boolean(val) && slug !== val);
+      });
+    });
+
+    const formLogro = document.getElementById('form-publicar-logro');
+    formLogro?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const proyectoDocumentId = formLogro.getAttribute('data-project-id');
+      const resumenLogro = (document.getElementById('resumen-logro')?.value || '').trim();
+      const publicarEnComunidad = Boolean(document.getElementById('consent-publicar-ruta')?.checked);
+      const msg = document.getElementById('msg-logro');
+      const res = await fetch('/api/mi-aprendizaje/rutas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'publicar_logro_ruta', proyectoDocumentId, resumenLogro, publicarEnComunidad }),
+      });
+      const json = await res.json();
+      if (msg) {
+        msg.textContent = res.ok ? 'Logro guardado correctamente.' : (json?.error || 'Error guardando logro');
+        msg.className = res.ok ? 'text-xs text-emerald-700' : 'text-xs text-red-600';
+        msg.classList.remove('hidden');
+      }
+      if (res.ok) setTimeout(() => window.location.reload(), 600);
+    });
+  </script>
+</PortalLayout>

@@ -1,0 +1,375 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import ActionLink from '../../../components/ui/ActionLink.astro';
+import Alert from '../../../components/ui/Alert.astro';
+import Container from '../../../components/ui/Container.astro';
+import PageHeader from '../../../components/ui/PageHeader.astro';
+import StatusBadge from '../../../components/ui/StatusBadge.astro';
+import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
+import { normalizeRoutePackageOffer } from '../../../lib/kh12-commerce-core.mjs';
+import { ROUTE_NODE_TYPES, ROUTE_NODE_TYPE_LABELS, validateRouteStructureAndReadiness } from '../../../lib/kh12-routes-core.mjs';
+import { fetchReservasEcosystemCatalog, loadRouteDetailBySlug } from '../../../lib/kh12-routes-loader';
+import { strapiFetch } from '../../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) return Astro.redirect('/operacion/login');
+
+const slug = String(Astro.params.slug || '').trim();
+const detail = await loadRouteDetailBySlug(slug, { includeDraft: true });
+if (!detail.ruta) {
+  return Astro.redirect('/operacion/rutas');
+}
+
+const [recRes, extRes] = await Promise.all([
+  strapiFetch<Record<string, any>>('recursos-conocimiento', {
+    status: 'published',
+    filters: {
+      tipo_recurso: { $ne: 'programa_ruta' },
+    },
+    fields: ['slug', 'titulo', 'tipo_recurso', 'modalidad_entrega', 'estado_editorial'],
+    sort: ['titulo:asc'],
+    pagination: { pageSize: 150 },
+  }).catch(() => ({ data: [] })),
+  fetchReservasEcosystemCatalog({ bypassCache: true }),
+]);
+
+const recursosFormacion = recRes.data || [];
+const recursosReservas = extRes.items || [];
+const readiness = validateRouteStructureAndReadiness({
+  ruta: detail.ruta,
+  etapas: detail.etapas,
+  reservasCatalogBySlug: detail.reservasMap,
+});
+
+const initialEtapasJson = JSON.stringify(
+  detail.etapas.map((et: any) => ({
+    codigo: et.codigo,
+    titulo: et.titulo,
+    orden: et.orden,
+    objetivo_etapa: et.objetivo_etapa || '',
+    criterio_cierre: et.criterio_cierre || '',
+    duracion_estimada_texto: et.duracion_estimada_texto || '',
+    nodos: (et.nodos || []).map((n: any) => ({
+      codigo: n.codigo,
+      orden: n.orden,
+      tipo_nodo: n.tipo_nodo,
+      criticidad: n.criticidad || 'obligatorio',
+      titulo_override: n.titulo_override || '',
+      rol_en_ruta: n.rol_en_ruta || '',
+      recursoSlug: n.recurso?.slug || '',
+      reserva_recurso_slug: n.reserva_recurso_slug || '',
+      config_json: n.config_json || {},
+    })),
+  })),
+);
+const pkgConfig = normalizeRoutePackageOffer(detail.ruta.oferta_paquete_json, detail.ruta);
+---
+<PortalLayout title={`Constructor · ${detail.ruta.titulo}`} activeNav="operacion">
+  <Container class="py-8 space-y-6">
+    <PageHeader
+      eyebrow={`Constructor de Ruta · /rutas/${detail.ruta.slug}`}
+      title={detail.ruta.titulo}
+      description={detail.ruta.objetivo_central}
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <div class="flex flex-wrap gap-2">
+        <StatusBadge tone={detail.ruta.estado_editorial === 'publicado' ? 'success' : 'warning'}>
+          {detail.ruta.estado_editorial || 'borrador'}
+        </StatusBadge>
+        <ActionLink href="/operacion/rutas" variant="secondary">← Todas las rutas</ActionLink>
+        {detail.ruta.estado_editorial === 'publicado' && (
+          <ActionLink href={`/rutas/${detail.ruta.slug}`} variant="secondary">Ver ficha pública ↗</ActionLink>
+        )}
+      </div>
+    </PageHeader>
+
+    {detail.reservasDegraded && (
+      <Alert tone="warning" title="Catálogo externo de Reservas no disponible">
+        No se pudo consultar el listado en vivo de tiendas (`2a`/`2b`). Puedes guardar los nodos existentes o reintentar recargando.
+      </Alert>
+    )}
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-base font-bold text-[var(--color-text)]">Etapas y nodos de la ruta</h2>
+          <button type="button" id="btn-add-etapa" class="ui-button-secondary text-xs">+ Agregar etapa</button>
+        </div>
+        <div id="etapas-builder" class="space-y-4"></div>
+      </div>
+
+      <aside class="ui-card p-5 space-y-4 lg:sticky lg:top-24">
+        <div class="space-y-3 pb-4 border-b border-[var(--color-border)]">
+          <h2 class="text-base font-bold text-[var(--color-text)]">Paquete comercial de ruta</h2>
+          <label class="flex items-center gap-2 text-xs font-medium text-[var(--color-text)]">
+            <input type="checkbox" id="pkg-habilitado" checked={pkgConfig.habilitado} />
+            Habilitar adquisición incremental en paquete
+          </label>
+          <label class="block space-y-1 text-xs">
+            <span class="font-semibold text-[var(--color-text-muted)]">Título del paquete</span>
+            <input type="text" id="pkg-titulo" class="ui-control text-xs" value={pkgConfig.titulo} />
+          </label>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="block space-y-1">
+              <span class="font-semibold text-[var(--color-text-muted)]">Descuento (%)</span>
+              <input type="number" id="pkg-descuento" min="0" max="100" step="1" class="ui-control text-xs" value={pkgConfig.descuento_pct} />
+            </label>
+            <label class="block space-y-1">
+              <span class="font-semibold text-[var(--color-text-muted)]">Código</span>
+              <input type="text" id="pkg-codigo" class="ui-control text-xs" value={pkgConfig.codigo} />
+            </label>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+            <input type="checkbox" id="pkg-incluir-opcionales" checked={pkgConfig.incluir_opcionales} />
+            Incluir nodos opcionales por defecto
+          </label>
+        </div>
+        <h2 class="text-base font-bold text-[var(--color-text)]">Validación y publicación</h2>
+        <div id="readiness-box" class="space-y-2 text-xs">
+          <p class="font-semibold">
+            Estado actual: {readiness.eligible ? 'Listo para publicar' : 'Con bloqueadores pendientes'}
+          </p>
+          {readiness.blockers.length > 0 && (
+            <ul class="list-disc pl-4 text-red-700 space-y-1">
+              {readiness.blockers.map((b) => <li>{b}</li>)}
+            </ul>
+          )}
+        </div>
+        <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
+          <button type="button" id="btn-save-ruta" class="ui-button-secondary w-full justify-center">Guardar borrador y etapas</button>
+          <button type="button" id="btn-publish-ruta" class="ui-button w-full justify-center">Publicar ruta</button>
+          <p id="msg-builder" class="text-xs hidden"></p>
+        </div>
+      </aside>
+    </div>
+  </Container>
+
+  <script
+    is:inline
+    define:vars={{
+      rutaSlug: detail.ruta.slug,
+      initialEtapasJson,
+      recursosFormacion,
+      recursosReservas,
+      nodeTypes: ROUTE_NODE_TYPES,
+      nodeTypeLabels: ROUTE_NODE_TYPE_LABELS,
+    }}
+  >
+    let etapas = [];
+    try {
+      etapas = JSON.parse(initialEtapasJson || '[]');
+    } catch {
+      etapas = [];
+    }
+
+    const container = document.getElementById('etapas-builder');
+    const msgEl = document.getElementById('msg-builder');
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function render() {
+      if (!container) return;
+      if (etapas.length === 0) {
+        container.innerHTML = '<div class="ui-card p-6 text-sm text-[var(--color-text-muted)]">Agrega la primera etapa para articular los elementos de la ruta.</div>';
+        return;
+      }
+      container.innerHTML = etapas.map((et, eIdx) => {
+        const nodosHtml = (et.nodos || []).map((n, nIdx) => {
+          const isInternal = n.tipo_nodo === 'recurso_interno' || n.tipo_nodo === 'acompanamiento';
+          const isExternal = n.tipo_nodo === 'bien_fisico_tienda' || n.tipo_nodo === 'servicio_fisico_tienda';
+          const formOpts = recursosFormacion
+            .filter((r) => n.tipo_nodo === 'acompanamiento' ? r.tipo_recurso === 'acompanamiento' : r.tipo_recurso !== 'acompanamiento')
+            .map((r) => `<option value="${esc(r.slug)}" ${n.recursoSlug === r.slug ? 'selected' : ''}>[${esc(r.tipo_recurso)}] ${esc(r.titulo)}</option>`)
+            .join('');
+          const expectedCls = n.tipo_nodo === 'bien_fisico_tienda' ? 'bien_fisico_tienda' : 'servicio_fisico_tienda';
+          const extOpts = recursosReservas
+            .filter((r) => r.clasificacion_ecosistema === expectedCls)
+            .map((r) => `<option value="${esc(r.slug)}" ${n.reserva_recurso_slug === r.slug ? 'selected' : ''}>[${esc(r.origen)}] ${esc(r.nombre)}</option>`)
+            .join('');
+
+          return `
+            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 space-y-2 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <strong>Nodo ${nIdx + 1}</strong>
+                <button type="button" data-del-nodo="${eIdx}:${nIdx}" class="text-red-600 hover:underline">Quitar nodo</button>
+              </div>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <label class="block font-semibold mb-0.5">Tipo de nodo</label>
+                  <select data-node-field="${eIdx}:${nIdx}:tipo_nodo" class="ui-control w-full text-xs">
+                    ${nodeTypes.map((t) => `<option value="${esc(t)}" ${n.tipo_nodo === t ? 'selected' : ''}>${esc(nodeTypeLabels[t] || t)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-semibold mb-0.5">Criticidad</label>
+                  <select data-node-field="${eIdx}:${nIdx}:criticidad" class="ui-control w-full text-xs">
+                    <option value="obligatorio" ${n.criticidad === 'obligatorio' ? 'selected' : ''}>Obligatorio</option>
+                    <option value="recomendado" ${n.criticidad === 'recomendado' ? 'selected' : ''}>Recomendado</option>
+                    <option value="opcional" ${n.criticidad === 'opcional' ? 'selected' : ''}>Opcional</option>
+                  </select>
+                </div>
+              </div>
+              ${isInternal ? `
+                <div>
+                  <label class="block font-semibold mb-0.5">Recurso de Formación (Grupo 1)</label>
+                  <select data-node-field="${eIdx}:${nIdx}:recursoSlug" class="ui-control w-full text-xs">
+                    <option value="">Seleccionar recurso publicado...</option>
+                    ${formOpts}
+                  </select>
+                </div>
+              ` : isExternal ? `
+                <div>
+                  <label class="block font-semibold mb-0.5">Elemento de Tienda / Ecosistema Reservas (${expectedCls === 'bien_fisico_tienda' ? 'Grupo 2a' : 'Grupo 2b'})</label>
+                  <select data-node-field="${eIdx}:${nIdx}:reserva_recurso_slug" class="ui-control w-full text-xs">
+                    <option value="">Seleccionar elemento clasificado...</option>
+                    ${extOpts}
+                  </select>
+                </div>
+              ` : `
+                <div>
+                  <label class="block font-semibold mb-0.5">Título del hito o cierre</label>
+                  <input type="text" data-node-field="${eIdx}:${nIdx}:titulo_override" value="${esc(n.titulo_override)}" class="ui-control w-full text-xs" placeholder="Ej: Instalación inicial del meliponario" />
+                </div>
+              `}
+              <div>
+                <label class="block font-semibold mb-0.5">¿Para qué sirve este elemento en esta etapa? *</label>
+                <input type="text" data-node-field="${eIdx}:${nIdx}:rol_en_ruta" value="${esc(n.rol_en_ruta)}" class="ui-control w-full text-xs" placeholder="Explica el propósito práctico dentro del objetivo" />
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="ui-card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-2">
+              <span class="text-xs font-bold uppercase text-[var(--color-brand)]">Etapa ${eIdx + 1}</span>
+              <div class="flex gap-2 text-xs">
+                <button type="button" data-add-nodo="${eIdx}" class="ui-button-secondary !py-1 !px-2.5 text-xs">+ Agregar nodo</button>
+                <button type="button" data-del-etapa="${eIdx}" class="text-red-600 hover:underline">Eliminar etapa</button>
+              </div>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2 text-xs">
+              <div>
+                <label class="block font-semibold mb-1">Título de la etapa *</label>
+                <input type="text" data-et-field="${eIdx}:titulo" value="${esc(et.titulo)}" class="ui-control w-full text-xs" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Duración orientativa</label>
+                <input type="text" data-et-field="${eIdx}:duracion_estimada_texto" value="${esc(et.duracion_estimada_texto)}" class="ui-control w-full text-xs" placeholder="Ej: 1 semana" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-semibold mb-1">Objetivo de etapa</label>
+                <input type="text" data-et-field="${eIdx}:objetivo_etapa" value="${esc(et.objetivo_etapa)}" class="ui-control w-full text-xs" />
+              </div>
+            </div>
+            <div class="space-y-2">${nodosHtml}</div>
+          </article>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-et-field]').forEach((el) => {
+        el.addEventListener('input', () => {
+          const [eIdx, field] = el.getAttribute('data-et-field').split(':');
+          etapas[Number(eIdx)][field] = el.value;
+        });
+      });
+      container.querySelectorAll('[data-node-field]').forEach((el) => {
+        const eventName = el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(eventName, () => {
+          const [eIdx, nIdx, field] = el.getAttribute('data-node-field').split(':');
+          etapas[Number(eIdx)].nodos[Number(nIdx)][field] = el.value;
+          if (field === 'tipo_nodo') render();
+        });
+      });
+      container.querySelectorAll('[data-add-nodo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const eIdx = Number(btn.getAttribute('data-add-nodo'));
+          etapas[eIdx].nodos = etapas[eIdx].nodos || [];
+          etapas[eIdx].nodos.push({
+            codigo: `${rutaSlug}-e${eIdx + 1}-n${etapas[eIdx].nodos.length + 1}-${Date.now().toString(36).slice(-4)}`,
+            orden: etapas[eIdx].nodos.length + 1,
+            tipo_nodo: 'recurso_interno',
+            criticidad: 'obligatorio',
+            titulo_override: '',
+            rol_en_ruta: '',
+            recursoSlug: '',
+            reserva_recurso_slug: '',
+          });
+          render();
+        });
+      });
+      container.querySelectorAll('[data-del-nodo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [eIdx, nIdx] = btn.getAttribute('data-del-nodo').split(':').map(Number);
+          etapas[eIdx].nodos.splice(nIdx, 1);
+          render();
+        });
+      });
+      container.querySelectorAll('[data-del-etapa]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          etapas.splice(Number(btn.getAttribute('data-del-etapa')), 1);
+          render();
+        });
+      });
+    }
+
+    document.getElementById('btn-add-etapa')?.addEventListener('click', () => {
+      const idx = etapas.length + 1;
+      etapas.push({
+        codigo: `${rutaSlug}-etapa-${idx}-${Date.now().toString(36).slice(-4)}`,
+        titulo: `Etapa ${idx}`,
+        orden: idx,
+        objetivo_etapa: '',
+        duracion_estimada_texto: '',
+        nodos: [],
+      });
+      render();
+    });
+
+    async function persist(action) {
+      const normalized = etapas.map((et, eIdx) => ({
+        ...et,
+        orden: eIdx + 1,
+        nodos: (et.nodos || []).map((n, nIdx) => ({ ...n, orden: nIdx + 1 })),
+      }));
+      const ofertaPaquete = {
+        habilitado: document.getElementById('pkg-habilitado')?.checked === true,
+        titulo: document.getElementById('pkg-titulo')?.value || '',
+        descuento_pct: Number(document.getElementById('pkg-descuento')?.value || 0),
+        codigo: document.getElementById('pkg-codigo')?.value || '',
+        incluir_opcionales: document.getElementById('pkg-incluir-opcionales')?.checked === true,
+      };
+      if (msgEl) {
+        msgEl.textContent = 'Guardando...';
+        msgEl.className = 'text-xs text-[var(--color-text-muted)]';
+        msgEl.classList.remove('hidden');
+      }
+      const res = await fetch(`/api/operacion/rutas/${encodeURIComponent(rutaSlug)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, etapas: normalized, oferta_paquete_json: ofertaPaquete }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const detailErr = Array.isArray(json?.blockers) ? json.blockers.join(' · ') : Array.isArray(json?.errors) ? json.errors.join(' · ') : json?.error;
+        if (msgEl) {
+          msgEl.textContent = detailErr || 'Error guardando ruta';
+          msgEl.className = 'text-xs text-red-600';
+        }
+        return;
+      }
+      if (msgEl) {
+        msgEl.textContent = action === 'publish' ? 'Ruta publicada correctamente.' : 'Borrador guardado.';
+        msgEl.className = 'text-xs text-emerald-700';
+      }
+      setTimeout(() => window.location.reload(), 600);
+    }
+
+    document.getElementById('btn-save-ruta')?.addEventListener('click', () => persist('save_structure'));
+    document.getElementById('btn-publish-ruta')?.addEventListener('click', () => persist('publish'));
+
+    render();
+  </script>
+</PortalLayout>

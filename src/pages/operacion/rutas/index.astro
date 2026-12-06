@@ -1,0 +1,176 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import ActionLink from '../../../components/ui/ActionLink.astro';
+import Container from '../../../components/ui/Container.astro';
+import PageHeader from '../../../components/ui/PageHeader.astro';
+import StatusBadge from '../../../components/ui/StatusBadge.astro';
+import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
+import { GOVERNANCE_CAPABILITIES, hasOperatorCapability, normalizeEditorialRoles } from '../../../lib/kh-governance-core.mjs';
+import { normalizeEtapas } from '../../../lib/kh12-routes-core.mjs';
+import { strapiFetch } from '../../../lib/strapi';
+import { CATEGORIAS_MARKETPLACE } from '../../../lib/tema-marca';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) return Astro.redirect('/operacion/login');
+
+const roles = normalizeEditorialRoles(session);
+const canCreate = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+const canAccess = canCreate || hasOperatorCapability(session as any, GOVERNANCE_CAPABILITIES.VIEW_GOVERNANCE);
+if (!canAccess) return Astro.redirect('/operacion');
+
+let rutas: Array<Record<string, any>> = [];
+let marcas: Array<Record<string, any>> = [];
+try {
+  const [pubRes, draftRes, marcasRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('rutas-conocimiento', {
+      status: 'published',
+      populate: { marca: true, etapas: { populate: ['nodos'] } },
+      sort: ['updatedAt:desc'],
+      pagination: { pageSize: 100 },
+    }),
+    strapiFetch<Record<string, any>>('rutas-conocimiento', {
+      status: 'draft',
+      populate: { marca: true, etapas: { populate: ['nodos'] } },
+      sort: ['updatedAt:desc'],
+      pagination: { pageSize: 100 },
+    }),
+    strapiFetch<Record<string, any>>('marcas-origen', {
+      status: 'published',
+      sort: ['nombre:asc'],
+      pagination: { pageSize: 50 },
+    }),
+  ]);
+  const merged = new Map<string, Record<string, any>>();
+  for (const r of draftRes.data || []) merged.set(r.documentId, r);
+  for (const r of pubRes.data || []) merged.set(r.documentId, r);
+  rutas = Array.from(merged.values()).map((r) => ({ ...r, etapas: normalizeEtapas(r.etapas || []) }));
+  marcas = marcasRes.data || [];
+} catch {
+  rutas = [];
+}
+---
+<PortalLayout title="Rutas agregadoras · Studio" activeNav="operacion">
+  <Container class="py-8 space-y-6">
+    <PageHeader
+      eyebrow="Studio · Rutas de conocimiento aplicado (KH-12)"
+      title="Rutas por objetivo"
+      description="Articula cursos, talleres, guías, acompañamientos, ítems de tienda e hitos de aplicación sin clonar contenido ni precios."
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <ActionLink href="/operacion" variant="secondary">← Volver a Mi trabajo</ActionLink>
+    </PageHeader>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
+      <section class="space-y-4">
+        <h2 class="text-base font-bold text-[var(--color-text)]">Rutas registradas ({rutas.length})</h2>
+        {rutas.length === 0 ? (
+          <div class="ui-card p-6 text-sm text-[var(--color-text-muted)]">
+            Aún no hay rutas agregadoras creadas. Usa el formulario lateral para crear la primera (por ejemplo, *"Implementar mi meliponario"*).
+          </div>
+        ) : (
+          <div class="space-y-3">
+            {rutas.map((ruta) => {
+              const totalNodos = (ruta.etapas || []).reduce((acc: number, e: any) => acc + (e.nodos?.length || 0), 0);
+              return (
+                <article class="ui-card p-5 flex flex-wrap items-center justify-between gap-4">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                      <StatusBadge tone={ruta.estado_editorial === 'publicado' ? 'success' : 'warning'}>
+                        {ruta.estado_editorial || 'borrador'}
+                      </StatusBadge>
+                      <span class="text-[var(--color-text-muted)]">{ruta.etapas.length} etapas · {totalNodos} nodos</span>
+                      {ruta.marca?.nombre && <span class="text-[var(--color-text-muted)]">· {ruta.marca.nombre}</span>}
+                    </div>
+                    <h3 class="text-base font-bold text-[var(--color-text)]">{ruta.titulo}</h3>
+                    <p class="text-xs text-[var(--color-text-muted)]">{ruta.objetivo_central}</p>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <a href={`/operacion/rutas/${ruta.slug}`} class="ui-button text-xs">Construir etapas →</a>
+                    {ruta.estado_editorial === 'publicado' && (
+                      <a href={`/rutas/${ruta.slug}`} target="_blank" class="ui-button-secondary text-xs">Ver pública ↗</a>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {canCreate && (
+        <aside class="ui-card p-5 space-y-4">
+          <h2 class="text-base font-bold text-[var(--color-text)]">Nueva ruta agregadora</h2>
+          <form id="form-crear-ruta" class="space-y-3 text-sm">
+            <div>
+              <label for="ruta-titulo" class="block text-xs font-semibold mb-1">Título de la ruta *</label>
+              <input id="ruta-titulo" type="text" required class="ui-control w-full" placeholder="Ej: Implementar mi meliponario" />
+            </div>
+            <div>
+              <label for="ruta-objetivo" class="block text-xs font-semibold mb-1">Objetivo central *</label>
+              <textarea id="ruta-objetivo" rows="2" required class="ui-control w-full" placeholder="Qué implementará o transformará el usuario"></textarea>
+            </div>
+            <div>
+              <label for="ruta-resultado" class="block text-xs font-semibold mb-1">Resultado esperado *</label>
+              <textarea id="ruta-resultado" rows="2" required class="ui-control w-full" placeholder="Evidencia o logro tangible al finalizar"></textarea>
+            </div>
+            <div>
+              <label for="ruta-categoria" class="block text-xs font-semibold mb-1">Categoría</label>
+              <select id="ruta-categoria" class="ui-control w-full">
+                {CATEGORIAS_MARKETPLACE.map((c) => (
+                  <option value={c.slug}>{c.nombreCorto}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label for="ruta-marca" class="block text-xs font-semibold mb-1">Marca ancla</label>
+              <select id="ruta-marca" class="ui-control w-full">
+                <option value="">Transversal / Multi-marca</option>
+                {marcas.map((m) => (
+                  <option value={m.slug}>{m.nombre}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label for="ruta-duracion" class="block text-xs font-semibold mb-1">Duración orientativa</label>
+              <input id="ruta-duracion" type="text" class="ui-control w-full" placeholder="Ej: 6 a 8 semanas a tu ritmo" />
+            </div>
+            <button type="submit" class="ui-button w-full justify-center">Crear ruta y abrir constructor</button>
+            <p id="msg-crear-ruta" class="text-xs hidden"></p>
+          </form>
+        </aside>
+      )}
+    </div>
+  </Container>
+
+  <script is:inline>
+    const formCrear = document.getElementById('form-crear-ruta');
+    formCrear?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('msg-crear-ruta');
+      const payload = {
+        titulo: document.getElementById('ruta-titulo')?.value?.trim(),
+        objetivo_central: document.getElementById('ruta-objetivo')?.value?.trim(),
+        resultado_esperado: document.getElementById('ruta-resultado')?.value?.trim(),
+        categoria_slug: document.getElementById('ruta-categoria')?.value,
+        marcaSlug: document.getElementById('ruta-marca')?.value || undefined,
+        duracion_estimada_texto: document.getElementById('ruta-duracion')?.value?.trim(),
+      };
+      try {
+        const res = await fetch('/api/operacion/rutas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json?.error || 'No se pudo crear la ruta');
+        window.location.href = `/operacion/rutas/${encodeURIComponent(json.ruta.slug)}`;
+      } catch (err) {
+        if (msg) {
+          msg.textContent = err?.message || 'Error creando ruta';
+          msg.className = 'text-xs text-red-600';
+          msg.classList.remove('hidden');
+        }
+      }
+    });
+  </script>
+</PortalLayout>

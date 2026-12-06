@@ -1,0 +1,69 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Hero from '../../components/ui/Hero.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import { loadPublishedRoutesCatalog } from '../../lib/kh12-routes-loader';
+import { CATEGORIA_BY_SLUG } from '../../lib/tema-marca';
+
+const rutas = await loadPublishedRoutesCatalog();
+---
+<PortalLayout title="Rutas de Conocimiento Aplicado · Iwagé Conocimiento" activeNav="explorar">
+  <Hero
+    size="band"
+    image="/images/cursos/hero-naturaleza.webp"
+    eyebrow="Rutas por objetivo"
+    title="Colecciones organizadas para lograr resultados concretos"
+    description="Cada ruta articula cursos, talleres, guías, acompañamientos, insumos de tienda e hitos reales de campo hasta publicar tu logro."
+  >
+    <a slot="actions" href="/explorar" class="ui-button-secondary">Ver recursos individuales</a>
+  </Hero>
+
+  <Container as="section" class="py-8 sm:py-10">
+    {rutas.length === 0 ? (
+      <EmptyState
+        title="Aún no hay rutas publicadas"
+        description="Estamos curando las primeras rutas orientadas a objetivo. Mientras tanto puedes explorar cursos, guías y talleres individuales."
+        actionHref="/explorar"
+        actionLabel="Explorar catálogo"
+      />
+    ) : (
+      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {rutas.map((ruta) => {
+          const etapas = Array.isArray(ruta.etapas) ? ruta.etapas : [];
+          const totalNodos = etapas.reduce((acc: number, e: any) => acc + (Array.isArray(e?.nodos) ? e.nodos.length : 0), 0);
+          const categoria = ruta.categoria_slug ? CATEGORIA_BY_SLUG[ruta.categoria_slug] : null;
+          return (
+            <article class="ui-card flex flex-col justify-between p-6">
+              <div class="space-y-3">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="ui-badge" data-tone="brand">Ruta aplicada</span>
+                  {categoria && <span class="text-[var(--color-text-muted)]">{categoria.nombreCorto}</span>}
+                </div>
+                <h2 class="text-xl font-bold text-[var(--color-text)]">{ruta.titulo}</h2>
+                {ruta.subtitulo && <p class="text-sm font-medium text-[var(--color-text-muted)]">{ruta.subtitulo}</p>}
+                <p class="text-sm leading-relaxed text-[var(--color-text-muted)]">{ruta.objetivo_central}</p>
+              </div>
+              <div class="mt-5 space-y-3 border-t border-[var(--color-border)] pt-4">
+                <div class="flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)]">
+                  <span><strong>{etapas.length}</strong> {etapas.length === 1 ? 'etapa' : 'etapas'}</span>
+                  <span>·</span>
+                  <span><strong>{totalNodos}</strong> {totalNodos === 1 ? 'elemento' : 'elementos'}</span>
+                  {ruta.duracion_estimada_texto && (
+                    <>
+                      <span>·</span>
+                      <span>{ruta.duracion_estimada_texto}</span>
+                    </>
+                  )}
+                </div>
+                <a href={`/rutas/${ruta.slug}`} class="ui-button w-full justify-center">
+                  Ver mapa de la ruta →
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </Container>
+</PortalLayout>

@@ -68,3 +68,17 @@ flowchart LR
    - **Certificación (`D-06`):** resuelta antes de habilitar o revalidar comercialmente programas con horas certificadas y formalizada en `KH-05`.
 2. **Autorización independiente de producción:** ninguna aprobación de staging autoriza despliegue productivo; producción requiere evidencias de pruebas, informe de cambios, riesgos residuales, plan de reversión y aprobación explícita.
 3. **Ajuste de estimaciones:** los 19 sprints nominales son únicamente referencia lógica de secuenciación; el dimensionamiento real se actualizará tras completar `KH-01` y `KH-02`.
+
+
+---
+
+## 4. Extensión Posterior — Fases de Conocimiento Aplicado (`KH-11` y `KH-12`)
+
+| Liberación / Fase | Épica | Alcance técnico y funcional | Gate / Criterio de entrada y salida |
+|---|---|---|---|
+| **Fase 1 (Conocimiento Aplicado)** | **`KH-11`** | Unidades autónomas de acompañamiento especializado, ledger de derechos consumibles, saga de reservas prepagadas, reconciliación financiera y contrato preparatorio `kh11.route-extension.v1` (`DP-013`). | [`../kh-11/GATE-ENTRADA-KH11.md`](../kh-11/GATE-ENTRADA-KH11.md) · [`../kh-11/GATE-KH-11-EVIDENCIAS.md`](../kh-11/GATE-KH-11-EVIDENCIAS.md) |
+| **Fase 2A** | **`KH-12.1`–`KH-12.5`** | Clasificación continua (`clasificacion_ecosistema`) y saneamiento (`D-KH12-09`) en `app_reservas`; reclasificación de `programa_ruta`/`kit_tecnico`; colecciones `ruta-conocimiento`, `etapa-ruta` y `nodo-ruta`; motor derivado + `/rutas/[slug]` + `/mi-aprendizaje` + Studio y ruta piloto *"Implementar mi meliponario"*. | **Entrada:** [`../kh-12/GATE-ENTRADA-KH12.md`](../kh-12/GATE-ENTRADA-KH12.md)<br>**Salida:** `Gate KH-12A` en [`../kh-12/GATE-KH-12-EVIDENCIAS.md`](../kh-12/GATE-KH-12-EVIDENCIAS.md) |
+| **Fase 2B** | **`KH-12.6`** | Paquete comercial de ruta y checkout incremental aplicando `evaluatePriorRightsRecognition` para evitar doble cobro sobre adquisiciones previas. | Requiere `Gate KH-12A` + `Gate Entrada KH-12B` -> `Gate KH-12B` |
+| **Fase 2C** | **`KH-12.7`** | Integración activa opcional con tiendas y servicios del ecosistema (`2a`/`2b`) vía caché referencial y webhooks idempotentes sin acoplar inventario ni logística. | Requiere `Gate KH-12B` + `Gate Entrada KH-12C` -> `Gate KH-12C` |
+
+Detalle completo de épicas, historias atómicas y procesos operativos `P-KH12-01..04` en [`../kh-12/00-plan-maestro-epicas-backlog-kh12.md`](../kh-12/00-plan-maestro-epicas-backlog-kh12.md).

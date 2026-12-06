@@ -304,6 +304,12 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
         let anyOutOfOrder = false;
         let lastReviewReason: string | null = null;
 
+        const isPerComponentV2 =
+          cleanStr(body.identityVersion) === 'v2' ||
+          cleanStr(body.schemaVersion) === 'kh11.event.v2' ||
+          body.isRoutePackage === true ||
+          origenActivacion === 'paquete';
+
         if (
           isActivation &&
           body.snapshotTotalMinor !== undefined &&
@@ -313,12 +319,15 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
           const itemsSum = rawItems.reduce((acc, it) => acc + Number(it.amountInCents || 0), 0);
           const expectedSnapshotTotal = Number(body.snapshotTotalMinor);
           const snapCurrency = cleanStr(body.currency || 'COP').toUpperCase();
-          if (
-            snapCurrency !== 'COP' ||
-            !Number.isFinite(itemsSum) ||
-            !Number.isFinite(expectedSnapshotTotal) ||
-            itemsSum !== expectedSnapshotTotal
-          ) {
+          const invalidTotal = isPerComponentV2
+            ? !Number.isFinite(itemsSum) ||
+              !Number.isFinite(expectedSnapshotTotal) ||
+              itemsSum < 0 ||
+              itemsSum > expectedSnapshotTotal
+            : !Number.isFinite(itemsSum) ||
+              !Number.isFinite(expectedSnapshotTotal) ||
+              itemsSum !== expectedSnapshotTotal;
+          if (snapCurrency !== 'COP' || invalidTotal) {
             anyReview = true;
             lastReviewReason = 'snapshot_amount_mismatch';
           }
@@ -480,8 +489,8 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
             }
           }
 
-          // 5.2: Validar consistencia de monto/moneda para pagos entrantes de Reservas (en eventos individuales)
-          if (isActivation && origenActivacion === 'pago_reservas' && rawItems.length === 1) {
+          // 5.2: Validar consistencia de monto/moneda para pagos entrantes de Reservas (eventos individuales y paquetes KH-12)
+          if (isActivation && ['pago_reservas', 'paquete'].includes(origenActivacion) && rawItems.length === 1) {
             if (oferta?.disponibilidad_comercial === 'preventa') {
               anyReview = true;
               lastReviewReason = 'presale_disabled_v1';
@@ -496,16 +505,36 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
               const expectedCurrency = cleanStr(oferta.moneda || 'COP').toUpperCase() || 'COP';
               const actualCurrency = cleanStr(body.currency || expectedCurrency).toUpperCase();
               const expectedCents = Math.round(Number(oferta.precio_cop || 0) * 100);
+              const isRoutePackage = origenActivacion === 'paquete' || body.isRoutePackage === true;
+              const rawDiscount =
+                item.descuentoMinor !== undefined && item.descuentoMinor !== null
+                  ? item.descuentoMinor
+                  : body.descuentoMinor;
+              const hasDiscountMeta =
+                isRoutePackage &&
+                Boolean(cleanStr(body.snapshotId)) &&
+                rawDiscount !== undefined &&
+                rawDiscount !== null &&
+                rawDiscount !== '';
+              const descuentoMinor = hasDiscountMeta ? Number(rawDiscount) : 0;
+              const validDiscount =
+                Number.isInteger(descuentoMinor) &&
+                descuentoMinor >= 0 &&
+                descuentoMinor <= expectedCents;
+              const expectedNetCents = hasDiscountMeta && validDiscount ? expectedCents - descuentoMinor : expectedCents;
               const providedCents = hasAmount
                 ? Number(itemAmountRaw)
                 : hasMontoCop
                   ? Math.round(Number(body.montoCop) * 100)
-                  : expectedCents;
-              const zeroAuthorizedOk = providedCents === 0 && autorizadoMontoCero;
+                  : expectedNetCents;
+              const zeroAuthorizedOk =
+                providedCents === 0 &&
+                (autorizadoMontoCero || (hasDiscountMeta && validDiscount && expectedNetCents === 0));
               if (
                 actualCurrency !== expectedCurrency ||
                 !Number.isFinite(providedCents) ||
-                (!zeroAuthorizedOk && providedCents !== expectedCents)
+                (hasDiscountMeta && !validDiscount) ||
+                (!zeroAuthorizedOk && providedCents !== expectedNetCents)
               ) {
                 anyReview = true;
                 lastReviewReason = 'payment_amount_or_currency_mismatch';

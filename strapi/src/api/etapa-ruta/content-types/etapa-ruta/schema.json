@@ -1,0 +1,55 @@
+{
+  "kind": "collectionType",
+  "collectionName": "etapas_ruta",
+  "info": {
+    "singularName": "etapa-ruta",
+    "pluralName": "etapas-ruta",
+    "displayName": "Etapa de Ruta",
+    "description": "Etapa ordenada dentro de una ruta de conocimiento aplicado (KH-12)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "titulo": {
+      "type": "string",
+      "required": true
+    },
+    "orden": {
+      "type": "integer",
+      "required": true,
+      "default": 1,
+      "min": 1
+    },
+    "objetivo_etapa": {
+      "type": "text"
+    },
+    "criterio_cierre": {
+      "type": "text"
+    },
+    "requiere_etapa_previa": {
+      "type": "boolean",
+      "default": false
+    },
+    "duracion_estimada_texto": {
+      "type": "string"
+    },
+    "ruta": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::ruta-conocimiento.ruta-conocimiento",
+      "inversedBy": "etapas"
+    },
+    "nodos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::nodo-ruta.nodo-ruta",
+      "mappedBy": "etapa"
+    }
+  }
+}

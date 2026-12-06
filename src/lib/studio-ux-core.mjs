@@ -53,7 +53,7 @@ export const HUMAN_MATURITY_LABELS = {
 export const CREATION_TEMPLATES = [
   {
     id: 'curso',
-    title: 'Curso o Ruta',
+    title: 'Curso estructurado',
     subtitle: 'Organiza módulos, lecciones, lecturas y certificado final.',
     audienceHint: 'Ideal cuando hay varias clases secuenciales o práctica evaluada.',
     defaultTipo: 'curso',

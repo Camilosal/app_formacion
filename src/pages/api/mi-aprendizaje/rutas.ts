@@ -1,0 +1,313 @@
+import type { APIRoute } from 'astro';
+import {
+  EXTERNAL_SERVICE_NODE_STATES,
+  EXTERNAL_STORE_NODE_STATES,
+  generateInitialMilestonesFromRoute,
+  hydrateRoutePersonalStatus,
+} from '../../../lib/kh12-routes-core.mjs';
+import { hydrateActiveRoutesForUser, loadUserRouteHydrationSources } from '../../../lib/kh12-personal-routes';
+import { loadPublishedRoutesCatalog, loadRouteDetailBySlug } from '../../../lib/kh12-routes-loader';
+import { generateMilestoneCode, generateProjectCode, validateProjectOwnership } from '../../../lib/kh-projects-core.mjs';
+import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
+import { strapiCreate, strapiFetch, strapiFetchOne, strapiUpdate } from '../../../lib/strapi';
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
+function inferProjectDomainFromCategory(cat?: string | null): string {
+  switch (String(cat || '').trim()) {
+    case 'agroecologia-meliponicultura':
+      return 'meliponas';
+    case 'arquitectura-mobiliario-espacios':
+      return 'carpinteria_espacios';
+    case 'cafe-gastronomia-origen':
+      return 'cafe';
+    case 'tierras-finanzas-gestion-rural':
+      return 'tierras';
+    default:
+      return 'general';
+  }
+}
+
+export const GET: APIRoute = async ({ request }) => {
+  const session = await getPortalSession(getPortalSessionToken(request.headers.get('cookie')));
+  if (!session) {
+    return json({ ok: false, error: 'Autenticación requerida', code: 'auth_required' }, 401);
+  }
+
+  try {
+    const [sources, publishedRoutes] = await Promise.all([
+      loadUserRouteHydrationSources({
+        subjectKey: session.subjectKey,
+        estudianteDocumentId: session.estudianteDocumentId,
+        email: session.email,
+      }),
+      loadPublishedRoutesCatalog(),
+    ]);
+
+    if (!sources) {
+      return json({ ok: true, reservasDegraded: false, rutasActivas: [] });
+    }
+
+    const result = await hydrateActiveRoutesForUser(sources, publishedRoutes);
+    return json({ ok: true, ...result });
+  } catch (err: any) {
+    return json({ ok: false, error: err?.message || 'Error cargando rutas activas' }, 500);
+  }
+};
+
+export const POST: APIRoute = async ({ request }) => {
+  const session = await getPortalSession(getPortalSessionToken(request.headers.get('cookie')));
+  if (!session) {
+    return json({ ok: false, error: 'Autenticación requerida', code: 'auth_required' }, 401);
+  }
+
+  let body: Record<string, any>;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: 'JSON inválido' }, 400);
+  }
+
+  const action = String(body.action || '').trim();
+  const sources = await loadUserRouteHydrationSources({
+    subjectKey: session.subjectKey,
+    estudianteDocumentId: session.estudianteDocumentId,
+    email: session.email,
+  });
+
+  if (!sources) {
+    return json({ ok: false, error: 'Perfil de estudiante no encontrado', code: 'student_not_found' }, 404);
+  }
+
+  try {
+    if (action === 'iniciar_ruta') {
+      const rutaSlug = String(body.rutaSlug || '').trim();
+      if (!rutaSlug) {
+        return json({ ok: false, error: 'rutaSlug es obligatorio' }, 400);
+      }
+
+      const detail = await loadRouteDetailBySlug(rutaSlug);
+      if (!detail.ruta) {
+        return json({ ok: false, error: 'Ruta no encontrada o no publicada' }, 404);
+      }
+
+      const existing = sources.proyectos.find(
+        (p) => String(p?.ruta_conocimiento?.documentId || '') === String(detail.ruta!.documentId),
+      );
+
+      let proyecto = existing || null;
+      let created = false;
+      if (!proyecto) {
+        const title = String(body.tituloProyecto || '').trim() || `Mi proyecto: ${detail.ruta.titulo}`;
+        const createRes = await strapiCreate<Record<string, any>>('proyectos-usuario', {
+          codigo: generateProjectCode(),
+          subject_key: sources.subjectKey,
+          titulo: title.slice(0, 160),
+          descripcion: String(detail.ruta.objetivo_central || '').slice(0, 1000),
+          dominio: inferProjectDomainFromCategory(detail.ruta.categoria_slug),
+          estado: 'activo',
+          fecha_inicio: new Date().toISOString(),
+          consentimiento_portafolio: false,
+          estudiante: sources.estudianteDocumentId,
+          ruta_conocimiento: detail.ruta.documentId,
+          metadata_json: {
+            ruta_slug: detail.ruta.slug,
+            ruta_nodos_externos: {},
+          },
+        });
+        proyecto = createRes.data;
+        created = true;
+      }
+
+      const existingHitosRes = await strapiFetch<Record<string, any>>('hitos-proyecto', {
+        filters: { proyecto: { documentId: { $eq: proyecto.documentId } } },
+        pagination: { pageSize: 100 },
+      }).catch(() => ({ data: [] }));
+      const existingHitoNodeCodes = new Set(
+        (existingHitosRes.data || []).map((h) => String(h?.metadata_json?.nodo_codigo || '').trim()).filter(Boolean),
+      );
+
+      const templates = generateInitialMilestonesFromRoute({ ruta: detail.ruta, etapas: detail.etapas });
+      let hitosCreados = 0;
+      for (const tpl of templates) {
+        if (existingHitoNodeCodes.has(tpl.nodoCodigo)) continue;
+        await strapiCreate('hitos-proyecto', {
+          codigo: generateMilestoneCode(),
+          subject_key: sources.subjectKey,
+          titulo: tpl.titulo,
+          descripcion: tpl.descripcion,
+          orden: tpl.orden,
+          estado: 'pendiente',
+          ...(tpl.dia_objetivo ? { dia_objetivo: tpl.dia_objetivo } : {}),
+          app_origen: tpl.app_origen,
+          metadata_json: tpl.metadata_json,
+          proyecto: proyecto.documentId,
+        });
+        hitosCreados += 1;
+      }
+
+      return json(
+        {
+          ok: true,
+          action: 'iniciar_ruta',
+          created,
+          hitosCreados,
+          proyecto: {
+            documentId: proyecto.documentId,
+            codigo: proyecto.codigo,
+            titulo: proyecto.titulo,
+          },
+        },
+        created ? 201 : 200,
+      );
+    }
+
+    if (action === 'actualizar_nodo_externo') {
+      const proyectoDocumentId = String(body.proyectoDocumentId || '').trim();
+      const nodoCodigo = String(body.nodoCodigo || '').trim();
+      const estado = String(body.estado || '').trim();
+      const nota = typeof body.nota === 'string' ? body.nota.trim().slice(0, 400) : '';
+
+      if (!proyectoDocumentId || !nodoCodigo || !estado) {
+        return json({ ok: false, error: 'proyectoDocumentId, nodoCodigo y estado son obligatorios' }, 400);
+      }
+
+      const projRes = await strapiFetchOne<Record<string, any>>('proyectos-usuario', proyectoDocumentId, {
+        populate: ['ruta_conocimiento', 'estudiante'],
+      }).catch(() => null);
+      const proyecto = projRes?.data || null;
+      if (!proyecto) return json({ ok: false, error: 'Proyecto no encontrado' }, 404);
+      if (!validateProjectOwnership(proyecto, sources.subjectKey)) {
+        return json({ ok: false, error: 'No tienes permiso sobre este proyecto', code: 'forbidden_project' }, 403);
+      }
+
+      const rutaSlug = String(proyecto?.ruta_conocimiento?.slug || proyecto?.metadata_json?.ruta_slug || '').trim();
+      if (!rutaSlug) return json({ ok: false, error: 'El proyecto no está asociado a una ruta' }, 400);
+
+      const detail = await loadRouteDetailBySlug(rutaSlug);
+      const targetNode = detail.etapas
+        .flatMap((e) => e.nodos || [])
+        .find((n) => String(n.codigo || '') === nodoCodigo);
+      if (!targetNode) return json({ ok: false, error: 'Nodo no encontrado en la ruta' }, 404);
+
+      if (targetNode.tipo_nodo === 'bien_fisico_tienda' && !EXTERNAL_STORE_NODE_STATES.includes(estado)) {
+        return json({ ok: false, error: `Estado inválido para bien físico (${estado}).` }, 400);
+      }
+      if (targetNode.tipo_nodo === 'servicio_fisico_tienda' && !EXTERNAL_SERVICE_NODE_STATES.includes(estado)) {
+        return json({ ok: false, error: `Estado inválido para servicio físico (${estado}).` }, 400);
+      }
+      if (!['bien_fisico_tienda', 'servicio_fisico_tienda'].includes(targetNode.tipo_nodo)) {
+        return json({ ok: false, error: 'Solo los nodos de tienda/servicio externo admiten actualización autodeclarada' }, 400);
+      }
+
+      const prevMeta = proyecto.metadata_json && typeof proyecto.metadata_json === 'object' ? proyecto.metadata_json : {};
+      const prevExt =
+        prevMeta.ruta_nodos_externos && typeof prevMeta.ruta_nodos_externos === 'object'
+          ? prevMeta.ruta_nodos_externos
+          : {};
+      const nextMeta = {
+        ...prevMeta,
+        ruta_nodos_externos: {
+          ...prevExt,
+          [nodoCodigo]: {
+            estado,
+            nota,
+            actualizadoAt: new Date().toISOString(),
+          },
+        },
+      };
+
+      await strapiUpdate('proyectos-usuario', proyecto.documentId, {
+        metadata_json: nextMeta,
+      });
+
+      return json({
+        ok: true,
+        action: 'actualizar_nodo_externo',
+        nodoCodigo,
+        estado,
+      });
+    }
+
+    if (action === 'publicar_logro_ruta') {
+      const proyectoDocumentId = String(body.proyectoDocumentId || '').trim();
+      const resumenLogro = String(body.resumenLogro || '').trim().slice(0, 1500);
+      const publicarEnComunidad = Boolean(body.publicarEnComunidad);
+
+      if (!proyectoDocumentId) {
+        return json({ ok: false, error: 'proyectoDocumentId es obligatorio' }, 400);
+      }
+
+      const projRes = await strapiFetchOne<Record<string, any>>('proyectos-usuario', proyectoDocumentId, {
+        populate: ['ruta_conocimiento', 'hitos', 'estudiante'],
+      }).catch(() => null);
+      const proyecto = projRes?.data || null;
+      if (!proyecto) return json({ ok: false, error: 'Proyecto no encontrado' }, 404);
+      if (!validateProjectOwnership(proyecto, sources.subjectKey)) {
+        return json({ ok: false, error: 'No tienes permiso sobre este proyecto', code: 'forbidden_project' }, 403);
+      }
+
+      const rutaSlug = String(proyecto?.ruta_conocimiento?.slug || '').trim();
+      if (!rutaSlug) return json({ ok: false, error: 'Proyecto sin ruta asociada' }, 400);
+
+      const detail = await loadRouteDetailBySlug(rutaSlug);
+      if (!detail.ruta) return json({ ok: false, error: 'Ruta no encontrada' }, 404);
+
+      const hydrated = hydrateRoutePersonalStatus({
+        ruta: detail.ruta,
+        etapas: detail.etapas,
+        reservasCatalogBySlug: detail.reservasMap,
+        concesiones: sources.concesiones,
+        derechos: sources.derechos,
+        matriculas: sources.matriculas,
+        progresosLeccion: sources.progresosLeccion,
+        proyectoUsuario: proyecto,
+        hitosProyecto: Array.isArray(proyecto.hitos) ? proyecto.hitos : [],
+        entregas: sources.entregas,
+      });
+
+      if (!hydrated.progreso.canCloseLogro) {
+        return json(
+          {
+            ok: false,
+            code: 'ped01_milestones_required',
+            error: 'Debes completar con evidencia verificada los hitos obligatorios antes de cerrar el logro de la ruta.',
+          },
+          422,
+        );
+      }
+
+      const prevMeta = proyecto.metadata_json && typeof proyecto.metadata_json === 'object' ? proyecto.metadata_json : {};
+      const nowIso = new Date().toISOString();
+      await strapiUpdate('proyectos-usuario', proyecto.documentId, {
+        estado: 'completado',
+        consentimiento_portafolio: publicarEnComunidad,
+        ...(resumenLogro ? { descripcion: resumenLogro } : {}),
+        metadata_json: {
+          ...prevMeta,
+          logro_cerrado_at: nowIso,
+          publicado_en_ruta: publicarEnComunidad,
+        },
+      });
+
+      return json({
+        ok: true,
+        action: 'publicar_logro_ruta',
+        estado: 'completado',
+        consentimiento_portafolio: publicarEnComunidad,
+      });
+    }
+
+    return json({ ok: false, error: `Acción no soportada: ${action || '(vacía)'}` }, 400);
+  } catch (err: any) {
+    return json({ ok: false, error: err?.message || 'Error procesando solicitud de ruta' }, 500);
+  }
+};

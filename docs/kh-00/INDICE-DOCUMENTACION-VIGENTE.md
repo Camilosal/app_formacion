@@ -61,3 +61,15 @@
 | **Informe Cierre KH-00R.1** | `0.2.1` | Vigente | Dictamen final `APTO CON CONDICIONES` y checklist de cierre | [`INFORME-CIERRE-KH00R1.md`](./INFORME-CIERRE-KH00R1.md) | — | `KH-00R.1` | Dirección / Arquitectura |
 | **Evidencia AS-IS KH-00 (`01..07`)** | `0.1-audit` | Histórico (con advertencia) | Evidencia original de auditoría AS-IS; usar solo como línea base | [`01-inventario-tecnico-as-is.md`](./01-inventario-tecnico-as-is.md) .. [`07-...`](./07-backlog-riesgos-y-decisiones.md) | — | `KH-00` | Auditoría (congelado) |
 | **ADRs Históricos (`adr/v1-kh00/`)** | `0.1-adr` | Histórico sustituido | Propuestas iniciales de KH-00 sustituidas por `adr/ADR-001..005` | [`adr/v1-kh00/`](./adr/v1-kh00/ADR-001-reconciliacion-modelo-conocimiento-sobre-strapi.md) | — | `KH-00` | Auditoría (congelado) |
+
+
+---
+
+## 3. Extensión Posterior — Bloques `KH-11` y `KH-12` (Registro aditivo)
+
+| Documento | Versión | Estado | Propósito | Ubicación canónica | Épica relacionada |
+|---|---|---|---|---|---|
+| **ADR-009 (Acompañamiento)** | `0.2.0` | Propuesto (`KH-11` ejecutado bajo actas y revalidación bilateral) | Acompañamiento especializado, derechos consumibles, saga y reconciliación | [`adr/ADR-009-ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md`](./adr/ADR-009-ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md) | `KH-11` |
+| **Índice y Evidencias `KH-11`** | `2026-12-06` | Desplegado en producción (`2026-12-06`) | Plan maestro, contrato `kh11.route-extension.v1`, auditoría R1, revalidación y actas | [`../kh-11/README.md`](../kh-11/README.md) · [`../kh-11/GATE-KH-11-EVIDENCIAS.md`](../kh-11/GATE-KH-11-EVIDENCIAS.md) | `KH-11` |
+| **ADR-010 (Rutas Agregadoras)** | `0.4.0` | Alineado en definiciones base — pendiente de aprobación formal | Rutas orientadas a objetivo (`ruta-conocimiento`, `etapa-ruta`, `nodo-ruta`), clasificación `app_reservas`, higiene `D-KH12-09` y retiro `programa_ruta`/`kit_tecnico` | [`adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md`](./adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) | `KH-12` |
+| **Plan Maestro, Épicas, Matriz, Spec y Gates `KH-12`** | `0.1.0` | Planeación cerrada — `NO-GO` hasta aprobación de `GATE-ENTRADA-KH12` | Fases `2A`/`2B`/`2C`, épicas `KH-12.1`..`KH-12.7`, procesos `P-KH12-01..04`, matriz `223+6` y especificación técnica `Fase 2A` | [`../kh-12/README.md`](../kh-12/README.md) · [`../kh-12/00-plan-maestro-epicas-backlog-kh12.md`](../kh-12/00-plan-maestro-epicas-backlog-kh12.md) · [`../kh-12/GATE-ENTRADA-KH12.md`](../kh-12/GATE-ENTRADA-KH12.md) | `KH-12` |

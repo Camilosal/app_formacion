@@ -270,6 +270,7 @@ export async function syncRecursoToReservas(
     origen: mapFormacionOrigenToReservas(marcaSlug, recurso?.marca),
     origen_id: edicion?.documentId || recurso.documentId,
     origen_slug: recursoSlug,
+    clasificacion_ecosistema: 'asociado_formacion',
     requiere_pago: oferta ? !oferta.es_gratuita && Number(oferta.precio_cop || 0) > 0 : false,
     precio_base: oferta?.precio_cop !== undefined ? Number(oferta.precio_cop) : null,
     moneda: oferta?.moneda || 'COP',
