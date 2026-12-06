@@ -127,9 +127,9 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
         </Alert>
       )}
 
-      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
-        <div class="space-y-6 min-w-0">
-          <header class="ui-card p-6 sm:p-8 space-y-4">
+      <div class="space-y-6 min-w-0">
+        <header class="ui-card p-6 sm:p-8 space-y-5">
+          <div class="space-y-4">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="ui-badge" data-tone="brand">Ruta de conocimiento aplicado</span>
               {categoria && <span class="ui-badge" data-tone="neutral">{categoria.nombreCorto}</span>}
@@ -139,7 +139,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
             </div>
             <h1 class="ui-title">{ruta.titulo}</h1>
             {ruta.subtitulo && <p class="text-base text-[var(--color-text-muted)]">{ruta.subtitulo}</p>}
-            <div class="grid gap-4 sm:grid-cols-2 pt-2">
+            <div class="grid gap-4 sm:grid-cols-2 pt-1">
               <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-4">
                 <p class="text-xs font-bold uppercase tracking-wide text-[var(--color-brand)]">Objetivo de la ruta</p>
                 <p class="mt-1 text-sm text-[var(--color-text)]">{ruta.objetivo_central}</p>
@@ -152,9 +152,231 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
             <p class="text-xs text-[var(--color-text-muted)]">
               Composición real: <strong>{hydrated.etapas.length}</strong> etapas · <strong>{totalNodos}</strong> elementos articulados
             </p>
-          </header>
+          </div>
 
-          <!-- Tabs principales -->
+          <!-- Estado del usuario integrado dentro de la tarjeta principal -->
+          <div class="border-t border-[var(--color-border)] pt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="space-y-1.5 min-w-0 flex-1">
+              <h2 class="text-base font-bold text-[var(--color-text)]">Tu estado en esta ruta</h2>
+              {session ? (
+                activeProject ? (
+                  <div class="space-y-2 max-w-xl">
+                    <div class="flex items-center justify-between text-xs">
+                      <span>Proyecto activo: <strong>{activeProject.titulo}</strong></span>
+                      <strong>{hydrated.progreso.porcentaje}%</strong>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]">
+                      <div class="h-full bg-[var(--color-brand)]" style={`width: ${hydrated.progreso.porcentaje}%`}></div>
+                    </div>
+                  </div>
+                ) : (
+                  <p class="text-xs text-[var(--color-text-muted)]">
+                    Inicia la ruta para crear tu proyecto personal y llevar trazabilidad unificada de avances, insumos e hitos.
+                  </p>
+                )
+              ) : (
+                <p class="text-xs text-[var(--color-text-muted)]">
+                  Ingresa con tu cuenta para ver qué cursos o guías ya tienes disponibles y guardar tu avance por etapas.
+                </p>
+              )}
+              <p id="msg-iniciar-ruta" class="text-xs hidden"></p>
+            </div>
+
+            <div class="shrink-0">
+              {session ? (
+                activeProject ? (
+                  <a href="/mi-aprendizaje" class="ui-button-secondary text-xs">Ir a Mi aprendizaje →</a>
+                ) : (
+                  <button type="button" id="btn-iniciar-ruta" data-ruta-slug={ruta.slug} class="ui-button">
+                    Iniciar ruta y crear mi proyecto
+                  </button>
+                )
+              ) : (
+                <a href={loginRedirectHref} class="ui-button">Ingresar para iniciar ruta</a>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <!-- Tarjetas secundarias debajo (resumen en cuenta y paquete incremental) -->
+        {session && (
+          <section class="ui-card p-5 sm:p-6 grid gap-4 md:grid-cols-2 text-xs">
+            <div>
+              <p class="font-bold text-[var(--color-text)]">Ya disponible en tu cuenta ({hydrated.resumenCuenta.yaDisponibles.length})</p>
+              {hydrated.resumenCuenta.yaDisponibles.length === 0 ? (
+                <p class="mt-1 text-[var(--color-text-muted)]">Aún no tienes elementos previos de esta ruta.</p>
+              ) : (
+                <ul class="mt-1.5 space-y-1 text-[var(--color-text-muted)]">
+                  {hydrated.resumenCuenta.yaDisponibles.map((item: any) => (
+                    <li>✓ {item.titulo}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p class="font-bold text-[var(--color-text)]">Pendiente por adquirir o gestionar ({hydrated.resumenCuenta.pendientesAdquirir.length})</p>
+              {hydrated.resumenCuenta.pendientesAdquirir.length === 0 ? (
+                <p class="mt-1 text-[var(--color-brand)] font-semibold">Tienes todos los elementos clave listos.</p>
+              ) : (
+                <ul class="mt-1.5 space-y-1 text-[var(--color-text-muted)]">
+                  {hydrated.resumenCuenta.pendientesAdquirir.map((item: any) => (
+                    <li>• {item.titulo}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+
+        {routeQuote && (routeQuote.paquete?.habilitado || routeQuote.resumen.totalItemsConocimiento > 0) && (
+          <section class="ui-card p-5 sm:p-6 space-y-4 text-xs" id="route-package-box">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-[var(--color-text)]">Paquete incremental</h2>
+              {routeQuote.paquete?.habilitado && routeQuote.paquete.descuento_pct_aplicado > 0 && (
+                <span class="ui-badge" data-tone="success">
+                  -{routeQuote.paquete.descuento_pct_aplicado}% faltantes
+                </span>
+              )}
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2 items-start">
+              <div class="space-y-3">
+                {routeQuote.includedAlreadyOwned.length > 0 && (
+                  <div class="rounded-lg bg-emerald-50/70 border border-emerald-200 p-3 space-y-1">
+                    <p class="font-semibold text-emerald-900">
+                      Ya tienes {routeQuote.includedAlreadyOwned.length} · Excluido de cobro ($0)
+                    </p>
+                    <ul class="space-y-0.5 text-emerald-800">
+                      {routeQuote.includedAlreadyOwned.map((it: any) => (
+                        <li class="flex items-center justify-between gap-2">
+                          <span>✓ {it.titulo}</span>
+                          <span class="font-semibold">$0</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {(routeQuote.missingPaidItems.length > 0 || routeQuote.missingFreeItems.length > 0) && (
+                  <div class="space-y-1">
+                    <p class="font-semibold text-[var(--color-text)]">
+                      Te faltan {routeQuote.missingPaidItems.length + routeQuote.missingFreeItems.length} elementos de formación
+                    </p>
+                    <ul class="space-y-1 text-[var(--color-text-muted)]">
+                      {routeQuote.missingPaidItems.map((it: any) => (
+                        <li class="flex items-center justify-between gap-2">
+                          <span>• {it.titulo}</span>
+                          <span class="font-semibold text-[var(--color-text)]">
+                            {it.descuentoCop > 0 ? (
+                              <span>
+                                <s class="text-[var(--color-text-muted)] font-normal mr-1">{fmtCop(it.precioCatalogoCop)}</s>
+                                {fmtCop(it.precioFinalCop)}
+                              </span>
+                            ) : (
+                              fmtCop(it.precioFinalCop)
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                      {routeQuote.missingFreeItems.map((it: any) => (
+                        <li class="flex items-center justify-between gap-2">
+                          <span>• {it.titulo}</span>
+                          <span class="font-semibold text-emerald-700">Gratis</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {routeQuote.excludedExternalItems.length > 0 && (
+                  <p class="text-[11px] text-[var(--color-text-muted)]">
+                    {routeQuote.excludedExternalItems.length} insumos/servicios físicos de tienda se gestionan aparte en su etapa y no se suman al paquete.
+                  </p>
+                )}
+              </div>
+
+              <div class="space-y-3">
+                <div class="rounded-lg bg-[var(--color-surface-muted)] p-3 space-y-1">
+                  {routeQuote.resumen.ahorroPreviosCop > 0 && (
+                    <div class="flex items-center justify-between text-[var(--color-text-muted)]">
+                      <span>Descuento por derechos previos</span>
+                      <span>-{fmtCop(routeQuote.resumen.ahorroPreviosCop)}</span>
+                    </div>
+                  )}
+                  {routeQuote.resumen.descuentoPaqueteCop > 0 && (
+                    <div class="flex items-center justify-between text-emerald-700 font-medium">
+                      <span>Ahorro por paquete</span>
+                      <span>-{fmtCop(routeQuote.resumen.descuentoPaqueteCop)}</span>
+                    </div>
+                  )}
+                  <div class="flex items-center justify-between text-sm font-bold text-[var(--color-text)] pt-1 border-t border-[var(--color-border)]">
+                    <span>Total incremental</span>
+                    <span data-package-total>{fmtCop(routeQuote.resumen.totalPagarCop)}</span>
+                  </div>
+                </div>
+
+                {routeQuote.paquete?.habilitado && (
+                  routeQuote.nadaPorPagar ? (
+                    <p class="text-xs font-semibold text-emerald-700">
+                      Ya cuentas con todo el contenido de conocimiento de esta ruta.
+                    </p>
+                  ) : routeQuote.checkoutGratuito ? (
+                    session ? (
+                      <div class="space-y-2">
+                        <button
+                          type="button"
+                          id="btn-activar-paquete-ruta"
+                          data-ruta-slug={ruta.slug}
+                          class="ui-button w-full justify-center"
+                        >
+                          Activar faltantes gratuitos
+                        </button>
+                        <p id="msg-checkout-ruta" class="text-xs hidden"></p>
+                      </div>
+                    ) : (
+                      <a href={loginRedirectHref} class="ui-button-secondary w-full justify-center text-xs">
+                        Ingresa para activar los gratuitos
+                      </a>
+                    )
+                  ) : (
+                    <form id="form-checkout-ruta" data-ruta-slug={ruta.slug} class="space-y-2">
+                      <div class="grid gap-2 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          name="nombre"
+                          required
+                          placeholder="Nombre completo"
+                          value={session?.nombre || ''}
+                          class="ui-control text-xs"
+                        />
+                        <input
+                          type="email"
+                          name="email"
+                          required
+                          placeholder="Correo electrónico"
+                          value={session?.email || ''}
+                          class="ui-control text-xs"
+                        />
+                      </div>
+                      <input
+                        type="tel"
+                        name="telefono"
+                        placeholder="WhatsApp / teléfono (opcional)"
+                        class="ui-control text-xs"
+                      />
+                      <button type="submit" id="btn-checkout-ruta" class="ui-button w-full justify-center">
+                        Adquirir faltantes · {fmtCop(routeQuote.resumen.totalPagarCop)}
+                      </button>
+                      <p id="msg-checkout-ruta" class="text-xs hidden"></p>
+                    </form>
+                  )
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <!-- Tabs principales -->
           <div class="border-b border-[var(--color-border)] flex flex-wrap gap-1" role="tablist" aria-label="Vistas de la ruta">
             <button
               type="button"
@@ -206,13 +428,13 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                   )}
                 </header>
 
-                <div class="space-y-3">
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
                   {(etapa.nodos || []).map((nodo: any) => {
                     const isExternal = nodo.tipo_nodo === 'bien_fisico_tienda' || nodo.tipo_nodo === 'servicio_fisico_tienda';
                     const extStates = nodo.tipo_nodo === 'bien_fisico_tienda' ? EXTERNAL_STORE_NODE_STATES : EXTERNAL_SERVICE_NODE_STATES;
                     return (
-                      <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div class="space-y-1 min-w-0">
+                      <article class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col justify-between gap-4 h-full">
+                        <div class="space-y-2 min-w-0">
                           <div class="flex flex-wrap items-center gap-2 text-[11px]">
                             <span class="ui-badge" data-tone={isExternal ? 'warning' : nodo.tipo_nodo === 'cierre_logro' ? 'success' : 'neutral'}>
                               {ROUTE_NODE_TYPE_LABELS[nodo.tipo_nodo] || nodo.tipo_nodo}
@@ -225,7 +447,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                               <span class="ui-badge" data-tone="warning">Elemento en actualización</span>
                             )}
                           </div>
-                          <h3 class="text-base font-bold text-[var(--color-text)]">{nodo.tituloVisible}</h3>
+                          <h3 class="text-base font-bold text-[var(--color-text)] leading-snug">{nodo.tituloVisible}</h3>
                           <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">{nodo.rol_en_ruta}</p>
                           {isExternal && (nodo.precioReferenciaCop !== null || nodo.disponibleTienda || nodo.estadoSincronizacionOrigen === 'webhook_reservas') && (
                             <p class="text-[11px] text-[var(--color-text-muted)] flex flex-wrap items-center gap-2 pt-0.5">
@@ -246,13 +468,13 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                           )}
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <div class="pt-3 border-t border-[var(--color-border)]/70 flex flex-col gap-2 mt-auto">
                           {isExternal && activeProject && (
                             <select
                               aria-label={`Estado para ${nodo.tituloVisible}`}
                               data-ext-node-select={nodo.codigo}
                               data-project-id={activeProject.documentId}
-                              class="ui-control text-xs !py-1.5"
+                              class="ui-control text-xs !py-1.5 w-full"
                             >
                               {extStates.map((st) => (
                                 <option value={st} selected={nodo.estadoPersonal === st}>{st.replace(/_/g, ' ')}</option>
@@ -262,7 +484,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
 
                           {nodo.tipo_nodo === 'cierre_logro' && activeProject ? (
                             nodo.canCloseLogro ? (
-                              <a href="#cierre-logro" class="ui-button text-xs">Publicar logro →</a>
+                              <a href="#cierre-logro" class="ui-button text-xs w-full justify-center">Publicar logro →</a>
                             ) : (
                               <span class="text-xs text-[var(--color-text-muted)]">Completa los hitos con evidencia para cerrar</span>
                             )
@@ -271,13 +493,13 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                               href={nodo.href}
                               target={isExternal && nodo.href.startsWith('http') ? '_blank' : undefined}
                               rel={isExternal && nodo.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                              class="ui-button-secondary text-xs"
+                              class="ui-button-secondary text-xs w-full justify-center"
                             >
                               {isExternal ? 'Abrir en tienda / reservas ↗' : nodo.disponibleEnCuenta ? 'Abrir →' : 'Ver detalle →'}
                             </a>
                           ) : null}
                         </div>
-                      </div>
+                      </article>
                     );
                   })}
                 </div>
@@ -369,219 +591,6 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
               </div>
             )}
           </section>
-        </div>
-
-        <!-- Barra lateral de estado del usuario -->
-        <aside class="ui-card p-6 space-y-5 lg:sticky lg:top-24">
-          <div class="space-y-2">
-            <h2 class="text-base font-bold text-[var(--color-text)]">Tu estado en esta ruta</h2>
-            {session ? (
-              activeProject ? (
-                <div class="space-y-3">
-                  <div>
-                    <div class="mb-1 flex items-center justify-between text-xs">
-                      <span>Avance obligatorio</span>
-                      <strong>{hydrated.progreso.porcentaje}%</strong>
-                    </div>
-                    <div class="h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]">
-                      <div class="h-full bg-[var(--color-brand)]" style={`width: ${hydrated.progreso.porcentaje}%`}></div>
-                    </div>
-                  </div>
-                  <p class="text-xs text-[var(--color-text-muted)]">
-                    Proyecto activo: <strong>{activeProject.titulo}</strong>
-                  </p>
-                  <a href="/mi-aprendizaje" class="ui-button-secondary w-full justify-center text-xs">Ir a Mi aprendizaje →</a>
-                </div>
-              ) : (
-                <div class="space-y-3">
-                  <p class="text-xs text-[var(--color-text-muted)]">
-                    Inicia la ruta para crear tu proyecto personal y llevar trazabilidad unificada de avances, insumos e hitos.
-                  </p>
-                  <button type="button" id="btn-iniciar-ruta" data-ruta-slug={ruta.slug} class="ui-button w-full justify-center">
-                    Iniciar ruta y crear mi proyecto
-                  </button>
-                  <p id="msg-iniciar-ruta" class="text-xs hidden"></p>
-                </div>
-              )
-            ) : (
-              <div class="space-y-3">
-                <p class="text-xs text-[var(--color-text-muted)]">
-                  Ingresa con tu cuenta para ver qué cursos o guías ya tienes disponibles y guardar tu avance por etapas.
-                </p>
-                <a href={loginRedirectHref} class="ui-button w-full justify-center">Ingresar para iniciar ruta</a>
-              </div>
-            )}
-          </div>
-
-          {routeQuote && (routeQuote.paquete?.habilitado || routeQuote.resumen.totalItemsConocimiento > 0) && (
-            <div class="border-t border-[var(--color-border)] pt-4 space-y-3 text-xs" id="route-package-box">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-bold text-[var(--color-text)]">Paquete incremental</h3>
-                {routeQuote.paquete?.habilitado && routeQuote.paquete.descuento_pct_aplicado > 0 && (
-                  <span class="ui-badge" data-tone="success">
-                    -{routeQuote.paquete.descuento_pct_aplicado}% faltantes
-                  </span>
-                )}
-              </div>
-
-              {routeQuote.includedAlreadyOwned.length > 0 && (
-                <div class="rounded-lg bg-emerald-50/70 border border-emerald-200 p-2.5 space-y-1">
-                  <p class="font-semibold text-emerald-900">
-                    Ya tienes {routeQuote.includedAlreadyOwned.length} · Excluido de cobro ($0)
-                  </p>
-                  <ul class="space-y-0.5 text-emerald-800">
-                    {routeQuote.includedAlreadyOwned.map((it: any) => (
-                      <li class="flex items-center justify-between gap-2">
-                        <span>✓ {it.titulo}</span>
-                        <span class="font-semibold">$0</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {(routeQuote.missingPaidItems.length > 0 || routeQuote.missingFreeItems.length > 0) && (
-                <div class="space-y-1">
-                  <p class="font-semibold text-[var(--color-text)]">
-                    Te faltan {routeQuote.missingPaidItems.length + routeQuote.missingFreeItems.length} elementos de formación
-                  </p>
-                  <ul class="space-y-1 text-[var(--color-text-muted)]">
-                    {routeQuote.missingPaidItems.map((it: any) => (
-                      <li class="flex items-center justify-between gap-2">
-                        <span>• {it.titulo}</span>
-                        <span class="font-semibold text-[var(--color-text)]">
-                          {it.descuentoCop > 0 ? (
-                            <span>
-                              <s class="text-[var(--color-text-muted)] font-normal mr-1">{fmtCop(it.precioCatalogoCop)}</s>
-                              {fmtCop(it.precioFinalCop)}
-                            </span>
-                          ) : (
-                            fmtCop(it.precioFinalCop)
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                    {routeQuote.missingFreeItems.map((it: any) => (
-                      <li class="flex items-center justify-between gap-2">
-                        <span>• {it.titulo}</span>
-                        <span class="font-semibold text-emerald-700">Gratis</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {routeQuote.excludedExternalItems.length > 0 && (
-                <p class="text-[11px] text-[var(--color-text-muted)]">
-                  {routeQuote.excludedExternalItems.length} insumos/servicios físicos de tienda se gestionan aparte en su etapa y no se suman al paquete.
-                </p>
-              )}
-
-              <div class="rounded-lg bg-[var(--color-surface-muted)] p-3 space-y-1">
-                {routeQuote.resumen.ahorroPreviosCop > 0 && (
-                  <div class="flex items-center justify-between text-[var(--color-text-muted)]">
-                    <span>Descuento por derechos previos</span>
-                    <span>-{fmtCop(routeQuote.resumen.ahorroPreviosCop)}</span>
-                  </div>
-                )}
-                {routeQuote.resumen.descuentoPaqueteCop > 0 && (
-                  <div class="flex items-center justify-between text-emerald-700 font-medium">
-                    <span>Ahorro por paquete</span>
-                    <span>-{fmtCop(routeQuote.resumen.descuentoPaqueteCop)}</span>
-                  </div>
-                )}
-                <div class="flex items-center justify-between text-sm font-bold text-[var(--color-text)] pt-1 border-t border-[var(--color-border)]">
-                  <span>Total incremental</span>
-                  <span data-package-total>{fmtCop(routeQuote.resumen.totalPagarCop)}</span>
-                </div>
-              </div>
-
-              {routeQuote.paquete?.habilitado && (
-                routeQuote.nadaPorPagar ? (
-                  <p class="text-xs font-semibold text-emerald-700">
-                    Ya cuentas con todo el contenido de conocimiento de esta ruta.
-                  </p>
-                ) : routeQuote.checkoutGratuito ? (
-                  session ? (
-                    <div class="space-y-2">
-                      <button
-                        type="button"
-                        id="btn-activar-paquete-ruta"
-                        data-ruta-slug={ruta.slug}
-                        class="ui-button w-full justify-center"
-                      >
-                        Activar faltantes gratuitos
-                      </button>
-                      <p id="msg-checkout-ruta" class="text-xs hidden"></p>
-                    </div>
-                  ) : (
-                    <a href={loginRedirectHref} class="ui-button-secondary w-full justify-center text-xs">
-                      Ingresa para activar los gratuitos
-                    </a>
-                  )
-                ) : (
-                  <form id="form-checkout-ruta" data-ruta-slug={ruta.slug} class="space-y-2">
-                    <input
-                      type="text"
-                      name="nombre"
-                      required
-                      placeholder="Nombre completo"
-                      value={session?.nombre || ''}
-                      class="ui-control text-xs"
-                    />
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      placeholder="Correo electrónico"
-                      value={session?.email || ''}
-                      class="ui-control text-xs"
-                    />
-                    <input
-                      type="tel"
-                      name="telefono"
-                      placeholder="WhatsApp / teléfono (opcional)"
-                      class="ui-control text-xs"
-                    />
-                    <button type="submit" id="btn-checkout-ruta" class="ui-button w-full justify-center">
-                      Adquirir faltantes · {fmtCop(routeQuote.resumen.totalPagarCop)}
-                    </button>
-                    <p id="msg-checkout-ruta" class="text-xs hidden"></p>
-                  </form>
-                )
-              )}
-            </div>
-          )}
-
-          {session && (
-            <div class="border-t border-[var(--color-border)] pt-4 space-y-3 text-xs">
-              <div>
-                <p class="font-bold text-[var(--color-text)]">Ya disponible en tu cuenta ({hydrated.resumenCuenta.yaDisponibles.length})</p>
-                {hydrated.resumenCuenta.yaDisponibles.length === 0 ? (
-                  <p class="mt-1 text-[var(--color-text-muted)]">Aún no tienes elementos previos de esta ruta.</p>
-                ) : (
-                  <ul class="mt-1.5 space-y-1 text-[var(--color-text-muted)]">
-                    {hydrated.resumenCuenta.yaDisponibles.map((item: any) => (
-                      <li>✓ {item.titulo}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div>
-                <p class="font-bold text-[var(--color-text)]">Pendiente por adquirir o gestionar ({hydrated.resumenCuenta.pendientesAdquirir.length})</p>
-                {hydrated.resumenCuenta.pendientesAdquirir.length === 0 ? (
-                  <p class="mt-1 text-[var(--color-brand)] font-semibold">Tienes todos los elementos clave listos.</p>
-                ) : (
-                  <ul class="mt-1.5 space-y-1 text-[var(--color-text-muted)]">
-                    {hydrated.resumenCuenta.pendientesAdquirir.map((item: any) => (
-                      <li>• {item.titulo}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          )}
-        </aside>
       </div>
     </Container>
   )}
