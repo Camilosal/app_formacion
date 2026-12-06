@@ -40,6 +40,11 @@ import {
 import { listGovernanceAudit, loadEditableResourceBundle } from '../../../lib/kh-governance-audit';
 import { loadProgramCourseStructureCheck } from '../../../lib/course-structure-server';
 import { evaluateResourceStructureMinimums } from '../../../lib/resource-structure-core.mjs';
+import {
+  resolveResourceShowcaseMedia,
+  SHOWCASE_MEDIA_TYPE_LABELS,
+  SHOWCASE_MEDIA_TYPES,
+} from '../../../lib/resource-showcase-core.mjs';
 import { evaluateBundleReadiness, selectOfferForRequest } from '../../../lib/kh-resource-loader';
 import {
   HUMAN_EDITORIAL_STATE_LABELS,
@@ -145,6 +150,7 @@ try {
 }
 
 const resourceStructureCheck = evaluateResourceStructureMinimums(rec, { ediciones: bundle.ediciones });
+const initialShowcaseItems = resolveResourceShowcaseMedia(rec);
 
 const checklist = translateReadinessToChecklist(readiness, {
   tipoRecurso: rec.tipo_recurso,
@@ -483,6 +489,82 @@ const STEPS = [
               </div>
             </form>
           </div>
+
+          <!-- Galería visual y video de presentación -->
+          <div class="ui-card p-6 space-y-4 text-xs" id="showcase-editor-card">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)]">Galería visual y video de presentación</h2>
+                <p class="text-[var(--color-text-muted)] mt-0.5">
+                  Muestra capturas de pantalla, páginas de ejemplo, fotos en contexto o un video breve en la ficha pública.
+                </p>
+              </div>
+              <button type="button" id="btn-save-showcase" class="ui-button text-xs cursor-pointer">
+                Guardar galería visual
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <form id="form-showcase-upload-img" class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 p-4 space-y-2.5">
+                <p class="font-bold text-[var(--color-text)]">Subir imagen o captura de pantalla</p>
+                <label class="block">
+                  <span class="font-semibold">Tipo visual</span>
+                  <select name="tipo" class="mt-1 w-full ui-control">
+                    {SHOWCASE_MEDIA_TYPES.filter((t) => t !== 'video').map((t) => (
+                      <option value={t}>{SHOWCASE_MEDIA_TYPE_LABELS[t]}</option>
+                    ))}
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="font-semibold">Título corto</span>
+                  <input name="titulo" placeholder="Ej. Captura de la herramienta en uso" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold">Pie explicativo (opcional)</span>
+                  <input name="pie" placeholder="Ej. Qué se ve o qué resuelve este paso" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold">Archivo (JPG, PNG, WEBP, GIF, AVIF · máx. 8 MB)</span>
+                  <input type="file" name="imagen" accept="image/*" required class="mt-1 w-full ui-control" />
+                </label>
+                <button type="submit" class="ui-button-secondary text-xs cursor-pointer">
+                  Subir y agregar a la galería
+                </button>
+              </form>
+
+              <form id="form-showcase-add-video" class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 p-4 space-y-2.5">
+                <p class="font-bold text-[var(--color-text)]">Añadir video de presentación</p>
+                <label class="block">
+                  <span class="font-semibold">URL de YouTube, Vimeo, Bunny o Cloudflare Stream</span>
+                  <input
+                    name="url"
+                    type="url"
+                    required
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    class="mt-1 w-full ui-control"
+                  />
+                </label>
+                <label class="block">
+                  <span class="font-semibold">Título del video</span>
+                  <input name="titulo" placeholder="Ej. Recorrido rápido en 60 segundos" class="mt-1 w-full ui-control" />
+                </label>
+                <label class="block">
+                  <span class="font-semibold">Pie explicativo (opcional)</span>
+                  <input name="pie" placeholder="Ej. Qué aprenderás antes de empezar" class="mt-1 w-full ui-control" />
+                </label>
+                <button type="submit" class="ui-button-secondary text-xs cursor-pointer">
+                  Agregar video a la galería
+                </button>
+              </form>
+            </div>
+
+            <div class="space-y-2">
+              <p class="font-semibold text-[var(--color-text)]">
+                Elementos en la galería (<span id="showcase-items-count">{initialShowcaseItems.length}</span> / 12)
+              </p>
+              <div id="showcase-items-list" class="space-y-2"></div>
+            </div>
+          </div>
         </section>
 
         <!-- PASO 2: Entrega y equipo -->
@@ -707,6 +789,10 @@ const STEPS = [
                   <label class="block sm:col-span-2">
                     <span class="font-semibold">Selecciona el archivo desde tu equipo</span>
                     <input type="file" name="archivo" required class="mt-1 w-full ui-control" />
+                  </label>
+                  <label class="flex items-center gap-2 sm:col-span-2 cursor-pointer text-xs text-[var(--color-text)]">
+                    <input type="checkbox" name="generar_vistas_previas" value="1" checked />
+                    <span>Generar automáticamente vistas previas (primeras 3 páginas) si el archivo es PDF</span>
                   </label>
                   <button type="submit" class="ui-button cursor-pointer">Subir archivo entregable</button>
                 </form>
@@ -1238,6 +1324,7 @@ const STEPS = [
       recursoMadurez: rec.madurez_tecnica || 'preliminar',
       recursoMarcaId: rec.marca?.documentId || '',
       recursoMarcaSlug: rec.marca?.slug || '',
+      initialShowcaseItems,
       acompJsonInitial: acompJson,
       initialStep,
     }}
@@ -1534,11 +1621,211 @@ const STEPS = [
         const res = await fetch('/api/operacion/recursos/activos/upload', { method: 'POST', body: fd });
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.ok) {
-          showToast('Archivo subido correctamente.', 'success');
-          setTimeout(() => window.location.reload(), 500);
+          const prevCount = Array.isArray(j.pdfPreviews) ? j.pdfPreviews.length : 0;
+          const msg =
+            prevCount > 0
+              ? `Archivo subido correctamente y ${prevCount} página(s) agregada(s) a la galería visual.`
+              : 'Archivo subido correctamente.';
+          showToast(msg, 'success');
+          setTimeout(() => window.location.reload(), 600);
         } else {
           showToast(j.error || 'No se pudo subir el archivo.', 'danger');
         }
+      });
+
+      // Editor de galería visual y video de presentación
+      let showcaseItems = Array.isArray(initialShowcaseItems)
+        ? initialShowcaseItems.map((it) => ({ ...it }))
+        : [];
+      const showcaseListEl = document.getElementById('showcase-items-list');
+      const showcaseCountEl = document.getElementById('showcase-items-count');
+      const showcaseTypeLabels = {
+        imagen: 'Foto en contexto',
+        captura_herramienta: 'Captura de herramienta',
+        muestra_documento: 'Página de muestra',
+        video: 'Video de presentación',
+      };
+
+      function renderShowcaseEditorList() {
+        if (!showcaseListEl) return;
+        if (showcaseCountEl) showcaseCountEl.textContent = String(showcaseItems.length);
+        showcaseListEl.innerHTML = '';
+
+        if (showcaseItems.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-[var(--color-text-muted)] italic';
+          empty.textContent = 'Aún no hay imágenes, capturas ni videos cargados en la galería.';
+          showcaseListEl.appendChild(empty);
+          return;
+        }
+
+        showcaseItems.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className =
+            'rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 flex flex-col sm:flex-row sm:items-center gap-3';
+
+          const thumbUrl = item.posterUrl || item.url || '';
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className =
+            'h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] flex items-center justify-center text-[10px] text-[var(--color-text-muted)]';
+          if (thumbUrl) {
+            const img = document.createElement('img');
+            img.src = thumbUrl;
+            img.alt = item.titulo || 'Vista previa';
+            img.className = 'h-full w-full object-cover';
+            thumbWrap.appendChild(img);
+          } else {
+            thumbWrap.textContent = item.tipo === 'video' ? 'Video' : 'Imagen';
+          }
+          row.appendChild(thumbWrap);
+
+          const fields = document.createElement('div');
+          fields.className = 'min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2';
+
+          const badge = document.createElement('div');
+          badge.className = 'sm:col-span-2 flex items-center gap-2 text-[11px] font-semibold text-[var(--color-brand)]';
+          badge.textContent = `${idx + 1}. ${showcaseTypeLabels[item.tipo] || item.tipo}`;
+          fields.appendChild(badge);
+
+          const titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.value = item.titulo || '';
+          titleInput.placeholder = 'Título';
+          titleInput.className = 'ui-control text-xs';
+          titleInput.addEventListener('input', () => {
+            item.titulo = titleInput.value;
+          });
+          fields.appendChild(titleInput);
+
+          const pieInput = document.createElement('input');
+          pieInput.type = 'text';
+          pieInput.value = item.pie || '';
+          pieInput.placeholder = 'Pie explicativo';
+          pieInput.className = 'ui-control text-xs';
+          pieInput.addEventListener('input', () => {
+            item.pie = pieInput.value;
+          });
+          fields.appendChild(pieInput);
+
+          row.appendChild(fields);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5 shrink-0';
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.textContent = '↑';
+          upBtn.className = 'ui-button-secondary px-2.5 py-1 text-xs cursor-pointer';
+          upBtn.disabled = idx === 0;
+          upBtn.addEventListener('click', () => {
+            if (idx === 0) return;
+            const prev = showcaseItems[idx - 1];
+            showcaseItems[idx - 1] = showcaseItems[idx];
+            showcaseItems[idx] = prev;
+            renderShowcaseEditorList();
+          });
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.textContent = '↓';
+          downBtn.className = 'ui-button-secondary px-2.5 py-1 text-xs cursor-pointer';
+          downBtn.disabled = idx === showcaseItems.length - 1;
+          downBtn.addEventListener('click', () => {
+            if (idx >= showcaseItems.length - 1) return;
+            const next = showcaseItems[idx + 1];
+            showcaseItems[idx + 1] = showcaseItems[idx];
+            showcaseItems[idx] = next;
+            renderShowcaseEditorList();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = 'Quitar';
+          delBtn.className = 'ui-button-secondary px-2.5 py-1 text-xs cursor-pointer text-[var(--color-danger)]';
+          delBtn.addEventListener('click', () => {
+            showcaseItems.splice(idx, 1);
+            renderShowcaseEditorList();
+          });
+
+          actions.append(upBtn, downBtn, delBtn);
+          row.appendChild(actions);
+          showcaseListEl.appendChild(row);
+        });
+      }
+
+      async function persistShowcaseItems(okMsg = 'Galería visual guardada.') {
+        const res = await fetch('/api/operacion/recursos/galeria', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recursoSlug,
+            items: showcaseItems,
+          }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          showcaseItems = Array.isArray(j.items) ? j.items : showcaseItems;
+          renderShowcaseEditorList();
+          showToast(okMsg, 'success');
+          return true;
+        }
+        showToast(j.error || 'No se pudo guardar la galería visual.', 'danger');
+        return false;
+      }
+
+      renderShowcaseEditorList();
+
+      document.getElementById('form-showcase-upload-img')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (showcaseItems.length >= 12) {
+          showToast('La galería admite máximo 12 elementos.', 'warning');
+          return;
+        }
+        const formEl = ev.target;
+        const fd = new FormData(formEl);
+        fd.set('recursoSlug', recursoSlug);
+        const upRes = await fetch('/api/operacion/recursos/galeria', { method: 'POST', body: fd });
+        const upJson = await upRes.json().catch(() => ({}));
+        if (!upRes.ok || !upJson.ok || !upJson.imagen?.url) {
+          showToast(upJson.error || 'No se pudo subir la imagen.', 'danger');
+          return;
+        }
+        const tipo = String(fd.get('tipo') || 'imagen');
+        const titulo = String(fd.get('titulo') || '').trim() || upJson.imagen.name || 'Vista previa';
+        const pie = String(fd.get('pie') || '').trim() || null;
+        showcaseItems.push({
+          id: `media-${Date.now().toString(36)}`,
+          tipo,
+          titulo,
+          pie,
+          url: upJson.imagen.url,
+          posterUrl: upJson.imagen.url,
+        });
+        const saved = await persistShowcaseItems('Imagen subida y agregada a la galería visual.');
+        if (saved) formEl.reset();
+      });
+
+      document.getElementById('form-showcase-add-video')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        if (showcaseItems.length >= 12) {
+          showToast('La galería admite máximo 12 elementos.', 'warning');
+          return;
+        }
+        const formEl = ev.target;
+        const fd = new FormData(formEl);
+        showcaseItems.push({
+          id: `video-${Date.now().toString(36)}`,
+          tipo: 'video',
+          url: String(fd.get('url') || '').trim(),
+          titulo: String(fd.get('titulo') || '').trim() || 'Video de presentación',
+          pie: String(fd.get('pie') || '').trim() || null,
+        });
+        const saved = await persistShowcaseItems('Video agregado a la galería visual.');
+        if (saved) formEl.reset();
+      });
+
+      document.getElementById('btn-save-showcase')?.addEventListener('click', () => {
+        persistShowcaseItems('Galería visual guardada correctamente.');
       });
 
       document.getElementById('form-relacion-add')?.addEventListener('submit', async (ev) => {

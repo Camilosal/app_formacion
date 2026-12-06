@@ -1,5 +1,6 @@
 ---
 import { derivarFicha, derivarOpcionesAdquisicion, primeraLeccion, precioFicha, tieneAcceso } from '../../lib/ficha-derivaciones.mjs';
+import type { ResourceRecommendationsResult } from '../../lib/resource-recommendations-core.mjs';
 
 interface Props {
   recurso: Record<string, any>;
@@ -8,8 +9,21 @@ interface Props {
   matricula: Record<string, any> | null;
   initialSlots: Array<Record<string, any>>;
   modulos: Array<Record<string, any>>;
+  recomendaciones?: ResourceRecommendationsResult | null;
 }
-const { recurso, session = null, activeGrantEntry = null, matricula = null, initialSlots = [], modulos = [] } = Astro.props;
+const {
+  recurso,
+  session = null,
+  activeGrantEntry = null,
+  matricula = null,
+  initialSlots = [],
+  modulos = [],
+  recomendaciones = null,
+} = Astro.props;
+const bajaBarreraItem = Array.isArray(recomendaciones?.bajaBarrera) ? recomendaciones.bajaBarrera[0] || null : null;
+const complementosModal = Array.isArray(recomendaciones?.complementarios)
+  ? recomendaciones.complementarios.filter((c) => c?.adquirible).slice(0, 2)
+  : [];
 // El importe y el tipo de experiencia son los mismos del panel de acceso: se leen del core, no se
 // vuelven a calcular aquí.
 const { isDownloadable, isEvent, isPresencial, isFreeOffer, ediciones: editions } = derivarFicha(recurso);
@@ -41,6 +55,17 @@ const canOpenEnrollDialog = (recurso.adquirible && !hasAccess) || (hasAccess && 
           </form>
           <p id="checkout-feedback" role="status" class="hidden rounded-[var(--radius-md)] border p-3 text-xs"></p>
           <div id="checkout-portal-action" class="hidden rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-soft)] p-3 text-xs"><p id="checkout-portal-msg" class="font-semibold"></p><a id="checkout-portal-link" href="#" class="ui-button mt-2 w-full">Ir a Mi Cuenta</a></div>
+          {bajaBarreraItem && (
+            <p class="text-xs text-[var(--color-text-muted)]">
+              ¿Prefieres probar primero con una opción de menor barrera?{' '}
+              <a
+                href={`/p/${encodeURIComponent(bajaBarreraItem.slug)}`}
+                class="font-semibold text-[var(--color-brand)] hover:underline"
+              >
+                {bajaBarreraItem.titulo} ({bajaBarreraItem.precioTexto}) →
+              </a>
+            </p>
+          )}
         </div>
       ) : (
         <div class="mt-5">
@@ -55,6 +80,37 @@ const canOpenEnrollDialog = (recurso.adquirible && !hasAccess) || (hasAccess && 
           <div id="free-enroll-portal-card" class="hidden rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-soft)] p-4 text-xs"><p id="free-portal-title" class="font-bold">¡Acceso habilitado!</p><p id="free-portal-desc" class="mt-1 leading-relaxed"></p><a id="free-portal-primary-link" href="#" class="ui-button mt-3 w-full">Continuar</a></div>
           <p id="free-enroll-feedback" role="status" class="hidden mt-3 rounded-[var(--radius-md)] border p-3 text-xs"></p>
         </div>
+      )}
+
+      {complementosModal.length > 0 && (
+        <section
+          aria-label="Completa tu pedido"
+          class="mt-5 border-t border-[var(--color-border)] pt-4 space-y-2.5 text-xs"
+        >
+          <p class="font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+            Completa tu pedido con
+          </p>
+          <ul class="space-y-2">
+            {complementosModal.map((comp) => (
+              <li class="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-3 py-2.5">
+                <div class="min-w-0">
+                  <p class="font-semibold text-[var(--color-text)] truncate">{comp.titulo}</p>
+                  <p class="text-[11px] text-[var(--color-text-muted)]">
+                    {comp.etiquetaRelacion || 'Complementario'} · {comp.precioTexto}
+                  </p>
+                </div>
+                <a
+                  href={`/p/${encodeURIComponent(comp.slug)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="shrink-0 font-semibold text-[var(--color-brand)] hover:underline"
+                >
+                  Ver complemento ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   </dialog>
@@ -205,9 +261,14 @@ const canOpenEnrollDialog = (recurso.adquirible && !hasAccess) || (hasAccess && 
         if (response.ok && json.ok) {
           const active = Boolean(json.favorited);
           favorite.setAttribute('data-favorited', active ? 'true' : 'false');
-          favorite.textContent = active ? 'Guardado en Favoritos' : 'Guardar en Favoritos';
-          favorite.className = `ui-button-secondary w-full ${active ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`;
-          if (favoriteFeedback) { favoriteFeedback.textContent = active ? 'Guardado en Favoritos en Mi Biblioteca.' : 'Retirado de Favoritos.'; favoriteFeedback.classList.remove('hidden'); }
+          const labelNode = favorite.querySelector('[data-favorite-label]');
+          if (labelNode) {
+            labelNode.textContent = active ? 'En favoritos' : 'Guardar en favoritos';
+          } else {
+            favorite.textContent = active ? 'En favoritos' : 'Guardar en favoritos';
+          }
+          favorite.className = `ui-button-secondary w-full justify-center cursor-pointer ${active ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`;
+          if (favoriteFeedback) { favoriteFeedback.textContent = active ? 'Guardado en tus favoritos.' : 'Retirado de favoritos.'; favoriteFeedback.classList.remove('hidden'); }
         }
       } finally { favorite.removeAttribute('disabled'); }
     });

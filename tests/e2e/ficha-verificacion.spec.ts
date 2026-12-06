@@ -118,12 +118,12 @@ test.describe('ficha · verificación de cierre', () => {
     await expect(previa).toBeHidden();
     expect(new URL(page.url()).pathname, 'la vista previa no sacó al lector de la ficha').toBe(`/p/${SLUG}`);
 
-    await page.locator('#open-share-qr').click();
-    const qr = page.locator('#share-qr-modal');
-    await expect(qr).toBeVisible();
-    expect((await qr.boundingBox())!.width, 'el modal del QR no se sale de la pantalla').toBeLessThanOrEqual(bordeDerecho);
+    await page.locator('#open-share-modal').click();
+    const shareModal = page.locator('#share-modal');
+    await expect(shareModal).toBeVisible();
+    expect((await shareModal.boundingBox())!.width, 'el modal de compartir no se sale de la pantalla').toBeLessThanOrEqual(bordeDerecho);
     await page.keyboard.press('Escape');
-    await expect(qr).toBeHidden();
+    await expect(shareModal).toBeHidden();
   });
 
   test('el texto de la ficha se lee sobre su propia tarjeta', async ({ page }) => {

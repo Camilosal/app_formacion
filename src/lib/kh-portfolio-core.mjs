@@ -1,4 +1,5 @@
 import { resolveSubjectKey } from './evidencias-acl.mjs';
+import { isFeaturedEntrega } from './facilitator-analytics-core.mjs';
 import { evaluateFourLevelRubric } from './kh-competencias-rubrica.mjs';
 
 export const ENTREGA_PRIVACY_LEVELS = [
@@ -106,9 +107,11 @@ export function projectPublicPortfolioCard(entrega) {
     documentId: entrega.documentId,
     privacidad: priv,
     autorVisible,
+    destacado: isFeaturedEntrega(entrega),
     programaTitulo: entrega.matricula?.programa?.titulo || entrega.proyecto?.titulo || 'Experiencia Hub',
     programaSlug: entrega.matricula?.programa?.slug || null,
     marcaNombre: entrega.matricula?.programa?.marca?.nombre || 'Iwagé Conocimiento',
+    marcaSlug: entrega.matricula?.programa?.marca?.slug || null,
     leccionTitulo: entrega.leccion?.titulo || null,
     origen: entrega.origen || 'aula',
     evidenciaTexto: entrega.evidencia_texto || null,
@@ -210,4 +213,139 @@ export function validatePeerReviewSubmission({
     review: nextEntry,
     revisionesPares: prevList,
   };
+}
+
+export const PORTFOLIO_SORT_OPTIONS = [
+  { value: 'destacados', label: 'Destacados primero' },
+  { value: 'recientes', label: 'Más recientes' },
+  { value: 'rubrica', label: 'Mayor evaluación práctica' },
+];
+
+function normalizeSearchText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function resolveCardTimestamp(card) {
+  const raw = card?.consentimientoPublicacionAt || card?.revisadoAt || '';
+  if (!raw) return 0;
+  const ms = new Date(raw).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+export function extractPortfolioFacets(cards = []) {
+  const list = Array.isArray(cards) ? cards.filter(Boolean) : [];
+  const marcasMap = new Map();
+  const programasMap = new Map();
+  let destacadosCount = 0;
+  let conAdjuntoCount = 0;
+
+  for (const card of list) {
+    if (card.destacado) destacadosCount += 1;
+    if (card.tieneArchivoPublico) conAdjuntoCount += 1;
+
+    const marcaLabel = String(card.marcaNombre || '').trim();
+    const marcaValue = String(card.marcaSlug || marcaLabel).trim();
+    if (marcaValue && marcaLabel) {
+      const existing = marcasMap.get(marcaValue);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        marcasMap.set(marcaValue, { value: marcaValue, label: marcaLabel, count: 1 });
+      }
+    }
+
+    const programaLabel = String(card.programaTitulo || '').trim();
+    const programaValue = String(card.programaSlug || programaLabel).trim();
+    if (programaValue && programaLabel) {
+      const existing = programasMap.get(programaValue);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        programasMap.set(programaValue, { value: programaValue, label: programaLabel, count: 1 });
+      }
+    }
+  }
+
+  const byLabel = (a, b) => a.label.localeCompare(b.label, 'es');
+  return {
+    total: list.length,
+    destacadosCount,
+    conAdjuntoCount,
+    marcas: Array.from(marcasMap.values()).sort(byLabel),
+    programas: Array.from(programasMap.values()).sort(byLabel),
+  };
+}
+
+export function filterAndSortPortfolioCards(
+  cards = [],
+  {
+    q = '',
+    marca = '',
+    programa = '',
+    soloDestacados = false,
+    conAdjunto = false,
+    orden = 'destacados',
+  } = {},
+) {
+  const list = Array.isArray(cards) ? cards.filter(Boolean) : [];
+  const queryNorm = normalizeSearchText(q);
+  const marcaClean = String(marca || '').trim();
+  const programaClean = String(programa || '').trim();
+  const sortMode = PORTFOLIO_SORT_OPTIONS.some((opt) => opt.value === orden) ? orden : 'destacados';
+
+  const filtered = list.filter((card) => {
+    if (soloDestacados && !card.destacado) return false;
+    if (conAdjunto && !card.tieneArchivoPublico) return false;
+
+    if (marcaClean && card.marcaSlug !== marcaClean && card.marcaNombre !== marcaClean) {
+      return false;
+    }
+
+    if (programaClean && card.programaSlug !== programaClean && card.programaTitulo !== programaClean) {
+      return false;
+    }
+
+    if (queryNorm) {
+      const haystack = normalizeSearchText(
+        [
+          card.programaTitulo,
+          card.leccionTitulo,
+          card.marcaNombre,
+          card.autorVisible,
+          card.evidenciaTexto,
+          card.reflexionMetacognitiva,
+          card.errorObservadoEmt,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
+      if (!haystack.includes(queryNorm)) return false;
+    }
+
+    return true;
+  });
+
+  return [...filtered].sort((a, b) => {
+    const timeDiff = resolveCardTimestamp(b) - resolveCardTimestamp(a);
+    const featuredDiff = Number(Boolean(b.destacado)) - Number(Boolean(a.destacado));
+    const rubricDiff = Number(b.rubricaNivelPromedio || 0) - Number(a.rubricaNivelPromedio || 0);
+
+    if (sortMode === 'recientes') {
+      if (timeDiff !== 0) return timeDiff;
+      return featuredDiff;
+    }
+
+    if (sortMode === 'rubrica') {
+      if (rubricDiff !== 0) return rubricDiff;
+      if (featuredDiff !== 0) return featuredDiff;
+      return timeDiff;
+    }
+
+    if (featuredDiff !== 0) return featuredDiff;
+    return timeDiff;
+  });
 }

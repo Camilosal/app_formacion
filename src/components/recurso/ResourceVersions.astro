@@ -5,23 +5,58 @@ import { versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 interface Props { recurso: Record<string, any>; activeGrantEntry: Record<string, any> | null; }
 const { recurso, activeGrantEntry = null } = Astro.props;
 const versions = versionesAccesibles(activeGrantEntry);
-const hasNotes = Boolean(recurso.versionVigente?.notasCambio || recurso.versionScopeLabel || versions.length > 0);
+const currentSemver =
+  recurso.versionVigente?.semver ||
+  versions.find((v: any) => v.esVigente)?.semver ||
+  versions[0]?.semver ||
+  null;
+const hasDetails = Boolean(recurso.versionVigente?.notasCambio || versions.length > 0);
 ---
-{hasNotes && (
-  <article class="ui-card p-5" aria-labelledby="versions-title">
-    <p class="ui-eyebrow"><Icon name="version" class="h-4 w-4 shrink-0" />Versiones</p>
-    <h2 id="versions-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">Actualizaciones y archivos</h2>
-    {recurso.versionScopeLabel && <p class="mt-3 text-sm text-[var(--color-text-muted)]"><strong class="text-[var(--color-text)]">Política:</strong> {recurso.versionScopeLabel}</p>}
-    {recurso.versionVigente?.notasCambio && <p class="mt-2 text-sm text-[var(--color-text-muted)]"><strong class="text-[var(--color-text)]">Notas de v{recurso.versionVigente.semver}:</strong> {recurso.versionVigente.notasCambio}</p>}
-    {versions.length > 0 && (
-      <ul class="mt-4 space-y-2">
-        {versions.map((version: any) => (
-          <li class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
-            <div class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-semibold">v{version.semver}</span>{version.esVigente && <span class="ui-badge" data-tone="success">Vigente</span>}</div>
-            {(version.activos || []).length > 0 && <ul class="mt-2 space-y-1 text-xs text-[var(--color-text-muted)]">{version.activos.map((asset: any) => <li>{asset.titulo}</li>)}</ul>}
-          </li>
-        ))}
-      </ul>
+{(currentSemver || hasDetails) && (
+  <article class="ui-card p-4" aria-label="Versión del recurso">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
+        <Icon name="version" class="h-4 w-4 shrink-0" />
+        <span>Versión</span>
+      </div>
+      <div class="flex items-center gap-2">
+        {currentSemver && (
+          <span class="font-mono text-sm font-semibold text-[var(--color-text)]">v{currentSemver}</span>
+        )}
+        <span class="ui-badge" data-tone="success">Vigente</span>
+      </div>
+    </div>
+
+    {hasDetails && (
+      <details class="mt-3 border-t border-[var(--color-border)] pt-2.5 text-xs">
+        <summary class="cursor-pointer font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">
+          Ver detalles de versión
+        </summary>
+        <div class="mt-2.5 space-y-2.5">
+          {recurso.versionVigente?.notasCambio && (
+            <p class="leading-relaxed text-[var(--color-text-muted)]">
+              <strong class="text-[var(--color-text)]">Notas:</strong> {recurso.versionVigente.notasCambio}
+            </p>
+          )}
+          {versions.length > 0 && (
+            <ul class="space-y-1.5">
+              {versions.map((version: any) => (
+                <li class="rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-xs font-semibold">v{version.semver}</span>
+                    {version.esVigente && <span class="ui-badge" data-tone="success">Vigente</span>}
+                  </div>
+                  {(version.activos || []).length > 0 && (
+                    <ul class="mt-1.5 space-y-0.5 text-[11px] text-[var(--color-text-muted)]">
+                      {version.activos.map((asset: any) => <li>{asset.titulo}</li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
     )}
   </article>
 )}

@@ -1,0 +1,197 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Hero from '../../components/ui/Hero.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
+import ActionLink from '../../components/ui/ActionLink.astro';
+import Icon from '../../components/ui/Icon.astro';
+import { projectPublicPortfolioCard } from '../../lib/kh-portfolio-core.mjs';
+import { strapiFetch } from '../../lib/strapi';
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const id = String(Astro.params.id || '').trim();
+let card: Record<string, any> | null = null;
+
+if (id) {
+  try {
+    const res = await strapiFetch<Record<string, any>>('entregas-practicas', {
+      filters: {
+        documentId: { $eq: id },
+        estado_revision: { $eq: 'aprobada' },
+        privacidad: { $in: ['compartible_anonimizada', 'publicable_autorizada'] },
+      },
+      populate: ['matricula.estudiante', 'matricula.programa.marca', 'leccion', 'proyecto'],
+      pagination: { pageSize: 1 },
+    });
+    const raw = Array.isArray(res?.data) ? res.data[0] : null;
+    card = raw ? projectPublicPortfolioCard(raw) : null;
+  } catch {
+    card = null;
+  }
+}
+
+if (!card) {
+  Astro.response.status = 404;
+}
+
+const fechaRaw = card?.consentimientoPublicacionAt || card?.revisadoAt || null;
+let fechaFormateada: string | null = null;
+if (fechaRaw) {
+  const dt = new Date(fechaRaw);
+  if (Number.isFinite(dt.getTime())) {
+    fechaFormateada = dt.toLocaleDateString('es-CO', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  }
+}
+---
+
+<PortalLayout
+  title={card ? `${card.programaTitulo} · Portafolio Abierto` : 'Caso no disponible · Portafolio Abierto'}
+  activeNav="portafolio"
+>
+  <Hero
+    size="band"
+    image="/images/cursos/frente-investigacion.webp"
+    eyebrow="Portafolio abierto · Caso documentado"
+    title={card ? card.programaTitulo : 'Caso no disponible'}
+    description={
+      card
+        ? `Evidencia práctica aprobada bajo rúbrica de 4 niveles · ${card.marcaNombre}`
+        : 'Esta evidencia no existe, continúa privada o su titular revocó la autorización de publicación.'
+    }
+  >
+    <ActionLink slot="actions" href="/portafolio" variant="secondary">← Volver al Portafolio Abierto</ActionLink>
+  </Hero>
+
+  <Container class="py-10 sm:py-14 space-y-6">
+    {!card ? (
+      <EmptyState
+        title="No encontramos este caso en el portafolio público"
+        description="Es posible que el enlace ya no esté vigente o que la persona titular haya devuelto esta evidencia a estado privado."
+        actionHref="/portafolio"
+        actionLabel="Volver al Portafolio Abierto"
+      />
+    ) : (
+      <article class="ui-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            {card.destacado && <StatusBadge tone="warning">★ Caso destacado</StatusBadge>}
+            <StatusBadge tone="success">Práctica aprobada</StatusBadge>
+            <StatusBadge tone="info">{card.marcaNombre}</StatusBadge>
+            <StatusBadge>
+              {card.privacidad === 'compartible_anonimizada' ? 'Publicación anónima autorizada' : 'Publicación con atribución'}
+            </StatusBadge>
+          </div>
+          {fechaFormateada && (
+            <span class="text-[var(--color-text-muted)]">Publicado el {fechaFormateada}</span>
+          )}
+        </div>
+
+        <header class="space-y-2 border-b border-[var(--color-border)] pb-4">
+          <h2 class="flex items-center gap-2 text-xl sm:text-2xl font-bold text-[var(--color-text)]">
+            <Icon name="portafolio" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
+            <span>{card.programaTitulo}</span>
+          </h2>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--color-text-muted)]">
+            <span>
+              Autor: <strong class="text-[var(--color-text)]">{card.autorVisible}</strong>
+            </span>
+            {card.leccionTitulo && (
+              <span>
+                Misión / Lección: <strong class="text-[var(--color-text)]">{card.leccionTitulo}</strong>
+              </span>
+            )}
+            {card.programaSlug && (
+              <a
+                href={`/p/${encodeURIComponent(card.programaSlug)}`}
+                class="font-semibold text-[var(--color-brand)] hover:underline"
+              >
+                Ver programa →
+              </a>
+            )}
+          </div>
+        </header>
+
+        {card.evidenciaTexto && (
+          <section class="space-y-2">
+            <h3 class="flex items-center gap-2 text-sm font-bold text-[var(--color-text)]">
+              <Icon name="documento" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />
+              <span>Evidencia documentada</span>
+            </h3>
+            <p class="text-sm leading-relaxed text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-[var(--radius-md)] p-4 border border-[var(--color-border)] whitespace-pre-line">
+              {card.evidenciaTexto}
+            </p>
+          </section>
+        )}
+
+        {card.errorObservadoEmt && (
+          <section class="rounded-[var(--radius-md)] bg-[var(--color-warning-soft)] border border-[#f5d89b] p-4 space-y-1.5 text-sm">
+            <h3 class="flex items-center gap-2 font-semibold text-[var(--color-warning)]">
+              <Icon name="progreso" class="h-4 w-4 shrink-0" />
+              <span>Aprendizaje desde el error</span>
+            </h3>
+            <p class="text-[var(--color-text-muted)] whitespace-pre-line">{card.errorObservadoEmt}</p>
+          </section>
+        )}
+
+        {card.reflexionMetacognitiva && (
+          <section class="rounded-[var(--radius-md)] bg-[var(--color-info-soft)] border border-[#bae6fd] p-4 space-y-1.5 text-sm">
+            <h3 class="flex items-center gap-2 font-semibold text-[var(--color-info)]">
+              <Icon name="aprendizaje" class="h-4 w-4 shrink-0" />
+              <span>Reflexión de transferencia</span>
+            </h3>
+            <p class="text-[var(--color-text-muted)] whitespace-pre-line">{card.reflexionMetacognitiva}</p>
+          </section>
+        )}
+
+        <section class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm">
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-[var(--color-text-muted)]">
+            <span class="flex items-center gap-2">
+              <Icon name="resultados" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
+              <span>
+                Rúbrica de desempeño:{' '}
+                <strong class="text-[var(--color-text)]">
+                  {card.rubricaNivelPromedio ? `${card.rubricaNivelPromedio}/4` : 'Aprobada'}
+                </strong>
+              </span>
+            </span>
+            {card.rubricaNivelEjecucion && (
+              <span>
+                Nivel de ejecución: <strong class="text-[var(--color-text)]">{card.rubricaNivelEjecucion}/4</strong>
+              </span>
+            )}
+            <span>
+              Evaluaciones de pares: <strong class="text-[var(--color-text)]">{card.paresCount}</strong>
+            </span>
+          </div>
+
+          {card.archivoPublicoUrl && (
+            <a
+              href={card.archivoPublicoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ui-button-secondary inline-flex items-center gap-2 text-xs font-semibold"
+            >
+              <Icon name="documento" class="h-4 w-4 shrink-0" />
+              <span>Ver adjunto autorizado ↗</span>
+            </a>
+          )}
+        </section>
+
+        <footer class="pt-3 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--color-text-muted)]">
+          <span>
+            Publicación bajo consentimiento expreso y revocable en cualquier momento (Ley 1581).
+          </span>
+          <a href="/mi-aprendizaje/proyectos" class="font-semibold text-[var(--color-brand)] hover:underline">
+            Gestionar mis evidencias →
+          </a>
+        </footer>
+      </article>
+    )}
+  </Container>
+</PortalLayout>

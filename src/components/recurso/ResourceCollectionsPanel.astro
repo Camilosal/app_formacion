@@ -5,33 +5,43 @@ interface Props {
   recurso: Record<string, any>;
   session: Record<string, any> | null;
   isFavorited: boolean;
-  userCollections: Array<Record<string, any>>;
+  userCollections?: Array<Record<string, any>>;
   reservasPublicUrl: string;
 }
-const { recurso, session = null, isFavorited = false, userCollections = [], reservasPublicUrl } = Astro.props;
-const collections = userCollections.filter((collection: any) => !collection.esFavoritos);
+const { recurso, session = null, isFavorited = false, reservasPublicUrl } = Astro.props;
 ---
 
-<article class="ui-card p-5" aria-labelledby="collections-title">
-  <h2 id="collections-title" class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="colecciones" class="h-4 w-4 shrink-0" />Guardar para después</h2>
-  <div class="mt-3 space-y-3">
-    {session ? (
-      <button id="toggle-favorite-btn" type="button" data-slug={recurso.slug} data-favorited={isFavorited ? 'true' : 'false'} class={`ui-button-secondary w-full ${isFavorited ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`}>
-        {isFavorited ? <><Icon name="estrella" class="h-4 w-4 shrink-0" />Guardado en Favoritos</> : <><Icon name="favoritos" class="h-4 w-4 shrink-0" />Guardar en Favoritos</>}
-      </button>
-    ) : (
-      <a href={`${reservasPublicUrl}/mi-cuenta/login?volver=${encodeURIComponent(`/p/${recurso.slug}`)}`} class="ui-button-secondary w-full"><Icon name="favoritos" class="h-4 w-4 shrink-0" />Inicia sesión para guardar</a>
-    )}
-    {session && collections.length > 0 && (
-      <div class="flex gap-2">
-        <select id="add-to-collection-select" aria-label="Agregar a colección privada" class="ui-control min-w-0 flex-1 text-xs">
-          <option value="">Agregar a colección...</option>
-          {collections.map((collection: any) => <option value={collection.documentId}>{collection.nombre}</option>)}
-        </select>
-        <button id="add-to-collection-btn" type="button" data-slug={recurso.slug} class="ui-button-secondary px-3 text-xs">Añadir</button>
-      </div>
-    )}
-    <p id="favorite-feedback" role="status" class="hidden text-xs text-[var(--color-text-muted)]"></p>
-    <p class="text-xs leading-relaxed text-[var(--color-text-muted)]">Guardar organiza tu biblioteca personal; no otorga derechos ni descarga protegida.</p>
+<article class="ui-card p-4 space-y-2.5" aria-label="Favoritos">
+  {session ? (
+    <button
+      id="toggle-favorite-btn"
+      type="button"
+      data-slug={recurso.slug}
+      data-favorited={isFavorited ? 'true' : 'false'}
+      class={`ui-button-secondary w-full justify-center cursor-pointer ${isFavorited ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`}
+    >
+      <Icon name={isFavorited ? 'estrella' : 'favoritos'} class="h-4 w-4 shrink-0" />
+      <span data-favorite-label>{isFavorited ? 'En favoritos' : 'Guardar en favoritos'}</span>
+    </button>
+  ) : (
+    <a
+      href={`${reservasPublicUrl}/mi-cuenta/login?volver=${encodeURIComponent(`/p/${recurso.slug}`)}`}
+      class="ui-button-secondary w-full justify-center"
+    >
+      <Icon name="favoritos" class="h-4 w-4 shrink-0" />
+      <span>Guardar en favoritos</span>
+    </a>
+  )}
+
+  <div class="text-center">
+    <a
+      href="/mi-aprendizaje?vista=colecciones"
+      class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-brand)] hover:underline"
+    >
+      <Icon name="colecciones" class="h-3.5 w-3.5 shrink-0" />
+      <span>Ver mis favoritos →</span>
+    </a>
   </div>
+
+  <p id="favorite-feedback" role="status" class="hidden text-center text-xs text-[var(--color-text-muted)]"></p>
 </article>

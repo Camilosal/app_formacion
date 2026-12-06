@@ -1,6 +1,7 @@
 import { CATEGORIA_BY_SLUG, CATEGORIAS_MARKETPLACE, resolveProgramaCategoria, resolveProgramaCover } from './categorias-marketplace.mjs';
 import { compareSemver, evaluateReleaseReadiness, validateAcompanamientoDefinition } from './kh-domain-core.mjs';
 import { isPartnerBrandPublic, serializeProducerProfile } from './kh-aliados-core.mjs';
+import { resolveResourceShowcaseMedia } from './resource-showcase-core.mjs';
 
 export const RESOURCE_TYPE_LABELS = {
   guia: 'Guía técnica',
@@ -491,6 +492,7 @@ export function projectPublicResource({
       reservasRecursoSlug: ed.reservas_recurso_slug || null,
     })),
     relaciones: Array.isArray(relaciones) ? relaciones : [],
+    showcaseMedia: resolveResourceShowcaseMedia(recurso),
   };
 }
 

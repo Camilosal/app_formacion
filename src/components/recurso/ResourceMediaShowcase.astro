@@ -1,0 +1,366 @@
+---
+import Icon from '../ui/Icon.astro';
+import { resolveResourceShowcaseMedia } from '../../lib/resource-showcase-core.mjs';
+
+interface Props {
+  recurso: Record<string, any>;
+}
+
+const { recurso } = Astro.props;
+const items = resolveResourceShowcaseMedia(recurso);
+const firstItem = items[0] || null;
+const imageItems = items.filter((item) => item.tipo !== 'video');
+---
+
+{items.length > 0 && firstItem && (
+  <article
+    class="ui-card p-5 sm:p-6 space-y-4"
+    data-media-showcase
+    aria-labelledby="showcase-title"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <p class="ui-eyebrow">
+          <Icon name="descripcion" class="h-4 w-4 shrink-0" />
+          Vista previa en contexto
+        </p>
+        <h2 id="showcase-title" class="mt-1.5 text-lg font-bold text-[var(--color-text)]">
+          {firstItem.titulo || 'Así se ve por dentro'}
+        </h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <span data-showcase-stage-badge class="ui-badge">{firstItem.tipoLabel}</span>
+        {imageItems.length > 0 && (
+          <button
+            type="button"
+            data-showcase-open-lightbox
+            class={`ui-button-secondary px-3 py-1.5 text-xs cursor-pointer ${firstItem.tipo === 'video' ? 'hidden' : ''}`}
+          >
+            <Icon name="buscar" class="h-3.5 w-3.5 shrink-0" />
+            <span>Ampliar</span>
+          </button>
+        )}
+      </div>
+    </div>
+
+    <div
+      data-showcase-stage
+      class="relative aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]"
+    >
+      {items.map((item, idx) => (
+        <div
+          data-showcase-slide={idx}
+          data-tipo={item.tipo}
+          data-tipo-label={item.tipoLabel}
+          data-titulo={item.titulo}
+          data-pie={item.pie || ''}
+          data-url={item.url || ''}
+          data-alt={item.alt}
+          class={`h-full w-full ${idx === 0 ? 'block' : 'hidden'}`}
+        >
+          {item.tipo === 'video' ? (
+            <div
+              data-showcase-video-host
+              data-embed-url={item.embedUrl || ''}
+              data-video-title={item.titulo}
+              class="relative flex h-full w-full items-center justify-center bg-[#10281c] text-white"
+            >
+              {item.posterUrl && (
+                <img
+                  src={item.posterUrl}
+                  alt={item.alt}
+                  loading="lazy"
+                  class="absolute inset-0 h-full w-full object-cover opacity-55"
+                />
+              )}
+              <button
+                type="button"
+                data-showcase-play-video
+                class="relative z-10 inline-flex items-center gap-2.5 rounded-full bg-[var(--color-brand)] px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:brightness-110 cursor-pointer"
+              >
+                <span aria-hidden="true" class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/20 text-xs">▶</span>
+                <span>Reproducir video</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-showcase-slide-zoom={idx}
+              aria-label={`Ampliar ${item.titulo}`}
+              class="block h-full w-full cursor-zoom-in"
+            >
+              <img
+                src={item.url || ''}
+                alt={item.alt}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                class="h-full w-full object-contain bg-[var(--color-surface-muted)]"
+              />
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+
+    <p
+      data-showcase-caption
+      class={`text-sm leading-relaxed text-[var(--color-text-muted)] ${firstItem.pie ? '' : 'hidden'}`}
+    >
+      {firstItem.pie || ''}
+    </p>
+
+    {items.length > 1 && (
+      <div
+        role="tablist"
+        aria-label="Elementos visuales del recurso"
+        class="flex gap-2 overflow-x-auto pb-1"
+      >
+        {items.map((item, idx) => (
+          <button
+            type="button"
+            data-showcase-thumb={idx}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            class={`group relative flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-md)] border text-left transition cursor-pointer ${
+              idx === 0
+                ? 'border-[var(--color-brand)] ring-2 ring-[var(--color-brand)]/30'
+                : 'border-[var(--color-border)] opacity-80 hover:opacity-100'
+            }`}
+          >
+            {item.posterUrl ? (
+              <img
+                src={item.posterUrl}
+                alt={item.titulo}
+                loading="lazy"
+                class="h-full w-full object-cover"
+              />
+            ) : (
+              <span class="px-2 text-[11px] font-medium text-[var(--color-text)] line-clamp-2">
+                {item.titulo}
+              </span>
+            )}
+            {item.tipo === 'video' && (
+              <span
+                aria-hidden="true"
+                class="absolute inset-0 flex items-center justify-center bg-black/35 text-xs font-bold text-white"
+              >
+                ▶
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    )}
+
+    {imageItems.length > 0 && (
+      <dialog
+        id="showcase-lightbox"
+        aria-labelledby="showcase-lightbox-title"
+        class="m-auto w-[min(64rem,94vw)] max-h-[92vh] overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-[var(--shadow-lg)] backdrop:bg-black/75"
+      >
+        <div class="flex max-h-[92vh] flex-col">
+          <header class="flex items-start justify-between gap-4 border-b border-[var(--color-border)] p-4 sm:p-5">
+            <div class="min-w-0">
+              <p id="showcase-lightbox-badge" class="ui-eyebrow">Vista previa</p>
+              <h2 id="showcase-lightbox-title" class="mt-1 truncate text-base sm:text-lg font-bold">
+                Vista ampliada
+              </h2>
+            </div>
+            <button
+              id="close-showcase-lightbox"
+              type="button"
+              aria-label="Cerrar vista ampliada"
+              class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] cursor-pointer"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div class="flex min-h-0 flex-1 items-center justify-center bg-black/90 p-3 sm:p-5">
+            <img
+              id="showcase-lightbox-img"
+              src=""
+              alt=""
+              class="max-h-[68vh] w-auto max-w-full rounded-[var(--radius-md)] object-contain"
+            />
+          </div>
+
+          <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] p-4 sm:p-5 text-xs sm:text-sm">
+            <p id="showcase-lightbox-caption" class="min-w-0 flex-1 text-[var(--color-text-muted)]"></p>
+            <div class="flex items-center gap-2">
+              <span id="showcase-lightbox-counter" class="font-mono text-xs text-[var(--color-text-muted)]">1 / 1</span>
+              <button type="button" id="showcase-lightbox-prev" class="ui-button-secondary px-3 py-1.5 text-xs cursor-pointer">
+                ← Anterior
+              </button>
+              <button type="button" id="showcase-lightbox-next" class="ui-button-secondary px-3 py-1.5 text-xs cursor-pointer">
+                Siguiente →
+              </button>
+            </div>
+          </footer>
+        </div>
+      </dialog>
+    )}
+  </article>
+)}
+
+<script is:inline>
+  (function () {
+    const root = document.querySelector('[data-media-showcase]');
+    if (!root) return;
+
+    const slides = Array.from(root.querySelectorAll('[data-showcase-slide]'));
+    const thumbs = Array.from(root.querySelectorAll('[data-showcase-thumb]'));
+    const titleEl = root.querySelector('#showcase-title');
+    const badgeEl = root.querySelector('[data-showcase-stage-badge]');
+    const captionEl = root.querySelector('[data-showcase-caption]');
+    const zoomBtn = root.querySelector('[data-showcase-open-lightbox]');
+    let currentIdx = 0;
+
+    function resetInactiveVideos(activeIdx) {
+      slides.forEach((slide, idx) => {
+        if (idx === activeIdx) return;
+        const iframe = slide.querySelector('iframe');
+        if (iframe) iframe.remove();
+        const playBtn = slide.querySelector('[data-showcase-play-video]');
+        if (playBtn) playBtn.classList.remove('hidden');
+      });
+    }
+
+    function activateSlide(idx) {
+      if (!slides[idx]) return;
+      currentIdx = idx;
+      resetInactiveVideos(idx);
+
+      slides.forEach((slide, i) => {
+        slide.classList.toggle('hidden', i !== idx);
+        slide.classList.toggle('block', i === idx);
+      });
+
+      thumbs.forEach((thumb, i) => {
+        const active = i === idx;
+        thumb.setAttribute('aria-pressed', active ? 'true' : 'false');
+        thumb.classList.toggle('border-[var(--color-brand)]', active);
+        thumb.classList.toggle('ring-2', active);
+        thumb.classList.toggle('ring-[var(--color-brand)]/30', active);
+        thumb.classList.toggle('border-[var(--color-border)]', !active);
+        thumb.classList.toggle('opacity-80', !active);
+      });
+
+      const slide = slides[idx];
+      const tipo = slide.getAttribute('data-tipo') || '';
+      const titulo = slide.getAttribute('data-titulo') || '';
+      const pie = slide.getAttribute('data-pie') || '';
+      const tipoLabel = slide.getAttribute('data-tipo-label') || '';
+
+      if (titleEl) titleEl.textContent = titulo;
+      if (badgeEl) badgeEl.textContent = tipoLabel;
+      if (captionEl) {
+        captionEl.textContent = pie;
+        captionEl.classList.toggle('hidden', !pie);
+      }
+      if (zoomBtn) {
+        zoomBtn.classList.toggle('hidden', tipo === 'video');
+      }
+    }
+
+    thumbs.forEach((thumb) => {
+      thumb.addEventListener('click', () => {
+        const idx = Number(thumb.getAttribute('data-showcase-thumb'));
+        if (Number.isInteger(idx)) activateSlide(idx);
+      });
+    });
+
+    root.querySelectorAll('[data-showcase-play-video]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const host = btn.closest('[data-showcase-video-host]');
+        if (!host) return;
+        const embedBase = host.getAttribute('data-embed-url') || '';
+        if (!embedBase) return;
+        const sep = embedBase.includes('?') ? '&' : '?';
+        const src = `${embedBase}${sep}autoplay=1`;
+        const iframe = document.createElement('iframe');
+        iframe.src = src;
+        iframe.title = host.getAttribute('data-video-title') || 'Video de presentación';
+        iframe.className = 'relative z-20 h-full w-full border-0';
+        iframe.allowFullscreen = true;
+        iframe.allow = 'autoplay; fullscreen; picture-in-picture';
+        btn.classList.add('hidden');
+        host.appendChild(iframe);
+      });
+    });
+
+    const dialog = document.getElementById('showcase-lightbox');
+    if (!dialog) return;
+
+    const lbImg = document.getElementById('showcase-lightbox-img');
+    const lbTitle = document.getElementById('showcase-lightbox-title');
+    const lbBadge = document.getElementById('showcase-lightbox-badge');
+    const lbCaption = document.getElementById('showcase-lightbox-caption');
+    const lbCounter = document.getElementById('showcase-lightbox-counter');
+    const lbPrev = document.getElementById('showcase-lightbox-prev');
+    const lbNext = document.getElementById('showcase-lightbox-next');
+
+    const imageSlides = slides.filter((s) => s.getAttribute('data-tipo') !== 'video');
+    let lbIdx = 0;
+    let prevFocus = null;
+
+    function renderLightbox(index) {
+      if (imageSlides.length === 0) return;
+      lbIdx = ((index % imageSlides.length) + imageSlides.length) % imageSlides.length;
+      const slide = imageSlides[lbIdx];
+      if (lbImg) {
+        lbImg.setAttribute('src', slide.getAttribute('data-url') || '');
+        lbImg.setAttribute('alt', slide.getAttribute('data-alt') || '');
+      }
+      if (lbTitle) lbTitle.textContent = slide.getAttribute('data-titulo') || '';
+      if (lbBadge) lbBadge.textContent = slide.getAttribute('data-tipo-label') || 'Vista previa';
+      if (lbCaption) lbCaption.textContent = slide.getAttribute('data-pie') || '';
+      if (lbCounter) lbCounter.textContent = `${lbIdx + 1} / ${imageSlides.length}`;
+      const disableNav = imageSlides.length <= 1;
+      if (lbPrev) lbPrev.toggleAttribute('disabled', disableNav);
+      if (lbNext) lbNext.toggleAttribute('disabled', disableNav);
+    }
+
+    function openLightboxAtSlide(slideEl) {
+      const idx = imageSlides.indexOf(slideEl);
+      renderLightbox(idx >= 0 ? idx : 0);
+      if (typeof dialog.showModal === 'function') {
+        prevFocus = document.activeElement;
+        dialog.showModal();
+      }
+    }
+
+    zoomBtn?.addEventListener('click', () => {
+      const activeSlide = slides[currentIdx];
+      openLightboxAtSlide(activeSlide);
+    });
+
+    root.querySelectorAll('[data-showcase-slide-zoom]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slideEl = btn.closest('[data-showcase-slide]');
+        openLightboxAtSlide(slideEl);
+      });
+    });
+
+    function closeLightbox() {
+      if (dialog.open) dialog.close();
+    }
+
+    lbPrev?.addEventListener('click', () => renderLightbox(lbIdx - 1));
+    lbNext?.addEventListener('click', () => renderLightbox(lbIdx + 1));
+    document.getElementById('close-showcase-lightbox')?.addEventListener('click', closeLightbox);
+    dialog.addEventListener('click', (ev) => {
+      if (ev.target === dialog) closeLightbox();
+    });
+    dialog.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        renderLightbox(lbIdx - 1);
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        renderLightbox(lbIdx + 1);
+      }
+    });
+    dialog.addEventListener('close', () => {
+      prevFocus?.focus();
+    });
+  })();
+</script>

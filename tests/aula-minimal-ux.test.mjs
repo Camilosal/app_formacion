@@ -100,6 +100,7 @@ test('Etapa 1: Mi Hub usa divulgación progresiva y cero jerga técnica en pági
     'src/pages/comunidad/index.astro',
     'src/pages/verificar/[codigo].astro',
     'src/pages/portafolio/index.astro',
+    'src/pages/portafolio/[id].astro',
     'src/pages/r/[slug].astro',
     'src/pages/aula/[programa]/[leccion].astro',
   ];

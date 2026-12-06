@@ -17,7 +17,7 @@ ARG GIT_SHA=unknown
 ENV APP_GIT_SHA=${GIT_SHA}
 WORKDIR /app
 
-RUN apk add --no-cache nginx libcap curl su-exec
+RUN apk add --no-cache nginx libcap curl su-exec poppler-utils
 RUN mkdir -p /var/cache/nginx && chown -R nginx:nginx /var/cache/nginx
 
 COPY --from=build /app/dist ./dist

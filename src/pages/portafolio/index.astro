@@ -6,12 +6,26 @@ import EmptyState from '../../components/ui/EmptyState.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
 import ActionLink from '../../components/ui/ActionLink.astro';
 import Icon from '../../components/ui/Icon.astro';
-import { projectPublicPortfolioCard } from '../../lib/kh-portfolio-core.mjs';
+import {
+  PORTFOLIO_SORT_OPTIONS,
+  extractPortfolioFacets,
+  filterAndSortPortfolioCards,
+  projectPublicPortfolioCard,
+} from '../../lib/kh-portfolio-core.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 
-let portfolioCards: Array<Record<string, any>> = [];
+const sp = Astro.url.searchParams;
+const q = (sp.get('q') || '').trim();
+const marca = (sp.get('marca') || '').trim();
+const programa = (sp.get('programa') || '').trim();
+const soloDestacados = ['1', 'true', 'si'].includes((sp.get('destacados') || '').trim().toLowerCase());
+const conAdjunto = ['1', 'true', 'si'].includes((sp.get('adjunto') || '').trim().toLowerCase());
+const ordenParam = (sp.get('orden') || 'destacados').trim();
+const orden = PORTFOLIO_SORT_OPTIONS.some((opt) => opt.value === ordenParam) ? ordenParam : 'destacados';
+
+let allCards: Array<Record<string, any>> = [];
 try {
   const res = await strapiFetch<Record<string, any>>('entregas-practicas', {
     filters: {
@@ -20,12 +34,24 @@ try {
     },
     populate: ['matricula.estudiante', 'matricula.programa.marca', 'leccion', 'proyecto'],
     sort: ['consentimiento_publicacion_at:desc', 'revisado_at:desc'],
-    pagination: { pageSize: 40 },
+    pagination: { pageSize: 100 },
   });
-  portfolioCards = (res.data || []).map(projectPublicPortfolioCard).filter(Boolean) as Array<Record<string, any>>;
+  allCards = (res.data || []).map(projectPublicPortfolioCard).filter(Boolean) as Array<Record<string, any>>;
 } catch {
   // graceful fallback
 }
+
+const facets = extractPortfolioFacets(allCards);
+const filteredCards = filterAndSortPortfolioCards(allCards, {
+  q,
+  marca,
+  programa,
+  soloDestacados,
+  conAdjunto,
+  orden,
+});
+
+const hasActiveFilters = Boolean(q || marca || programa || soloDestacados || conAdjunto || orden !== 'destacados');
 ---
 
 <PortalLayout title="Portafolio Abierto de Evidencias · Iwagé Conocimiento" activeNav="portafolio">
@@ -38,62 +64,198 @@ try {
   >
     <ActionLink slot="actions" href="/mi-aprendizaje/proyectos" variant="secondary">Gestionar mi privacidad →</ActionLink>
   </Hero>
-  <Container class="py-10 sm:py-14 space-y-8">
-    {portfolioCards.length === 0 ? (
+
+  <Container class="py-10 sm:py-14 space-y-6">
+    {allCards.length === 0 ? (
       <EmptyState
         title="Aún no hay evidencias compartidas públicamente"
         description="Por política de privacidad del Hub (Ley 1581), todas las entregas permanecen privadas hasta que su titular autorice mostrarlas aquí."
       />
     ) : (
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {portfolioCards.map((card) => (
-          <article class="ui-card p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <StatusBadge tone="success">{card.marcaNombre}</StatusBadge>
-              <span class="text-[var(--color-text-muted)]">
-                Autor: <strong class="text-[var(--color-text)]">{card.autorVisible}</strong>
-              </span>
+      <>
+        <section aria-label="Búsqueda, clasificación y ordenación de casos" class="ui-card p-5 space-y-4">
+          <form method="get" action="/portafolio" id="portfolio-filter-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="ui-field md:col-span-5">
+              <label for="portafolio-q" class="flex items-center gap-1.5">
+                <Icon name="buscar" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
+                <span>Buscar en casos reales</span>
+              </label>
+              <input
+                id="portafolio-q"
+                type="search"
+                name="q"
+                value={q}
+                placeholder="Programa, lección, autor, evidencia o aprendizaje..."
+                class="ui-control"
+              />
             </div>
 
-            <div>
-              <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]"><Icon name="portafolio" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />{card.programaTitulo}</h2>
-              {card.leccionTitulo && <p class="text-xs text-[var(--color-text-muted)]">Misión / Lección: {card.leccionTitulo}</p>}
+            <div class="ui-field md:col-span-2">
+              <label for="portafolio-marca">Marca</label>
+              <select id="portafolio-marca" name="marca" class="ui-control">
+                <option value="">Todas ({facets.marcas.length})</option>
+                {facets.marcas.map((m) => (
+                  <option value={m.value} selected={marca === m.value || marca === m.label}>
+                    {m.label} ({m.count})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {card.evidenciaTexto && (
-              <p class="text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-[var(--radius-md)] p-3 border border-[var(--color-border)] whitespace-pre-line">
-                {card.evidenciaTexto}
-              </p>
-            )}
+            <div class="ui-field md:col-span-3">
+              <label for="portafolio-programa">Programa o experiencia</label>
+              <select id="portafolio-programa" name="programa" class="ui-control">
+                <option value="">Todos ({facets.programas.length})</option>
+                {facets.programas.map((p) => (
+                  <option value={p.value} selected={programa === p.value || programa === p.label}>
+                    {p.label} ({p.count})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            {card.errorObservadoEmt && (
-              <div class="rounded-[var(--radius-md)] bg-[var(--color-warning-soft)] border border-[#f5d89b] p-3 text-xs">
-                <p class="flex items-center gap-2 font-semibold text-[var(--color-warning)]"><Icon name="progreso" class="h-4 w-4 shrink-0" />Aprendizaje desde el error:</p>
-                <p class="mt-1 text-[var(--color-text-muted)]">{card.errorObservadoEmt}</p>
+            <div class="ui-field md:col-span-2">
+              <label for="portafolio-orden">Ordenar por</label>
+              <select id="portafolio-orden" name="orden" class="ui-control">
+                {PORTFOLIO_SORT_OPTIONS.map((opt) => (
+                  <option value={opt.value} selected={orden === opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div class="md:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--color-border)]">
+              <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[var(--color-text)]">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="destacados"
+                    value="1"
+                    checked={soloDestacados}
+                    class="rounded border-[var(--color-border)]"
+                  />
+                  <span>Solo casos destacados ({facets.destacadosCount})</span>
+                </label>
+
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="adjunto"
+                    value="1"
+                    checked={conAdjunto}
+                    class="rounded border-[var(--color-border)]"
+                  />
+                  <span>Con adjunto autorizado ({facets.conAdjuntoCount})</span>
+                </label>
               </div>
-            )}
 
-            {card.reflexionMetacognitiva && (
-              <div class="rounded-[var(--radius-md)] bg-[var(--color-info-soft)] border border-[#bae6fd] p-3 text-xs">
-                <p class="flex items-center gap-2 font-semibold text-[var(--color-info)]"><Icon name="aprendizaje" class="h-4 w-4 shrink-0" />Reflexión de transferencia:</p>
-                <p class="mt-1 text-[var(--color-text-muted)]">{card.reflexionMetacognitiva}</p>
+              <div class="flex flex-wrap items-center gap-2">
+                {hasActiveFilters && (
+                  <a href="/portafolio" class="ui-button-secondary text-xs">
+                    Limpiar filtros
+                  </a>
+                )}
+                <button type="submit" class="ui-button text-xs cursor-pointer inline-flex items-center gap-1.5">
+                  <Icon name="filtro" class="h-4 w-4 shrink-0" />
+                  <span>Filtrar</span>
+                </button>
               </div>
-            )}
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
-              <span class="flex items-center gap-2">
-                <Icon name="resultados" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />Rúbrica de desempeño: <strong class="text-[var(--color-text)]">{card.rubricaNivelPromedio ? `${card.rubricaNivelPromedio}/4` : 'Aprobada'}</strong>
-                {card.paresCount > 0 ? ` · ${card.paresCount} eval. pares` : ''}
-              </span>
-              {card.archivoPublicoUrl && (
-                <a href={card.archivoPublicoUrl} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 font-semibold text-[var(--color-brand)] underline">
-                  <Icon name="documento" class="h-4 w-4 shrink-0" />Ver adjunto autorizado ↗
-                </a>
-              )}
             </div>
-          </article>
-        ))}
-      </div>
+          </form>
+
+          <p class="text-xs text-[var(--color-text-muted)]">
+            Mostrando <strong class="text-[var(--color-text)]">{filteredCards.length}</strong> de{' '}
+            <strong class="text-[var(--color-text)]">{facets.total}</strong>{' '}
+            {facets.total === 1 ? 'caso real aprobado' : 'casos reales aprobados'}.
+          </p>
+        </section>
+
+        {filteredCards.length === 0 ? (
+          <EmptyState
+            title="Ningún caso coincide con los filtros actuales"
+            description="Prueba ajustando la búsqueda, quitando alguno de los filtros o limpiando la selección para ver todo el portafolio."
+            actionHref="/portafolio"
+            actionLabel="Limpiar filtros"
+          />
+        ) : (
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {filteredCards.map((card) => (
+              <article class="ui-card p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      {card.destacado && (
+                        <StatusBadge tone="warning">★ Caso destacado</StatusBadge>
+                      )}
+                      <StatusBadge tone="success">Práctica aprobada</StatusBadge>
+                      {card.tieneArchivoPublico && (
+                        <StatusBadge tone="info">Con adjunto</StatusBadge>
+                      )}
+                    </div>
+                    <span class="text-[var(--color-text-muted)] font-medium">{card.marcaNombre}</span>
+                  </div>
+
+                  <div>
+                    <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
+                      <Icon name="portafolio" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />
+                      <a href={`/portafolio/${encodeURIComponent(card.documentId)}`} class="hover:underline">
+                        {card.programaTitulo}
+                      </a>
+                    </h2>
+                    <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+                      Por <strong class="text-[var(--color-text)]">{card.autorVisible}</strong>
+                      {card.leccionTitulo ? ` · ${card.leccionTitulo}` : ''}
+                    </p>
+                  </div>
+
+                  {card.evidenciaTexto && (
+                    <p class="text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-[var(--radius-md)] p-3 border border-[var(--color-border)] line-clamp-3">
+                      {card.evidenciaTexto}
+                    </p>
+                  )}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
+                  <span class="flex items-center gap-1.5">
+                    <Icon name="resultados" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
+                    <span>
+                      Evaluación práctica:{' '}
+                      <strong class="text-[var(--color-text)]">
+                        {card.rubricaNivelPromedio ? `${card.rubricaNivelPromedio}/4` : 'Aprobada'}
+                      </strong>
+                      {card.paresCount > 0 ? ` · ${card.paresCount} eval. pares` : ''}
+                    </span>
+                  </span>
+                  <a
+                    href={`/portafolio/${encodeURIComponent(card.documentId)}`}
+                    class="font-semibold text-[var(--color-brand)] hover:underline"
+                  >
+                    Abrir caso detallado →
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </>
     )}
   </Container>
+
+  <script is:inline>
+    (() => {
+      const form = document.getElementById('portfolio-filter-form');
+      if (!form) return;
+      const autoControls = form.querySelectorAll('select, input[type="checkbox"]');
+      autoControls.forEach((ctrl) => {
+        ctrl.addEventListener('change', () => {
+          if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+          } else {
+            form.submit();
+          }
+        });
+      });
+    })();
+  </script>
 </PortalLayout>

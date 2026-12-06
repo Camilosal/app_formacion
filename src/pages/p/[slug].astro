@@ -4,8 +4,11 @@ import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import ResourceHero from '../../components/recurso/ResourceHero.astro';
 import ResourceAccessPanel from '../../components/recurso/ResourceAccessPanel.astro';
+import ResourceMediaShowcase from '../../components/recurso/ResourceMediaShowcase.astro';
 import ResourceContents from '../../components/recurso/ResourceContents.astro';
 import ResourceProvenance from '../../components/recurso/ResourceProvenance.astro';
+import ResourceRecommendations from '../../components/recurso/ResourceRecommendations.astro';
+import ResourceCommunityTabs from '../../components/recurso/ResourceCommunityTabs.astro';
 import ResourceVersions from '../../components/recurso/ResourceVersions.astro';
 import ResourceCollectionsPanel from '../../components/recurso/ResourceCollectionsPanel.astro';
 import ResourceEnrollmentDialog from '../../components/recurso/ResourceEnrollmentDialog.astro';
@@ -14,6 +17,7 @@ import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
 import { derivarFicha, tieneAcceso } from '../../lib/ficha-derivaciones.mjs';
 import { FAVORITES_COLLECTION_SLUG, serializeUserCollection } from '../../lib/kh-collections-core.mjs';
 import { loadPublicResourceDetail } from '../../lib/kh-catalog-loader';
+import { resolveActiveResourceDetailTab } from '../../lib/resource-community-core.mjs';
 import { resolveEditionAvailabilityRange } from '../../lib/kh-events-core.mjs';
 import { operatorMatchesResourceBrand } from '../../lib/kh-governance-core.mjs';
 import { loadPersonalLibraryByIdentity } from '../../lib/mi-biblioteca-loader';
@@ -78,12 +82,16 @@ if (loadError) {
   Astro.response.headers.set('Cache-Control', 'no-store');
 }
 
-const { recurso, modulos, activosDetalle, isDraftPreview } = detail || {
+const { recurso, modulos, activosDetalle, recomendaciones, casosReales, clinica, isDraftPreview } = detail || {
   recurso: null,
   modulos: [],
   activosDetalle: [],
+  recomendaciones: { bajaBarrera: [], complementarios: [], alternativas: [], total: 0 },
+  casosReales: [],
+  clinica: { threads: [], totalContributions: 0, resolvedCount: 0 },
   isDraftPreview: false,
 };
+const activeVista = resolveActiveResourceDetailTab(Astro.url.searchParams.get('vista'));
 const theme = recurso ? resolveBrandTheme(recurso.marca?.slug, recurso.marca?.tema) : undefined;
 // Presentación, modalidad y oferta manda salen del core de la ficha: los paneles que se renderizan
 // debajo tienen que llegar a la misma conclusión que esta página.
@@ -251,8 +259,63 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
     <Container class="py-8 sm:py-10">
       <div class="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
-          <ResourceContents recurso={recurso} activosDetalle={activosDetalle} modulos={modulos} hasAccess={tieneAcceso(activeGrantEntry, matricula)} isOperator={isOperator} />
-          <ResourceProvenance recurso={recurso} />
+          <nav
+            aria-label="Secciones de la ficha"
+            role="tablist"
+            class="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3"
+          >
+            <button
+              type="button"
+              role="tab"
+              data-ficha-tab="resumen"
+              aria-selected={activeVista === 'resumen' ? 'true' : 'false'}
+              class={`ui-nav-link text-xs sm:text-sm cursor-pointer ${
+                activeVista === 'resumen' ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''
+              }`}
+            >
+              Resumen y contenido
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-ficha-tab="casos"
+              aria-selected={activeVista === 'casos' ? 'true' : 'false'}
+              class={`ui-nav-link text-xs sm:text-sm cursor-pointer ${
+                activeVista === 'casos' ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''
+              }`}
+            >
+              Proyectos y casos ({casosReales.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-ficha-tab="clinica"
+              aria-selected={activeVista === 'clinica' ? 'true' : 'false'}
+              class={`ui-nav-link text-xs sm:text-sm cursor-pointer ${
+                activeVista === 'clinica' ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''
+              }`}
+            >
+              Clínica y dudas ({clinica.totalContributions})
+            </button>
+          </nav>
+
+          <div
+            data-ficha-panel="resumen"
+            role="tabpanel"
+            class={activeVista === 'resumen' ? 'space-y-6' : 'hidden space-y-6'}
+          >
+            <ResourceMediaShowcase recurso={recurso} />
+            <ResourceContents recurso={recurso} activosDetalle={activosDetalle} modulos={modulos} hasAccess={tieneAcceso(activeGrantEntry, matricula)} isOperator={isOperator} />
+            <ResourceProvenance recurso={recurso} />
+            <ResourceRecommendations recurso={recurso} recomendaciones={recomendaciones} />
+          </div>
+
+          <ResourceCommunityTabs
+            recurso={recurso}
+            activeVista={activeVista}
+            casosReales={casosReales}
+            clinica={clinica}
+          />
         </div>
         <aside class="min-w-0 space-y-4" aria-label="Acceso y recursos del recurso">
           <ResourceAccessPanel recurso={recurso} activeGrantEntry={activeGrantEntry} matricula={matricula} appPublicUrl={appPublicUrl} />
@@ -261,7 +324,40 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
         </aside>
       </div>
     </Container>
-    <ResourceEnrollmentDialog recurso={recurso} session={session} activeGrantEntry={activeGrantEntry} matricula={matricula} initialSlots={initialSlots} modulos={modulos} />
+    <ResourceEnrollmentDialog recurso={recurso} session={session} activeGrantEntry={activeGrantEntry} matricula={matricula} initialSlots={initialSlots} modulos={modulos} recomendaciones={recomendaciones} />
     <ResourcePreviewDialog recurso={recurso} mostrarInscripcion={Boolean(recurso.adquirible && !tieneAcceso(activeGrantEntry, matricula))} />
+    <script is:inline>
+      (function () {
+        const tabs = Array.from(document.querySelectorAll('[data-ficha-tab]'));
+        const panels = Array.from(document.querySelectorAll('[data-ficha-panel]'));
+        if (!tabs.length || !panels.length) return;
+
+        function setVista(target) {
+          tabs.forEach((btn) => {
+            const active = btn.getAttribute('data-ficha-tab') === target;
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            btn.classList.toggle('!bg-[var(--color-brand)]', active);
+            btn.classList.toggle('!text-[var(--color-on-brand)]', active);
+          });
+          panels.forEach((panel) => {
+            const active = panel.getAttribute('data-ficha-panel') === target;
+            panel.classList.toggle('hidden', !active);
+          });
+          try {
+            const url = new URL(window.location.href);
+            if (target === 'resumen') url.searchParams.delete('vista');
+            else url.searchParams.set('vista', target);
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+          } catch {}
+        }
+
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-ficha-tab') || 'resumen';
+            setVista(target);
+          });
+        });
+      })();
+    </script>
   )}
 </PortalLayout>

@@ -1,0 +1,184 @@
+---
+import EmptyState from '../ui/EmptyState.astro';
+import Icon from '../ui/Icon.astro';
+import StatusBadge from '../ui/StatusBadge.astro';
+import type { ResourceClinicSummary } from '../../lib/resource-community-core.mjs';
+
+interface Props {
+  recurso: Record<string, any>;
+  activeVista: 'resumen' | 'casos' | 'clinica';
+  casosReales?: Array<Record<string, any>>;
+  clinica?: ResourceClinicSummary | null;
+}
+
+const {
+  recurso,
+  activeVista = 'resumen',
+  casosReales = [],
+  clinica = { threads: [], totalContributions: 0, resolvedCount: 0 },
+} = Astro.props;
+
+const threads = Array.isArray(clinica?.threads) ? clinica.threads : [];
+const askClinicUrl = `/comunidad?tab=clinica&recurso=${encodeURIComponent(recurso.slug)}`;
+const portfolioLink = recurso.programaSlug
+  ? `/portafolio?programa=${encodeURIComponent(recurso.programaSlug)}`
+  : '/portafolio';
+---
+
+<div
+  data-ficha-panel="casos"
+  role="tabpanel"
+  class={activeVista === 'casos' ? 'space-y-5' : 'hidden space-y-5'}
+>
+  <article class="ui-card p-5 sm:p-7 space-y-5">
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] pb-4">
+      <div class="space-y-1">
+        <p class="ui-eyebrow">
+          <Icon name="portafolio" class="h-4 w-4 shrink-0" />
+          Aplicaciones reales
+        </p>
+        <h2 class="text-xl font-bold text-[var(--color-text)]">Proyectos y casos reales</h2>
+        <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">
+          Evidencias prácticas aprobadas de personas que ya aplicaron este recurso, compartidas con autorización expresa.
+        </p>
+      </div>
+      <a href={portfolioLink} class="ui-button-secondary text-xs shrink-0">
+        Ver en Portafolio Abierto →
+      </a>
+    </div>
+
+    {casosReales.length === 0 ? (
+      <EmptyState
+        title="Aún no hay casos públicos para este recurso"
+        description="Cuando quienes completen la práctica autoricen compartir sus resultados en el Portafolio Abierto, aparecerán aquí."
+        actionHref="/portafolio"
+        actionLabel="Explorar todos los casos del Portafolio →"
+      />
+    ) : (
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {casosReales.map((caso) => (
+          <article class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {caso.destacado && <StatusBadge tone="warning">★ Caso destacado</StatusBadge>}
+                  <StatusBadge tone="success">Práctica aprobada</StatusBadge>
+                </div>
+                <span class="text-[var(--color-text-muted)]">{caso.autorVisible}</span>
+              </div>
+
+              {caso.leccionTitulo && (
+                <p class="text-xs font-semibold text-[var(--color-text)]">{caso.leccionTitulo}</p>
+              )}
+
+              {caso.evidenciaTexto && (
+                <p class="text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-[var(--radius-md)] p-3 border border-[var(--color-border)] line-clamp-3">
+                  {caso.evidenciaTexto}
+                </p>
+              )}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)]">
+              <span class="flex items-center gap-1.5">
+                <Icon name="resultados" class="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Evaluación:{' '}
+                  <strong class="text-[var(--color-text)]">
+                    {caso.rubricaNivelPromedio ? `${caso.rubricaNivelPromedio}/4` : 'Aprobada'}
+                  </strong>
+                </span>
+              </span>
+              <a
+                href={`/portafolio/${encodeURIComponent(caso.documentId)}`}
+                class="font-semibold text-[var(--color-brand)] hover:underline"
+              >
+                Abrir caso detallado →
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </article>
+</div>
+
+<div
+  data-ficha-panel="clinica"
+  role="tabpanel"
+  class={activeVista === 'clinica' ? 'space-y-5' : 'hidden space-y-5'}
+>
+  <article class="ui-card p-5 sm:p-7 space-y-5">
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] pb-4">
+      <div class="space-y-1">
+        <p class="ui-eyebrow">
+          <Icon name="personas" class="h-4 w-4 shrink-0" />
+          Clínica de campo
+        </p>
+        <h2 class="text-xl font-bold text-[var(--color-text)]">Clínica de campo: dudas y respuestas</h2>
+        <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">
+          Preguntas reales, hallazgos en terreno y respuestas de la comunidad o del equipo técnico sobre{' '}
+          <strong class="text-[var(--color-text)]">{recurso.titulo}</strong>.
+        </p>
+      </div>
+      <a href={askClinicUrl} class="ui-button-secondary text-xs shrink-0">
+        Hacer una pregunta sobre este recurso →
+      </a>
+    </div>
+
+    {threads.length === 0 ? (
+      <EmptyState
+        title="Aún no hay preguntas ni aportes para este recurso"
+        description="Si tienes una duda práctica o quieres compartir cómo te fue en terreno, publícala en la Clínica de Campo y aparecerá aquí."
+        actionHref={askClinicUrl}
+        actionLabel="Plantear una duda en Clínica de Campo →"
+      />
+    ) : (
+      <div class="space-y-4">
+        {threads.map((thread) => (
+          <article class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <StatusBadge>{thread.tipoLabel}</StatusBadge>
+                <StatusBadge tone="info">{thread.rolLabel}</StatusBadge>
+                {thread.esRespuestaEquipo && <StatusBadge tone="warning">Equipo / Mentor</StatusBadge>}
+                {thread.estado_moderacion === 'resuelta' && <StatusBadge tone="success">Resuelta ✓</StatusBadge>}
+              </div>
+              <span class="text-[var(--color-text-muted)]">
+                Por <strong class="text-[var(--color-text)]">{thread.autor_alias_publico}</strong>
+              </span>
+            </div>
+
+            <p class="text-sm leading-relaxed text-[var(--color-text)] whitespace-pre-line">
+              {thread.contenido_md}
+            </p>
+
+            {Array.isArray(thread.respuestas) && thread.respuestas.length > 0 && (
+              <div class="mt-3 space-y-2.5 border-l-2 border-[var(--color-brand)]/40 pl-4">
+                {thread.respuestas.map((resp: any) => (
+                  <div class="rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 space-y-1.5 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <strong class="text-[var(--color-text)]">{resp.autor_alias_publico}</strong>
+                        <StatusBadge tone={resp.esRespuestaEquipo ? 'success' : 'info'}>
+                          {resp.esRespuestaEquipo ? 'Equipo / Mentor' : resp.rolLabel}
+                        </StatusBadge>
+                      </div>
+                      {resp.reconocimientos_white_hat > 0 && (
+                        <span class="text-[var(--color-text-muted)]">
+                          Útil ({resp.reconocimientos_white_hat})
+                        </span>
+                      )}
+                    </div>
+                    <p class="text-sm leading-relaxed text-[var(--color-text)] whitespace-pre-line">
+                      {resp.contenido_md}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    )}
+  </article>
+</div>

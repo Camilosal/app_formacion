@@ -1,6 +1,6 @@
-export const COMUNIDAD_TABS: Array<'encuentros' | 'vitrina' | 'clinica' | 'directorio'>;
+export const COMUNIDAD_TABS: Array<'encuentros' | 'clinica' | 'directorio'>;
 export const COMUNIDAD_TAB_META: Array<{
-  key: 'encuentros' | 'vitrina' | 'clinica' | 'directorio';
+  key: 'encuentros' | 'clinica' | 'directorio';
   label: string;
   description: string;
 }>;
@@ -10,7 +10,7 @@ export function resolveActiveComunidadTab(input?: {
   tabParam?: string;
   tipoParam?: string;
   recursoParam?: string;
-}): 'encuentros' | 'vitrina' | 'clinica' | 'directorio';
+}): 'encuentros' | 'clinica' | 'directorio';
 
 export function projectEncuentroCard(
   edicion: Record<string, any>,

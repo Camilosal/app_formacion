@@ -587,13 +587,6 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
   </article>
 )}
 
-{(recurso.relaciones || []).length > 0 && (
-  <article class="ui-card p-5 sm:p-7">
-    <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]"><Icon name="relacionados" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Recursos relacionados</h2>
-    <div class="mt-4 grid gap-3 sm:grid-cols-2">{recurso.relaciones.map((relacion: any) => <a href={`/p/${relacion.recursoSlug}`} class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 transition hover:bg-[var(--color-surface-muted)]"><span class="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{relacion.tipo === 'derived_from' ? 'Edición vinculada' : 'Complementario'} · {relacion.tipoRecurso}</span><p class="mt-1 font-semibold">{relacion.titulo}</p></a>)}</div>
-  </article>
-)}
-
 <script is:inline>
   (function () {
     const shell = document.querySelector('[data-resource-sections-shell]');

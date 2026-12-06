@@ -15,6 +15,28 @@ export function isEntregaPublicPortfolioEligible(entrega: any): boolean;
 export function isEntregaFilePubliclyAuthorized(entrega: any): boolean;
 export function projectPublicPortfolioCard(entrega: any): Record<string, any> | null;
 
+export const PORTFOLIO_SORT_OPTIONS: Array<{ value: 'destacados' | 'recientes' | 'rubrica'; label: string }>;
+
+export function extractPortfolioFacets(cards?: Array<Record<string, any>>): {
+  total: number;
+  destacadosCount: number;
+  conAdjuntoCount: number;
+  marcas: Array<{ value: string; label: string; count: number }>;
+  programas: Array<{ value: string; label: string; count: number }>;
+};
+
+export function filterAndSortPortfolioCards(
+  cards?: Array<Record<string, any>>,
+  options?: {
+    q?: string;
+    marca?: string;
+    programa?: string;
+    soloDestacados?: boolean;
+    conAdjunto?: boolean;
+    orden?: string;
+  },
+): Array<Record<string, any>>;
+
 export function validatePeerReviewSubmission(input: {
   entrega: any;
   reviewerSubjectKey: string;

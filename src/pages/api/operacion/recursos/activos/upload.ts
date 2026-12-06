@@ -1,11 +1,17 @@
 import type { APIRoute } from 'astro';
 import { randomBytes } from 'node:crypto';
 import { GOVERNANCE_CAPABILITIES } from '../../../../../lib/kh-governance-core.mjs';
-import { recordGovernanceAudit } from '../../../../../lib/kh-governance-audit';
+import { loadEditableResourceBundle, recordGovernanceAudit } from '../../../../../lib/kh-governance-audit';
 import { evaluateBundleReadiness, loadKnowledgeResourceBundle, selectOfferForRequest } from '../../../../../lib/kh-resource-loader';
 import { assertOperatorCapability, opJson, requireOperator } from '../../../../../lib/operacion-recursos-auth';
+import { renderPdfPreviewPages } from '../../../../../lib/pdf-preview-generator.mjs';
 import { DEFAULT_PRIVATE_DIR, sanitizeSegment, writePrivateResourceFile } from '../../../../../lib/private-storage.mjs';
-import { strapiCreate, strapiFetch } from '../../../../../lib/strapi';
+import {
+  MAX_SHOWCASE_ITEMS,
+  resolveResourceShowcaseMedia,
+  validateAndNormalizeShowcaseMedia,
+} from '../../../../../lib/resource-showcase-core.mjs';
+import { strapiCreate, strapiFetch, strapiUpdate, strapiUploadFile } from '../../../../../lib/strapi';
 
 const MAX_RECURSO_BYTES = 15 * 1024 * 1024;
 const EXT_TO_FORMATO: Record<string, string> = {
@@ -60,6 +66,7 @@ export const POST: APIRoute = async ({ request }) => {
   const rolEntregable = String(form.get('rol_entregable') || 'obligatorio').trim();
   const visibilidad = String(form.get('visibilidad') || 'solo_grant').trim();
   const customAssetKey = String(form.get('asset_key') || '').trim();
+  const generarVistasPrevias = String(form.get('generar_vistas_previas') ?? '1').trim() !== '0';
 
   if (!recursoSlug) {
     return opJson({ ok: false, error: 'recursoSlug es obligatorio.' }, 400);
@@ -72,12 +79,15 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
+    const editableLoaded = await loadEditableResourceBundle({ recursoSlug });
     const bundle =
+      editableLoaded?.bundle ||
       (await loadKnowledgeResourceBundle({ recursoSlug, status: 'published' })) ||
       (await loadKnowledgeResourceBundle({ recursoSlug, status: 'draft' }));
     if (!bundle) {
       return opJson({ ok: false, error: 'Recurso no encontrado.' }, 404);
     }
+    const strapiStatus = editableLoaded?.strapiStatus || (bundle.recurso.publishedAt ? 'published' : 'draft');
 
     const scopeErr = assertOperatorCapability(
       auth.session,
@@ -133,6 +143,70 @@ export const POST: APIRoute = async ({ request }) => {
       activo: true,
     });
 
+    const generatedPreviewItems: Array<Record<string, any>> = [];
+    let pdfPreviewWarning: string | null = null;
+    if (ext === '.pdf' && generarVistasPrevias) {
+      const rendered = await renderPdfPreviewPages(buffer, {
+        maxPages: 3,
+        dpi: 140,
+        slug: bundle.recurso.slug,
+      });
+      if (!rendered.ok && rendered.warning) {
+        pdfPreviewWarning = rendered.warning;
+      }
+      if (rendered.pages.length > 0) {
+        for (const page of rendered.pages) {
+          try {
+            const pageFile = new File([new Uint8Array(page.buffer)], page.filename, {
+              type: page.mimeType,
+            });
+            const uploaded = await strapiUploadFile(pageFile);
+            if (uploaded?.url) {
+              generatedPreviewItems.push({
+                id: `${assetKey}-p${page.pageNumber}`,
+                tipo: 'muestra_documento',
+                titulo: `${assetTitle} · Página ${page.pageNumber}`,
+                pie: 'Vista previa generada automáticamente desde la guía PDF.',
+                alt: `${assetTitle} - página ${page.pageNumber}`,
+                url: uploaded.url,
+                origenAssetKey: assetKey,
+              });
+            }
+          } catch (err: any) {
+            pdfPreviewWarning = err?.message || 'No se pudo subir una vista previa PDF.';
+          }
+        }
+      }
+      if (generatedPreviewItems.length > 0) {
+        try {
+          const existingProc =
+            bundle.recurso.procedencia_json && typeof bundle.recurso.procedencia_json === 'object'
+              ? bundle.recurso.procedencia_json
+              : {};
+          const existingShowcase = resolveResourceShowcaseMedia(bundle.recurso).filter(
+            (item) => item.origenAssetKey !== assetKey,
+          );
+          const merged = [...existingShowcase, ...generatedPreviewItems].slice(0, MAX_SHOWCASE_ITEMS);
+          const validatedShowcase = validateAndNormalizeShowcaseMedia(merged);
+          if (validatedShowcase.ok) {
+            await strapiUpdate<Record<string, any>>(
+              'recursos-conocimiento',
+              bundle.recurso.documentId,
+              {
+                procedencia_json: {
+                  ...existingProc,
+                  showcase_media: validatedShowcase.items,
+                },
+              },
+              { status: strapiStatus },
+            );
+          }
+        } catch (err: any) {
+          pdfPreviewWarning = err?.message || 'No se pudo guardar la galería de vistas previas PDF.';
+        }
+      }
+    }
+
     const refreshed =
       (await loadKnowledgeResourceBundle({ recursoDocumentId: bundle.recurso.documentId, status: 'published' })) ||
       (await loadKnowledgeResourceBundle({ recursoDocumentId: bundle.recurso.documentId, status: 'draft' }));
@@ -146,7 +220,13 @@ export const POST: APIRoute = async ({ request }) => {
       estadoEditorialAnterior: bundle.recurso.estado_editorial || null,
       estadoEditorialNuevo: bundle.recurso.estado_editorial || null,
       observaciones: `Carga de activo privado "${assetKey}" (${saved.filename}) en v${version.semver}`,
-      metadata: { assetKey, semver: version.semver, sha256: saved.sha256, visibilidad },
+      metadata: {
+        assetKey,
+        semver: version.semver,
+        sha256: saved.sha256,
+        visibilidad,
+        pdfPreviewsCount: generatedPreviewItems.length,
+      },
     });
 
     return opJson({
@@ -163,6 +243,8 @@ export const POST: APIRoute = async ({ request }) => {
         sha256: saved.sha256,
         downloadUrl: `/api/assets/${encodeURIComponent(assetKey)}/download`,
       },
+      pdfPreviews: generatedPreviewItems,
+      pdfPreviewWarning,
       readiness,
     });
   } catch (err: any) {

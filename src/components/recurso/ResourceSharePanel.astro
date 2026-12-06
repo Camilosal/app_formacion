@@ -1,6 +1,6 @@
 ---
-// Compartir la ficha. El QR deja de ser un adorno de la barra lateral: vive en su propio diálogo y sigue
-// codificando el enlace corto de estación, que es el único que registra la lectura de campo.
+// Compartir la ficha en un único modal para no saturar la barra lateral.
+// El código QR codifica el enlace corto de estación (/go/<slug>), que registra la lectura de campo.
 import QRCode from 'qrcode';
 import { enlacesCompartir, urlEstacion } from '../../lib/ui-share.mjs';
 import Icon from '../ui/Icon.astro';
@@ -17,34 +17,112 @@ const qrImage = destinoQr ? await QRCode.toDataURL(destinoQr, { width: 320, marg
 ---
 
 {enlaces && (
-  <article class="ui-card p-5" aria-labelledby="share-title">
-    <h2 id="share-title" class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="compartir" class="h-4 w-4 shrink-0" />Compartir</h2>
-    <p class="mt-2 text-sm text-[var(--color-text-muted)]">Manda esta ficha a quien la va a aplicar en campo.</p>
-    <code class="mt-3 block truncate rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-2 font-mono text-xs text-[var(--color-text-muted)]">/p/{recurso.slug}</code>
-    <button type="button" data-share-copy={enlaces.destino} class="ui-button-secondary mt-2 w-full" aria-describedby="share-copy-estado"><Icon name="copiar" class="h-4 w-4 shrink-0" />Copiar enlace</button>
-    <p id="share-copy-estado" role="status" aria-live="polite" class="mt-2 min-h-5 text-xs font-semibold text-[var(--color-success)]"></p>
-    <div class="mt-1 flex flex-wrap gap-2">
-      <a href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer" class="ui-button-ghost"><Icon name="whatsapp" class="h-4 w-4 shrink-0" />WhatsApp</a>
-      <a href={enlaces.correo} class="ui-button-ghost"><Icon name="correo" class="h-4 w-4 shrink-0" />Correo</a>
-      <a href={enlaces.x} target="_blank" rel="noopener noreferrer" class="ui-button-ghost"><Icon name="x" class="h-4 w-4 shrink-0" />X</a>
-      {qrImage && <button type="button" id="open-share-qr" class="ui-button-ghost"><Icon name="qr" class="h-4 w-4 shrink-0" />Ver código QR</button>}
-    </div>
+  <article class="ui-card p-4" aria-label="Compartir recurso">
+    <button
+      type="button"
+      id="open-share-modal"
+      class="ui-button-secondary w-full justify-center"
+    >
+      <Icon name="compartir" class="h-4 w-4 shrink-0" />
+      <span>Compartir recurso</span>
+    </button>
   </article>
 )}
 
-{enlaces && qrImage && (
-  <dialog id="share-qr-modal" data-slug={recurso.slug} aria-labelledby="share-qr-title" class="m-auto w-[min(28rem,92vw)] max-h-[90vh] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-[var(--shadow-lg)] backdrop:bg-black/60">
-    <div class="p-5 sm:p-6">
+{enlaces && (
+  <dialog
+    id="share-modal"
+    data-slug={recurso.slug}
+    aria-labelledby="share-modal-title"
+    class="m-auto w-[min(29rem,92vw)] max-h-[90vh] overflow-y-auto rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-[var(--shadow-lg)] backdrop:bg-black/60"
+  >
+    <div class="p-5 sm:p-6 space-y-5">
       <div class="flex items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
-        <div><p class="ui-eyebrow">Para campo</p><h2 id="share-qr-title" class="mt-2 text-lg font-bold">Código QR de este recurso</h2></div>
-        <button id="close-share-qr" type="button" aria-label="Cerrar código QR" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)]">✕</button>
+        <div>
+          <p class="ui-eyebrow">Compartir</p>
+          <h2 id="share-modal-title" class="mt-1.5 text-lg font-bold text-[var(--color-text)]">
+            Compartir este recurso
+          </h2>
+        </div>
+        <button
+          id="close-share-modal"
+          type="button"
+          aria-label="Cerrar opciones para compartir"
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] cursor-pointer"
+        >
+          ✕
+        </button>
       </div>
-      <img src={qrImage} alt={`Código QR de acceso a ${recurso.titulo}`} width={280} height={280} class="mx-auto mt-5 w-[min(17.5rem,100%)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white" />
-      <p class="mt-3 text-center font-mono text-xs text-[var(--color-text-muted)]">/go/{recurso.slug}</p>
-      <p class="mt-3 text-xs leading-relaxed text-[var(--color-text-muted)]">Al escanearlo se abre esta ficha y queda registrada la lectura de estación. Puedes imprimirlo o pegarlo en la guía de la mesa.</p>
-      <div class="mt-5 flex flex-wrap justify-center gap-2">
-        <a href={qrImage} download={`qr-${recurso.slug}.png`} class="ui-button-secondary"><Icon name="descargas" class="h-4 w-4 shrink-0" />Descargar PNG</a>
-        <button type="button" data-close-share-qr class="ui-button">Cerrar</button>
+
+      <div class="space-y-2">
+        <p class="text-xs text-[var(--color-text-muted)]">Enlace directo</p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <code class="min-w-0 flex-1 truncate rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2.5 font-mono text-xs text-[var(--color-text-muted)]">
+            /p/{recurso.slug}
+          </code>
+          <button
+            type="button"
+            data-share-copy={enlaces.destino}
+            aria-describedby="share-copy-estado"
+            class="ui-button-secondary shrink-0 cursor-pointer"
+          >
+            <Icon name="copiar" class="h-4 w-4 shrink-0" />
+            <span>Copiar enlace</span>
+          </button>
+        </div>
+        <p id="share-copy-estado" role="status" aria-live="polite" class="min-h-4 text-xs font-semibold text-[var(--color-success)]"></p>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs text-[var(--color-text-muted)]">Enviar por</p>
+        <div class="flex flex-wrap gap-2">
+          <a href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs">
+            <Icon name="whatsapp" class="h-4 w-4 shrink-0" />
+            <span>WhatsApp</span>
+          </a>
+          <a href={enlaces.correo} class="ui-button-secondary text-xs">
+            <Icon name="correo" class="h-4 w-4 shrink-0" />
+            <span>Correo</span>
+          </a>
+          <a href={enlaces.x} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs">
+            <Icon name="x" class="h-4 w-4 shrink-0" />
+            <span>X</span>
+          </a>
+        </div>
+      </div>
+
+      {qrImage && (
+        <details class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3.5">
+          <summary class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--color-text)]">
+            <Icon name="qr" class="h-4 w-4 shrink-0 text-[var(--color-brand)]" />
+            <span>Código QR para campo o taller</span>
+          </summary>
+          <div class="mt-4 space-y-3 text-center">
+            <img
+              src={qrImage}
+              alt={`Código QR de acceso a ${recurso.titulo}`}
+              width={240}
+              height={240}
+              class="mx-auto w-[min(14rem,100%)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white"
+            />
+            <p class="font-mono text-xs text-[var(--color-text-muted)]">/go/{recurso.slug}</p>
+            <p class="text-xs leading-relaxed text-[var(--color-text-muted)]">
+              Al escanearlo se abre esta ficha y queda registrada la lectura de estación.
+            </p>
+            <div class="flex justify-center">
+              <a href={qrImage} download={`qr-${recurso.slug}.png`} class="ui-button-secondary text-xs">
+                <Icon name="descargas" class="h-4 w-4 shrink-0" />
+                <span>Descargar PNG</span>
+              </a>
+            </div>
+          </div>
+        </details>
+      )}
+
+      <div class="flex justify-end border-t border-[var(--color-border)] pt-3">
+        <button type="button" data-close-share-modal class="ui-button text-xs cursor-pointer">
+          Cerrar
+        </button>
       </div>
     </div>
   </dialog>
@@ -52,7 +130,6 @@ const qrImage = destinoQr ? await QRCode.toDataURL(destinoQr, { width: 320, marg
 
 <script is:inline>
   (function () {
-    // Copiar el enlace: el portapapeles moderno falla sin contexto seguro, así que queda el respaldo clásico.
     const gatillo = document.querySelector('[data-share-copy]');
     const estado = document.getElementById('share-copy-estado');
     function copiarPorSeleccion(texto) {
@@ -83,11 +160,13 @@ const qrImage = destinoQr ? await QRCode.toDataURL(destinoQr, { width: 320, marg
       });
     }
 
-    const dialog = document.getElementById('share-qr-modal');
+    const dialog = document.getElementById('share-modal');
     if (!dialog) return;
     let previousFocus = null;
-    function close() { if (dialog.open) dialog.close(); }
-    document.getElementById('open-share-qr')?.addEventListener('click', () => {
+    function close() {
+      if (dialog.open) dialog.close();
+    }
+    document.getElementById('open-share-modal')?.addEventListener('click', () => {
       if (typeof dialog.showModal === 'function') {
         previousFocus = document.activeElement;
         dialog.showModal();
@@ -96,8 +175,8 @@ const qrImage = destinoQr ? await QRCode.toDataURL(destinoQr, { width: 320, marg
       }
     });
     dialog.addEventListener('close', () => { previousFocus?.focus(); });
-    document.getElementById('close-share-qr')?.addEventListener('click', close);
-    dialog.querySelector('[data-close-share-qr]')?.addEventListener('click', close);
+    document.getElementById('close-share-modal')?.addEventListener('click', close);
+    dialog.querySelector('[data-close-share-modal]')?.addEventListener('click', close);
     dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
   })();
 </script>

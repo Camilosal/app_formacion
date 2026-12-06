@@ -1,17 +1,12 @@
 import { sanitizePublicAlias } from './kh-comunidad-core.mjs';
 
-export const COMUNIDAD_TABS = ['encuentros', 'vitrina', 'clinica', 'directorio'];
+export const COMUNIDAD_TABS = ['encuentros', 'clinica', 'directorio'];
 
 export const COMUNIDAD_TAB_META = [
   {
     key: 'encuentros',
     label: 'Agenda de Encuentros',
     description: 'Talleres presenciales, clínicas en vivo y días de campo con reserva integrada.',
-  },
-  {
-    key: 'vitrina',
-    label: 'Vitrina de Casos Reales',
-    description: 'Aplicaciones destacadas y evidencias aprobadas con autorización de sus autores.',
   },
   {
     key: 'clinica',

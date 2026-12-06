@@ -179,7 +179,8 @@ test('KH-04.2/04.3: los guardrails de la ficha viven en los paneles que se rende
   assert.ok(acceso.includes('recurso.adquirible ?'), 'Botón adquirir debe estar condicionado a release_readiness');
 
   const colecciones = fs.readFileSync(join(appRoot, 'src/components/recurso/ResourceCollectionsPanel.astro'), 'utf8');
-  assert.ok(colecciones.includes('no otorga derechos ni descarga protegida'));
+  assert.ok(colecciones.includes('toggle-favorite-btn'));
+  assert.ok(colecciones.includes('/mi-aprendizaje?vista=colecciones'));
 
   const importadores = archivosDe('src').filter((rel) => /AdaptiveResourceDetail/.test(fs.readFileSync(join(appRoot, rel), 'utf8')));
   assert.deepEqual(importadores, [], 'la ficha no puede volver a apoyarse en un componente muerto');

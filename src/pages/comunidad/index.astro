@@ -31,6 +31,9 @@ const session = await getPortalSession(getPortalSessionToken(cookieHeader));
 const tipoFilter = (Astro.url.searchParams.get('tipo') || '').trim();
 const recursoFilter = (Astro.url.searchParams.get('recurso') || '').trim();
 const tabParam = (Astro.url.searchParams.get('tab') || '').trim();
+if (tabParam.toLowerCase() === 'vitrina') {
+  return Astro.redirect('/portafolio', 302);
+}
 const activeTab = resolveActiveComunidadTab({ tabParam, tipoParam: tipoFilter, recursoParam: recursoFilter });
 const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
 
@@ -146,14 +149,16 @@ const encuentros = (edRes.data || [])
   )
   .filter((x): x is Record<string, any> => Boolean(x));
 
-const vitrinaCasos = (vitrinaRes.data || [])
+const portafolioCasos = (vitrinaRes.data || [])
   .map((ent: any) => {
     const card = projectPublicPortfolioCard(ent);
     if (!card) return null;
     return { ...card, destacado: isFeaturedEntrega(ent) };
   })
-  .filter((x): x is Record<string, any> => Boolean(x))
-  .sort((a, b) => Number(b.destacado) - Number(a.destacado));
+  .filter((x): x is Record<string, any> => Boolean(x));
+
+const portafolioTotal = portafolioCasos.length;
+const portafolioDestacados = portafolioCasos.filter((c) => c.destacado).length;
 
 const directorioCards = (estDirRes.data || [])
   .map(projectDirectoryCard)
@@ -161,7 +166,6 @@ const directorioCards = (estDirRes.data || [])
 
 const tabCounts: Record<string, number> = {
   encuentros: encuentros.length,
-  vitrina: vitrinaCasos.length,
   clinica: items.length,
   directorio: directorioCards.length,
 };
@@ -174,11 +178,53 @@ const recursosOptions = recRes.data || [];
     size="band"
     image="/images/cursos/col-espacios.webp"
     eyebrow="Comunidad de práctica"
-    title="Encuentros, Casos Reales y Apoyo en Campo"
-    description="Conecta tus cursos con encuentros presenciales, experiencias destacadas aprobadas y red territorial voluntaria sin métricas competitivas."
-  />
+    title="Encuentros, Clínica de Campo y Red Territorial"
+    description="Conecta tus cursos con encuentros presenciales, dudas técnicas resueltas en comunidad y red territorial voluntaria sin métricas competitivas."
+  >
+    <ActionLink slot="actions" href="/portafolio" variant="secondary">
+      Ver casos reales en el Portafolio →
+    </ActionLink>
+  </Hero>
 
   <Container class="py-8 sm:py-12 space-y-6">
+    <aside
+      aria-label="Portafolio Abierto de Aplicaciones Reales"
+      class="ui-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-[var(--color-surface-muted)]"
+    >
+      <div class="flex items-start gap-3">
+        <span class="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand)]/10 text-[var(--color-brand)]">
+          <Icon name="portafolio" class="h-5 w-5" />
+        </span>
+        <div class="space-y-1">
+          <h2 class="text-sm sm:text-base font-bold text-[var(--color-text)]">
+            ¿Buscas aplicaciones reales y evidencias aprobadas?
+          </h2>
+          <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">
+            {portafolioTotal > 0 ? (
+              <>
+                Explora {portafolioTotal} {portafolioTotal === 1 ? 'caso real aprobado' : 'casos reales aprobados'}
+                {portafolioDestacados > 0
+                  ? ` (${portafolioDestacados} ${portafolioDestacados === 1 ? 'destacado' : 'destacados'})`
+                  : ''}{' '}
+                en campo, finca o taller con filtros por marca, programa y búsqueda.
+              </>
+            ) : (
+              'Explora el Portafolio Abierto de Aplicaciones Reales aprobadas con consentimiento expreso de sus autores.'
+            )}
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        {portafolioDestacados > 0 && (
+          <ActionLink href="/portafolio?destacados=1" variant="secondary" class="text-xs">
+            Ver destacados ({portafolioDestacados})
+          </ActionLink>
+        )}
+        <ActionLink href="/portafolio" variant="primary" class="text-xs sm:text-sm">
+          Explorar Portafolio Abierto →
+        </ActionLink>
+      </div>
+    </aside>
     <nav aria-label="Secciones de Comunidad" class="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
       {COMUNIDAD_TAB_META.map((tab) => {
         const current = activeTab === tab.key;
@@ -261,64 +307,6 @@ const recursosOptions = recRes.data || [];
                       Ver programa
                     </a>
                   )}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    )}
-
-    {activeTab === 'vitrina' && (
-      <section aria-label="Vitrina de casos reales" class="space-y-4">
-        {vitrinaCasos.length === 0 ? (
-          <EmptyState
-            title="Aún no hay casos publicados en vitrina"
-            description="Cuando los participantes aprueben sus entregas prácticas y autoricen compartirlas, aparecerán aquí."
-            actionHref="/mi-aprendizaje/proyectos"
-            actionLabel="Gestionar mis evidencias"
-          />
-        ) : (
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {vitrinaCasos.map((caso) => (
-              <article class="ui-card p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div class="flex flex-wrap items-center gap-2">
-                    {caso.destacado && (
-                      <StatusBadge tone="warning">★ Caso destacado</StatusBadge>
-                    )}
-                    <StatusBadge tone="success">Práctica aprobada</StatusBadge>
-                  </div>
-                  <span class="text-[var(--color-text-muted)]">{caso.marcaNombre}</span>
-                </div>
-
-                <div>
-                  <h2 class="text-base font-bold text-[var(--color-text)]">{caso.programaTitulo}</h2>
-                  <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
-                    Por <strong class="text-[var(--color-text)]">{caso.autorVisible}</strong>
-                    {caso.leccionTitulo ? ` · ${caso.leccionTitulo}` : ''}
-                  </p>
-                </div>
-
-                {caso.evidenciaTexto && (
-                  <p class="text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-xl p-3 border border-[var(--color-border)] line-clamp-4">
-                    {caso.evidenciaTexto}
-                  </p>
-                )}
-
-                {caso.reflexionMetacognitiva && (
-                  <p class="text-xs text-[var(--color-text-muted)] italic">
-                    “{caso.reflexionMetacognitiva}”
-                  </p>
-                )}
-
-                <div class="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span>
-                    Evaluación práctica: <strong>{caso.rubricaNivelPromedio ? `${caso.rubricaNivelPromedio}/4` : 'Aprobada'}</strong>
-                  </span>
-                  <a href="/portafolio" class="font-semibold text-[var(--color-brand)] hover:underline">
-                    Abrir en Portafolio →
-                  </a>
                 </div>
               </article>
             ))}

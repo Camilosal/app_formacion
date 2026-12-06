@@ -33,17 +33,18 @@ test('los enlaces de compartir apuntan a la ficha canónica y no al QR de la mis
   assert.equal(enlacesCompartir({ appPublicUrl: '', slug: 'meli-curso' }), null, 'sin destino no hay tarjeta de compartir');
 });
 
-test('la tarjeta de compartir existe y ofrece copiar el enlace, tres destinos y el QR en su modal', () => {
+test('la tarjeta de compartir ofrece un botón simple que abre un único modal con enlace, canales y QR', () => {
   const panel = readSiExiste('src/components/recurso/ResourceSharePanel.astro');
   assert.match(panel, /enlacesCompartir\(/, 'los destinos salen del core compartido');
   assert.match(panel, /urlEstacion\(/, 'el QR sigue codificando el enlace corto de estación');
-  assert.match(panel, /data-share-copy/, 'copiar el enlace es la acción principal');
+  assert.match(panel, /id="open-share-modal"/, 'la barra lateral solo expone un botón compacto para abrir el modal');
+  assert.match(panel, /<dialog[\s\S]*id="share-modal"/, 'todas las opciones de compartir y el QR viven en un único modal');
+  assert.match(panel, /data-share-copy/, 'copiar el enlace vive dentro del modal');
   assert.match(panel, /aria-live=/, 'el resultado de copiar se anuncia');
   assert.match(panel, /href=\{enlaces\.whatsapp\}/);
   assert.match(panel, /href=\{enlaces\.correo\}/);
   assert.match(panel, /href=\{enlaces\.x\}/);
   assert.match(panel, /rel="noopener noreferrer"/, 'los destinos externos abren sin acceso a la ventana del portal');
-  assert.match(panel, /<dialog id="share-qr-modal"/, 'el QR vive en un diálogo, no suelto en la barra lateral');
   assert.match(panel, /typeof dialog\.showModal === 'function'/, 'degrada si el navegador no trae showModal');
   assert.match(panel, /download=/, 'el QR se puede llevar impreso a la estación');
 });

@@ -2,6 +2,15 @@ import { resolveProgramaCover } from './categorias-marketplace.mjs';
 import { compareSemver } from './kh-domain-core.mjs';
 import { isPartnerBrandPublic } from './kh-aliados-core.mjs';
 import { buildCatalogFacets, projectPublicResource } from './kh-catalog-core.mjs';
+import {
+  buildResourceRecommendations,
+  type ResourceRecommendationsResult,
+} from './resource-recommendations-core.mjs';
+import {
+  groupResourceClinicThreads,
+  projectResourceRealCases,
+  type ResourceClinicSummary,
+} from './resource-community-core.mjs';
 import { strapiFetch } from './strapi';
 
 function groupByKey<T>(rows: T[], keyFn: (row: T) => string | null | undefined): Map<string, T[]> {
@@ -138,6 +147,9 @@ export async function loadPublicResourceDetail(
   programa: Record<string, any> | null;
   modulos: Array<Record<string, any>>;
   activosDetalle: Array<Record<string, any>>;
+  recomendaciones: ResourceRecommendationsResult;
+  casosReales: Array<Record<string, any>>;
+  clinica: ResourceClinicSummary;
   isDraftPreview: boolean;
 } | null> {
   const cleanSlug = String(slug || '').trim();
@@ -173,7 +185,7 @@ export async function loadPublicResourceDetail(
   if (!rawRecurso?.documentId) return null;
 
   const progDocId = rawRecurso.programa_aprendizaje?.documentId || null;
-  const [verRes, ofRes, edRes, relOutRes, relInRes, progRes] = await Promise.all([
+  const [verRes, ofRes, edRes, relOutRes, relInRes, progRes, catalogRes, contribRes, entregasRes] = await Promise.all([
     strapiFetch<Record<string, any>>('versiones-recurso', {
       filters: { recurso: { documentId: { $eq: rawRecurso.documentId } } },
       populate: ['activos'],
@@ -230,6 +242,32 @@ export async function loadPublicResourceDetail(
           pagination: { pageSize: 1 },
         })
       : Promise.resolve({ data: [] } as any),
+    loadPublicCatalog().catch(() => ({ items: [] as Array<Record<string, any>> })),
+    strapiFetch<Record<string, any>>('contribuciones-comunidad', {
+      filters: {
+        recurso: { documentId: { $eq: rawRecurso.documentId } },
+        estado_moderacion: { $in: ['publicada', 'resuelta'] },
+      },
+      populate: {
+        recurso: { populate: ['marca'] },
+        parent_contribucion: true,
+      },
+      sort: ['createdAt:desc'],
+      pagination: { pageSize: 60 },
+    }).catch(() => ({ data: [] })),
+    strapiFetch<Record<string, any>>('entregas-practicas', {
+      filters: {
+        estado_revision: { $eq: 'aprobada' },
+        privacidad: { $in: ['compartible_anonimizada', 'publicable_autorizada'] },
+      },
+      populate: {
+        matricula: { populate: { programa: { populate: ['marca'] }, estudiante: true } },
+        leccion: true,
+        proyecto: true,
+      },
+      sort: ['consentimiento_publicacion_at:desc'],
+      pagination: { pageSize: 60 },
+    }).catch(() => ({ data: [] })),
   ]);
 
   const versiones = (verRes.data || []).sort((a, b) => (compareSemver(b.semver, a.semver) ?? 0));
@@ -294,12 +332,28 @@ export async function loadPublicResourceDetail(
       urlExterna: a.visibilidad !== 'solo_grant' && a.storage_driver === 'external_url' ? a.url_externa || null : null,
     }));
 
+  const recomendaciones = buildResourceRecommendations({
+    recursoActual: projected,
+    catalogoPublico: catalogRes?.items || [],
+    relacionesManuales: relaciones,
+  });
+
+  const casosReales = projectResourceRealCases(entregasRes?.data || [], {
+    programaDocId: progDocId,
+    programaSlug: programa?.slug || null,
+    recursoSlug: rawRecurso.slug,
+  });
+  const clinica = groupResourceClinicThreads(contribRes?.data || []);
+
   return {
     recurso: projected,
     rawRecurso,
     programa,
     modulos: Array.isArray(programa?.modulos) ? programa.modulos : [],
     activosDetalle,
+    recomendaciones,
+    casosReales,
+    clinica,
     isDraftPreview,
   };
 }

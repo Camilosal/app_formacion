@@ -151,11 +151,11 @@ test('Etapa 4: recordatorios-core detecta encuentros en próximas 26h y seguimie
   assert.equal(followReminders[0].data.dia, 30);
 });
 
-test('Etapa 4: comunidad-tabs-core gestiona 4 pestañas, acoplamiento Reservas y Directorio opt-in sin PII', () => {
-  assert.deepEqual(COMUNIDAD_TABS, ['encuentros', 'vitrina', 'clinica', 'directorio']);
+test('Etapa 4: comunidad-tabs-core gestiona 3 pestañas, acoplamiento Reservas y Directorio opt-in sin PII', () => {
+  assert.deepEqual(COMUNIDAD_TABS, ['encuentros', 'clinica', 'directorio']);
   assert.equal(resolveActiveComunidadTab({}), 'encuentros');
   assert.equal(resolveActiveComunidadTab({ tipoParam: 'pregunta' }), 'clinica');
-  assert.equal(resolveActiveComunidadTab({ tabParam: 'vitrina' }), 'vitrina');
+  assert.equal(resolveActiveComunidadTab({ tabParam: 'vitrina' }), 'encuentros');
 
   const encuentro = projectEncuentroCard(
     {
@@ -218,14 +218,16 @@ test('Etapa 4: notificar.ts opera por SMTP nativo sin n8n y recordatorios.ts val
 
   const comunidadCore = read('src/lib/comunidad-tabs-core.mjs');
   assert.match(comunidadCore, /Agenda de Encuentros/);
-  assert.match(comunidadCore, /Vitrina de Casos Reales/);
+  assert.doesNotMatch(comunidadCore, /Vitrina de Casos Reales/);
   assert.match(comunidadCore, /Clínica de Campo SOS/);
   assert.match(comunidadCore, /Directorio Territorial/);
 
   const comunidadPage = read('src/pages/comunidad/index.astro');
   assert.match(comunidadPage, /COMUNIDAD_TAB_META\.map/);
+  assert.match(comunidadPage, /Astro\.redirect\('\/portafolio', 302\)/);
+  assert.match(comunidadPage, /Explorar Portafolio Abierto/);
   assert.match(comunidadPage, /activeTab === 'encuentros'/);
-  assert.match(comunidadPage, /activeTab === 'vitrina'/);
+  assert.doesNotMatch(comunidadPage, /activeTab === 'vitrina'/);
   assert.match(comunidadPage, /activeTab === 'clinica'/);
   assert.match(comunidadPage, /activeTab === 'directorio'/);
   assert.match(comunidadPage, /\/api\/comunidad\/directorio/);
