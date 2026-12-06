@@ -136,7 +136,169 @@ function extractDocId(val) {
   return null;
 }
 
+function createInMemorySmtpServer() {
+  const messages = [];
+
+  const tcp = net.createServer((socket) => {
+    let buffer = '';
+    let inData = false;
+    let dataBuffer = '';
+    let current = { from: '', to: [] };
+
+    function writeLine(line) {
+      socket.write(`${line}\r\n`);
+    }
+
+    writeLine('220 e2e-smtp.local ESMTP');
+
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString('utf8');
+      while (true) {
+        const idx = buffer.indexOf('\r\n');
+        if (idx === -1) break;
+        const line = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+
+        if (inData) {
+          if (line === '.') {
+            inData = false;
+            messages.push({
+              from: current.from,
+              to: [...current.to],
+              raw: dataBuffer,
+            });
+            dataBuffer = '';
+            current = { from: '', to: [] };
+            writeLine('250 2.0.0 Ok: queued');
+          } else {
+            dataBuffer += `${line.startsWith('..') ? line.slice(1) : line}\n`;
+          }
+          continue;
+        }
+
+        const upper = line.toUpperCase();
+        if (upper.startsWith('EHLO') || upper.startsWith('HELO')) {
+          writeLine('250-e2e-smtp.local');
+          writeLine('250 AUTH PLAIN LOGIN');
+        } else if (upper.startsWith('AUTH PLAIN')) {
+          writeLine('235 2.7.0 Authentication successful');
+        } else if (upper.startsWith('AUTH LOGIN')) {
+          writeLine('334 VXNlcm5hbWU6');
+        } else if (upper === 'ZTJlX3NtdHA=' || upper === 'ZTJlX3NtdHBfcGFzcw==' || (!upper.includes(' ') && !upper.startsWith('MAIL') && !upper.startsWith('RCPT') && !upper.startsWith('DATA') && !upper.startsWith('QUIT') && !upper.startsWith('NOOP') && !upper.startsWith('RSET'))) {
+          writeLine('235 2.7.0 Authentication successful');
+        } else if (upper.startsWith('MAIL FROM:')) {
+          current.from = line.slice(10).trim();
+          current.to = [];
+          writeLine('250 2.1.0 Ok');
+        } else if (upper.startsWith('RCPT TO:')) {
+          current.to.push(line.slice(8).trim());
+          writeLine('250 2.1.5 Ok');
+        } else if (upper === 'DATA') {
+          inData = true;
+          dataBuffer = '';
+          writeLine('354 End data with <CR><LF>.<CR><LF>');
+        } else if (upper === 'RSET' || upper === 'NOOP') {
+          if (upper === 'RSET') current = { from: '', to: [] };
+          writeLine('250 2.0.0 Ok');
+        } else if (upper === 'QUIT') {
+          writeLine('221 2.0.0 Bye');
+          socket.end();
+        } else {
+          writeLine('250 2.0.0 Ok');
+        }
+      }
+    });
+  });
+
+  return { tcp, messages };
+}
+
+function createInMemoryQdrantServer() {
+  const collections = new Map();
+  const points = new Map(); // collection -> Map(id -> point)
+  const requests = [];
+
+  const server = http.createServer(async (req, res) => {
+    const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
+    const pathname = urlObj.pathname;
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const rawBody = Buffer.concat(chunks).toString('utf8');
+    let body = {};
+    if (rawBody) {
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        body = {};
+      }
+    }
+    requests.push({ method: req.method, path: pathname, body });
+
+    const sendJson = (code, payload) => {
+      res.writeHead(code, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(payload));
+    };
+
+    if (req.method === 'GET' && pathname === '/collections') {
+      return sendJson(200, {
+        status: 'ok',
+        result: { collections: Array.from(collections.keys()).map((name) => ({ name })) },
+      });
+    }
+
+    const colMatch = pathname.match(/^\/collections\/([^/]+)$/);
+    if (colMatch) {
+      const colName = decodeURIComponent(colMatch[1]);
+      if (req.method === 'GET') {
+        if (!collections.has(colName)) return sendJson(404, { status: { error: 'Not found' } });
+        const ptsMap = points.get(colName) || new Map();
+        return sendJson(200, { status: 'ok', result: { points_count: ptsMap.size } });
+      }
+      if (req.method === 'PUT') {
+        collections.set(colName, body || {});
+        if (!points.has(colName)) points.set(colName, new Map());
+        return sendJson(200, { status: 'ok', result: true });
+      }
+    }
+
+    const indexMatch = pathname.match(/^\/collections\/([^/]+)\/index$/);
+    if (indexMatch && req.method === 'PUT') {
+      return sendJson(200, { status: 'ok', result: { status: 'completed' } });
+    }
+
+    const ptsMatch = pathname.match(/^\/collections\/([^/]+)\/points$/);
+    if (ptsMatch && req.method === 'PUT') {
+      const colName = decodeURIComponent(ptsMatch[1]);
+      if (!points.has(colName)) return sendJson(404, { status: { error: 'Collection not found' } });
+      const ptsMap = points.get(colName);
+      for (const pt of Array.isArray(body?.points) ? body.points : []) {
+        ptsMap.set(String(pt.id), pt);
+      }
+      return sendJson(200, { status: 'ok', result: { status: 'completed' } });
+    }
+
+    const delMatch = pathname.match(/^\/collections\/([^/]+)\/points\/delete$/);
+    if (delMatch && req.method === 'POST') {
+      const colName = decodeURIComponent(delMatch[1]);
+      if (!points.has(colName)) return sendJson(404, { status: { error: 'Collection not found' } });
+      const ptsMap = points.get(colName);
+      const must = Array.isArray(body?.filter?.must) ? body.filter.must : [];
+      for (const [id, pt] of ptsMap.entries()) {
+        const matches = must.every((cond) => pt?.payload?.[cond.key] === cond?.match?.value);
+        if (matches) ptsMap.delete(id);
+      }
+      return sendJson(200, { status: 'ok', result: { status: 'completed' } });
+    }
+
+    return sendJson(404, { status: { error: 'Not found' } });
+  });
+
+  return { server, collections, points, requests };
+}
+
 export function createInMemoryStrapiServer() {
+  const reservasRequests = [];
+  const processedGrantEvents = new Map();
   const store = {
     'marcas-origen': [
       {
@@ -163,10 +325,13 @@ export function createInMemoryStrapiServer() {
     programas: [],
     modulos: [],
     lecciones: [],
+    estudiantes: [],
     matriculas: [],
+    'proyectos-usuario': [],
     'progresos-lecciones': [],
     'entregas-practicas': [],
     'concesiones-acceso': [],
+    'derechos-acompanamiento': [],
     'colecciones-usuario': [],
   };
 
@@ -249,6 +414,34 @@ export function createInMemoryStrapiServer() {
       }
     }
 
+    if (collection === 'ediciones-cohortes') {
+      const progId = copy._programaDocId || extractDocId(copy.programa);
+      if (progId) {
+        copy.programa = store.programas.find((p) => p.documentId === progId) || null;
+      }
+      copy.matriculas = store.matriculas
+        .filter((m) => m._edicionDocId === copy.documentId || extractDocId(m.edicion) === copy.documentId)
+        .map((m) => hydrate('matriculas', m));
+    }
+
+    if (collection === 'matriculas') {
+      const estId = copy._estudianteDocId || extractDocId(copy.estudiante);
+      if (estId) {
+        copy.estudiante = store.estudiantes.find((e) => e.documentId === estId) || copy.estudiante;
+      }
+      const progId = copy._programaDocId || extractDocId(copy.programa);
+      if (progId) {
+        copy.programa = store.programas.find((p) => p.documentId === progId) || copy.programa;
+      }
+    }
+
+    if (collection === 'proyectos-usuario') {
+      const estId = copy._estudianteDocId || extractDocId(copy.estudiante);
+      if (estId) {
+        copy.estudiante = store.estudiantes.find((e) => e.documentId === estId) || copy.estudiante;
+      }
+    }
+
     return copy;
   }
 
@@ -273,6 +466,7 @@ export function createInMemoryStrapiServer() {
   function matchSingleClause(rec, segments, op, vals) {
     const actual = resolvePath(rec, segments);
     if (op === '$eq') return String(actual ?? '') === String(vals[0] ?? '');
+    if (op === '$eqi') return String(actual ?? '').toLowerCase() === String(vals[0] ?? '').toLowerCase();
     if (op === '$ne') return String(actual ?? '') !== String(vals[0] ?? '');
     if (op === '$in') return vals.includes(String(actual ?? ''));
     if (op === '$contains') return String(actual ?? '').includes(String(vals[0] ?? ''));
@@ -387,12 +581,6 @@ export function createInMemoryStrapiServer() {
       return;
     }
 
-    if (pathname.startsWith('/mock-reservas')) {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, synced: true }));
-      return;
-    }
-
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const rawBody = Buffer.concat(chunks).toString('utf8');
@@ -405,10 +593,66 @@ export function createInMemoryStrapiServer() {
       }
     }
 
+    if (pathname.startsWith('/mock-reservas')) {
+      reservasRequests.push({
+        method: req.method,
+        path: pathname,
+        headers: req.headers,
+        body,
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, synced: true }));
+      return;
+    }
+
     const sendJson = (statusCode, payload) => {
       res.writeHead(statusCode, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(payload));
     };
+
+    if (pathname === '/api/concesiones-acceso/procesar-evento' && req.method === 'POST') {
+      const payload = body?.data && typeof body.data === 'object' ? body.data : body;
+      const eventId = String(payload.eventId || '').trim();
+      if (eventId && processedGrantEvents.has(eventId)) {
+        const prev = processedGrantEvents.get(eventId);
+        return sendJson(200, { ...prev, duplicate: true });
+      }
+      const slug =
+        payload.recursoSlug ||
+        payload.programaSlug ||
+        payload.recursos?.[0]?.recursoSlug ||
+        'recurso-e2e';
+      const grantDocId = `con-${++seq}`;
+      const grantCodigo = `GRT-E2E-${seq}`;
+      const matriculaCodigo = `MAT-E2E-${seq}`;
+      store['concesiones-acceso'].push({
+        id: seq,
+        documentId: grantDocId,
+        codigo: grantCodigo,
+        event_id: eventId || null,
+        estado: 'activa',
+        cliente_email: payload.cliente?.email || null,
+        recurso_slug: slug,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        publishedAt: new Date().toISOString(),
+      });
+      const responsePayload = {
+        ok: true,
+        duplicate: false,
+        ignoredOutOfOrder: false,
+        reviewRequired: false,
+        enrollmentStatus: String(payload.eventType || '').includes('revoke') ? 'revoked' : 'active',
+        grantDocumentId: grantDocId,
+        grantCodigo,
+        matriculaCodigo,
+        programaSlug: slug,
+        programaTitulo: payload.programaTitulo || payload.recursoTitulo || slug,
+        grants: [{ grantCodigo, recursoSlug: slug }],
+      };
+      if (eventId) processedGrantEvents.set(eventId, responsePayload);
+      return sendJson(200, responsePayload);
+    }
 
     if (pathname === '/api/versiones-recurso/promover-vigente' && req.method === 'POST') {
       const payload = body?.data && typeof body.data === 'object' ? body.data : body;
@@ -536,7 +780,7 @@ export function createInMemoryStrapiServer() {
     sendJson(405, { error: { message: 'Method not allowed' } });
   });
 
-  return { server, store };
+  return { server, store, reservasRequests };
 }
 
 async function waitForServer(url, timeoutMs = 15000) {
@@ -553,16 +797,26 @@ async function waitForServer(url, timeoutMs = 15000) {
   throw new Error(`Servidor Astro no respondió a tiempo en ${url}`);
 }
 
-export async function startIsolatedFormacionServer() {
+export async function startIsolatedFormacionServer(options = {}) {
   const strapiSetup = createInMemoryStrapiServer();
   const mockStrapi = strapiSetup.server;
   const store = strapiSetup.store;
+  const reservasRequests = strapiSetup.reservasRequests;
   const mockRedis = createInMemoryRedisServer().tcp;
+  const qdrant = createInMemoryQdrantServer();
+  const smtp = options.enableSmtp ? createInMemorySmtpServer() : null;
 
   await new Promise((resolve) => mockStrapi.listen(0, '127.0.0.1', resolve));
   await new Promise((resolve) => mockRedis.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve) => qdrant.server.listen(0, '127.0.0.1', resolve));
+  if (smtp) {
+    await new Promise((resolve) => smtp.tcp.listen(0, '127.0.0.1', resolve));
+  }
+
   const mockStrapiPort = mockStrapi.address().port;
   const mockRedisPort = mockRedis.address().port;
+  const qdrantPort = qdrant.server.address().port;
+  const smtpPort = smtp ? smtp.tcp.address().port : 0;
   const astroPort = await getFreePort();
   const tmpPrivateDir = fs.mkdtempSync(join(os.tmpdir(), 'formacion-e2e-priv-'));
   const adminUser = 'e2e_admin';
@@ -581,7 +835,10 @@ export async function startIsolatedFormacionServer() {
       STRAPI_TOKEN: 'e2e-synthetic-token',
       RESERVAS_API_URL: `http://127.0.0.1:${mockStrapiPort}/mock-reservas`,
       RESERVAS_PUBLIC_URL: 'https://reservas.iwage.co',
+      RESERVAS_SYNC_TOKEN: 'e2e-reservas-sync-token',
       REDIS_URL: `redis://127.0.0.1:${mockRedisPort}`,
+      QDRANT_URL: `http://127.0.0.1:${qdrantPort}`,
+      QDRANT_COLLECTION: 'e2e_conocimiento',
       PRIVATE_FILES_DIR: tmpPrivateDir,
       ADMIN_USER: adminUser,
       ADMIN_PASS_HASH: adminHash,
@@ -589,7 +846,11 @@ export async function startIsolatedFormacionServer() {
       FORMACION_CACHE_SECRET: 'e2e-cache-secret',
       FORMACION_RESERVAS_HMAC_SECRET: 'e2e-hmac-secret',
       FORMACION_RESERVAS_SSO_SECRET: 'e2e-sso-secret',
-      SMTP_HOST: '',
+      SMTP_HOST: smtp ? '127.0.0.1' : '',
+      SMTP_PORT: smtp ? String(smtpPort) : '',
+      SMTP_USER: smtp ? 'e2e_smtp' : '',
+      SMTP_PASS: smtp ? 'e2e_smtp_pass' : '',
+      SMTP_IGNORE_TLS: smtp ? 'true' : '',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -601,8 +862,20 @@ export async function startIsolatedFormacionServer() {
     astroProc.kill('SIGTERM');
     await new Promise((resolve) => mockStrapi.close(resolve));
     await new Promise((resolve) => mockRedis.close(resolve));
+    await new Promise((resolve) => qdrant.server.close(resolve));
+    if (smtp) await new Promise((resolve) => smtp.tcp.close(resolve));
     fs.rmSync(tmpPrivateDir, { recursive: true, force: true });
   }
 
-  return { baseUrl, store, tmpPrivateDir, adminUser, adminPass, stop };
+  return {
+    baseUrl,
+    store,
+    tmpPrivateDir,
+    adminUser,
+    adminPass,
+    reservasRequests,
+    smtpMessages: smtp ? smtp.messages : [],
+    qdrant,
+    stop,
+  };
 }
