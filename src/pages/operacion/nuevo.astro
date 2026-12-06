@@ -345,22 +345,22 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
         try {
           if (tpl.endpointKind === 'programa') {
             const modProg = modalidadSelect?.value === 'presencial'
-              ? 'presencial'
+              ? 'taller_presencial'
               : modalidadSelect?.value === 'hibrido'
-                ? 'hibrido'
-                : 'virtual';
+                ? 'cohorte_hibrida'
+                : 'curso_asincrono';
             const res = await fetch('/api/operacion/cursos/programa', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 titulo,
                 slug,
-                resumen: String(document.getElementById('inp-resumen')?.value || '').trim() || undefined,
+                descripcion_corta: String(document.getElementById('inp-resumen')?.value || '').trim() || undefined,
                 marcaDocumentId: marcaDocId || undefined,
                 modalidad: modProg,
                 nivel: 'todos',
-                nivel_acceso: 'publico',
-                estadoPublicacion: 'borrador',
+                nivel_acceso: 'L2_intro_gratis',
+                estadoPublicacion: 'draft',
               }),
             });
             const data = await res.json().catch(() => ({}));

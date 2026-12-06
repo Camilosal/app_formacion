@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request }) => {
     return opJson({ ok: false, error: 'Se requiere multipart/form-data.' }, 400);
   }
 
-  const file = form.get('archivo');
+  const file = form.get('archivo') || form.get('file');
   if (!(file instanceof File) || file.size <= 0) {
     return opJson({ ok: false, error: 'Selecciona un archivo válido para subir.' }, 400);
   }

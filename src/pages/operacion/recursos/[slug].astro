@@ -685,6 +685,8 @@ const STEPS = [
 
               {bundle.versionVigente ? (
                 <form id="form-asset-upload" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                  <input type="hidden" name="recursoSlug" value={rec.slug} />
+                  <input type="hidden" name="semver" value={bundle.versionVigente.semver || '1.0.0'} />
                   <input type="hidden" name="versionDocumentId" value={bundle.versionVigente.documentId} />
                   <input type="hidden" name="asset_key" value={`asset-${rec.slug}-${Date.now().toString(36)}`} />
                   <input type="hidden" name="rol_entregable" value="obligatorio" />
@@ -704,7 +706,7 @@ const STEPS = [
                   </label>
                   <label class="block sm:col-span-2">
                     <span class="font-semibold">Selecciona el archivo desde tu equipo</span>
-                    <input type="file" name="file" required class="mt-1 w-full ui-control" />
+                    <input type="file" name="archivo" required class="mt-1 w-full ui-control" />
                   </label>
                   <button type="submit" class="ui-button cursor-pointer">Subir archivo entregable</button>
                 </form>
