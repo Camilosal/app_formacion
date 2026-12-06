@@ -56,6 +56,14 @@ const hydrated = ruta
 
 const categoria = ruta?.categoria_slug ? CATEGORIA_BY_SLUG[ruta.categoria_slug] : null;
 const totalNodos = (hydrated?.etapas || []).reduce((acc, e) => acc + (e.nodos?.length || 0), 0);
+let stepSeq = 0;
+const etapasConPasos = (hydrated?.etapas || []).map((etapa: any) => ({
+  ...etapa,
+  nodos: (etapa.nodos || []).map((nodo: any) => {
+    stepSeq += 1;
+    return { ...nodo, pasoNumero: stepSeq };
+  }),
+}));
 const loginRedirectHref = `/auth/login?volver=${encodeURIComponent(`/rutas/${slug}`)}`;
 const distinctDudaResources = Array.from(
   new Map(
@@ -415,7 +423,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
 
           <!-- Panel 1: Mapa de etapas y nodos -->
           <section id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" data-route-panel="mapa" class="space-y-6">
-            {hydrated.etapas.map((etapa: any) => (
+            {etapasConPasos.map((etapa: any) => (
               <article class="ui-card p-5 sm:p-6 space-y-4">
                 <header class="border-b border-[var(--color-border)] pb-3 flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -433,9 +441,35 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                     const isExternal = nodo.tipo_nodo === 'bien_fisico_tienda' || nodo.tipo_nodo === 'servicio_fisico_tienda';
                     const extStates = nodo.tipo_nodo === 'bien_fisico_tienda' ? EXTERNAL_STORE_NODE_STATES : EXTERNAL_SERVICE_NODE_STATES;
                     return (
-                      <article class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col justify-between gap-4 h-full">
-                        <div class="space-y-2 min-w-0">
-                          <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                      <article class="group relative rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col justify-between gap-4 h-full transition-colors hover:border-[var(--color-brand)]/60 focus-within:border-[var(--color-brand)]/60">
+                        <div class="space-y-2.5 min-w-0">
+                          <div class="flex items-center justify-between gap-2 text-[11px]">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-brand)]/10 text-[var(--color-brand)] px-2.5 py-0.5 font-bold">
+                              Paso {nodo.pasoNumero} de {totalNodos}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Ver detalle del paso ${nodo.pasoNumero}: ${nodo.tituloVisible}`}
+                              class="inline-flex items-center gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-brand)] focus:outline-none focus:text-[var(--color-brand)] cursor-help"
+                            >
+                              <span aria-hidden="true">ⓘ</span>
+                              <span>Detalle</span>
+                            </button>
+                          </div>
+                          <h3 class="text-base font-bold text-[var(--color-text)] leading-snug">{nodo.tituloVisible}</h3>
+                          {nodo.rol_en_ruta && (
+                            <p class="text-xs text-[var(--color-text-muted)] leading-relaxed line-clamp-2">
+                              <span class="font-semibold text-[var(--color-text)]">Objeto:</span> {nodo.rol_en_ruta}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Nube flotante con detalle completo al pasar/posar el mouse o enfocar */}
+                        <div
+                          role="tooltip"
+                          class="pointer-events-none opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-30 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 shadow-xl space-y-2 text-xs"
+                        >
+                          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                             <span class="ui-badge" data-tone={isExternal ? 'warning' : nodo.tipo_nodo === 'cierre_logro' ? 'success' : 'neutral'}>
                               {ROUTE_NODE_TYPE_LABELS[nodo.tipo_nodo] || nodo.tipo_nodo}
                             </span>
@@ -447,10 +481,13 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                               <span class="ui-badge" data-tone="warning">Elemento en actualización</span>
                             )}
                           </div>
-                          <h3 class="text-base font-bold text-[var(--color-text)] leading-snug">{nodo.tituloVisible}</h3>
-                          <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">{nodo.rol_en_ruta}</p>
+                          {nodo.rol_en_ruta && (
+                            <p class="text-[var(--color-text-muted)] leading-relaxed">
+                              <span class="font-semibold text-[var(--color-text)]">Objeto del paso:</span> {nodo.rol_en_ruta}
+                            </p>
+                          )}
                           {isExternal && (nodo.precioReferenciaCop !== null || nodo.disponibleTienda || nodo.estadoSincronizacionOrigen === 'webhook_reservas') && (
-                            <p class="text-[11px] text-[var(--color-text-muted)] flex flex-wrap items-center gap-2 pt-0.5">
+                            <p class="text-[11px] text-[var(--color-text-muted)] flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--color-border)]/70">
                               {nodo.precioReferenciaCop !== null && (
                                 <span class="font-semibold text-[var(--color-text)]">
                                   Ref. {fmtCop(nodo.precioReferenciaCop)} {nodo.monedaReferencia || 'COP'}
@@ -466,6 +503,10 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                               )}
                             </p>
                           )}
+                          <span
+                            aria-hidden="true"
+                            class="absolute top-full left-1/2 -translate-x-1/2 -mt-px w-3 h-3 rotate-45 border-r border-b border-[var(--color-border)] bg-[var(--color-surface-raised)]"
+                          ></span>
                         </div>
 
                         <div class="pt-3 border-t border-[var(--color-border)]/70 flex flex-col gap-2 mt-auto">
