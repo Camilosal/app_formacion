@@ -367,3 +367,7 @@ data/app_formacion/docs/
 ---
 
 **Fin del documento — Iwagé Conocimiento, v0.2.1.**
+
+## Referencia aditiva de programa — KH-13 (2026-12-06)
+
+La propuesta editorial, de orientación, confianza y transparencia se documenta en [KH-13](../kh-13/README.md), con [ADR-011 en su ubicación canónica](../kh-13/ADR-011-arquitectura-editorial-orientacion-confianza-transparencia.md). [KH-13.0-E](../kh-13/06-reconciliacion-entorno-efectivo.md) registra entorno, discrepancias y pruebas aisladas; el [gate de entrada](../kh-13/GATE-ENTRADA-KH13.md) mantiene la construcción pendiente de condiciones y autorización expresa. Esta referencia no modifica ADR-009/KH-11 ni ADR-010/KH-12.

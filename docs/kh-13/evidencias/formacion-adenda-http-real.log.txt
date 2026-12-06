@@ -1,0 +1,12 @@
+▶ Adenda KH-11.10-R1 Pruebas reales: R1-11 disponibilidad/bloqueos, R1-12 booking-event idempotente y reinicio
+  ✔ R1-11: rechaza prestador no habilitado para recurso, duración distinta, fuera de horario, bloqueo, excepción y vigencia (681.49669ms)
+  ✔ R1-12 + reinicio: evento durable prestación/cancelación especialista, no duplicación y recuperación tras reiniciar aplicación (2455.911569ms)
+✔ Adenda KH-11.10-R1 Pruebas reales: R1-11 disponibilidad/bloqueos, R1-12 booking-event idempotente y reinicio (4621.933734ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5289.481158

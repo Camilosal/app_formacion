@@ -1,0 +1,24 @@
+▶ E2E integraciones externas (GAP 4): Reservas HMAC, SMTP real, cron recordatorios + Redis y Qdrant
+  ✔ E2E Reservas + SMTP: sincronización saliente, rechazo HMAC inválido, webhook access-grant idempotente y correo real (4051.074998ms)
+  ✔ E2E SMTP + Redis: POST /api/internal/recordatorios entrega recordatorio 24h y seguimiento, y deduplica en Redis (407.941881ms)
+  ✔ E2E Qdrant: indexación de chunks en /api/operacion/qdrant/indexar y limpieza automática al archivar (1296.952068ms)
+✔ E2E integraciones externas (GAP 4): Reservas HMAC, SMTP real, cron recordatorios + Redis y Qdrant (13312.596853ms)
+▶ E2E aislado: ciclos completos de microlección, descargable con upload y curso
+  ✔ E2E microleccion: creación, oferta pausada, estructura guiada y activación automática de oferta al publicar (5953.742998ms)
+  ✔ E2E descargable: creación, subida real de archivo multipart, guía de uso y publicación con oferta activada (2313.893936ms)
+  ✔ E2E curso: programa, módulo, lección con herramienta nativa, bloqueo 4/4, publicación y vista en aula (2455.400923ms)
+✔ E2E aislado: ciclos completos de microlección, descargable con upload y curso (18786.887513ms)
+▶ KH-11.10-R1 Pruebas de endpoints reales (HTTP sobre dist/server/entry.mjs)
+  ✔ R1-02 + R1-07: expedientes rechaza acceso cruzado, reasignación implícita, proyecto/hito ajenos y grabación en piloto (1926.512713ms)
+  ✔ R1-03 + R1-04: agenda rechaza reservas/operaciones ajenas, prestador no habilitado, mala duración y manipulación de fecha (468.059284ms)
+  ✔ R1-06: fallo de commit, fallo de release y cancelación repetida tras interrupción devuelven 202 y recuperan (760.34126ms)
+  ✔ R1-05 + R1-08: correlación unitaria en ledger (no afecta retención ajena) y concesiones activo/expira_at sin doble asignación (24.685356ms)
+✔ KH-11.10-R1 Pruebas de endpoints reales (HTTP sobre dist/server/entry.mjs) (7410.358178ms)
+ℹ tests 10
+ℹ suites 3
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23622.404446

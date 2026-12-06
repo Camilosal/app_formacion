@@ -1,0 +1,1122 @@
+TAP version 13
+# Subtest: el middleware protege la lectura de roles con el token de sincronizacion
+ok 1 - el middleware protege la lectura de roles con el token de sincronizacion
+  ---
+  duration_ms: 7.840397
+  type: 'test'
+  ...
+# Subtest: la ruta reutiliza el guard y no reimplementa la comparacion
+ok 2 - la ruta reutiliza el guard y no reimplementa la comparacion
+  ---
+  duration_ms: 1.653288
+  type: 'test'
+  ...
+# Subtest: nunca expone datos personales ni el campo tipo
+ok 3 - nunca expone datos personales ni el campo tipo
+  ---
+  duration_ms: 8.205318
+  type: 'test'
+  ...
+# Subtest: la ruta ancla el export GET, la normalizacion del payload y las ramas de error
+ok 4 - la ruta ancla el export GET, la normalizacion del payload y las ramas de error
+  ---
+  duration_ms: 6.36899
+  type: 'test'
+  ...
+# Subtest: el pathname de roles vive dentro del guard de token de servicio, antes del de sesion
+ok 5 - el pathname de roles vive dentro del guard de token de servicio, antes del de sesion
+  ---
+  duration_ms: 7.369275
+  type: 'test'
+  ...
+# Subtest: aliado declara roles aditivo y conserva tipo intacto
+ok 6 - aliado declara roles aditivo y conserva tipo intacto
+  ---
+  duration_ms: 28.384134
+  type: 'test'
+  ...
+# Subtest: src/pages/api/admin/aliados/index.ts valida roles contra el catalogo antes de escribir
+ok 7 - src/pages/api/admin/aliados/index.ts valida roles contra el catalogo antes de escribir
+  ---
+  duration_ms: 4.823663
+  type: 'test'
+  ...
+# Subtest: src/pages/api/admin/aliados/[id].ts valida roles contra el catalogo antes de escribir
+ok 8 - src/pages/api/admin/aliados/[id].ts valida roles contra el catalogo antes de escribir
+  ---
+  duration_ms: 3.238095
+  type: 'test'
+  ...
+# [sync] 2 slots fuera de ventana cerrados para Alojamiento QA
+# Subtest: la sincronización de recursos invalida la caché al create
+ok 9 - la sincronización de recursos invalida la caché al create
+  ---
+  duration_ms: 189.677573
+  type: 'test'
+  ...
+# Subtest: la sincronización de recursos invalida la caché al update
+ok 10 - la sincronización de recursos invalida la caché al update
+  ---
+  duration_ms: 4.823663
+  type: 'test'
+  ...
+# Subtest: la sincronización de recursos invalida la caché al retire
+ok 11 - la sincronización de recursos invalida la caché al retire
+  ---
+  duration_ms: 4.953744
+  type: 'test'
+  ...
+# Subtest: al actualizar slot_horario reconcilia slots obsoletos e invalida disp:<slug>:
+ok 12 - al actualizar slot_horario reconcilia slots obsoletos e invalida disp:<slug>:
+  ---
+  duration_ms: 7.707916
+  type: 'test'
+  ...
+# Subtest: el calendario comienza en lunes y conserva el 29 de febrero en años bisiestos
+ok 13 - el calendario comienza en lunes y conserva el 29 de febrero en años bisiestos
+  ---
+  duration_ms: 11.807176
+  type: 'test'
+  ...
+# Subtest: marca inclusivamente bloqueos que atraviesan el inicio del mes
+ok 14 - marca inclusivamente bloqueos que atraviesan el inicio del mes
+  ---
+  duration_ms: 3.223975
+  type: 'test'
+  ...
+# Subtest: la navegación entre meses resuelve cambios de año y rechaza entradas inválidas
+ok 15 - la navegación entre meses resuelve cambios de año y rechaza entradas inválidas
+  ---
+  duration_ms: 3.507976
+  type: 'test'
+  ...
+# Subtest: agrupa estancias por mes e intención y suma reservas, noches e ingresos
+ok 16 - agrupa estancias por mes e intención y suma reservas, noches e ingresos
+  ---
+  duration_ms: 12.064257
+  type: 'test'
+  ...
+# Subtest: conserva la intención no declarada y excluye recursos que no son alojamientos
+ok 17 - conserva la intención no declarada y excluye recursos que no son alojamientos
+  ---
+  duration_ms: 1.491487
+  type: 'test'
+  ...
+# Subtest: ignora meses inválidos y evita sumar noches a partir de fechas inválidas
+ok 18 - ignora meses inválidos y evita sumar noches a partir de fechas inválidas
+  ---
+  duration_ms: 1.418447
+  type: 'test'
+  ...
+# Subtest: personaliza llegada con silencio para quien busca desconectarse
+ok 19 - personaliza llegada con silencio para quien busca desconectarse
+  ---
+  duration_ms: 6.475551
+  type: 'test'
+  ...
+# Subtest: no afirma mediciones que no estén certificadas
+ok 20 - no afirma mediciones que no estén certificadas
+  ---
+  duration_ms: 1.561847
+  type: 'test'
+  ...
+# Subtest: solo menciona una ruta cuando el CMS la registra como certificada
+ok 21 - solo menciona una ruta cuando el CMS la registra como certificada
+  ---
+  duration_ms: 1.103605
+  type: 'test'
+  ...
+# Subtest: cotiza paquete por huésped con precio del CMS y aplica el override del activo
+ok 22 - cotiza paquete por huésped con precio del CMS y aplica el override del activo
+  ---
+  duration_ms: 10.55785
+  type: 'test'
+  ...
+# Subtest: cotiza por noche y paquete fijo con sus unidades correspondientes
+ok 23 - cotiza por noche y paquete fijo con sus unidades correspondientes
+  ---
+  duration_ms: 1.302606
+  type: 'test'
+  ...
+# Subtest: no cotiza paquetes deshabilitados, inactivos o asignados a otra intención
+ok 24 - no cotiza paquetes deshabilitados, inactivos o asignados a otra intención
+  ---
+  duration_ms: 1.882608
+  type: 'test'
+  ...
+# Subtest: no cotiza paquete sin precio ni paquete nocturno sin noches
+ok 25 - no cotiza paquete sin precio ni paquete nocturno sin noches
+  ---
+  duration_ms: 1.306126
+  type: 'test'
+  ...
+# Subtest: reserva directa queda pagada cuando un paquete agrega un precio
+ok 26 - reserva directa queda pagada cuando un paquete agrega un precio
+  ---
+  duration_ms: 1.273646
+  type: 'test'
+  ...
+# Subtest: acepta una reseña post-estadía con intención y resultado intermedio
+ok 27 - acepta una reseña post-estadía con intención y resultado intermedio
+  ---
+  duration_ms: 10.048847
+  type: 'test'
+  ...
+# Subtest: rechaza intenciones ajenas al catálogo y respuestas distintas de sí/parcialmente/no
+ok 28 - rechaza intenciones ajenas al catálogo y respuestas distintas de sí/parcialmente/no
+  ---
+  duration_ms: 0.852724
+  type: 'test'
+  ...
+# Subtest: calculates blended CAC from allocated campaign costs and unique closed buyers
+ok 29 - calculates blended CAC from allocated campaign costs and unique closed buyers
+  ---
+  duration_ms: 94.424325
+  type: 'test'
+  ...
+# Subtest: does not credit reservation revenue without a direct cost and excludes visits after sale
+ok 30 - does not credit reservation revenue without a direct cost and excludes visits after sale
+  ---
+  duration_ms: 2.574852
+  type: 'test'
+  ...
+# Subtest: reports CAC as unavailable when no completed land sale exists
+ok 31 - reports CAC as unavailable when no completed land sale exists
+  ---
+  duration_ms: 1.144325
+  type: 'test'
+  ...
+# Subtest: permite iwage.co y todos los subdominios de marca *.iwage.co
+ok 32 - permite iwage.co y todos los subdominios de marca *.iwage.co
+  ---
+  duration_ms: 14.556908
+  type: 'test'
+  ...
+# Subtest: rechaza orígenes externos o maliciosos en CORS
+ok 33 - rechaza orígenes externos o maliciosos en CORS
+  ---
+  duration_ms: 4.936063
+  type: 'test'
+  ...
+# Subtest: ocuparSlot invalida la disponibilidad cacheada del recurso después de ocupar cupo
+ok 34 - ocuparSlot invalida la disponibilidad cacheada del recurso después de ocupar cupo
+  ---
+  duration_ms: 147.695295
+  type: 'test'
+  ...
+# Subtest: liberarSlot invalida la disponibilidad cacheada después de restaurar cupo
+ok 35 - liberarSlot invalida la disponibilidad cacheada después de restaurar cupo
+  ---
+  duration_ms: 7.460915
+  type: 'test'
+  ...
+# Subtest: hospeda-vtok firma y verifica enlaces de acompañamiento por propertyDocumentId
+ok 36 - hospeda-vtok firma y verifica enlaces de acompañamiento por propertyDocumentId
+  ---
+  duration_ms: 1016.946629
+  type: 'test'
+  ...
+# Subtest: portal-recursos valida los 4 pasos de experiencias y exige portada + protocolo al enviar
+ok 37 - portal-recursos valida los 4 pasos de experiencias y exige portada + protocolo al enviar
+  ---
+  duration_ms: 1769.533892
+  type: 'test'
+  ...
+# Subtest: upload de medios valida sesión y formatos y ficha Hospeda usa PortalLayout
+ok 38 - upload de medios valida sesión y formatos y ficha Hospeda usa PortalLayout
+  ---
+  duration_ms: 7.574276
+  type: 'test'
+  ...
+# Subtest: POST /api/admin/recursos/[id]/moderar soporta solicitar_ajustes y bloquea auto-moderación por el aliado
+ok 39 - POST /api/admin/recursos/[id]/moderar soporta solicitar_ajustes y bloquea auto-moderación por el aliado
+  ---
+  duration_ms: 1363.673701
+  type: 'test'
+  ...
+# Subtest: hospeda-admin.astro expone filas compactas sin fichas abiertas por defecto y enlaces de ficha Admin y vtok
+ok 40 - hospeda-admin.astro expone filas compactas sin fichas abiertas por defecto y enlaces de ficha Admin y vtok
+  ---
+  duration_ms: 8.804401
+  type: 'test'
+  ...
+# Subtest: hidratarRecursoDesdeCms carga datos completos del CMS cuando Reservas está vacío
+ok 41 - hidratarRecursoDesdeCms carga datos completos del CMS cuando Reservas está vacío
+  ---
+  duration_ms: 1269.694898
+  type: 'test'
+  ...
+# Subtest: portal /mi-cuenta dashboard expone alojamientos y experiencias editables
+ok 42 - portal /mi-cuenta dashboard expone alojamientos y experiencias editables
+  ---
+  duration_ms: 73.000464
+  type: 'test'
+  ...
+# Subtest: calendarioMensual marca reservas anonimizadas y bloqueos de propietario sin PII
+ok 43 - calendarioMensual marca reservas anonimizadas y bloqueos de propietario sin PII
+  ---
+  duration_ms: 13.565104
+  type: 'test'
+  ...
+# Subtest: resolverTarifaAnfitrion resuelve tarifa personalizada y rechaza anfitriones ajenos
+ok 44 - resolverTarifaAnfitrion resuelve tarifa personalizada y rechaza anfitriones ajenos
+  ---
+  duration_ms: 1513.612047
+  type: 'test'
+  ...
+# Subtest: llegadas.ts envía recordatorio día previo de experiencia y evita duplicados
+ok 45 - llegadas.ts envía recordatorio día previo de experiencia y evita duplicados
+  ---
+  duration_ms: 1680.758553
+  type: 'test'
+  ...
+# Subtest: liquidaciones admin calcula comisión y exige referencia bancaria + inmutabilidad al pagar
+ok 46 - liquidaciones admin calcula comisión y exige referencia bancaria + inmutabilidad al pagar
+  ---
+  duration_ms: 814.964397
+  type: 'test'
+  ...
+# Subtest: sincronizarExperienciaIwage envía imagen_hero_id y galeria_ids reales desde metadata
+ok 47 - sincronizarExperienciaIwage envía imagen_hero_id y galeria_ids reales desde metadata
+  ---
+  duration_ms: 831.012512
+  type: 'test'
+  ...
+# Subtest: fetchMiBibliotecaFormacion firma HMAC canónico y parsea biblioteca desde Formación
+ok 48 - fetchMiBibliotecaFormacion firma HMAC canónico y parsea biblioteca desde Formación
+  ---
+  duration_ms: 4401.163483
+  type: 'test'
+  ...
+# Subtest: fetchMiBibliotecaFormacion falla de forma segura si Formación responde 503 o falta config
+ok 49 - fetchMiBibliotecaFormacion falla de forma segura si Formación responde 503 o falta config
+  ---
+  duration_ms: 5168.238294
+  type: 'test'
+  ...
+# Subtest: v2 distingue línea, componente y beneficiario y mantiene idempotencia del reintento
+ok 50 - v2 distingue línea, componente y beneficiario y mantiene idempotencia del reintento
+  ---
+  duration_ms: 20.831218
+  type: 'test'
+  ...
+# Subtest: v2 rechaza identidades incompletas y conserva el identificador legacy
+ok 51 - v2 rechaza identidades incompletas y conserva el identificador legacy
+  ---
+  duration_ms: 2.292571
+  type: 'test'
+  ...
+# Subtest: extractFormacionTarget y guardrail assertFormacionResourceEligibleForCheckout bloquean preventa y recursos no listos
+ok 52 - extractFormacionTarget y guardrail assertFormacionResourceEligibleForCheckout bloquean preventa y recursos no listos
+  ---
+  duration_ms: 22.412226
+  type: 'test'
+  ...
+# Subtest: buildOutboxEventForFormacion y deliverFormacionOutboxPayload firman HMAC-SHA256 y clasifican reintentos ante caída
+ok 53 - buildOutboxEventForFormacion y deliverFormacionOutboxPayload firman HMAC-SHA256 y clasifican reintentos ante caída
+  ---
+  duration_ms: 103.215686
+  type: 'test'
+  ...
+# [Notificar] N8N_RESERVA_WEBHOOK_URL not set, skipping notification
+# Subtest: webhook.ts espera al outbox durable y envía amountInCents, currency y paymentDocumentId a Formación
+ok 54 - webhook.ts espera al outbox durable y envía amountInCents, currency y paymentDocumentId a Formación
+  ---
+  duration_ms: 10813.772597
+  type: 'test'
+  ...
+# Subtest: admin/pagos/[id]/reembolsar usa populate string[] válido, anula en Wompi y encola enrollment.refunded
+ok 55 - admin/pagos/[id]/reembolsar usa populate string[] válido, anula en Wompi y encola enrollment.refunded
+  ---
+  duration_ms: 2655.008621
+  type: 'test'
+  ...
+# Subtest: v2 permanece deshabilitado antes de enviar o persistir eventos
+ok 56 - v2 permanece deshabilitado antes de enviar o persistir eventos
+  ---
+  duration_ms: 4166.091056
+  type: 'test'
+  ...
+# 11:10:14 PM [vite] (client) Re-optimizing dependencies because vite config has changed
+# [formacion-outbox] No se pudo encolar en pago_eventos; intentando envío directo: fetch failed
+# Subtest: formacion-enrollment-outbox detecta recursos de formación, firma HMAC y genera SSO válido
+ok 57 - formacion-enrollment-outbox detecta recursos de formación, firma HMAC y genera SSO válido
+  ---
+  duration_ms: 4877.628727
+  type: 'test'
+  ...
+# Subtest: firma el destino canónico y filtra campos ajenos al reporte
+ok 58 - firma el destino canónico y filtra campos ajenos al reporte
+  ---
+  duration_ms: 121.485292
+  type: 'test'
+  ...
+# Subtest: mantiene Reservas disponible y clasifica el cruce de referencias
+ok 59 - mantiene Reservas disponible y clasifica el cruce de referencias
+  ---
+  duration_ms: 10.66009
+  type: 'test'
+  ...
+# Subtest: solo exige una transición de suscripción para una aprobación entregada
+ok 60 - solo exige una transición de suscripción para una aprobación entregada
+  ---
+  duration_ms: 3.155934
+  type: 'test'
+  ...
+# Subtest: no expone error del servicio ni acepta una respuesta fuera del contrato
+ok 61 - no expone error del servicio ni acepta una respuesta fuera del contrato
+  ---
+  duration_ms: 16.023116
+  type: 'test'
+  ...
+# Subtest: KH-06 generateSlotsForDate respeta ventanas fecha_desde y fecha_hasta de EventEdition
+ok 62 - KH-06 generateSlotsForDate respeta ventanas fecha_desde y fecha_hasta de EventEdition
+  ---
+  duration_ms: 216.396339
+  type: 'test'
+  ...
+# Subtest: KH-06 extractFormacionTarget y buildOutboxEventForFormacion soportan EventEdition sin programa
+ok 63 - KH-06 extractFormacionTarget y buildOutboxEventForFormacion soportan EventEdition sin programa
+  ---
+  duration_ms: 12.75946
+  type: 'test'
+  ...
+# Subtest: KH-06 getSlotsDisponibles filtra franjas fuera de ventana/inactivas y reconciliarSlotsRecurso cierra obsoletos sin cupo
+ok 64 - KH-06 getSlotsDisponibles filtra franjas fuera de ventana/inactivas y reconciliarSlotsRecurso cierra obsoletos sin cupo
+  ---
+  duration_ms: 32.418992
+  type: 'test'
+  ...
+# Subtest: KH-09.1 Liquidaciones: combina reservas presenciales y órdenes digitales con override por recurso
+ok 65 - KH-09.1 Liquidaciones: combina reservas presenciales y órdenes digitales con override por recurso
+  ---
+  duration_ms: 149.088382
+  type: 'test'
+  ...
+# Subtest: KH-09.1 Sync Recursos: persiste comision_override_pct y origen formacion_aliado con aliado vinculado
+ok 66 - KH-09.1 Sync Recursos: persiste comision_override_pct y origen formacion_aliado con aliado vinculado
+  ---
+  duration_ms: 1665.937124
+  type: 'test'
+  ...
+# Subtest: KH-09.1 SSO URL Reservas -> Formación: incluye rol=aliado y aliadoId firmado HMAC
+ok 67 - KH-09.1 SSO URL Reservas -> Formación: incluye rol=aliado y aliadoId firmado HMAC
+  ---
+  duration_ms: 679.566119
+  type: 'test'
+  ...
+# Subtest: KH-11.2 verificación bilateral de snapshot firmado desde Formación
+ok 68 - KH-11.2 verificación bilateral de snapshot firmado desde Formación
+  ---
+  duration_ms: 29.928501
+  type: 'test'
+  ...
+# Subtest: KH-11.2.04 buildOutboxEventsFromSnapshot separa líneas/componentes y respeta monto cero autorizado
+ok 69 - KH-11.2.04 buildOutboxEventsFromSnapshot separa líneas/componentes y respeta monto cero autorizado
+  ---
+  duration_ms: 36.559332
+  type: 'test'
+  ...
+# Subtest: KH-11.3 calendario compartido por prestador detecta conflicto transversal entre marcas y excluye canceladas
+ok 70 - KH-11.3 calendario compartido por prestador detecta conflicto transversal entre marcas y excluye canceladas
+  ---
+  duration_ms: 188.341286
+  type: 'test'
+  ...
+# Subtest: KH-11.5 esquema Strapi reserva-acompanamiento y endpoint privado con HMAC y flag apagado por defecto
+ok 71 - KH-11.5 esquema Strapi reserva-acompanamiento y endpoint privado con HMAC y flag apagado por defecto
+  ---
+  duration_ms: 22.162265
+  type: 'test'
+  ...
+# Subtest: KH-11.9.01 atribución congelada en centavos COP distribuye descuentos, roles y unidades sin deriva de redondeo
+ok 72 - KH-11.9.01 atribución congelada en centavos COP distribuye descuentos, roles y unidades sin deriva de redondeo
+  ---
+  duration_ms: 16.761679
+  type: 'test'
+  ...
+# Subtest: KH-11.9.02 paquete parcial liquida solo sesiones prestadas, excluye compra diferida e impide doble liquidación
+ok 73 - KH-11.9.02 paquete parcial liquida solo sesiones prestadas, excluye compra diferida e impide doble liquidación
+  ---
+  duration_ms: 24.245834
+  type: 'test'
+  ...
+# Subtest: KH-11.9.03 reembolso respeta capacidad real de Wompi, bloquea void parcial simulado y genera ajuste post-liquidación
+ok 74 - KH-11.9.03 reembolso respeta capacidad real de Wompi, bloquea void parcial simulado y genera ajuste post-liquidación
+  ---
+  duration_ms: 3.539577
+  type: 'test'
+  ...
+# Subtest: KH-11.9.04 excepciones económicas cubren cancelación tardía, inasistencia, sustitución, expiración y disputa
+ok 75 - KH-11.9.04 excepciones económicas cubren cancelación tardía, inasistencia, sustitución, expiración y disputa
+  ---
+  duration_ms: 3.390256
+  type: 'test'
+  ...
+# Subtest: KH-11.9.05 aislamiento financiero elimina campos clínicos del expediente y concilia reporte
+ok 76 - KH-11.9.05 aislamiento financiero elimina campos clínicos del expediente y concilia reporte
+  ---
+  duration_ms: 9.405044
+  type: 'test'
+  ...
+# Subtest: Punto 2 (Reservas): dispatchFormacionSnapshotEvents respeta flag KH11_OUTBOX_V2_ENABLED y despacha outbox durable al habilitarse
+ok 77 - Punto 2 (Reservas): dispatchFormacionSnapshotEvents respeta flag KH11_OUTBOX_V2_ENABLED y despacha outbox durable al habilitarse
+  ---
+  duration_ms: 3530.174143
+  type: 'test'
+  ...
+# Subtest: Punto 2 (Reservas): webhook.ts y reembolsar.ts cablean dispatchFormacionSnapshotEvents tras KH11_OUTBOX_V2_ENABLED
+ok 78 - Punto 2 (Reservas): webhook.ts y reembolsar.ts cablean dispatchFormacionSnapshotEvents tras KH11_OUTBOX_V2_ENABLED
+  ---
+  duration_ms: 1.907689
+  type: 'test'
+  ...
+# Subtest: KH-11 Jitsi: esquema y controlador de reserva-acompanamiento generan sala opaca, rotan al reprogramar y limpian al cancelar
+ok 79 - KH-11 Jitsi: esquema y controlador de reserva-acompanamiento generan sala opaca, rotan al reprogramar y limpian al cancelar
+  ---
+  duration_ms: 32.310312
+  type: 'test'
+  ...
+# Subtest: Adenda R1-11 & R1-12: conflictos sin límite de 500, los 7 eventos durables, fallo de entrega y recuperación tras reinicio
+ok 80 - Adenda R1-11 & R1-12: conflictos sin límite de 500, los 7 eventos durables, fallo de entrega y recuperación tras reinicio
+  ---
+  duration_ms: 2991.803448
+  type: 'test'
+  ...
+# Subtest: Adenda R1-14: /api/admin/liquidaciones/kh11-reconciliacion liquida prestada, excluye pendientes, evita duplicado y detecta fallo 502
+ok 81 - Adenda R1-14: /api/admin/liquidaciones/kh11-reconciliacion liquida prestada, excluye pendientes, evita duplicado y detecta fallo 502
+  ---
+  duration_ms: 6135.363289
+  type: 'test'
+  ...
+# Subtest: KH-11.10-R1 Reservas endpoint + controller reales: HMAC, ownership cruzado, duración e idempotencia
+ok 82 - KH-11.10-R1 Reservas endpoint + controller reales: HMAC, ownership cruzado, duración e idempotencia
+  ---
+  duration_ms: 4913.421856
+  type: 'test'
+  ...
+# Subtest: sanea prueba/smoke, duplicados de mobiliario y descargables legados preservando reservas existentes
+ok 83 - sanea prueba/smoke, duplicados de mobiliario y descargables legados preservando reservas existentes
+  ---
+  duration_ms: 10.942891
+  type: 'test'
+  ...
+# Subtest: ECOSYSTEM_CLASSIFICATIONS contiene exactamente los 4 grupos definidos en ADR-010
+ok 84 - ECOSYSTEM_CLASSIFICATIONS contiene exactamente los 4 grupos definidos en ADR-010
+  ---
+  duration_ms: 6.784432
+  type: 'test'
+  ...
+# Subtest: clasifica determinísticamente Grupo 1, 2a, 2b y 2c
+ok 85 - clasifica determinísticamente Grupo 1, 2a, 2b y 2c
+  ---
+  duration_ms: 1.766809
+  type: 'test'
+  ...
+# Subtest: exige clasificacion_ecosistema cuando requireExplicit=true y rechaza conflictos de invariante
+ok 86 - exige clasificacion_ecosistema cuando requireExplicit=true y rechaza conflictos de invariante
+  ---
+  duration_ms: 1.994369
+  type: 'test'
+  ...
+# Subtest: isEligibleForKnowledgeRoutes solo admite 2a y 2b activos, publicados y sin marca de higiene
+ok 87 - isEligibleForKnowledgeRoutes solo admite 2a y 2b activos, publicados y sin marca de higiene
+  ---
+  duration_ms: 1.008685
+  type: 'test'
+  ...
+# Subtest: KH-12.6 (Reservas): buildOutboxEventsFromSnapshot emite eventos v2 deterministas con origen paquete y montos netos descontados
+ok 88 - KH-12.6 (Reservas): buildOutboxEventsFromSnapshot emite eventos v2 deterministas con origen paquete y montos netos descontados
+  ---
+  duration_ms: 9.874007
+  type: 'test'
+  ...
+# [correo] SMTP no configurado; correo omitido: Tu pedido ORD-GZ6MBTOB está registrado — Iwagé
+# [Notificar] N8N_RESERVA_WEBHOOK_URL not set, skipping notification
+# Subtest: KH-12.6 (Reservas): /api/ordenes valida correspondencia 1:1 y usa total_minor descontado en snapshot de paquete firmado
+ok 89 - KH-12.6 (Reservas): /api/ordenes valida correspondencia 1:1 y usa total_minor descontado en snapshot de paquete firmado
+  ---
+  duration_ms: 2927.253984
+  type: 'test'
+  ...
+# Subtest: KH-12.7 extractRutaContextFromSource extrae ruta_slug y nodo_codigo desde origen_url o metadata
+ok 90 - KH-12.7 extractRutaContextFromSource extrae ruta_slug y nodo_codigo desde origen_url o metadata
+  ---
+  duration_ms: 19.12465
+  type: 'test'
+  ...
+# Subtest: KH-12.7 buildStoreNodeSyncEvent genera eventos deterministas solo para 2a/2b y mapea estados
+ok 91 - KH-12.7 buildStoreNodeSyncEvent genera eventos deterministas solo para 2a/2b y mapea estados
+  ---
+  duration_ms: 5.214545
+  type: 'test'
+  ...
+# Subtest: Strapi y PostgreSQL conservan atomicidad, idempotencia y orden del outbox IWG
+ok 92 - Strapi y PostgreSQL conservan atomicidad, idempotencia y orden del outbox IWG # SKIP
+  ---
+  duration_ms: 4.984583
+  type: 'test'
+  ...
+# Subtest: el preflight no falla si la tabla pagos aún no existe
+ok 93 - el preflight no falla si la tabla pagos aún no existe
+  ---
+  duration_ms: 11.771495
+  type: 'test'
+  ...
+# Subtest: el preflight permite continuar cuando las referencias y claves son únicas
+ok 94 - el preflight permite continuar cuando las referencias y claves son únicas
+  ---
+  duration_ms: 3.417776
+  type: 'test'
+  ...
+# Subtest: el preflight bloquea el arranque si hay duplicados en reference_id
+ok 95 - el preflight bloquea el arranque si hay duplicados en reference_id
+  ---
+  duration_ms: 4.14414
+  type: 'test'
+  ...
+# Subtest: el preflight bloquea el arranque si hay duplicados en idempotency_key
+ok 96 - el preflight bloquea el arranque si hay duplicados en idempotency_key
+  ---
+  duration_ms: 0.840964
+  type: 'test'
+  ...
+# Subtest: el preflight Wompi omite tablas y esquemas anteriores sin esa columna
+ok 97 - el preflight Wompi omite tablas y esquemas anteriores sin esa columna
+  ---
+  duration_ms: 3.457576
+  type: 'test'
+  ...
+# Subtest: el preflight Wompi acepta IDs no vacíos únicos y no modifica datos
+ok 98 - el preflight Wompi acepta IDs no vacíos únicos y no modifica datos
+  ---
+  duration_ms: 4.045459
+  type: 'test'
+  ...
+# Subtest: el preflight Wompi detiene el arranque por blank sin exponer IDs
+ok 99 - el preflight Wompi detiene el arranque por blank sin exponer IDs
+  ---
+  duration_ms: 2.896374
+  type: 'test'
+  ...
+# Subtest: el preflight Wompi detiene el arranque por malformed sin exponer IDs
+ok 100 - el preflight Wompi detiene el arranque por malformed sin exponer IDs
+  ---
+  duration_ms: 1.030165
+  type: 'test'
+  ...
+# Subtest: el preflight Wompi detiene el arranque por duplicate sin exponer IDs
+ok 101 - el preflight Wompi detiene el arranque por duplicate sin exponer IDs
+  ---
+  duration_ms: 3.792978
+  type: 'test'
+  ...
+# Subtest: el esquema declara unicidad Wompi y conserva nulos como valores no asignados
+ok 102 - el esquema declara unicidad Wompi y conserva nulos como valores no asignados
+  ---
+  duration_ms: 4.611382
+  type: 'test'
+  ...
+# Subtest: los índices de la outbox usan el nombre físico created_at de PostgreSQL
+ok 103 - los índices de la outbox usan el nombre físico created_at de PostgreSQL
+  ---
+  duration_ms: 2.12877
+  type: 'test'
+  ...
+# Subtest: solicitudes simultáneas firmadas recuperan un único intento y el mismo checkout
+ok 104 - solicitudes simultáneas firmadas recuperan un único intento y el mismo checkout
+  ---
+  duration_ms: 222.470687
+  type: 'test'
+  ...
+# Subtest: un reintento recupera el intento creado cuando se pierde la primera respuesta
+ok 105 - un reintento recupera el intento creado cuando se pierde la primera respuesta
+  ---
+  duration_ms: 80.337338
+  type: 'test'
+  ...
+# node:internal/modules/cjs/loader:1430
+#   const err = new Error(message);
+#               ^
+# Error: Cannot find module 'pg'
+# Require stack:
+# - /lab/app_reservas/strapi/package.json
+#     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+#     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+#     at Function._load (node:internal/modules/cjs/loader:1216:25)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+#     at Module.require (node:internal/modules/cjs/loader:1527:12)
+#     at require (node:internal/modules/helpers:147:16)
+#     at file:///lab/app_reservas/tests/payment-intents-api-postgres.test.mjs:12:18
+#     at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26) {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: [ '/lab/app_reservas/strapi/package.json' ]
+# }
+# Node.js v22.23.5
+# Subtest: tests/payment-intents-api-postgres.test.mjs
+not ok 39 - tests/payment-intents-api-postgres.test.mjs
+  ---
+  duration_ms: 390.229598
+  type: 'test'
+  location: '/lab/app_reservas/tests/payment-intents-api-postgres.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: la firma server-to-server vincula cuerpo y timestamp y vence tras cinco minutos
+ok 107 - la firma server-to-server vincula cuerpo y timestamp y vence tras cinco minutos
+  ---
+  duration_ms: 12.65682
+  type: 'test'
+  ...
+# Subtest: la referencia de IwaGranja queda ligada a su clave de idempotencia
+ok 108 - la referencia de IwaGranja queda ligada a su clave de idempotencia
+  ---
+  duration_ms: 0.651923
+  type: 'test'
+  ...
+# Subtest: acepta solo direcciones de retorno de orígenes autorizados
+ok 109 - acepta solo direcciones de retorno de orígenes autorizados
+  ---
+  duration_ms: 1.836849
+  type: 'test'
+  ...
+# Subtest: el retorno IwaGranja valida origen, ruta y referencia antes de añadir el ID de transacción
+ok 110 - el retorno IwaGranja valida origen, ruta y referencia antes de añadir el ID de transacción
+  ---
+  duration_ms: 2.421531
+  type: 'test'
+  ...
+# Subtest: construye un retorno de reserva dentro de los orígenes permitidos
+ok 111 - construye un retorno de reserva dentro de los orígenes permitidos
+  ---
+  duration_ms: 1.067645
+  type: 'test'
+  ...
+# Subtest: el evento de salida tiene ID estable y se entrega firmado con el cuerpo exacto
+ok 112 - el evento de salida tiene ID estable y se entrega firmado con el cuerpo exacto
+  ---
+  duration_ms: 18.438927
+  type: 'test'
+  ...
+# Subtest: el receptor confirma revisiones con una respuesta JSON estructurada
+ok 113 - el receptor confirma revisiones con una respuesta JSON estructurada
+  ---
+  duration_ms: 2.810973
+  type: 'test'
+  ...
+# Subtest: una referencia desconocida requiere ventana de recuperación y no se confunde con una ruta 404
+ok 114 - una referencia desconocida requiere ventana de recuperación y no se confunde con una ruta 404
+  ---
+  duration_ms: 3.573897
+  type: 'test'
+  ...
+# Subtest: un HTTP 200 vacío o con JSON inesperado no se toma como entrega confirmada
+ok 115 - un HTTP 200 vacío o con JSON inesperado no se toma como entrega confirmada
+  ---
+  duration_ms: 6.698271
+  type: 'test'
+  ...
+# Subtest: reintenta respuestas temporales del proxy aunque no traigan JSON
+ok 116 - reintenta respuestas temporales del proxy aunque no traigan JSON
+  ---
+  duration_ms: 6.44627
+  type: 'test'
+  ...
+# Subtest: respeta Retry-After únicamente cuando cabe en la ventana configurada
+ok 117 - respeta Retry-After únicamente cuando cabe en la ventana configurada
+  ---
+  duration_ms: 2.958853
+  type: 'test'
+  ...
+# Subtest: el destino del callback de pago exige ruta y origen autorizados y bloquea HTTP en Producción
+ok 118 - el destino del callback de pago exige ruta y origen autorizados y bloquea HTTP en Producción
+  ---
+  duration_ms: 1.116725
+  type: 'test'
+  ...
+# Subtest: el lease de reintentos evita workers simultáneos y libera solo su propio token
+ok 119 - el lease de reintentos evita workers simultáneos y libera solo su propio token
+  ---
+  duration_ms: 5.736467
+  type: 'test'
+  ...
+# Subtest: el scheduler solo llama la ruta autenticada de reintentos y trata 202 como respuesta válida
+ok 120 - el scheduler solo llama la ruta autenticada de reintentos y trata 202 como respuesta válida
+  ---
+  duration_ms: 8.163078
+  type: 'test'
+  ...
+# Subtest: el scheduler no acepta HTTP 200 con HTML o JSON sin reporte de trabajo
+ok 121 - el scheduler no acepta HTTP 200 con HTML o JSON sin reporte de trabajo
+  ---
+  duration_ms: 2.747893
+  type: 'test'
+  ...
+# Subtest: el scheduler repite por intervalo y se detiene al recibir SIGTERM
+ok 122 - el scheduler repite por intervalo y se detiene al recibir SIGTERM
+  ---
+  duration_ms: 73.138464
+  type: 'test'
+  ...
+# Subtest: el reporte aplica filtros y mantiene paginación estable por fecha e ID
+ok 123 - el reporte aplica filtros y mantiene paginación estable por fecha e ID
+  ---
+  duration_ms: 21.613622
+  type: 'test'
+  ...
+# Subtest: el reporte rechaza filtros inválidos antes de consultar la base
+ok 124 - el reporte rechaza filtros inválidos antes de consultar la base
+  ---
+  duration_ms: 1.194446
+  type: 'test'
+  ...
+# Subtest: el reporte limita el tamaño de página y finaliza el cursor cuando no hay más filas
+ok 125 - el reporte limita el tamaño de página y finaliza el cursor cuando no hay más filas
+  ---
+  duration_ms: 1.076725
+  type: 'test'
+  ...
+# Subtest: imagenDeRecurso valida URLs seguras y aplica respaldos fotográficos por origen
+ok 126 - imagenDeRecurso valida URLs seguras y aplica respaldos fotográficos por origen
+  ---
+  duration_ms: 4.528822
+  type: 'test'
+  ...
+# Subtest: estadoMeta produce etiquetas legibles en español sin guiones bajos
+ok 127 - estadoMeta produce etiquetas legibles en español sin guiones bajos
+  ---
+  duration_ms: 1.167526
+  type: 'test'
+  ...
+# Subtest: inicialesNombre y saludoSegunHora devuelven formato consistente
+ok 128 - inicialesNombre y saludoSegunHora devuelven formato consistente
+  ---
+  duration_ms: 82.982471
+  type: 'test'
+  ...
+# Subtest: navItemsParaRol y isNavActive respetan roles y subrutas
+ok 129 - navItemsParaRol y isNavActive respetan roles y subrutas
+  ---
+  duration_ms: 2.398211
+  type: 'test'
+  ...
+# Subtest: todas las imágenes y el favicon referenciados existen en public/
+ok 130 - todas las imágenes y el favicon referenciados existen en public/
+  ---
+  duration_ms: 1.484607
+  type: 'test'
+  ...
+# Subtest: middleware expone /images/ como prefijo público y todas las vistas usan su layout unificado
+ok 131 - middleware expone /images/ como prefijo público y todas las vistas usan su layout unificado
+  ---
+  duration_ms: 12.328738
+  type: 'test'
+  ...
+# Subtest: AppShell y AdminLayout cubren todas las páginas operativas del panel admin
+ok 132 - AppShell y AdminLayout cubren todas las páginas operativas del panel admin
+  ---
+  duration_ms: 7.935557
+  type: 'test'
+  ...
+# Subtest: buildBreadcrumbs, alineación de iconos, lista/modal de recursos, configuración y precarga post-pago
+ok 133 - buildBreadcrumbs, alineación de iconos, lista/modal de recursos, configuración y precarga post-pago
+  ---
+  duration_ms: 8.207799
+  type: 'test'
+  ...
+# Subtest: Redis retries continue with a capped delay after transient failures
+ok 134 - Redis retries continue with a capped delay after transient failures
+  ---
+  duration_ms: 4.865343
+  type: 'test'
+  ...
+# Subtest: el catalogo tiene los cuatro roles funcionales y no incluye cliente
+ok 135 - el catalogo tiene los cuatro roles funcionales y no incluye cliente
+  ---
+  duration_ms: 10.70993
+  type: 'test'
+  ...
+# Subtest: normalizarRoles dedupa, recorta y descarta valores fuera de catalogo
+ok 136 - normalizarRoles dedupa, recorta y descarta valores fuera de catalogo
+  ---
+  duration_ms: 2.02465
+  type: 'test'
+  ...
+# Subtest: derivarRoles mapea los tipos no comodines sin consultar origenes
+ok 137 - derivarRoles mapea los tipos no comodines sin consultar origenes
+  ---
+  duration_ms: 3.076015
+  type: 'test'
+  ...
+# Subtest: el comodin se resuelve por origen y marca pendiente si no tiene origenes
+ok 138 - el comodin se resuelve por origen y marca pendiente si no tiene origenes
+  ---
+  duration_ms: 1.144925
+  type: 'test'
+  ...
+# Subtest: un titular que no se liquida solo no recibe operador
+ok 139 - un titular que no se liquida solo no recibe operador
+  ---
+  duration_ms: 1.257446
+  type: 'test'
+  ...
+# Subtest: el catalogo esta congelado
+ok 140 - el catalogo esta congelado
+  ---
+  duration_ms: 0.966605
+  type: 'test'
+  ...
+# Subtest: los origenes se acumulan y el orden de entrada no cambia el resultado
+ok 141 - los origenes se acumulan y el orden de entrada no cambia el resultado
+  ---
+  duration_ms: 1.484727
+  type: 'test'
+  ...
+# Subtest: iwage_hospeda es la misma marca que iwage_gestion
+ok 142 - iwage_hospeda es la misma marca que iwage_gestion
+  ---
+  duration_ms: 0.918365
+  type: 'test'
+  ...
+# Subtest: un origen permitido pero de marca de operacion propia queda pendiente
+ok 143 - un origen permitido pero de marca de operacion propia queda pendiente
+  ---
+  duration_ms: 3.107294
+  type: 'test'
+  ...
+# Subtest: un tipo fuera del vocabulario o una llamada sin argumentos queda pendiente
+ok 144 - un tipo fuera del vocabulario o una llamada sin argumentos queda pendiente
+  ---
+  duration_ms: 3.423736
+  type: 'test'
+  ...
+# Subtest: el operador extra solo lo gana el titular
+ok 145 - el operador extra solo lo gana el titular
+  ---
+  duration_ms: 2.06481
+  type: 'test'
+  ...
+# Subtest: planificarBackfill solo toca aliados con roles vacios y reporta origenes sin mapa
+ok 146 - planificarBackfill solo toca aliados con roles vacios y reporta origenes sin mapa
+  ---
+  duration_ms: 1.664728
+  type: 'test'
+  ...
+# Subtest: traerTodos paga hasta pageCount porque maxLimit=100 clampa el pageSize
+ok 147 - traerTodos paga hasta pageCount porque maxLimit=100 clampa el pageSize
+  ---
+  duration_ms: 2.380011
+  type: 'test'
+  ...
+# Subtest: traerTodos lanza si el servidor entrega menos filas que el total que declara
+ok 148 - traerTodos lanza si el servidor entrega menos filas que el total que declara
+  ---
+  duration_ms: 2.719372
+  type: 'test'
+  ...
+# Subtest: cuerpoBackfill preserva metadata, limpia el flag y no reescribe lo igual
+ok 149 - cuerpoBackfill preserva metadata, limpia el flag y no reescribe lo igual
+  ---
+  duration_ms: 1.281246
+  type: 'test'
+  ...
+# Subtest: ejecutar no escribe sin aplicar y con aplicar escribe por documentId
+ok 150 - ejecutar no escribe sin aplicar y con aplicar escribe por documentId
+  ---
+  duration_ms: 3.929019
+  type: 'test'
+  ...
+# Subtest: el backfill escribe por documentId, como todos los scripts del repo
+ok 151 - el backfill escribe por documentId, como todos los scripts del repo
+  ---
+  duration_ms: 1.313847
+  type: 'test'
+  ...
+# Subtest: el bloque CLI esta protegido por el guard estricto y exige token
+ok 152 - el bloque CLI esta protegido por el guard estricto y exige token
+  ---
+  duration_ms: 0.969645
+  type: 'test'
+  ...
+# Subtest: ORIGENES_MAPEADOS es la fuente unica del catalogo de origenes
+ok 153 - ORIGENES_MAPEADOS es la fuente unica del catalogo de origenes
+  ---
+  duration_ms: 1.555007
+  type: 'test'
+  ...
+# Subtest: portal-vap genera hash idéntico al algoritmo HMAC de app_iwage
+ok 154 - portal-vap genera hash idéntico al algoritmo HMAC de app_iwage
+  ---
+  duration_ms: 8.54896
+  type: 'test'
+  ...
+# Subtest: estadoSimplePropietario traduce todos los estados del flujo a los 3 pasos simples
+ok 155 - estadoSimplePropietario traduce todos los estados del flujo a los 3 pasos simples
+  ---
+  duration_ms: 2.360811
+  type: 'test'
+  ...
+# Subtest: verificarPropiedadFolio protege expedientes contra acceso cruzado entre cuentas
+ok 156 - verificarPropiedadFolio protege expedientes contra acceso cruzado entre cuentas
+  ---
+  duration_ms: 56.588786
+  type: 'test'
+  ...
+# Subtest: admin-vap enruta acciones del equipo al endpoint Strapi correcto con X-Vap-Token
+ok 157 - admin-vap enruta acciones del equipo al endpoint Strapi correcto con X-Vap-Token
+  ---
+  duration_ms: 21.655702
+  type: 'test'
+  ...
+# Subtest: portal-vap bloquea botón de aprobar publicación cuando completitud no está validada y emite bono en Reservas con auth
+ok 158 - portal-vap bloquea botón de aprobar publicación cuando completitud no está validada y emite bono en Reservas con auth
+  ---
+  duration_ms: 14.366667
+  type: 'test'
+  ...
+# Subtest: portal-ui usa Mis predios sin mencionar Proceso VAP y admin-vap firma enlaces de acompañamiento
+ok 159 - portal-ui usa Mis predios sin mencionar Proceso VAP y admin-vap firma enlaces de acompañamiento
+  ---
+  duration_ms: 584.392151
+  type: 'test'
+  ...
+# Subtest: el webhook IWG persiste antes de entregar y confirma la incidencia durable a Wompi
+ok 160 - el webhook IWG persiste antes de entregar y confirma la incidencia durable a Wompi
+  ---
+  duration_ms: 2954.477232
+  type: 'test'
+  ...
+# Subtest: autodetecta ambiente Sandbox vs Producción por prefijo de llaves Wompi
+ok 161 - autodetecta ambiente Sandbox vs Producción por prefijo de llaves Wompi
+  ---
+  duration_ms: 7.520475
+  type: 'test'
+  ...
+# Subtest: WOMPI_ONLINE_ENABLED permite apagar pagos públicos sin afectar la prueba de firma
+ok 162 - WOMPI_ONLINE_ENABLED permite apagar pagos públicos sin afectar la prueba de firma
+  ---
+  duration_ms: 1.212366
+  type: 'test'
+  ...
+# Subtest: requiere el secreto de eventos para considerar operativo el checkout y separa ambientes
+ok 163 - requiere el secreto de eventos para considerar operativo el checkout y separa ambientes
+  ---
+  duration_ms: 3.667737
+  type: 'test'
+  ...
+# Subtest: computeWompiIntegritySignature calcula SHA-256 exacto con y sin expirationTime
+ok 164 - computeWompiIntegritySignature calcula SHA-256 exacto con y sin expirationTime
+  ---
+  duration_ms: 8.281959
+  type: 'test'
+  ...
+# Subtest: createWompiCheckout genera URL firmada, normaliza teléfono y falla si faltan llaves
+ok 165 - createWompiCheckout genera URL firmada, normaliza teléfono y falla si faltan llaves
+  ---
+  duration_ms: 9.142683
+  type: 'test'
+  ...
+# Subtest: verifyWompiEventSignature valida checksum SHA-256 dinámico, rechaza alteraciones y falla cerrado sin secreto
+ok 166 - verifyWompiEventSignature valida checksum SHA-256 dinámico, rechaza alteraciones y falla cerrado sin secreto
+  ---
+  duration_ms: 10.329648
+  type: 'test'
+  ...
+# Subtest: voidWompiTransaction llama /v1/transactions/:id/void con Bearer [REDACTADO] y detalla error 422
+ok 167 - voidWompiTransaction llama /v1/transactions/:id/void con Bearer [REDACTADO] y detalla error 422
+  ---
+  duration_ms: 29.398499
+  type: 'test'
+  ...
+# Subtest: la migración no falla si pagos o wompi_transaction_id aún no existen
+ok 168 - la migración no falla si pagos o wompi_transaction_id aún no existen
+  ---
+  duration_ms: 20.877898
+  type: 'test'
+  ...
+# Subtest: la migración crea y luego valida el índice único en un esquema previo
+ok 169 - la migración crea y luego valida el índice único en un esquema previo
+  ---
+  duration_ms: 2.699572
+  type: 'test'
+  ...
+# Subtest: la migración es idempotente si el índice esperado ya existe
+ok 170 - la migración es idempotente si el índice esperado ya existe
+  ---
+  duration_ms: 2.815494
+  type: 'test'
+  ...
+# Subtest: la migración se detiene si el nombre esperado pertenece a un índice incompatible
+ok 171 - la migración se detiene si el nombre esperado pertenece a un índice incompatible
+  ---
+  duration_ms: 3.628497
+  type: 'test'
+  ...
+# Subtest: la migración rechaza un índice único que PostgreSQL marcó como inválido
+ok 172 - la migración rechaza un índice único que PostgreSQL marcó como inválido
+  ---
+  duration_ms: 2.982014
+  type: 'test'
+  ...
+# Subtest: un duplicado nuevo detiene la migración sin exponer el ID de transacción
+ok 173 - un duplicado nuevo detiene la migración sin exponer el ID de transacción
+  ---
+  duration_ms: 2.049049
+  type: 'test'
+  ...
+# Subtest: un VOIDED tardío en ORD conserva el pago aprobado y guarda una revisión
+ok 174 - un VOIDED tardío en ORD conserva el pago aprobado y guarda una revisión
+  ---
+  duration_ms: 4807.187037
+  type: 'test'
+  ...
+# [Wompi Webhook] No se pudo consultar la transacción: synthetic Wompi outage
+# [Wompi Webhook] No se pudo persistir el evento IwaGranja: Strapi error 500 en pago-eventos/wompi/process: {"message":"synthetic persistence outage"}
+# Subtest: el webhook rechaza la firma inválida y permite reintentar fallos de Wompi o persistencia
+ok 175 - el webhook rechaza la firma inválida y permite reintentar fallos de Wompi o persistencia
+  ---
+  duration_ms: 5010.804475
+  type: 'test'
+  ...
+# [Notificar] N8N_RESERVA_WEBHOOK_URL not set, skipping notification
+# Subtest: el webhook usa la referencia canónica para ORD y preserva la idempotencia
+ok 176 - el webhook usa la referencia canónica para ORD y preserva la idempotencia
+  ---
+  duration_ms: 3505.748748
+  type: 'test'
+  ...
+# [Notificar] N8N_RESERVA_WEBHOOK_URL not set, skipping notification
+# Subtest: el webhook usa la referencia canónica para RSV y preserva la idempotencia
+ok 177 - el webhook usa la referencia canónica para RSV y preserva la idempotencia
+  ---
+  duration_ms: 1673.168319
+  type: 'test'
+  ...
+# [Wompi Webhook] Error: Strapi update error 503 on reservas/reservation-in-order: {"error":"Interrupción de prueba"}
+# Subtest: el webhook recupera una confirmación interrumpida para ORD y preserva la idempotencia
+ok 178 - el webhook recupera una confirmación interrumpida para ORD y preserva la idempotencia
+  ---
+  duration_ms: 1522.983692
+  type: 'test'
+  ...
+# [Wompi Webhook] Error: Strapi update error 503 on reservas/reservation-direct: {"error":"Interrupción de prueba"}
+# Subtest: el webhook recupera una confirmación interrumpida para RSV y preserva la idempotencia
+ok 179 - el webhook recupera una confirmación interrumpida para RSV y preserva la idempotencia
+  ---
+  duration_ms: 1524.679819
+  type: 'test'
+  ...
+1..179
+# tests 179
+# suites 0
+# pass 177
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 81564.030536

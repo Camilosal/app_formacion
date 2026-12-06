@@ -73,3 +73,14 @@
 | **Índice y Evidencias `KH-11`** | `2026-12-06` | Desplegado en producción (`2026-12-06`) | Plan maestro, contrato `kh11.route-extension.v1`, auditoría R1, revalidación y actas | [`../kh-11/README.md`](../kh-11/README.md) · [`../kh-11/GATE-KH-11-EVIDENCIAS.md`](../kh-11/GATE-KH-11-EVIDENCIAS.md) | `KH-11` |
 | **ADR-010 (Rutas Agregadoras)** | `0.4.0` | Alineado en definiciones base — pendiente de aprobación formal | Rutas orientadas a objetivo (`ruta-conocimiento`, `etapa-ruta`, `nodo-ruta`), clasificación `app_reservas`, higiene `D-KH12-09` y retiro `programa_ruta`/`kit_tecnico` | [`adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md`](./adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) | `KH-12` |
 | **Plan Maestro, Épicas, Matriz, Spec y Gates `KH-12`** | `0.1.0` | Planeación cerrada — `NO-GO` hasta aprobación de `GATE-ENTRADA-KH12` | Fases `2A`/`2B`/`2C`, épicas `KH-12.1`..`KH-12.7`, procesos `P-KH12-01..04`, matriz `223+6` y especificación técnica `Fase 2A` | [`../kh-12/README.md`](../kh-12/README.md) · [`../kh-12/00-plan-maestro-epicas-backlog-kh12.md`](../kh-12/00-plan-maestro-epicas-backlog-kh12.md) · [`../kh-12/GATE-ENTRADA-KH12.md`](../kh-12/GATE-ENTRADA-KH12.md) | `KH-12` |
+
+## 4. Extensión aditiva — KH-13 y ADR-011 (2026-12-06)
+
+| Documento | Estado | Ubicación canónica |
+|---|---|---|
+| ADR-011 — arquitectura editorial, orientación, confianza y transparencia | Propuesto; no autoriza implementación ni publicación. | [ADR-011 en `docs/kh-13/`](../kh-13/ADR-011-arquitectura-editorial-orientacion-confianza-transparencia.md) |
+| Plan maestro e índice KH-13 | Constitución documental incorporada al árbol de trabajo; aprobación formal pendiente. | [README KH-13](../kh-13/README.md) |
+| Reconciliación efectiva KH-13.0-E | Diagnóstico, controles, diseño y línea base; observaciones y pendientes por alcance. | [Informe 06](../kh-13/06-reconciliacion-entorno-efectivo.md) · [Evidencias](../kh-13/GATE-KH-13-EVIDENCIAS.md) |
+| Gate de entrada y lanzamiento | NO-GO de implementación y lanzamiento hasta condiciones y autorizaciones; GN-3 y GN-4 son independientes. | [Gate KH-13](../kh-13/GATE-ENTRADA-KH13.md) |
+
+ADR-009/KH-11 y ADR-010/KH-12 conservan sus decisiones e identificadores. Las filas KH-11/KH-12 anteriores mantienen su corte documental y no demuestran por sí mismas correspondencia entre SHA e imagen; consultar el contraste y discrepancias en [06](../kh-13/06-reconciliacion-entorno-efectivo.md).

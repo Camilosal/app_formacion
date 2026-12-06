@@ -1,0 +1,54 @@
+# KH-13 — Registro de centralización documental
+
+**Fecha:** 2026-12-06 · **Edición:** organización documental 01 · **Versiones de origen:** 0.1.0
+
+Por instrucción del titular, los siete entregables quedan centralizados en `docs/kh-13/`, incluyendo ADR-011. `README.md` es el plan maestro y punto de entrada. La versión técnica original se conserva en cada documento; las copias incorporan una nota de centralización para distinguir esta edición de presentación de una revisión de fondo. Se conservan los originales fuera de este paquete.
+
+## Equivalencias
+
+| Referencia histórica | Destino actual | Alcance |
+|---|---|---|
+| ADR-010 editorial (referencia anticipada en WP/BM/MMC/MCN) | ADR-011 | Solo referencias editoriales |
+| KH-12 editorial / KH-12.0–12.12 editorial | KH-13 / KH-13.0–13.12 | Solo referencias editoriales |
+| ADR-011 en `docs/kh-00/adr/` | [ADR-011 en `docs/kh-13/`](ADR-011-arquitectura-editorial-orientacion-confianza-transparencia.md) | Ubicación canónica solicitada |
+| ADR-010/KH-12 de rutas | Sin cambio | Preservar IDs y documentos |
+| ADR-009/KH-11 de acompañamiento | Sin cambio | Preservar IDs y documentos |
+| AY, CF, POL, INS, GLO, REQ, MCN, NC, T, DN, DA, GN, HE y D-ADR011 | Sin cambio | Preservar trazabilidad |
+
+Los hallazgos de la auditoría KH-13.0 mantienen referencias históricas y SHA de evidencia; no son instrucciones para renombrar el programa de rutas. Las menciones históricas a aprobación pendiente se interpretan según su fecha de corte: la organización KH-13 ha sido solicitada, pero las decisiones técnicas, jurídicas, gates y despliegues siguen pendientes de su aprobación y evidencia correspondiente.
+
+## Archivos de origen y destino
+
+| Origen | Destino |
+|---|---|
+| `White-Paper-Identidad-Iwage-Conocimiento-v0.1.0.md` | [01-white-paper-identidad-iwage-conocimiento.md](01-white-paper-identidad-iwage-conocimiento.md) |
+| `Benchmark-centros-ayuda-confianza-identidad-Iwage-v0.1.0.md` | [02-benchmark-ayuda-confianza-comunicacion-institucional.md](02-benchmark-ayuda-confianza-comunicacion-institucional.md) |
+| `Matriz-Maestra-Contenidos-Iwage-Conocimiento-v0.1.0.md` | [03-matriz-maestra-contenidos.md](03-matriz-maestra-contenidos.md) |
+| `Matriz-Cumplimiento-Normativo-Iwage-Conocimiento-v0.1.0.md` | [04-matriz-cumplimiento-normativo.md](04-matriz-cumplimiento-normativo.md) |
+| `ADR-011-arquitectura-editorial-confianza-iwage-v0.1.0.md` | [ADR-011-arquitectura-editorial-orientacion-confianza-transparencia.md](ADR-011-arquitectura-editorial-orientacion-confianza-transparencia.md) |
+| `KH-13.0-Informe-reconciliacion-editorial-ADR-011-v0.1.0.md` | [05-informe-reconciliacion-kh-13-0.md](05-informe-reconciliacion-kh-13-0.md) |
+| `KH-13-Plan-maestro-epicas-backlog-editorial-v0.1.0.md` | [README.md](README.md) |
+
+## Documentos futuros (no incluidos ni generados)
+
+`06-reconciliacion-entorno-efectivo.md`, `07-diseno-fisico-contratos-y-acl.md`, `08-plan-produccion-editorial-y-registro-de-versiones.md`, `09-procedimientos-atencion-y-cumplimiento.md`, `10-plan-pruebas-migracion-rollout.md`, `GATE-ENTRADA-KH13.md`, `GATE-KH-13-EVIDENCIAS.md`.
+
+## Integridad SHA-256
+
+| Destino | SHA-256 de origen | SHA-256 de copia |
+|---|---|---|
+| `01-white-paper-identidad-iwage-conocimiento.md` | `dd5a4d7aa6bd871fffb64421412365758778be101f3eaa28a6a5f2b3d7855a3d` | `93bb0331fa42c344543d7a6467e88adfcf98f91094e0faf74584a01beeb0fceb` |
+| `02-benchmark-ayuda-confianza-comunicacion-institucional.md` | `a992320a3aaad7429f99d2467f4ebb137e0067d96c19a940caa29da7664b37af` | `0cf50b4dc1c0019a1a92a282f0f3b77b0695fd3320f0c2d9d18182e8a6680ecf` |
+| `03-matriz-maestra-contenidos.md` | `a4f201213360aeb09f011a859b76c21d494281a2ca06d88b9771db1ad57f5227` | `0bc5ac3f8d6c7f5223b2eb5a5117f8869495c3e03d8cb7904bc529e8a3a6bd3c` |
+| `04-matriz-cumplimiento-normativo.md` | `585acea3ce989b5957c538b83313feaa01755f6e8c19398aef8a87bfba5867de` | `264fdf3f0b40a3add83763034cf6d9eeb9b8df56535a2024cc518ed68c677e88` |
+| `ADR-011-arquitectura-editorial-orientacion-confianza-transparencia.md` | `ac8f006c3c9ad2c3b0a434f7e5f5335a0db47e53f52556b073b7d841b852e81d` | `ab37d324936b8856674982965389eb7ad5aefa7fc2572d14c5eb9d6f5e7858e3` |
+| `05-informe-reconciliacion-kh-13-0.md` | `a0a304e2eff66aed03f87bd270029add323644dc87fd85df7bfe3b329d815c9b` | `81b3fb57248d6457ceb97d2411ef9aaf0763dce680334e83f6b10009abbd336c` |
+| `README.md` | `80a89341be68a5532a967489733d2e157b588efd98637ae09b0c6cefae277738` | `afe483e4476111a4775b3b0800ee7582c873e7e3462ec9b694181317934b281e` |
+
+No se ha modificado GitHub, el servidor, la legislación de referencia ni los datos. No se han ejecutado pruebas de software ni cerrado gates. Antes de incorporar al repositorio, comprobar que no existan versiones posteriores y actualizar los índices externos que referencien ADR-011 sin duplicar su fuente canónica.
+
+## Actualización aditiva KH-13.0-E — 2026-12-06
+
+Las afirmaciones anteriores corresponden al corte de centralización. Se añadieron los entregables [06](06-reconciliacion-entorno-efectivo.md), [07](07-matriz-reutilizacion-y-brechas.md), [08](08-reconciliacion-controles-normativos.md), [09](09-diseno-tecnico-minimo.md), [10](10-linea-base-regresion.md), [gate de entrada](GATE-ENTRADA-KH13.md) y [evidencias](GATE-KH-13-EVIDENCIAS.md), junto con salidas sanitizadas. Sus nombres reemplazan para esta orden la lista de documentos futuros del corte anterior. Se agregaron referencias a los índices generales; ADR-011 permanece aquí como fuente canónica. El informe 05 permanece intacto.
+
+El SHA de `README.md` tras la adición es `50babbcda6756633ed0d669bc095a7059331ad39a5d950addde8d8584d7bacd7`; el hash de copia anterior se conserva arriba como registro histórico. Se ejecutaron pruebas aisladas con las limitaciones de [10](10-linea-base-regresion.md); no se implementó ni desplegó KH-13. La carpeta sigue sin seguimiento de Git. La aprobación de KH-13.1 y los gates de lanzamiento siguen pendientes.

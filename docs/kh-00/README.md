@@ -47,3 +47,7 @@ Antes de implementar cualquier épica o interpretar un documento histórico, con
 
 Contiene la evidencia de partida recolectada en `KH-00`. Sus propuestas técnicas pueden haber sido sustituidas por `KH-00R`, `KH-00R.1` y los ADR vigentes:
 - [01-inventario-tecnico-as-is.md](./01-inventario-tecnico-as-is.md) · [02-arquitectura-as-is-y-to-be.md](./02-arquitectura-as-is-y-to-be.md) · [03-inventario-y-migracion-contenidos.md](./03-inventario-y-migracion-contenidos.md) · [04-modelo-dominio-y-brechas.md](./04-modelo-dominio-y-brechas.md) · [05-especificacion-contratos-api.md](./05-especificacion-contratos-api.md) · [06-estrategia-migracion-rollback-y-pruebas.md](./06-estrategia-migracion-rollback-y-pruebas.md) · [07-backlog-riesgos-y-decisiones.md](./07-backlog-riesgos-y-decisiones.md) · Archivo inicial [`adr/v1-kh00/`](./adr/v1-kh00/ADR-001-reconciliacion-modelo-conocimiento-sobre-strapi.md).
+
+## Extensión documental KH-13
+
+La fuente canónica de [ADR-011](../kh-13/ADR-011-arquitectura-editorial-orientacion-confianza-transparencia.md) y el [plan y reconciliación KH-13](../kh-13/README.md) están en `docs/kh-13/`. Véase el [gate de entrada](../kh-13/GATE-ENTRADA-KH13.md): la preparación documental no autoriza iniciar KH-13.1, publicar ni comercializar. Las decisiones ADR-009 y ADR-010 conservan su alcance.
