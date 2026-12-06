@@ -304,6 +304,7 @@ export const POST: APIRoute = async ({ request }) => {
           subjectKey: identity.subjectKey,
           estudianteDocumentId: identity.estudianteDocumentId,
           titularNombre: identity.estudiante?.nombre || session.nombre,
+          email: identity.estudiante?.email || session.email,
         }).catch(() => {});
       }
 
@@ -355,6 +356,7 @@ export const POST: APIRoute = async ({ request }) => {
         subjectKey: identity.subjectKey,
         estudianteDocumentId: identity.estudianteDocumentId,
         titularNombre: identity.estudiante?.nombre || session.nombre,
+        email: identity.estudiante?.email || session.email,
       }).catch(() => {});
 
       const reloaded = await fetchOwnedProject(proyecto.documentId, identity.subjectKey);

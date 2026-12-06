@@ -170,6 +170,7 @@ export const POST: APIRoute = async ({ request }) => {
           subjectKey: learnerSubjectKey,
           estudianteDocumentId: entrega.matricula?.estudiante?.documentId || null,
           titularNombre: entrega.matricula?.estudiante?.nombre || null,
+          email: entrega.matricula?.estudiante?.email || null,
         }).catch(() => {});
       }
     }

@@ -281,7 +281,7 @@ const quickActions = [
           ],
           ['Buscador IA', data.subsystems.qdrant?.status, `${data.subsystems.qdrant?.pointsCount ?? 0} fragmentos`],
           ['Correo SMTP', data.subsystems.smtp?.status, data.subsystems.smtp?.host || ''],
-          ['Automatizaciones', data.subsystems.n8n?.status, ''],
+          ['Recordatorios nativos', data.subsystems.automatizacionesInternas?.status || data.subsystems.smtp?.status, 'SMTP interno'],
           ['Domótica / Alertas', data.subsystems.homeAssistant?.status, ''],
           ['Puente BioCorral', data.subsystems.bridgeBioCorral?.status, ''],
           ['Puente Espacios+', data.subsystems.bridgeEspaciosPlus?.status, ''],

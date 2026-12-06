@@ -128,7 +128,9 @@ export const GET: APIRoute = async ({ request }) => {
         ? 'pending_work'
         : 'ok';
 
-  const n8nConfigured = Boolean((process.env.N8N_FORMACION_WEBHOOK_URL || '').trim());
+  const cronSecretConfigured = Boolean(
+    (process.env.FORMACION_INTERNAL_CRON_SECRET || process.env.FORMACION_CACHE_SECRET || '').trim(),
+  );
   const haConfigured = Boolean(
     (process.env.HOME_ASSISTANT_URL || '').trim() && (process.env.HOME_ASSISTANT_TOKEN || '').trim(),
   );
@@ -169,7 +171,10 @@ export const GET: APIRoute = async ({ request }) => {
       error: qdrantStats.error,
     },
     smtp: smtpCheck,
-    n8n: { status: (n8nConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
+    automatizacionesInternas: {
+      status: (cronSecretConfigured && smtpCheck.status === 'ok' ? 'ok' : smtpCheck.status) as SubsystemStatus,
+      modo: 'smtp_nativo',
+    },
     homeAssistant: { status: (haConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
     bridgeBioCorral: { status: (bridgeBioCorralConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },
     bridgeEspaciosPlus: { status: (bridgeEspaciosConfigured ? 'ok' : 'disabled_by_config') as SubsystemStatus, ola: 2 },

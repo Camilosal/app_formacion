@@ -1,10 +1,12 @@
 import { evaluateBadgeEligibilities, generateBadgeVerificationCode } from './badges-pulse-core.mjs';
+import { notificarEventoFormacion } from './notificar';
 import { strapiCreate, strapiFetch } from './strapi';
 
 export async function syncStudentBadges(input: {
   subjectKey?: string | null;
   estudianteDocumentId?: string | null;
   titularNombre?: string | null;
+  email?: string | null;
   progresos?: Array<Record<string, any>>;
   entregas?: Array<Record<string, any>>;
   proyectos?: Array<Record<string, any>>;
@@ -77,6 +79,19 @@ export async function syncStudentBadges(input: {
       if (created?.data) {
         newlyIssued.push(created.data);
         existingCodes.add(item.insignia_codigo);
+        const recipientEmail = String(input.email || '').trim();
+        if (recipientEmail) {
+          notificarEventoFormacion({
+            eventType: 'insignia.emitida',
+            eventId: `insignia_${subjectKey}_${item.insignia_codigo}`,
+            data: {
+              email: recipientEmail,
+              nombre: input.titularNombre || 'Estudiante',
+              nombreInsignia: item.nombre_insignia,
+              codigoVerificacion: created.data.codigo_verificacion,
+            },
+          }).catch(() => {});
+        }
       }
     } catch {
       // Idempotencia ante colisiones concurrentes por índice único (subject_key, insignia_codigo)

@@ -130,3 +130,46 @@ export async function sendEnrollmentWelcomeEmail(opts: {
 
   return { sent: true };
 }
+
+export async function sendFormacionTransactionalEmail(opts: {
+  to: string;
+  subject: string;
+  heading: string;
+  paragraphs: string[];
+  ctaLabel?: string;
+  ctaUrl?: string;
+}): Promise<{ sent: boolean; reason?: string }> {
+  const transport = createTransport();
+  if (!transport) {
+    return { sent: false, reason: 'smtp_unconfigured' };
+  }
+
+  const bodyHtml = (opts.paragraphs || [])
+    .map((p) => `<p style="line-height:1.6;margin:0 0 12px;">${escapeHtml(p)}</p>`)
+    .join('');
+
+  const ctaBlock =
+    opts.ctaLabel && opts.ctaUrl
+      ? `<p style="margin:24px 0;">
+           <a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background:#14532d;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">${escapeHtml(opts.ctaLabel)}</a>
+         </p>`
+      : '';
+
+  const html = `
+    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;">
+      <h2 style="margin:0 0 12px;color:#14532d;">${escapeHtml(opts.heading)}</h2>
+      ${bodyHtml}
+      ${ctaBlock}
+      <p style="font-size:12px;color:#475569;margin-top:20px;">Notificación automática de Formación Hub Iwagé.</p>
+    </div>
+  `;
+
+  await transport.sendMail({
+    from: SMTP_FROM,
+    to: opts.to,
+    subject: opts.subject,
+    html,
+  });
+
+  return { sent: true };
+}

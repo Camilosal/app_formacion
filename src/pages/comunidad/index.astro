@@ -7,11 +7,22 @@ import StatusBadge from '../../components/ui/StatusBadge.astro';
 import Alert from '../../components/ui/Alert.astro';
 import ActionLink from '../../components/ui/ActionLink.astro';
 import Icon from '../../components/ui/Icon.astro';
+import { computeSustainableWeeklyPulse } from '../../lib/badges-pulse-core.mjs';
+import {
+  COMUNIDAD_TAB_META,
+  DIRECTORIO_VERTICALES,
+  projectDirectoryCard,
+  projectEncuentroCard,
+  resolveActiveComunidadTab,
+} from '../../lib/comunidad-tabs-core.mjs';
+import { isFeaturedEntrega } from '../../lib/facilitator-analytics-core.mjs';
 import {
   CONTRIBUTION_TYPE_LABELS,
   isContributionPublic,
   projectPublicContribution,
 } from '../../lib/kh-comunidad-core.mjs';
+import { projectPublicPortfolioCard } from '../../lib/kh-portfolio-core.mjs';
+import { resolveStudentIdentity } from '../../lib/kh-projects-loader';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { strapiFetch } from '../../lib/strapi';
 
@@ -19,8 +30,11 @@ const cookieHeader = Astro.request.headers.get('cookie');
 const session = await getPortalSession(getPortalSessionToken(cookieHeader));
 const tipoFilter = (Astro.url.searchParams.get('tipo') || '').trim();
 const recursoFilter = (Astro.url.searchParams.get('recurso') || '').trim();
+const tabParam = (Astro.url.searchParams.get('tab') || '').trim();
+const activeTab = resolveActiveComunidadTab({ tabParam, tipoParam: tipoFilter, recursoParam: recursoFilter });
+const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
 
-const [contribRes, recRes] = await Promise.all([
+const [contribRes, recRes, edRes, vitrinaRes, estDirRes] = await Promise.all([
   strapiFetch<Record<string, any>>('contribuciones-comunidad', {
     filters: { estado_moderacion: { $in: ['publicada', 'resuelta'] } },
     populate: {
@@ -37,10 +51,38 @@ const [contribRes, recRes] = await Promise.all([
     sort: ['titulo:asc'],
     pagination: { pageSize: 100 },
   }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('ediciones-cohortes', {
+    status: 'published',
+    filters: { estado: { $in: ['abierta', 'en_curso'] } },
+    populate: {
+      programa: { populate: ['marca'] },
+      recurso: { populate: ['marca'] },
+      matriculas: true,
+    },
+    sort: ['fecha_inicio:asc'],
+    pagination: { pageSize: 60 },
+  }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('entregas-practicas', {
+    filters: {
+      estado_revision: { $eq: 'aprobada' },
+      privacidad: { $in: ['publicable_autorizada', 'compartible_anonimizada'] },
+    },
+    populate: {
+      matricula: { populate: { programa: { populate: ['marca'] }, estudiante: true } },
+      leccion: true,
+      proyecto: true,
+    },
+    sort: ['consentimiento_publicacion_at:desc'],
+    pagination: { pageSize: 40 },
+  }).catch(() => ({ data: [] })),
+  strapiFetch<Record<string, any>>('estudiantes', {
+    fields: ['nombre', 'metadata'],
+    sort: ['updatedAt:desc'],
+    pagination: { pageSize: 100 },
+  }).catch(() => ({ data: [] })),
 ]);
 
 const allPublicRaw = (contribRes.data || []).filter(isContributionPublic);
-
 const items = allPublicRaw
   .map(projectPublicContribution)
   .filter((c): c is Record<string, any> => Boolean(c))
@@ -51,188 +93,518 @@ const items = allPublicRaw
   });
 
 let misAportes: Array<Record<string, any>> = [];
-if (session?.subjectKey) {
-  const mineRes = await strapiFetch<Record<string, any>>('contribuciones-comunidad', {
-    filters: { actor_subject_key: { $eq: session.subjectKey } },
-    populate: ['recurso'],
-    sort: ['createdAt:desc'],
-    pagination: { pageSize: 30 },
-  }).catch(() => ({ data: [] }));
+let enrolledEditionIds: string[] = [];
+let prioritySeatUnlocked = false;
+let ownDirectoryProfile: Record<string, any> | null = null;
+
+if (session) {
+  const [mineRes, studentMatsRes, identity] = await Promise.all([
+    session.subjectKey
+      ? strapiFetch<Record<string, any>>('contribuciones-comunidad', {
+          filters: { actor_subject_key: { $eq: session.subjectKey } },
+          populate: ['recurso'],
+          sort: ['createdAt:desc'],
+          pagination: { pageSize: 30 },
+        }).catch(() => ({ data: [] }))
+      : Promise.resolve({ data: [] }),
+    session.estudianteDocumentId
+      ? strapiFetch<Record<string, any>>('matriculas', {
+          filters: { estudiante: { documentId: { $eq: session.estudianteDocumentId } } },
+          populate: ['edicion', 'entregas', 'progresos'],
+          pagination: { pageSize: 50 },
+        }).catch(() => ({ data: [] }))
+      : Promise.resolve({ data: [] }),
+    resolveStudentIdentity({
+      subjectKey: session.subjectKey,
+      estudianteDocumentId: session.estudianteDocumentId,
+      email: session.email,
+    }).catch(() => ({ estudiante: null, estudianteDocumentId: null, subjectKey: null })),
+  ]);
+
   misAportes = (mineRes.data || []).map((c: any) => ({
     ...projectPublicContribution(c),
     revocada: Boolean(c.consentimiento_revocado_at),
   }));
+
+  const mats = studentMatsRes.data || [];
+  enrolledEditionIds = mats.map((m: any) => m?.edicion?.documentId).filter(Boolean);
+  const pulse = computeSustainableWeeklyPulse({
+    progresos: mats.flatMap((m: any) => (Array.isArray(m.progresos) ? m.progresos : [])),
+    entregas: mats.flatMap((m: any) => (Array.isArray(m.entregas) ? m.entregas : [])),
+  });
+  prioritySeatUnlocked = pulse.prioritySeatEligible;
+  ownDirectoryProfile = identity.estudiante?.metadata?.directorio_territorial || null;
 }
+
+const encuentros = (edRes.data || [])
+  .map((ed: any) =>
+    projectEncuentroCard(ed, {
+      reservasPublicUrl,
+      enrolledEditionIds,
+      prioritySeatUnlocked,
+    }),
+  )
+  .filter((x): x is Record<string, any> => Boolean(x));
+
+const vitrinaCasos = (vitrinaRes.data || [])
+  .map((ent: any) => {
+    const card = projectPublicPortfolioCard(ent);
+    if (!card) return null;
+    return { ...card, destacado: isFeaturedEntrega(ent) };
+  })
+  .filter((x): x is Record<string, any> => Boolean(x))
+  .sort((a, b) => Number(b.destacado) - Number(a.destacado));
+
+const directorioCards = (estDirRes.data || [])
+  .map(projectDirectoryCard)
+  .filter((x): x is NonNullable<ReturnType<typeof projectDirectoryCard>> => Boolean(x));
+
+const tabCounts: Record<string, number> = {
+  encuentros: encuentros.length,
+  vitrina: vitrinaCasos.length,
+  clinica: items.length,
+  directorio: directorioCards.length,
+};
 
 const recursosOptions = recRes.data || [];
 ---
 
-<PortalLayout title="Comunidad Curada y Mediación · Iwagé Conocimiento" activeNav="comunidad">
+<PortalLayout title="Comunidad Práctica y Encuentros · Iwagé Conocimiento" activeNav="comunidad">
   <Hero
     size="band"
     image="/images/cursos/col-espacios.webp"
     eyebrow="Comunidad de práctica"
-    title="Preguntas de Campo, Aportes y Convocatorias"
-    description="Aportes moderados vinculados a recursos reales, sin rachas ni rankings competitivos. Toda publicación requiere consentimiento revocable."
+    title="Encuentros, Casos Reales y Apoyo en Campo"
+    description="Conecta tus cursos con encuentros presenciales, experiencias destacadas aprobadas y red territorial voluntaria sin métricas competitivas."
   />
-  <Container class="py-8 sm:py-12 space-y-8">
+
+  <Container class="py-8 sm:py-12 space-y-6">
+    <nav aria-label="Secciones de Comunidad" class="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
+      {COMUNIDAD_TAB_META.map((tab) => {
+        const current = activeTab === tab.key;
+        return (
+          <a
+            href={tab.key === 'encuentros' ? '/comunidad' : `/comunidad?tab=${tab.key}`}
+            aria-current={current ? 'page' : undefined}
+            class={`ui-nav-link text-xs sm:text-sm ${current ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}
+          >
+            {tab.label} ({tabCounts[tab.key] ?? 0})
+          </a>
+        );
+      })}
+    </nav>
+
+    <p class="text-xs text-[var(--color-text-muted)]">
+      {COMUNIDAD_TAB_META.find((t) => t.key === activeTab)?.description}
+    </p>
+
     <div id="com-feedback" class="ui-alert text-sm hidden"></div>
 
-    {session ? (
-      <section class="ui-card p-5 space-y-4">
-        <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]"><Icon name="compartir" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Compartir pregunta, hallazgo técnico o convocatoria de proyecto</h2>
-        <form id="form-com-aporte" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="ui-field">
-            <label for="com-recurso">Recurso vinculado *</label>
-            <select id="com-recurso" name="recursoSlug" required class="ui-control">
-              {recursosOptions.map((r: any) => (
-                <option value={r.slug} selected={recursoFilter === r.slug}>{r.titulo}</option>
-              ))}
-            </select>
+    {activeTab === 'encuentros' && (
+      <section aria-label="Agenda de encuentros" class="space-y-4">
+        {session && prioritySeatUnlocked && (
+          <Alert tone="success" title="Cupo prioritario habilitado ✓">
+            Por tu constancia práctica o entregas aprobadas cuentas con prioridad de cupo en encuentros presenciales e híbridos.
+          </Alert>
+        )}
+
+        {encuentros.length === 0 ? (
+          <EmptyState
+            title="No hay encuentros abiertos en este momento"
+            description="Explora los talleres y cursos disponibles en el catálogo para enterarte de las próximas fechas."
+            actionHref="/explorar?tipo=evento"
+            actionLabel="Explorar talleres"
+          />
+        ) : (
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {encuentros.map((enc) => (
+              <article class="ui-card p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap gap-1.5">
+                      <StatusBadge tone={enc.modalidad === 'virtual' ? 'info' : 'success'}>
+                        {enc.modalidadLabel}
+                      </StatusBadge>
+                      {enc.prioritySeatUnlocked && (
+                        <StatusBadge tone="warning">Cupo prioritario</StatusBadge>
+                      )}
+                    </div>
+                    <span class="text-[var(--color-text-muted)]">{enc.marcaNombre}</span>
+                  </div>
+
+                  <h2 class="text-base font-bold text-[var(--color-text)]">{enc.titulo}</h2>
+
+                  <div class="text-xs text-[var(--color-text-muted)] space-y-1">
+                    {enc.horarioTexto && <p><strong>Horario:</strong> {enc.horarioTexto}</p>}
+                    {!enc.horarioTexto && enc.fechaInicio && (
+                      <p><strong>Inicio:</strong> {new Date(enc.fechaInicio).toLocaleDateString('es-CO')}</p>
+                    )}
+                    {enc.ubicacion && <p><strong>Modalidad / lugar:</strong> {enc.ubicacion}</p>}
+                    {enc.instructorNombre && <p><strong>Facilita:</strong> {enc.instructorNombre}</p>}
+                    {enc.cuposDisponibles !== null && (
+                      <p><strong>Cupos disponibles:</strong> {enc.cuposDisponibles} de {enc.cupoMaximo}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
+                  <a
+                    href={enc.actionUrl}
+                    target={enc.externalBooking ? '_blank' : undefined}
+                    rel={enc.externalBooking ? 'noopener noreferrer' : undefined}
+                    class="ui-button text-xs"
+                  >
+                    {enc.actionLabel}
+                  </a>
+                  {enc.recursoSlug && (
+                    <a href={`/p/${enc.recursoSlug}`} class="ui-button-ghost text-xs">
+                      Ver programa
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
-          <div class="ui-field">
-            <label for="com-tipo">Tipo de aporte *</label>
-            <select id="com-tipo" name="tipo" class="ui-control">
-              {Object.entries(CONTRIBUTION_TYPE_LABELS).map(([k, lbl]) => (
-                <option value={k}>{lbl}</option>
-              ))}
-            </select>
-          </div>
-          <div class="ui-field">
-            <label for="com-alias">Alias público (sin correo ni datos personales)</label>
-            <input id="com-alias" name="autor_alias_publico" value={session.nombre} class="ui-control" />
-          </div>
-          <div class="flex items-end pb-1">
-            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-[var(--color-text-muted)]">
-              <input type="checkbox" name="convocatoriaColaboradores" class="rounded border-[var(--color-border)]" />
-              <span>Abrir como doble convocatoria (proyecto buscando colaboradores)</span>
-            </label>
-          </div>
-          <div class="ui-field sm:col-span-2">
-            <label for="com-texto">Contenido (mínimo 10 caracteres) *</label>
-            <textarea
-              id="com-texto"
-              name="contenido_md"
-              rows="3"
-              required
-              placeholder="Describe el hallazgo en campo o taller, dificultad encontrada o pregunta práctica..."
-              class="ui-control"
-            ></textarea>
-          </div>
-          <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-[var(--color-text-muted)]">
-              <input type="checkbox" name="consentimiento_publico" required class="rounded border-[var(--color-border)]" />
-              <span>Autorizo publicar este aporte sin mis datos personales tras revisión de moderación (revocable en cualquier momento).</span>
-            </label>
-            <button
-              type="submit"
-              class="ui-button shrink-0 cursor-pointer"
-            >
-              Enviar a moderación
-            </button>
-          </div>
-        </form>
+        )}
       </section>
-    ) : (
-      <Alert tone="info">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <span>Inicia sesión para enviar preguntas, hallazgos prácticos o agradecer aportes útiles.</span>
-          <ActionLink href="/auth/login">Ingresar →</ActionLink>
-        </div>
-      </Alert>
     )}
 
-    <section class="space-y-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="/comunidad" class={`ui-nav-link ${!tipoFilter ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}>
-          Todos ({items.length})
-        </a>
-        {Object.entries(CONTRIBUTION_TYPE_LABELS).map(([k, lbl]) => (
-          <a
-            href={`/comunidad?tipo=${encodeURIComponent(k)}`}
-            class={`ui-nav-link ${tipoFilter === k ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}
-          >
-            {lbl}
-          </a>
-        ))}
-      </div>
+    {activeTab === 'vitrina' && (
+      <section aria-label="Vitrina de casos reales" class="space-y-4">
+        {vitrinaCasos.length === 0 ? (
+          <EmptyState
+            title="Aún no hay casos publicados en vitrina"
+            description="Cuando los participantes aprueben sus entregas prácticas y autoricen compartirlas, aparecerán aquí."
+            actionHref="/mi-aprendizaje/proyectos"
+            actionLabel="Gestionar mis evidencias"
+          />
+        ) : (
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {vitrinaCasos.map((caso) => (
+              <article class="ui-card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex flex-wrap items-center gap-2">
+                    {caso.destacado && (
+                      <StatusBadge tone="warning">★ Caso destacado</StatusBadge>
+                    )}
+                    <StatusBadge tone="success">Práctica aprobada</StatusBadge>
+                  </div>
+                  <span class="text-[var(--color-text-muted)]">{caso.marcaNombre}</span>
+                </div>
 
-      {items.length === 0 ? (
-        <EmptyState
-          title="No hay contribuciones publicadas"
-          description="Pronto verás aquí preguntas, hallazgos prácticos y convocatorias de la comunidad."
-        />
-      ) : (
-        <div class="space-y-3">
-          {items.map((item) => (
-            <article class="ui-card p-5 space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                  <StatusBadge>{item.tipoLabel}</StatusBadge>
-                  <StatusBadge tone="info">{item.rolLabel}</StatusBadge>
-                  {item.convocatoriaColaboradores && (
-                    <StatusBadge tone="warning">Convocatoria de colaboradores</StatusBadge>
-                  )}
-                  {item.estado_moderacion === 'resuelta' && (
-                    <StatusBadge tone="success">Resuelta ✓</StatusBadge>
-                  )}
-                </div>
-                <span class="sr-only">Aporte de comunidad</span>
-              </div>
-              <p class="text-sm leading-relaxed text-[var(--color-text)] whitespace-pre-line">{item.contenido_md}</p>
-              <div class="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
                 <div>
-                  Por <strong class="text-[var(--color-text)]">{item.autor_alias_publico}</strong>
-                  {item.recursoSlug && (
-                    <>
-                      {' · En '}
-                      <a href={`/p/${item.recursoSlug}`} class="font-semibold text-[var(--color-brand)] hover:underline">
-                        {item.recursoTitulo || item.recursoSlug}
-                      </a>
-                    </>
-                  )}
+                  <h2 class="text-base font-bold text-[var(--color-text)]">{caso.programaTitulo}</h2>
+                  <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+                    Por <strong class="text-[var(--color-text)]">{caso.autorVisible}</strong>
+                    {caso.leccionTitulo ? ` · ${caso.leccionTitulo}` : ''}
+                  </p>
                 </div>
-                {session && (
+
+                {caso.evidenciaTexto && (
+                  <p class="text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] rounded-xl p-3 border border-[var(--color-border)] line-clamp-4">
+                    {caso.evidenciaTexto}
+                  </p>
+                )}
+
+                {caso.reflexionMetacognitiva && (
+                  <p class="text-xs text-[var(--color-text-muted)] italic">
+                    “{caso.reflexionMetacognitiva}”
+                  </p>
+                )}
+
+                <div class="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span>
+                    Evaluación práctica: <strong>{caso.rubricaNivelPromedio ? `${caso.rubricaNivelPromedio}/4` : 'Aprobada'}</strong>
+                  </span>
+                  <a href="/portafolio" class="font-semibold text-[var(--color-brand)] hover:underline">
+                    Abrir en Portafolio →
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    )}
+
+    {activeTab === 'clinica' && (
+      <div class="space-y-6">
+        {session ? (
+          <section class="ui-card p-5 space-y-4">
+            <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
+              <Icon name="compartir" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
+              Compartir pregunta, hallazgo técnico o convocatoria de proyecto
+            </h2>
+            <form id="form-com-aporte" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="ui-field">
+                <label for="com-recurso">Recurso vinculado *</label>
+                <select id="com-recurso" name="recursoSlug" required class="ui-control">
+                  {recursosOptions.map((r: any) => (
+                    <option value={r.slug} selected={recursoFilter === r.slug}>{r.titulo}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="ui-field">
+                <label for="com-tipo">Tipo de aporte *</label>
+                <select id="com-tipo" name="tipo" class="ui-control">
+                  {Object.entries(CONTRIBUTION_TYPE_LABELS).map(([k, lbl]) => (
+                    <option value={k}>{lbl}</option>
+                  ))}
+                </select>
+              </div>
+              <div class="ui-field">
+                <label for="com-alias">Alias público (sin correo ni datos personales)</label>
+                <input id="com-alias" name="autor_alias_publico" value={session.nombre} class="ui-control" />
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-[var(--color-text-muted)]">
+                  <input type="checkbox" name="convocatoriaColaboradores" class="rounded border-[var(--color-border)]" />
+                  <span>Abrir como doble convocatoria (proyecto buscando colaboradores)</span>
+                </label>
+              </div>
+              <div class="ui-field sm:col-span-2">
+                <label for="com-texto">Contenido (mínimo 10 caracteres) *</label>
+                <textarea
+                  id="com-texto"
+                  name="contenido_md"
+                  rows="3"
+                  required
+                  placeholder="Describe el hallazgo en campo o taller, dificultad encontrada o pregunta práctica..."
+                  class="ui-control"
+                ></textarea>
+              </div>
+              <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-[var(--color-text-muted)]">
+                  <input type="checkbox" name="consentimiento_publico" required class="rounded border-[var(--color-border)]" />
+                  <span>Autorizo publicar este aporte sin mis datos personales tras revisión de moderación (revocable en cualquier momento).</span>
+                </label>
+                <button type="submit" class="ui-button shrink-0 cursor-pointer">
+                  Enviar a moderación
+                </button>
+              </div>
+            </form>
+          </section>
+        ) : (
+          <Alert tone="info">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span>Inicia sesión para enviar preguntas, hallazgos prácticos o agradecer aportes útiles.</span>
+              <ActionLink href="/auth/login">Ingresar →</ActionLink>
+            </div>
+          </Alert>
+        )}
+
+        <section class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="/comunidad?tab=clinica" class={`ui-nav-link ${!tipoFilter ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}>
+              Todos ({items.length})
+            </a>
+            {Object.entries(CONTRIBUTION_TYPE_LABELS).map(([k, lbl]) => (
+              <a
+                href={`/comunidad?tab=clinica&tipo=${encodeURIComponent(k)}`}
+                class={`ui-nav-link ${tipoFilter === k ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}
+              >
+                {lbl}
+              </a>
+            ))}
+          </div>
+
+          {items.length === 0 ? (
+            <EmptyState
+              title="No hay contribuciones publicadas"
+              description="Pronto verás aquí preguntas, hallazgos prácticos y convocatorias de la comunidad."
+            />
+          ) : (
+            <div class="space-y-3">
+              {items.map((item) => (
+                <article class="ui-card p-5 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <StatusBadge>{item.tipoLabel}</StatusBadge>
+                      <StatusBadge tone="info">{item.rolLabel}</StatusBadge>
+                      {item.convocatoriaColaboradores && (
+                        <StatusBadge tone="warning">Convocatoria de colaboradores</StatusBadge>
+                      )}
+                      {item.estado_moderacion === 'resuelta' && (
+                        <StatusBadge tone="success">Resuelta ✓</StatusBadge>
+                      )}
+                    </div>
+                    <span class="sr-only">Aporte de comunidad</span>
+                  </div>
+                  <p class="text-sm leading-relaxed text-[var(--color-text)] whitespace-pre-line">{item.contenido_md}</p>
+                  <div class="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
+                    <div>
+                      Por <strong class="text-[var(--color-text)]">{item.autor_alias_publico}</strong>
+                      {item.recursoSlug && (
+                        <>
+                          {' · En '}
+                          <a href={`/p/${item.recursoSlug}`} class="font-semibold text-[var(--color-brand)] hover:underline">
+                            {item.recursoTitulo || item.recursoSlug}
+                          </a>
+                        </>
+                      )}
+                    </div>
+                    {session && (
+                      <button
+                        type="button"
+                        data-recognize-btn
+                        data-codigo={item.codigo}
+                        class="ui-button-secondary cursor-pointer text-xs"
+                      >
+                        👍 Útil / Desbloqueó obstáculo ({item.reconocimientos_white_hat})
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {misAportes.length > 0 && (
+          <section class="ui-card p-5 space-y-3">
+            <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
+              <Icon name="confianza" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
+              Tus aportes enviados y control de consentimiento
+            </h2>
+            <ul class="divide-y divide-[var(--color-border)]">
+              {misAportes.map((a) => (
+                <li class="py-2 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-semibold text-[var(--color-text)]">{a.estado_moderacion}</span>
+                    {a.revocada && <span class="ml-1 text-[var(--color-danger)]">(Consentimiento revocado)</span>}
+                    <p class="text-sm text-[var(--color-text-muted)] line-clamp-1">{a.contenido_md}</p>
+                  </div>
+                  {!a.revocada && (
+                    <button
+                      type="button"
+                      data-revoke-com
+                      data-codigo={a.codigo}
+                      class="ui-button-secondary cursor-pointer text-xs border-[#f3c1bd] !text-[var(--color-danger)] hover:!bg-[var(--color-danger-soft)]"
+                    >
+                      Revocar y ocultar
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    )}
+
+    {activeTab === 'directorio' && (
+      <section aria-label="Directorio territorial voluntario" class="space-y-6">
+        {session ? (
+          <div class="ui-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)]">Mi visibilidad en el Directorio Territorial</h2>
+                <p class="text-xs text-[var(--color-text-muted)]">
+                  Tu perfil inicia oculto. Activa esta ficha voluntaria sin correo ni teléfono; puedes revocarla en cualquier momento.
+                </p>
+              </div>
+              <StatusBadge tone={ownDirectoryProfile?.optIn && !ownDirectoryProfile?.revocadoAt ? 'success' : 'neutral'}>
+                {ownDirectoryProfile?.optIn && !ownDirectoryProfile?.revocadoAt ? 'Visible con consentimiento' : 'Oculto (por defecto)'}
+              </StatusBadge>
+            </div>
+
+            <form id="form-com-directorio" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="ui-field">
+                <label for="dir-alias">Alias o nombre visible</label>
+                <input
+                  id="dir-alias"
+                  name="aliasPublico"
+                  value={ownDirectoryProfile?.aliasPublico || session.nombre}
+                  class="ui-control"
+                />
+              </div>
+              <div class="ui-field">
+                <label for="dir-region">Municipio / Región *</label>
+                <input
+                  id="dir-region"
+                  name="region"
+                  required
+                  value={ownDirectoryProfile?.region || ''}
+                  placeholder="Ej. Ibagué, Tolima"
+                  class="ui-control"
+                />
+              </div>
+              <div class="sm:col-span-2 space-y-1.5">
+                <p class="font-semibold text-[var(--color-text)]">Líneas de práctica *</p>
+                <div class="flex flex-wrap gap-3">
+                  {DIRECTORIO_VERTICALES.map((vert) => {
+                    const checked = Array.isArray(ownDirectoryProfile?.verticales) && ownDirectoryProfile.verticales.includes(vert.key);
+                    return (
+                      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" name="verticales" value={vert.key} checked={checked} class="rounded border-[var(--color-border)]" />
+                        <span>{vert.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div class="ui-field sm:col-span-2">
+                <label for="dir-intereses">Intereses de colaboración o intercambio práctico</label>
+                <input
+                  id="dir-intereses"
+                  name="intereses"
+                  value={ownDirectoryProfile?.intereses || ''}
+                  placeholder="Ej. Intercambio de experiencias en meliponarios y acabados naturales."
+                  class="ui-control"
+                />
+              </div>
+              <div class="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
+                <button type="submit" class="ui-button text-xs cursor-pointer">
+                  Guardar y publicar en directorio
+                </button>
+                {ownDirectoryProfile?.optIn && !ownDirectoryProfile?.revocadoAt && (
                   <button
+                    id="dir-revoke-btn"
                     type="button"
-                    data-recognize-btn
-                    data-codigo={item.codigo}
-                    class="ui-button-secondary cursor-pointer text-xs"
+                    class="ui-button-secondary text-xs cursor-pointer !text-[var(--color-danger)]"
                   >
-                    👍 Útil / Desbloqueó obstáculo ({item.reconocimientos_white_hat})
+                    Revocar y salir del directorio
                   </button>
                 )}
               </div>
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
+            </form>
+          </div>
+        ) : (
+          <Alert tone="info">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span>Inicia sesión si deseas aparecer voluntariamente en el directorio territorial.</span>
+              <ActionLink href="/auth/login">Ingresar →</ActionLink>
+            </div>
+          </Alert>
+        )}
 
-    {misAportes.length > 0 && (
-      <section class="ui-card p-5 space-y-3">
-        <h2 class="flex items-center gap-2 text-base font-bold text-[var(--color-text)]"><Icon name="confianza" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Tus aportes enviados y control de consentimiento</h2>
-        <ul class="divide-y divide-[var(--color-border)]">
-          {misAportes.map((a) => (
-            <li class="py-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="font-semibold text-[var(--color-text)]">{a.estado_moderacion}</span>
-                {a.revocada && <span class="ml-1 text-[var(--color-danger)]">(Consentimiento revocado)</span>}
-                <p class="text-sm text-[var(--color-text-muted)] line-clamp-1">{a.contenido_md}</p>
-              </div>
-              {!a.revocada && (
-                <button
-                  type="button"
-                  data-revoke-com
-                  data-codigo={a.codigo}
-                  class="ui-button-secondary cursor-pointer text-xs border-[#f3c1bd] !text-[var(--color-danger)] hover:!bg-[var(--color-danger-soft)]"
-                >
-                  Revocar y ocultar
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        {directorioCards.length === 0 ? (
+          <EmptyState
+            title="Directorio territorial en crecimiento"
+            description="Aún no hay participantes publicados en este directorio voluntario."
+          />
+        ) : (
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {directorioCards.map((entry) => (
+              <article class="ui-card p-5 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-base font-bold text-[var(--color-text)]">{entry.aliasPublico}</h3>
+                  <StatusBadge tone="info">{entry.region}</StatusBadge>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  {entry.verticales.map((v) => (
+                    <span class="rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-text)]">
+                      {v.label}
+                    </span>
+                  ))}
+                </div>
+                {entry.intereses && (
+                  <p class="text-xs text-[var(--color-text-muted)]">{entry.intereses}</p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     )}
   </Container>
@@ -294,6 +666,39 @@ const recursosOptions = recRes.data || [];
         });
         if (res.ok) window.location.reload();
       });
+    });
+
+    document.getElementById('form-com-directorio')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const form = ev.currentTarget;
+      const fd = new FormData(form);
+      const verticales = fd.getAll('verticales');
+      const res = await fetch('/api/comunidad/directorio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          optIn: true,
+          aliasPublico: fd.get('aliasPublico'),
+          region: fd.get('region'),
+          verticales,
+          intereses: fd.get('intereses'),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        window.location.reload();
+        return;
+      }
+      showComMsg(json.error || 'No se pudo actualizar tu ficha territorial.', true);
+    });
+
+    document.getElementById('dir-revoke-btn')?.addEventListener('click', async () => {
+      const res = await fetch('/api/comunidad/directorio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ optIn: false }),
+      });
+      if (res.ok) window.location.reload();
     });
   </script>
 </PortalLayout>
