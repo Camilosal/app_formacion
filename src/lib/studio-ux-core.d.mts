@@ -27,6 +27,8 @@ export function translateReadinessToChecklist(
     modalidad?: string;
     courseStructureOk?: boolean;
     courseStructureSummary?: string;
+    resourceStructureOk?: boolean;
+    resourceStructureSummary?: string;
   },
 ): {
   readyToPublish: boolean;

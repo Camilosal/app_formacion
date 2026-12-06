@@ -22,6 +22,7 @@ import {
 } from '../../../../lib/kh-governance-audit';
 import { evaluateBundleReadiness, selectOfferForRequest } from '../../../../lib/kh-resource-loader';
 import { loadProgramCourseStructureCheck } from '../../../../lib/course-structure-server';
+import { evaluateResourceStructureMinimums } from '../../../../lib/resource-structure-core.mjs';
 import {
   assertOperatorBrandScope,
   assertOperatorCapability,
@@ -72,6 +73,7 @@ export const GET: APIRoute = async ({ request, url }) => {
         rec.programa_aprendizaje?.documentId && ['curso', 'programa_ruta'].includes(String(rec.tipo_recurso || ''))
           ? await loadProgramCourseStructureCheck(rec.programa_aprendizaje.documentId).catch(() => null)
           : null;
+      const resourceStructureCheck = evaluateResourceStructureMinimums(rec, { ediciones: loaded.bundle.ediciones });
       const canUpdateMaturity = hasOperatorCapability(auth.session, GOVERNANCE_CAPABILITIES.UPDATE_MATURITY, rec);
       const historial = await listGovernanceAudit({
         operatorSession: auth.session,
@@ -104,6 +106,7 @@ export const GET: APIRoute = async ({ request, url }) => {
         ficha22,
         readiness,
         courseStructureCheck,
+        resourceStructureCheck,
         allowedTransitions,
         canUpdateMaturity,
         canEditFicha22: hasOperatorCapability(auth.session, GOVERNANCE_CAPABILITIES.EDIT_FICHA_22, rec),
@@ -276,6 +279,21 @@ export const POST: APIRoute = async ({ request }) => {
               code: 'course_lessons_incomplete',
               error: courseCheck.summary,
               incompleteLessons: courseCheck.incompleteLessons,
+            },
+            409,
+          );
+        }
+      }
+
+      if (toState === 'publicado') {
+        const resourceStructCheck = evaluateResourceStructureMinimums(rec, { ediciones: bundle.ediciones });
+        if (resourceStructCheck.applicable && !resourceStructCheck.ok) {
+          return opJson(
+            {
+              ok: false,
+              code: 'resource_structure_incomplete',
+              error: resourceStructCheck.summary,
+              missing: resourceStructCheck.missing,
             },
             409,
           );

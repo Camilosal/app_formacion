@@ -270,6 +270,23 @@ export const POST: APIRoute = async ({ request }) => {
       }
     }
 
+    let nextProcedencia = body.procedencia_json ?? undefined;
+    const existingEstructura = existingRec?.procedencia_json?.estructura_contenido;
+    if (existingEstructura) {
+      const incomingObj =
+        nextProcedencia && typeof nextProcedencia === 'object'
+          ? nextProcedencia
+          : existingRec?.procedencia_json && typeof existingRec.procedencia_json === 'object'
+            ? existingRec.procedencia_json
+            : {};
+      if (!incomingObj.estructura_contenido) {
+        nextProcedencia = {
+          ...incomingObj,
+          estructura_contenido: existingEstructura,
+        };
+      }
+    }
+
     const payload: Record<string, any> = {
       titulo,
       ...(slug ? { slug } : {}),
@@ -284,7 +301,7 @@ export const POST: APIRoute = async ({ request }) => {
       madurez_tecnica: madurezTecnica,
       estado_editorial: estadoEditorial,
       estado_produccion: estadoProduccion,
-      procedencia_json: body.procedencia_json ?? undefined,
+      procedencia_json: nextProcedencia,
       acompanamiento_json: normalizedAcompanamiento !== undefined ? normalizedAcompanamiento : undefined,
       momentos_necesidad: body.momentos_necesidad !== undefined ? body.momentos_necesidad : undefined,
       contextos_uso: body.contextos_uso !== undefined ? body.contextos_uso : undefined,

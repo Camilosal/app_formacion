@@ -301,6 +301,16 @@ export function translateReadinessToChecklist(readiness, context = {}) {
         : context.courseStructureSummary || 'Revisa el currículo del curso y completa las estaciones faltantes.',
       step: 2,
     });
+  } else if (typeof context.resourceStructureOk === 'boolean') {
+    items.push({
+      id: 'estructura_recurso',
+      done: context.resourceStructureOk,
+      title: 'Secciones mínimas de contenido completas',
+      detail: context.resourceStructureOk
+        ? 'Todas las secciones obligatorias de este recurso están listas.'
+        : context.resourceStructureSummary || 'Completa las secciones obligatorias en el paso 2.',
+      step: 2,
+    });
   }
 
   const versionOk = !blockerSet.has('sin_version_vigente_publicada');

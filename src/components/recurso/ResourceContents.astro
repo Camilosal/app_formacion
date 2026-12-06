@@ -1,6 +1,12 @@
 ---
 import { AYUDA_LABELS, CONTEXTO_LABELS, MOMENTO_LABELS } from '../../lib/kh-catalog-core.mjs';
 import { esPrevisualizable } from '../../lib/private-storage.mjs';
+import {
+  evaluateResourceStructureMinimums,
+  RESOURCE_SECTION_BLUEPRINTS,
+  resolveResourceStructure,
+} from '../../lib/resource-structure-core.mjs';
+import { hasRichContent, renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
 import { urlEmbebida, urlPreviaActivo } from '../../lib/ui-preview.mjs';
 import { derivarFicha } from '../../lib/ficha-derivaciones.mjs';
 import Icon from '../ui/Icon.astro';
@@ -21,9 +27,422 @@ const formatBytes = (bytes?: number | null) => {
   if (!bytes || !Number.isFinite(bytes)) return null;
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 };
+
+const resStructure = resolveResourceStructure(recurso, { ediciones });
+const structureMin = evaluateResourceStructureMinimums(recurso, { ediciones });
+const sectionBlueprint =
+  structureMin.applicable && structureMin.familia !== 'curso'
+    ? RESOURCE_SECTION_BLUEPRINTS[structureMin.familia] || []
+    : [];
+const activeSectionDefs = sectionBlueprint.filter((def) => structureMin.activeSections.includes(def.key));
+const showStructuredStepper = Boolean(structureMin.applicable && activeSectionDefs.length >= 2);
+const secs = resStructure.secciones || {};
+
+function videoEmbedUrl(proveedor: string, videoId: string): string | null {
+  if (!videoId) return null;
+  if (proveedor === 'youtube') return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
+  if (proveedor === 'vimeo') return `https://player.vimeo.com/video/${encodeURIComponent(videoId)}`;
+  if (proveedor === 'bunny') return `https://iframe.mediadelivery.net/embed/${videoId}`;
+  if (proveedor === 'cloudflare_stream') return `https://iframe.videodelivery.net/${encodeURIComponent(videoId)}`;
+  return null;
+}
 ---
 
-{recurso.descripcion && (
+{showStructuredStepper && (
+  <article class="ui-card p-5 sm:p-7 space-y-5" data-resource-sections-shell data-initial-section={activeSectionDefs[0]?.key}>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+      <nav aria-label="Secciones del recurso" class="flex flex-wrap gap-1.5">
+        {activeSectionDefs.map((st, idx) => (
+          <button
+            type="button"
+            data-resource-section-tab={st.key}
+            aria-current={idx === 0 ? 'step' : 'false'}
+            class={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+              idx === 0
+                ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-white'
+                : 'border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]'
+            }`}
+          >
+            {idx + 1}. {st.shortLabel}
+          </button>
+        ))}
+      </nav>
+      <button
+        id="toggle-resource-sections-btn"
+        type="button"
+        class="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer shrink-0"
+      >
+        Ver todo
+      </button>
+    </div>
+
+    <div class="space-y-6">
+      {activeSectionDefs.map((st, stIdx) => {
+        const isFirst = stIdx === 0;
+        const prevSec = stIdx > 0 ? activeSectionDefs[stIdx - 1] : null;
+        const nextSec = stIdx < activeSectionDefs.length - 1 ? activeSectionDefs[stIdx + 1] : null;
+        return (
+          <section data-resource-section-panel={st.key} class={isFirst ? 'space-y-4' : 'hidden space-y-4'}>
+            {st.key === 'introduccion' && (() => {
+              const s = secs.introduccion || {};
+              const vEmbed = s.video?.video_id ? videoEmbedUrl(s.video.proveedor, s.video.video_id) : null;
+              return (
+                <div class="space-y-4">
+                  <div>
+                    <p class="ui-eyebrow"><Icon name="descripcion" class="h-4 w-4 shrink-0" />Sección {stIdx + 1} · {st.shortLabel}</p>
+                    <h2 class="mt-2 text-xl font-bold text-[var(--color-text)]">{s.titulo || st.title}</h2>
+                  </div>
+                  {hasRichContent(s.contenido) && (
+                    <div class="rich-content text-sm leading-relaxed text-[var(--color-text)]" set:html={renderRichHtmlForAula(s.contenido)} />
+                  )}
+                  {s.publico_contexto && (
+                    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+                      <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+                        <Icon name="personas" class="h-4 w-4 shrink-0" />¿Para quién es y cuándo usarlo?
+                      </p>
+                      <p class="mt-1.5 text-sm text-[var(--color-text)]">{s.publico_contexto}</p>
+                    </div>
+                  )}
+                  {(s.objetivos || []).length > 0 && (
+                    <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-2">
+                      <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+                        <Icon name="resultados" class="h-4 w-4 shrink-0" />Qué lograrás
+                      </p>
+                      <ul class="list-disc space-y-1 pl-5 text-sm text-[var(--color-text)]">
+                        {s.objetivos.map((item: string) => <li>{item}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {vEmbed && (
+                    <div class="aspect-video w-full rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-text)]">
+                      <iframe src={vEmbed} title={s.titulo || 'Presentación'} class="w-full h-full" allowfullscreen loading="lazy" />
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'guia_uso' && (() => {
+              const s = secs.guia_uso || {};
+              return (
+                <div class="space-y-4">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="documento" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{s.titulo || st.title}
+                  </h2>
+                  {hasRichContent(s.contenido) && (
+                    <div class="rich-content text-sm leading-relaxed text-[var(--color-text)]" set:html={renderRichHtmlForAula(s.contenido)} />
+                  )}
+                  {(s.pasos || []).length > 0 && (
+                    <ol class="list-decimal space-y-2 pl-5 text-sm text-[var(--color-text)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+                      {s.pasos.map((p: string) => <li>{p}</li>)}
+                    </ol>
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'checklist' && (() => {
+              const s = secs.checklist || {};
+              return (
+                <div class="space-y-3">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="resultados" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{s.titulo || st.title}
+                  </h2>
+                  <ul class="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+                    {(s.items || []).map((item: string) => (
+                      <li class="flex items-start gap-2.5 text-sm text-[var(--color-text)]">
+                        <input type="checkbox" class="mt-1 h-4 w-4 rounded border-[var(--color-border)]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
+
+            {st.key === 'agenda' && (() => {
+              const s = secs.agenda || {};
+              return (
+                <div class="space-y-4">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="agenda" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{s.titulo || st.title}
+                  </h2>
+                  {hasRichContent(s.metodologia) && (
+                    <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(s.metodologia)} />
+                  )}
+                  {(s.bloques || []).length > 0 && (
+                    <ul class="space-y-2.5">
+                      {s.bloques.map((b: any, idx: number) => (
+                        <li class="rounded-xl border border-[var(--color-border)] p-4 space-y-1">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-sm text-[var(--color-text)]">{idx + 1}. {b.titulo}</span>
+                            {b.duracion && <span class="ui-badge">{b.duracion}</span>}
+                          </div>
+                          {b.descripcion && <p class="text-xs text-[var(--color-text-muted)]">{b.descripcion}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'requisitos' && (() => {
+              const s = secs.requisitos || {};
+              return (
+                <div class="space-y-3">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="requisitos" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{s.titulo || st.title}
+                  </h2>
+                  {(s.items || []).length > 0 && (
+                    <ul class="list-disc space-y-1.5 pl-5 text-sm text-[var(--color-text)]">
+                      {s.items.map((it: string) => <li>{it}</li>)}
+                    </ul>
+                  )}
+                  {hasRichContent(s.nota) && (
+                    <div class="rich-content rounded-xl bg-[var(--color-surface-muted)] p-4 text-xs text-[var(--color-text-muted)]" set:html={renderRichHtmlForAula(s.nota)} />
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'capsula' && (() => {
+              const items = Array.isArray(secs.capsula?.items) ? secs.capsula.items : [];
+              return (
+                <div class="space-y-4">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="aprendizaje" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Cápsula de conocimiento
+                  </h2>
+                  {items.map((it: any) => {
+                    if (it.tipo === 'texto') {
+                      return (
+                        <div class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-4">
+                          {it.titulo && <h3 class="text-base font-bold text-[var(--color-text)] mb-2">{it.titulo}</h3>}
+                          <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(it.contenido)} />
+                        </div>
+                      );
+                    }
+                    if (it.tipo === 'video') {
+                      const emb = videoEmbedUrl(it.proveedor, it.video_id);
+                      return emb ? (
+                        <div class="space-y-2">
+                          {it.titulo && <h3 class="text-base font-semibold">{it.titulo}</h3>}
+                          <div class="aspect-video w-full rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-text)]">
+                            <iframe src={emb} title={it.titulo || 'Video'} class="w-full h-full" allowfullscreen loading="lazy" />
+                          </div>
+                        </div>
+                      ) : null;
+                    }
+                    if (it.tipo === 'audio') {
+                      return (
+                        <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-2">
+                          <h3 class="text-sm font-bold text-[var(--color-text)]">{it.titulo || 'Audio'}</h3>
+                          <audio controls preload="metadata" src={it.url} class="w-full" />
+                        </div>
+                      );
+                    }
+                    if (it.tipo === 'animacion') {
+                      return (
+                        <div class="rounded-xl border border-[var(--color-border)] overflow-hidden">
+                          <iframe src={it.url} title={it.titulo || 'Animación'} style={`width:100%;height:${Number(it.alto_px || 440)}px;`} sandbox="allow-scripts allow-same-origin allow-presentation" loading="lazy" />
+                        </div>
+                      );
+                    }
+                    return null;
+                  })}
+                </div>
+              );
+            })()}
+
+            {st.key === 'verificacion' && (() => {
+              const s = secs.verificacion || {};
+              return (
+                <div class="space-y-4">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="resultados" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Comprobación rápida y reto
+                  </h2>
+                  {s.pregunta_activa && s.pregunta && (
+                    <div class="micro-quiz-box rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-4 space-y-3" data-correct={Number(s.correcta ?? 0)} data-explanation={s.explicacion || ''}>
+                      <p class="font-semibold text-sm text-[var(--color-text)]">{s.pregunta}</p>
+                      <div class="space-y-1.5">
+                        {(s.opciones || []).map((op: string, i: number) => (
+                          <label class="flex items-center gap-2 text-sm cursor-pointer">
+                            <input type="radio" name="micro-quiz-opt" value={String(i)} />
+                            <span>{op}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" class="micro-quiz-check ui-button text-xs cursor-pointer">Comprobar respuesta</button>
+                        <p class="micro-quiz-fb hidden text-xs font-semibold"></p>
+                      </div>
+                    </div>
+                  )}
+                  {(hasRichContent(s.reto_descripcion) || (s.reto_pasos || []).length > 0) && (
+                    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/30 p-4 space-y-2">
+                      <h3 class="font-bold text-sm text-[var(--color-text)]">{s.reto_titulo || 'Reto corto de aplicación'}</h3>
+                      {hasRichContent(s.reto_descripcion) && (
+                        <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(s.reto_descripcion)} />
+                      )}
+                      {(s.reto_pasos || []).length > 0 && (
+                        <ul class="space-y-1.5 text-sm">
+                          {s.reto_pasos.map((p: string) => (
+                            <li class="flex items-start gap-2">
+                              <input type="checkbox" class="mt-1 h-4 w-4 rounded border-[var(--color-border)]" />
+                              <span>{p}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'metodologia' && (() => {
+              const s = secs.metodologia || {};
+              return (
+                <div class="space-y-4">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="temario" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{s.titulo || st.title}
+                  </h2>
+                  {s.alcance && <p class="text-sm font-medium text-[var(--color-text)]"><strong>Alcance:</strong> {s.alcance}</p>}
+                  {hasRichContent(s.contenido) && (
+                    <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(s.contenido)} />
+                  )}
+                  {(s.limites || []).length > 0 && (
+                    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+                      <p class="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)] mb-2">Límites del servicio</p>
+                      <ul class="list-disc space-y-1 pl-5 text-sm text-[var(--color-text-muted)]">
+                        {s.limites.map((l: string) => <li>{l}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'preparacion' && (() => {
+              const s = secs.preparacion || {};
+              return (
+                <div class="space-y-3">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="requisitos" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{s.titulo || st.title}
+                  </h2>
+                  {hasRichContent(s.descripcion) && (
+                    <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(s.descripcion)} />
+                  )}
+                  {(s.items || []).length > 0 && (
+                    <ul class="list-disc space-y-1.5 pl-5 text-sm text-[var(--color-text)]">
+                      {s.items.map((it: string) => <li>{it}</li>)}
+                    </ul>
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'multimedia' && (() => {
+              const s = secs.multimedia || {};
+              const emb = s.video?.video_id ? videoEmbedUrl(s.video.proveedor, s.video.video_id) : null;
+              return (
+                <div class="space-y-4">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="aprendizaje" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Video, audio o herramienta de apoyo
+                  </h2>
+                  {emb && (
+                    <div class="aspect-video w-full rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-text)]">
+                      <iframe src={emb} title="Video de apoyo" class="w-full h-full" allowfullscreen loading="lazy" />
+                    </div>
+                  )}
+                  {s.audio_url && (
+                    <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-2">
+                      <p class="text-sm font-semibold">{s.audio_titulo || 'Audio explicativo'}</p>
+                      <audio controls preload="metadata" src={s.audio_url} class="w-full" />
+                    </div>
+                  )}
+                  {s.herramienta_url && (
+                    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-4 flex flex-wrap items-center justify-between gap-3">
+                      <span class="text-sm font-semibold">{s.herramienta_titulo || 'Herramienta interactiva relacionada'}</span>
+                      <a href={s.herramienta_url} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs">Abrir herramienta ↗</a>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'apoyo' && (() => {
+              const s = secs.apoyo || {};
+              return (
+                <div class="space-y-3">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="brujula" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />Lecturas y material de apoyo
+                  </h2>
+                  {(s.enlaces || []).map((e: any) => (
+                    <div class="rounded-xl border border-[var(--color-border)] p-4 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p class="font-semibold text-sm text-[var(--color-text)]">{e.titulo}</p>
+                        {e.resumen && <p class="text-xs text-[var(--color-text-muted)] mt-0.5">{e.resumen}</p>}
+                      </div>
+                      <a href={e.url} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs shrink-0">Abrir ↗</a>
+                    </div>
+                  ))}
+                  {hasRichContent(s.nota) && (
+                    <div class="rich-content text-sm text-[var(--color-text-muted)]" set:html={renderRichHtmlForAula(s.nota)} />
+                  )}
+                </div>
+              );
+            })()}
+
+            {st.key === 'reto_caso' && (() => {
+              const s = secs.reto_caso || {};
+              return (
+                <div class="space-y-4">
+                  <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]">
+                    <Icon name="resultados" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{s.titulo || st.title}
+                  </h2>
+                  {hasRichContent(s.descripcion) && (
+                    <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(s.descripcion)} />
+                  )}
+                  {(s.pasos || []).length > 0 && (
+                    <ul class="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/30 p-4">
+                      {s.pasos.map((p: string) => (
+                        <li class="flex items-start gap-2 text-sm">
+                          <input type="checkbox" class="mt-1 h-4 w-4 rounded border-[var(--color-border)]" />
+                          <span>{p}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {s.enlace && (
+                    <a href={s.enlace} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs inline-flex">
+                      Ir al módulo de práctica ↗
+                    </a>
+                  )}
+                </div>
+              );
+            })()}
+
+            <div class="res-sec-step-controls flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--color-border)]">
+              {prevSec ? (
+                <button type="button" data-goto-res-section={prevSec.key} class="ui-button-secondary text-xs cursor-pointer">
+                  ← {prevSec.shortLabel}
+                </button>
+              ) : <span></span>}
+              {nextSec && (
+                <button type="button" data-goto-res-section={nextSec.key} class="ui-button text-xs cursor-pointer">
+                  Siguiente: {nextSec.shortLabel} →
+                </button>
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  </article>
+)}
+
+{!showStructuredStepper && recurso.descripcion && (
   <article class="ui-card p-5 sm:p-7">
     <p class="ui-eyebrow"><Icon name="descripcion" class="h-4 w-4 shrink-0" />Descripción</p>
     <h2 class="mt-2 text-xl font-bold text-[var(--color-text)]">{isDownloadable ? 'Sobre este material técnico' : isEvent ? 'Sobre esta experiencia práctica' : isAcompanamiento ? 'Sobre este acompañamiento' : 'Sobre este programa'}</h2>
@@ -31,7 +450,7 @@ const formatBytes = (bytes?: number | null) => {
   </article>
 )}
 
-{(proc.publicoObjetivo || (proc.resultadosEsperados || []).length > 0 || (proc.requisitosLimitaciones || []).length > 0) && (
+{!showStructuredStepper && (proc.publicoObjetivo || (proc.resultadosEsperados || []).length > 0 || (proc.requisitosLimitaciones || []).length > 0) && (
   <article class="ui-card grid gap-6 p-5 sm:grid-cols-2 sm:p-7">
     {proc.publicoObjetivo && <div><h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="personas" class="h-4 w-4 shrink-0" />Público objetivo</h2><p class="mt-2 leading-relaxed text-[var(--color-text)]">{proc.publicoObjetivo}</p></div>}
     {(proc.resultadosEsperados || []).length > 0 && (
@@ -87,20 +506,20 @@ const formatBytes = (bytes?: number | null) => {
       {recurso.modalidadEntregaLabel && <p><strong>Modalidad:</strong> {recurso.modalidadEntregaLabel}</p>}
       {acomp.modoAgendamientoLabel && <p><strong>Agendamiento:</strong> {acomp.modoAgendamientoLabel}</p>}
     </div>
-    {acomp.metodologia && (
+    {!showStructuredStepper && acomp.metodologia && (
       <div>
         <h3 class="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Metodología y alcance</h3>
         <p class="mt-1.5 text-sm leading-relaxed text-[var(--color-text)]">{acomp.metodologia}</p>
         {acomp.alcance && <p class="mt-1 text-xs text-[var(--color-text-muted)]">{acomp.alcance}</p>}
       </div>
     )}
-    {(acomp.objetivos || []).length > 0 && (
+    {!showStructuredStepper && (acomp.objetivos || []).length > 0 && (
       <div>
         <h3 class="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Objetivos</h3>
         <ul class="mt-1.5 list-disc space-y-1 pl-5 text-sm text-[var(--color-text)]">{acomp.objetivos.map((item: string) => <li>{item}</li>)}</ul>
       </div>
     )}
-    {(acomp.limites || []).length > 0 && (
+    {!showStructuredStepper && (acomp.limites || []).length > 0 && (
       <div class="border-t border-[var(--color-border)] pt-3">
         <h3 class="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Límites del servicio</h3>
         <ul class="mt-1.5 list-disc space-y-1 pl-5 text-sm text-[var(--color-text-muted)]">{acomp.limites.map((item: string) => <li>{item}</li>)}</ul>
@@ -114,7 +533,7 @@ const formatBytes = (bytes?: number | null) => {
 
 {((isAcademic || isEvent) || modulos.length > 0) && !isDownloadable && !(isAcompanamiento && modulos.length === 0) && (
   <article class="ui-card p-5 sm:p-7">
-    <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]"><Icon name={isEvent ? 'agenda' : 'temario'} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{isEvent ? 'Agenda de sesiones y contenidos' : 'Temario y estructura académica'}</h2>
+    <h2 class="flex items-center gap-2 text-xl font-bold text-[var(--color-text)]"><Icon name={isEvent ? 'agenda' : 'temario'} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{isEvent ? 'Fechas, cupos y programación' : 'Temario y estructura académica'}</h2>
     {modulos.length === 0 ? (
       isEvent && ediciones.length > 0 ? (
         <div class="mt-5 space-y-4">
@@ -131,7 +550,7 @@ const formatBytes = (bytes?: number | null) => {
             </div>
           ))}
         </div>
-      ) : <p class="mt-3 text-[var(--color-text-muted)]">La estructura de sesiones se publicará en la programación de esta edición.</p>
+      ) : <p class="mt-3 text-[var(--color-text-muted)]">La estructura de fechas y cupos se publicará en la programación de esta edición.</p>
     ) : (
       <div class="mt-5 space-y-3">
         {modulos.map((modulo: any, index: number) => (
@@ -174,3 +593,86 @@ const formatBytes = (bytes?: number | null) => {
     <div class="mt-4 grid gap-3 sm:grid-cols-2">{recurso.relaciones.map((relacion: any) => <a href={`/p/${relacion.recursoSlug}`} class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 transition hover:bg-[var(--color-surface-muted)]"><span class="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{relacion.tipo === 'derived_from' ? 'Edición vinculada' : 'Complementario'} · {relacion.tipoRecurso}</span><p class="mt-1 font-semibold">{relacion.titulo}</p></a>)}</div>
   </article>
 )}
+
+<script is:inline>
+  (function () {
+    const shell = document.querySelector('[data-resource-sections-shell]');
+    if (shell) {
+      const tabs = Array.from(shell.querySelectorAll('[data-resource-section-tab]'));
+      const panels = Array.from(shell.querySelectorAll('[data-resource-section-panel]'));
+      const toggleBtn = document.getElementById('toggle-resource-sections-btn');
+      const stepControls = Array.from(shell.querySelectorAll('.res-sec-step-controls'));
+      let currentKey = shell.getAttribute('data-initial-section') || (panels[0]?.getAttribute('data-resource-section-panel') || '');
+      let showAll = false;
+
+      function apply() {
+        tabs.forEach((tab) => {
+          const k = tab.getAttribute('data-resource-section-tab');
+          const act = showAll || k === currentKey;
+          tab.setAttribute('aria-current', !showAll && k === currentKey ? 'step' : 'false');
+          tab.className = `px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+            !showAll && k === currentKey
+              ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-white'
+              : act
+                ? 'border-[var(--color-brand)]/40 bg-[var(--color-brand-soft)] text-[var(--color-brand)]'
+                : 'border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]'
+          }`;
+        });
+        panels.forEach((p) => {
+          const k = p.getAttribute('data-resource-section-panel');
+          p.classList.toggle('hidden', !showAll && k !== currentKey);
+        });
+        stepControls.forEach((c) => c.classList.toggle('hidden', showAll));
+        if (toggleBtn) toggleBtn.textContent = showAll ? 'Vista paso a paso' : 'Ver todo';
+      }
+
+      tabs.forEach((t) => {
+        t.addEventListener('click', () => {
+          currentKey = t.getAttribute('data-resource-section-tab') || currentKey;
+          showAll = false;
+          apply();
+        });
+      });
+
+      shell.querySelectorAll('[data-goto-res-section]').forEach((b) => {
+        b.addEventListener('click', () => {
+          currentKey = b.getAttribute('data-goto-res-section') || currentKey;
+          showAll = false;
+          apply();
+          shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      toggleBtn?.addEventListener('click', () => {
+        showAll = !showAll;
+        apply();
+      });
+
+      apply();
+    }
+
+    document.querySelectorAll('.micro-quiz-box').forEach((box) => {
+      const btn = box.querySelector('.micro-quiz-check');
+      const fb = box.querySelector('.micro-quiz-fb');
+      const corr = Number(box.getAttribute('data-correct') || 0);
+      const exp = box.getAttribute('data-explanation') || '';
+      btn?.addEventListener('click', () => {
+        const sel = box.querySelector('input[type="radio"]:checked');
+        if (!fb) return;
+        fb.classList.remove('hidden');
+        if (!sel) {
+          fb.textContent = 'Selecciona una opción primero.';
+          fb.className = 'micro-quiz-fb text-xs font-semibold text-[var(--color-warning)]';
+          return;
+        }
+        const ok = Number(sel.value) === corr;
+        fb.textContent = ok
+          ? (exp ? `Correcto. ${exp}` : 'Respuesta correcta.')
+          : (exp ? `Revisa esta respuesta. ${exp}` : 'No es la opción correcta, intenta de nuevo.');
+        fb.className = ok
+          ? 'micro-quiz-fb text-xs font-semibold text-[var(--color-success)]'
+          : 'micro-quiz-fb text-xs font-semibold text-[var(--color-danger)]';
+      });
+    });
+  })();
+</script>

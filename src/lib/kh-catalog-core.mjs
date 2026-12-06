@@ -435,6 +435,7 @@ export function projectPublicResource({
       requisitosLimitaciones: cleanStringArray(procedencia.requisitos_limitaciones),
       propuestaValor: procedencia.propuesta_valor || null,
     },
+    estructuraContenido: procedencia.estructura_contenido || null,
     momentosNecesidad: cleanStringArray(recurso.momentos_necesidad),
     contextosUso: cleanStringArray(recurso.contextos_uso),
     actoresObjetivo: cleanStringArray(recurso.actores_objetivo),

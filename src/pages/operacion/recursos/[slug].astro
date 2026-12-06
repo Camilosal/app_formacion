@@ -1,5 +1,6 @@
 ---
 import PortalLayout from '../../../components/PortalLayout.astro';
+import ResourceStructureEditor from '../../../components/operacion/ResourceStructureEditor.astro';
 import Container from '../../../components/ui/Container.astro';
 import StatusBadge from '../../../components/ui/StatusBadge.astro';
 import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
@@ -38,6 +39,7 @@ import {
 } from '../../../lib/kh-governance-core.mjs';
 import { listGovernanceAudit, loadEditableResourceBundle } from '../../../lib/kh-governance-audit';
 import { loadProgramCourseStructureCheck } from '../../../lib/course-structure-server';
+import { evaluateResourceStructureMinimums } from '../../../lib/resource-structure-core.mjs';
 import { evaluateBundleReadiness, selectOfferForRequest } from '../../../lib/kh-resource-loader';
 import {
   HUMAN_EDITORIAL_STATE_LABELS,
@@ -142,6 +144,8 @@ try {
   // fallback silencioso
 }
 
+const resourceStructureCheck = evaluateResourceStructureMinimums(rec, { ediciones: bundle.ediciones });
+
 const checklist = translateReadinessToChecklist(readiness, {
   tipoRecurso: rec.tipo_recurso,
   modalidad: rec.modalidad_entrega,
@@ -149,6 +153,12 @@ const checklist = translateReadinessToChecklist(readiness, {
     ? {
         courseStructureOk: courseStructureCheck.ok,
         courseStructureSummary: courseStructureCheck.summary,
+      }
+    : {}),
+  ...(resourceStructureCheck.applicable
+    ? {
+        resourceStructureOk: resourceStructureCheck.ok,
+        resourceStructureSummary: resourceStructureCheck.summary,
       }
     : {}),
 });
@@ -191,15 +201,19 @@ const RELATION_LABELS: Record<string, string> = {
 
 const RELATION_TYPES = Object.keys(RELATION_LABELS);
 
+const isMicroleccion = rec.tipo_recurso === 'microleccion';
+
 const STEPS = [
   { num: 1, title: '1. Descripción y público' },
   {
     num: 2,
     title: isAcompanamiento
-      ? '2. Especialista y servicio'
+      ? '2. Contenido y especialista'
       : isTallerOrEvento
-        ? '2. Fechas y cupos'
-        : '2. Archivo y versión',
+        ? '2. Contenido y fechas'
+        : isMicroleccion
+          ? '2. Contenido y microlección'
+          : '2. Contenido y archivos',
   },
   { num: 3, title: '3. Precio y acceso' },
   { num: 4, title: '4. Revisión y publicación' },
@@ -473,6 +487,8 @@ const STEPS = [
 
         <!-- PASO 2: Entrega y equipo -->
         <section data-step-panel="2" class={initialStep === 2 ? 'space-y-5' : 'hidden space-y-5'}>
+          <ResourceStructureEditor recurso={rec} ediciones={bundle.ediciones} />
+
           <!-- Versión activa -->
           <div class="ui-card p-6 space-y-3 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">

@@ -1,0 +1,710 @@
+---
+import {
+  VALID_REFERENCIA_FUENTES,
+  VALID_VIDEO_PROVIDERS,
+} from '../../lib/bloques-builder-core.mjs';
+import {
+  classifyResourceStructureFamily,
+  evaluateResourceStructureMinimums,
+  resolveResourceStructure,
+  RESOURCE_SECTION_BLUEPRINTS,
+} from '../../lib/resource-structure-core.mjs';
+
+interface Props {
+  recurso: Record<string, any>;
+  ediciones?: Array<Record<string, any>>;
+}
+
+const { recurso, ediciones = [] } = Astro.props;
+const familia = classifyResourceStructureFamily(recurso?.tipo_recurso);
+const blueprint =
+  familia === 'curso'
+    ? []
+    : RESOURCE_SECTION_BLUEPRINTS[familia] || RESOURCE_SECTION_BLUEPRINTS.descargable;
+const initialEstructura = resolveResourceStructure(recurso, { ediciones });
+const initialMinimums = evaluateResourceStructureMinimums(recurso, { ediciones });
+
+const serializedPayload = JSON.stringify({
+  recursoDocumentId: recurso?.documentId || '',
+  recursoSlug: recurso?.slug || '',
+  familia,
+  blueprint,
+  estructura: initialEstructura,
+  enums: {
+    videoProviders: VALID_VIDEO_PROVIDERS,
+    referenciaFuentes: VALID_REFERENCIA_FUENTES,
+  },
+}).replace(/<\//g, '<\\/');
+---
+
+{familia !== 'curso' && (
+  <div id="resource-structure-editor-card" class="ui-card p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+      <div>
+        <h2 class="text-base font-bold text-[var(--color-text)]">Estructura guiada de contenido</h2>
+        <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+          Organiza cada sección sin amontonar todo en una sola descripción. Selecciona una sección a la izquierda para completarla.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <span
+          id="res-sec-min-badge"
+          class={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+            initialMinimums.ok
+              ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+              : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
+          }`}
+        >
+          {initialMinimums.ok
+            ? `${initialMinimums.totalRequired}/${initialMinimums.totalRequired} mínimas ✓`
+            : `${initialMinimums.completedRequired}/${initialMinimums.totalRequired} mínimas`}
+        </span>
+        <button id="res-sec-save-btn" type="button" class="ui-button text-xs cursor-pointer">
+          Guardar secciones
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="res-sec-missing-banner"
+      class={initialMinimums.ok ? 'hidden ui-alert text-xs' : 'ui-alert text-xs'}
+      data-tone="warning"
+    >
+      <strong>Secciones mínimas faltantes antes de publicar:</strong>
+      <span id="res-sec-missing-text">
+        {initialMinimums.missing.map((m) => m.label).join(' · ')}
+      </span>
+    </div>
+
+    <p id="res-sec-feedback" class="hidden ui-alert text-xs"></p>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+      <aside class="md:col-span-4 space-y-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Mapa de secciones</p>
+        <nav id="res-sec-nav" aria-label="Mapa de secciones del recurso" class="space-y-1.5"></nav>
+      </aside>
+
+      <div class="md:col-span-8 space-y-4">
+        <div id="res-sec-panel" class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 space-y-4"></div>
+        <div class="flex items-center justify-between gap-2">
+          <button id="res-sec-prev" type="button" class="ui-button-secondary text-xs cursor-pointer">
+            ← Anterior
+          </button>
+          <button id="res-sec-next" type="button" class="ui-button-secondary text-xs cursor-pointer">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+{familia !== 'curso' && (
+  <script id="resource-structure-editor-data" type="application/json" set:html={serializedPayload} />
+)}
+
+{familia !== 'curso' && (
+  <script is:inline>
+    (function () {
+      const dataEl = document.getElementById('resource-structure-editor-data');
+      if (!dataEl) return;
+      const initial = JSON.parse(dataEl.textContent || '{}');
+      const recursoDocumentId = initial.recursoDocumentId || '';
+      const recursoSlug = initial.recursoSlug || '';
+      const blueprint = Array.isArray(initial.blueprint) ? initial.blueprint : [];
+      const enums = initial.enums || {};
+      let estructura = initial.estructura || { version: 1, familia: initial.familia || 'descargable', secciones: {} };
+      let activeKey = blueprint[0]?.key || 'introduccion';
+
+      const navEl = document.getElementById('res-sec-nav');
+      const panelEl = document.getElementById('res-sec-panel');
+      const minBadge = document.getElementById('res-sec-min-badge');
+      const missingBanner = document.getElementById('res-sec-missing-banner');
+      const missingText = document.getElementById('res-sec-missing-text');
+      const fbEl = document.getElementById('res-sec-feedback');
+      const saveBtn = document.getElementById('res-sec-save-btn');
+      const prevBtn = document.getElementById('res-sec-prev');
+      const nextBtn = document.getElementById('res-sec-next');
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function hasVal(v) {
+        const s = String(v || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').trim();
+        return s.length > 0;
+      }
+
+      function isSafeUrl(u) {
+        const s = String(u || '').trim();
+        return /^https:\/\//i.test(s) || /^\/(?!\/)/.test(s);
+      }
+
+      function showFb(msg, tone) {
+        if (!fbEl) return;
+        fbEl.textContent = msg;
+        fbEl.setAttribute('data-tone', tone || 'success');
+        fbEl.classList.remove('hidden');
+      }
+
+      function makeOpts(list, sel) {
+        return (list || []).map((v) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+      }
+
+      function evalSection(key) {
+        const sec = (estructura.secciones || {})[key] || {};
+        if (key === 'introduccion') return hasVal(sec.contenido) || hasVal(sec.publico_contexto) || (sec.objetivos || []).some(hasVal) || Boolean(sec.video?.video_id);
+        if (key === 'guia_uso') return hasVal(sec.contenido) || (sec.pasos || []).some(hasVal);
+        if (key === 'checklist') return (sec.items || []).some(hasVal);
+        if (key === 'agenda') return hasVal(sec.metodologia) || (sec.bloques || []).some((b) => hasVal(b?.titulo));
+        if (key === 'requisitos') return (sec.items || []).some(hasVal) || hasVal(sec.nota);
+        if (key === 'capsula') return (sec.items || []).some((it) => (it.tipo === 'texto' ? hasVal(it.contenido) : it.tipo === 'video' ? Boolean(it.video_id) : isSafeUrl(it.url)));
+        if (key === 'verificacion') return Boolean(sec.pregunta_activa && hasVal(sec.pregunta) && (sec.opciones || []).filter(hasVal).length >= 2) || hasVal(sec.reto_descripcion) || (sec.reto_pasos || []).some(hasVal);
+        if (key === 'metodologia') return hasVal(sec.contenido) || hasVal(sec.alcance) || (sec.limites || []).some(hasVal);
+        if (key === 'preparacion') return hasVal(sec.descripcion) || (sec.items || []).some(hasVal);
+        if (key === 'multimedia') return Boolean(sec.video?.video_id) || isSafeUrl(sec.audio_url) || isSafeUrl(sec.herramienta_url);
+        if (key === 'apoyo') return (sec.enlaces || []).some((e) => hasVal(e?.titulo) && isSafeUrl(e?.url)) || hasVal(sec.nota);
+        if (key === 'reto_caso') return hasVal(sec.descripcion) || (sec.pasos || []).some(hasVal);
+        return false;
+      }
+
+      function updateStatusUI() {
+        let reqTotal = 0;
+        let reqDone = 0;
+        const missing = [];
+        const statusMap = {};
+
+        for (const def of blueprint) {
+          const ok = evalSection(def.key);
+          statusMap[def.key] = ok;
+          if (def.required) {
+            reqTotal += 1;
+            if (ok) reqDone += 1;
+            else missing.push(def.shortLabel);
+          }
+        }
+
+        const allOk = missing.length === 0;
+        if (minBadge) {
+          minBadge.textContent = allOk ? `${reqTotal}/${reqTotal} mínimas ✓` : `${reqDone}/${reqTotal} mínimas`;
+          minBadge.className = `px-2.5 py-1 rounded-full text-xs font-semibold ${
+            allOk ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]' : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
+          }`;
+        }
+        if (missingBanner && missingText) {
+          missingBanner.classList.toggle('hidden', allOk);
+          missingText.textContent = missing.join(' · ');
+        }
+
+        if (navEl) {
+          navEl.innerHTML = blueprint
+            .map((def, idx) => {
+              const ok = statusMap[def.key];
+              const isAct = def.key === activeKey;
+              const pillText = def.required ? (ok ? 'Lista ✓' : 'Obligatoria') : ok ? 'Lista ✓' : 'Opcional';
+              const pillCls = ok
+                ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                : def.required
+                  ? 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
+                  : 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]';
+              return `
+                <button
+                  type="button"
+                  data-sec-key="${esc(def.key)}"
+                  class="w-full text-left rounded-xl border px-3 py-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
+                    isAct
+                      ? 'border-[var(--color-brand)] bg-[var(--color-brand)]/8 shadow-sm'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-muted)]'
+                  }"
+                >
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-[var(--color-text)] truncate">${idx + 1}. ${esc(def.shortLabel)}</div>
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${pillCls}">${esc(pillText)}</span>
+                </button>
+              `;
+            })
+            .join('');
+
+          navEl.querySelectorAll('[data-sec-key]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeKey = btn.getAttribute('data-sec-key') || activeKey;
+              renderAll();
+            });
+          });
+        }
+
+        const curIdx = blueprint.findIndex((b) => b.key === activeKey);
+        if (prevBtn) prevBtn.disabled = curIdx <= 0;
+        if (nextBtn) {
+          nextBtn.disabled = curIdx >= blueprint.length - 1;
+          nextBtn.textContent = blueprint[curIdx + 1] ? `Siguiente: ${blueprint[curIdx + 1].shortLabel} →` : 'Última sección';
+        }
+      }
+
+      function renderStringList(idPrefix, list, placeholder) {
+        return `
+          <div class="space-y-2">
+            ${(list || []).map((val, i) => `
+              <div class="flex items-center gap-2">
+                <input type="text" data-list-input="${esc(idPrefix)}:${i}" value="${esc(val)}" placeholder="${esc(placeholder)}" class="flex-1 ui-control text-xs" />
+                <button type="button" data-list-del="${esc(idPrefix)}:${i}" class="px-2 py-1.5 rounded-lg text-xs text-[var(--color-danger)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] cursor-pointer">Quitar</button>
+              </div>
+            `).join('')}
+            <button type="button" data-list-add="${esc(idPrefix)}" class="ui-button-secondary text-xs cursor-pointer">+ Agregar elemento</button>
+          </div>
+        `;
+      }
+
+      function bindStringList(idPrefix, targetObj, fieldName) {
+        targetObj[fieldName] = Array.isArray(targetObj[fieldName]) ? targetObj[fieldName] : [];
+        panelEl.querySelectorAll(`[data-list-input^="${idPrefix}:"]`).forEach((el) => {
+          const i = Number(String(el.getAttribute('data-list-input')).split(':')[1]);
+          el.addEventListener('input', () => {
+            targetObj[fieldName][i] = el.value;
+            updateStatusUI();
+          });
+        });
+        panelEl.querySelectorAll(`[data-list-del^="${idPrefix}:"]`).forEach((b) => {
+          const i = Number(String(b.getAttribute('data-list-del')).split(':')[1]);
+          b.addEventListener('click', () => {
+            targetObj[fieldName].splice(i, 1);
+            renderAll();
+          });
+        });
+        panelEl.querySelector(`[data-list-add="${idPrefix}"]`)?.addEventListener('click', () => {
+          targetObj[fieldName].push('');
+          renderAll();
+        });
+      }
+
+      function renderPanel() {
+        if (!panelEl) return;
+        const secciones = estructura.secciones || {};
+        estructura.secciones = secciones;
+        const def = blueprint.find((b) => b.key === activeKey) || blueprint[0];
+        if (!def) return;
+
+        const header = `
+          <div class="border-b border-[var(--color-border)] pb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-bold text-[var(--color-text)]">${esc(def.title)}</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]">
+                ${def.required ? 'Sección obligatoria' : 'Sección opcional'}
+              </span>
+            </div>
+            <p class="text-xs text-[var(--color-text-muted)] mt-0.5">${esc(def.description)}</p>
+          </div>
+        `;
+
+        if (activeKey === 'introduccion') {
+          const sec = secciones.introduccion || { titulo: 'Introducción', contenido: '', publico_contexto: '', objetivos: [], video: null };
+          secciones.introduccion = sec;
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <label class="block"><span class="font-medium">Título de la sección</span><input id="sec-intro-tit" type="text" value="${esc(sec.titulo || 'Introducción')}" class="mt-1 w-full ui-control text-sm" /></label>
+              <label class="block"><span class="font-medium">Presentación y propósito *</span><textarea id="sec-intro-cont" rows="4" placeholder="Explica qué resuelve este recurso y cuándo conviene utilizarlo..." class="mt-1 w-full ui-control text-sm">${esc(sec.contenido || '')}</textarea></label>
+              <label class="block"><span class="font-medium">¿Para quién o en qué situación aplica?</span><input id="sec-intro-pub" type="text" value="${esc(sec.publico_contexto || '')}" placeholder="Ej. Productores iniciando planificación de lote" class="mt-1 w-full ui-control" /></label>
+              <div>
+                <p class="font-medium mb-1.5">Qué logrará quien lo use (objetivos / resultados)</p>
+                ${renderStringList('intro-obj', sec.objetivos || [], 'Ej. Calcular densidad de siembra sin errores')}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[var(--color-border)]">
+                <select id="sec-intro-vprov" class="ui-control">${makeOpts(enums.videoProviders, sec.video?.proveedor || 'youtube')}</select>
+                <input id="sec-intro-vid" type="text" value="${esc(sec.video?.video_id || '')}" placeholder="Video corto opcional (URL YouTube/Vimeo o ID)" class="sm:col-span-2 ui-control font-mono" />
+              </div>
+            </div>
+          `;
+          panelEl.querySelector('#sec-intro-tit')?.addEventListener('input', (e) => { sec.titulo = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#sec-intro-cont')?.addEventListener('input', (e) => { sec.contenido = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#sec-intro-pub')?.addEventListener('input', (e) => { sec.publico_contexto = e.target.value; updateStatusUI(); });
+          bindStringList('intro-obj', sec, 'objetivos');
+          const syncVid = () => {
+            const vid = panelEl.querySelector('#sec-intro-vid')?.value?.trim() || '';
+            const prov = panelEl.querySelector('#sec-intro-vprov')?.value || 'youtube';
+            sec.video = vid ? { proveedor: prov, video_id: vid } : null;
+            updateStatusUI();
+          };
+          panelEl.querySelector('#sec-intro-vid')?.addEventListener('input', syncVid);
+          panelEl.querySelector('#sec-intro-vprov')?.addEventListener('change', syncVid);
+          return;
+        }
+
+        if (activeKey === 'guia_uso') {
+          const sec = secciones.guia_uso || { titulo: 'Instrucciones y guía de uso', contenido: '', pasos: [] };
+          secciones.guia_uso = sec;
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <label class="block"><span class="font-medium">Título de la guía</span><input id="sec-guia-tit" type="text" value="${esc(sec.titulo || '')}" class="mt-1 w-full ui-control text-sm" /></label>
+              <label class="block"><span class="font-medium">Instrucciones principales de uso *</span><textarea id="sec-guia-cont" rows="4" placeholder="Cómo leer el plano, llenar la plantilla o aplicar el protocolo..." class="mt-1 w-full ui-control text-sm">${esc(sec.contenido || '')}</textarea></label>
+              <div>
+                <p class="font-medium mb-1.5">Pasos clave en orden (opcional)</p>
+                ${renderStringList('guia-pasos', sec.pasos || [], 'Ej. 1. Revisa medidas base antes de cortar')}
+              </div>
+            </div>
+          `;
+          panelEl.querySelector('#sec-guia-tit')?.addEventListener('input', (e) => { sec.titulo = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#sec-guia-cont')?.addEventListener('input', (e) => { sec.contenido = e.target.value; updateStatusUI(); });
+          bindStringList('guia-pasos', sec, 'pasos');
+          return;
+        }
+
+        if (activeKey === 'checklist') {
+          const sec = secciones.checklist || { titulo: 'Checklist de aplicación', items: [] };
+          secciones.checklist = sec;
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <label class="block"><span class="font-medium">Título de la lista</span><input id="sec-chk-tit" type="text" value="${esc(sec.titulo || '')}" class="mt-1 w-full ui-control text-sm" /></label>
+              <div>
+                <p class="font-medium mb-1.5">Ítems verificables</p>
+                ${renderStringList('chk-items', sec.items || [], 'Ej. Verificar calibración antes de iniciar')}
+              </div>
+            </div>
+          `;
+          panelEl.querySelector('#sec-chk-tit')?.addEventListener('input', (e) => { sec.titulo = e.target.value; updateStatusUI(); });
+          bindStringList('chk-items', sec, 'items');
+          return;
+        }
+
+        if (activeKey === 'agenda') {
+          const sec = secciones.agenda || { titulo: 'Agenda y metodología de la sesión', metodologia: '', bloques: [] };
+          secciones.agenda = sec;
+          sec.bloques = Array.isArray(sec.bloques) ? sec.bloques : [];
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <label class="block"><span class="font-medium">Metodología general del encuentro</span><textarea id="sec-ag-met" rows="3" placeholder="Cómo se distribuye la práctica y la discusión grupal..." class="mt-1 w-full ui-control text-sm">${esc(sec.metodologia || '')}</textarea></label>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-[var(--color-text)]">Momentos / bloques de la agenda</span>
+                  <button id="add-ag-blk" type="button" class="ui-button-secondary text-xs cursor-pointer">+ Agregar momento</button>
+                </div>
+                ${sec.bloques.map((b, i) => `
+                  <div class="rounded-xl border border-[var(--color-border)] p-3 grid grid-cols-1 sm:grid-cols-4 gap-2 bg-[var(--color-surface-raised)]">
+                    <input type="text" data-ag-blk="${i}:titulo" value="${esc(b.titulo || '')}" placeholder="Tema o actividad *" class="sm:col-span-2 ui-control" />
+                    <input type="text" data-ag-blk="${i}:duracion" value="${esc(b.duracion || '')}" placeholder="Ej. 45 min" class="ui-control" />
+                    <button type="button" data-del-ag="${i}" class="text-[var(--color-danger)] font-semibold text-right cursor-pointer">Quitar</button>
+                    <input type="text" data-ag-blk="${i}:descripcion" value="${esc(b.descripcion || '')}" placeholder="Qué ocurre en este momento..." class="sm:col-span-4 ui-control" />
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          panelEl.querySelector('#sec-ag-met')?.addEventListener('input', (e) => { sec.metodologia = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#add-ag-blk')?.addEventListener('click', () => { sec.bloques.push({ titulo: '', duracion: '', descripcion: '' }); renderAll(); });
+          panelEl.querySelectorAll('[data-ag-blk]').forEach((el) => {
+            const [i, f] = String(el.getAttribute('data-ag-blk')).split(':');
+            el.addEventListener('input', () => { sec.bloques[Number(i)][f] = el.value; updateStatusUI(); });
+          });
+          panelEl.querySelectorAll('[data-del-ag]').forEach((b) => {
+            b.addEventListener('click', () => { sec.bloques.splice(Number(b.getAttribute('data-del-ag')), 1); renderAll(); });
+          });
+          return;
+        }
+
+        if (activeKey === 'requisitos') {
+          const sec = secciones.requisitos || { titulo: 'Requisitos y materiales previos', items: [], nota: '' };
+          secciones.requisitos = sec;
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <div>
+                <p class="font-medium mb-1.5">Materiales, herramientas o requisitos previos</p>
+                ${renderStringList('req-items', sec.items || [], 'Ej. Calzado cerrado o libreta de campo')}
+              </div>
+              <label class="block"><span class="font-medium">Nota adicional de preparación</span><textarea id="sec-req-nota" rows="2" class="mt-1 w-full ui-control">${esc(sec.nota || '')}</textarea></label>
+            </div>
+          `;
+          bindStringList('req-items', sec, 'items');
+          panelEl.querySelector('#sec-req-nota')?.addEventListener('input', (e) => { sec.nota = e.target.value; updateStatusUI(); });
+          return;
+        }
+
+        if (activeKey === 'capsula') {
+          const sec = secciones.capsula || { items: [] };
+          secciones.capsula = sec;
+          sec.items = Array.isArray(sec.items) ? sec.items : [];
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-add-mcap="texto" class="ui-button-secondary text-xs cursor-pointer">+ Lectura</button>
+                <button type="button" data-add-mcap="video" class="ui-button-secondary text-xs cursor-pointer">+ Video</button>
+                <button type="button" data-add-mcap="audio" class="ui-button-secondary text-xs cursor-pointer">+ Audio URL</button>
+                <button type="button" data-add-mcap="animacion" class="ui-button-secondary text-xs cursor-pointer">+ Animación</button>
+              </div>
+              ${sec.items.map((it, i) => `
+                <div class="rounded-xl border border-[var(--color-border)] p-3 space-y-2 bg-[var(--color-surface-raised)]">
+                  <div class="flex justify-between items-center">
+                    <span class="font-bold uppercase">${esc(it.tipo)} #${i + 1}</span>
+                    <button type="button" data-del-mcap="${i}" class="text-[var(--color-danger)] font-semibold cursor-pointer">Quitar</button>
+                  </div>
+                  <input type="text" data-mcap="${i}:titulo" value="${esc(it.titulo || '')}" placeholder="Título" class="w-full ui-control" />
+                  ${
+                    it.tipo === 'texto'
+                      ? `<textarea rows="4" data-mcap="${i}:contenido" placeholder="Contenido conceptual de la microlección..." class="w-full ui-control">${esc(it.contenido || '')}</textarea>`
+                      : it.tipo === 'video'
+                        ? `<div class="grid grid-cols-3 gap-2">
+                            <select data-mcap="${i}:proveedor" class="ui-control">${makeOpts(enums.videoProviders, it.proveedor || 'youtube')}</select>
+                            <input type="text" data-mcap="${i}:video_id" value="${esc(it.video_id || '')}" placeholder="URL o ID del video" class="col-span-2 ui-control font-mono" />
+                          </div>`
+                        : `<input type="text" data-mcap="${i}:url" value="${esc(it.url || '')}" placeholder="https://..." class="w-full ui-control font-mono" />`
+                  }
+                </div>
+              `).join('')}
+            </div>
+          `;
+          panelEl.querySelectorAll('[data-add-mcap]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const t = b.getAttribute('data-add-mcap');
+              if (t === 'texto') sec.items.push({ tipo: 'texto', titulo: 'Idea clave', contenido: '' });
+              if (t === 'video') sec.items.push({ tipo: 'video', titulo: 'Video corto', proveedor: 'youtube', video_id: '' });
+              if (t === 'audio') sec.items.push({ tipo: 'audio', titulo: 'Audio', url: 'https://' });
+              if (t === 'animacion') sec.items.push({ tipo: 'animacion', titulo: 'Animación', url: 'https://', alto_px: 440 });
+              renderAll();
+            });
+          });
+          panelEl.querySelectorAll('[data-del-mcap]').forEach((b) => {
+            b.addEventListener('click', () => { sec.items.splice(Number(b.getAttribute('data-del-mcap')), 1); renderAll(); });
+          });
+          panelEl.querySelectorAll('[data-mcap]').forEach((el) => {
+            const [i, f] = String(el.getAttribute('data-mcap')).split(':');
+            el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+              sec.items[Number(i)][f] = el.value;
+              updateStatusUI();
+            });
+          });
+          return;
+        }
+
+        if (activeKey === 'verificacion') {
+          const sec = secciones.verificacion || { pregunta_activa: false, pregunta: '', opciones: ['Opción A', 'Opción B'], correcta: 0, explicacion: '', reto_titulo: 'Reto corto de aplicación', reto_descripcion: '', reto_pasos: [] };
+          secciones.verificacion = sec;
+          sec.opciones = Array.isArray(sec.opciones) && sec.opciones.length >= 2 ? sec.opciones : ['Opción A', 'Opción B'];
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-4 text-xs">
+              <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-3 bg-[var(--color-surface-raised)]">
+                <label class="flex items-center gap-2 font-semibold cursor-pointer">
+                  <input id="ver-q-act" type="checkbox" ${sec.pregunta_activa ? 'checked' : ''} />
+                  <span>Incluir pregunta rápida interactiva</span>
+                </label>
+                ${sec.pregunta_activa ? `
+                  <input id="ver-q-txt" type="text" value="${esc(sec.pregunta || '')}" placeholder="Pregunta rápida..." class="w-full ui-control text-sm" />
+                  <div class="space-y-1.5">
+                    ${sec.opciones.map((op, i) => `
+                      <div class="flex items-center gap-2">
+                        <input type="radio" name="ver-q-corr" data-ver-corr="${i}" ${Number(sec.correcta) === i ? 'checked' : ''} />
+                        <input type="text" data-ver-opt="${i}" value="${esc(op)}" class="flex-1 ui-control" />
+                      </div>
+                    `).join('')}
+                    <button id="ver-add-opt" type="button" class="text-[var(--color-brand)] font-semibold cursor-pointer">+ Agregar opción</button>
+                  </div>
+                  <input id="ver-q-exp" type="text" value="${esc(sec.explicacion || '')}" placeholder="Explicación al responder..." class="w-full ui-control" />
+                ` : ''}
+              </div>
+              <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-2 bg-[var(--color-surface-raised)]">
+                <p class="font-bold text-[var(--color-text)]">Reto corto de aplicación</p>
+                <textarea id="sec-ver-reto" rows="2" placeholder="Acción concreta de menos de 15 minutos..." class="w-full ui-control">${esc(sec.reto_descripcion || '')}</textarea>
+                ${renderStringList('ver-pasos', sec.reto_pasos || [], 'Paso rápido de verificación')}
+              </div>
+            </div>
+          `;
+          panelEl.querySelector('#ver-q-act')?.addEventListener('change', (e) => { sec.pregunta_activa = Boolean(e.target.checked); renderAll(); });
+          panelEl.querySelector('#ver-q-txt')?.addEventListener('input', (e) => { sec.pregunta = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#ver-q-exp')?.addEventListener('input', (e) => { sec.explicacion = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#ver-add-opt')?.addEventListener('click', () => { sec.opciones.push('Nueva opción'); renderAll(); });
+          panelEl.querySelectorAll('[data-ver-opt]').forEach((el) => {
+            el.addEventListener('input', () => { sec.opciones[Number(el.getAttribute('data-ver-opt'))] = el.value; updateStatusUI(); });
+          });
+          panelEl.querySelectorAll('[data-ver-corr]').forEach((el) => {
+            el.addEventListener('change', () => { sec.correcta = Number(el.getAttribute('data-ver-corr')); updateStatusUI(); });
+          });
+          panelEl.querySelector('#sec-ver-reto')?.addEventListener('input', (e) => { sec.reto_descripcion = e.target.value; updateStatusUI(); });
+          bindStringList('ver-pasos', sec, 'reto_pasos');
+          return;
+        }
+
+        if (activeKey === 'metodologia') {
+          const sec = secciones.metodologia || { titulo: 'Metodología y límites del servicio', alcance: '', contenido: '', limites: [] };
+          secciones.metodologia = sec;
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <label class="block"><span class="font-medium">Qué cubre este acompañamiento (alcance) *</span><input id="sec-met-alc" type="text" value="${esc(sec.alcance || '')}" class="mt-1 w-full ui-control text-sm" /></label>
+              <label class="block"><span class="font-medium">¿Cómo se desarrollan las sesiones? *</span><textarea id="sec-met-cont" rows="3" class="mt-1 w-full ui-control text-sm">${esc(sec.contenido || '')}</textarea></label>
+              <div>
+                <p class="font-medium mb-1.5">Límites o qué no incluye el servicio</p>
+                ${renderStringList('met-lim', sec.limites || [], 'Ej. No sustituye firma de ingeniería civil')}
+              </div>
+            </div>
+          `;
+          panelEl.querySelector('#sec-met-alc')?.addEventListener('input', (e) => { sec.alcance = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#sec-met-cont')?.addEventListener('input', (e) => { sec.contenido = e.target.value; updateStatusUI(); });
+          bindStringList('met-lim', sec, 'limites');
+          return;
+        }
+
+        if (activeKey === 'preparacion') {
+          const sec = secciones.preparacion || { titulo: '¿Qué preparar antes de la sesión?', descripcion: '', items: [] };
+          secciones.preparacion = sec;
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <label class="block"><span class="font-medium">Indicaciones previas</span><textarea id="sec-prep-desc" rows="2" class="mt-1 w-full ui-control">${esc(sec.descripcion || '')}</textarea></label>
+              <div>
+                <p class="font-medium mb-1.5">Lista de datos, fotos o archivos que conviene alistar</p>
+                ${renderStringList('prep-items', sec.items || [], 'Ej. Medidas del terreno o fotos con luz natural')}
+              </div>
+            </div>
+          `;
+          panelEl.querySelector('#sec-prep-desc')?.addEventListener('input', (e) => { sec.descripcion = e.target.value; updateStatusUI(); });
+          bindStringList('prep-items', sec, 'items');
+          return;
+        }
+
+        if (activeKey === 'multimedia') {
+          const sec = secciones.multimedia || { video: null, audio_titulo: '', audio_url: '', herramienta_titulo: '', herramienta_url: '' };
+          secciones.multimedia = sec;
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select id="mul-vprov" class="ui-control">${makeOpts(enums.videoProviders, sec.video?.proveedor || 'youtube')}</select>
+                <input id="mul-vid" type="text" value="${esc(sec.video?.video_id || '')}" placeholder="Video explicativo (URL YouTube/Vimeo o ID)" class="sm:col-span-2 ui-control font-mono" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="mul-aud-tit" type="text" value="${esc(sec.audio_titulo || '')}" placeholder="Título de audio (opcional)" class="ui-control" />
+                <input id="mul-aud-url" type="text" value="${esc(sec.audio_url || '')}" placeholder="URL de audio https://..." class="ui-control font-mono" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="mul-her-tit" type="text" value="${esc(sec.herramienta_titulo || '')}" placeholder="Título herramienta / calculadora" class="ui-control" />
+                <input id="mul-her-url" type="text" value="${esc(sec.herramienta_url || '')}" placeholder="URL herramienta https://... o /..." class="ui-control font-mono" />
+              </div>
+            </div>
+          `;
+          const syncMulVid = () => {
+            const vid = panelEl.querySelector('#mul-vid')?.value?.trim() || '';
+            const prov = panelEl.querySelector('#mul-vprov')?.value || 'youtube';
+            sec.video = vid ? { proveedor: prov, video_id: vid } : null;
+            updateStatusUI();
+          };
+          panelEl.querySelector('#mul-vid')?.addEventListener('input', syncMulVid);
+          panelEl.querySelector('#mul-vprov')?.addEventListener('change', syncMulVid);
+          panelEl.querySelector('#mul-aud-tit')?.addEventListener('input', (e) => { sec.audio_titulo = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#mul-aud-url')?.addEventListener('input', (e) => { sec.audio_url = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#mul-her-tit')?.addEventListener('input', (e) => { sec.herramienta_titulo = e.target.value; updateStatusUI(); });
+          panelEl.querySelector('#mul-her-url')?.addEventListener('input', (e) => { sec.herramienta_url = e.target.value; updateStatusUI(); });
+          return;
+        }
+
+        if (activeKey === 'apoyo') {
+          const sec = secciones.apoyo || { enlaces: [], nota: '' };
+          secciones.apoyo = sec;
+          sec.enlaces = Array.isArray(sec.enlaces) ? sec.enlaces : [];
+          panelEl.innerHTML = `
+            ${header}
+            <div class="space-y-3 text-xs">
+              <div class="space-y-2">
+                <div class="flex justify-between items-center">
+                  <span class="font-bold">Enlaces y lecturas complementarias</span>
+                  <button id="add-apo-link" type="button" class="ui-button-secondary text-xs cursor-pointer">+ Agregar enlace</button>
+                </div>
+                ${sec.enlaces.map((e, i) => `
+                  <div class="rounded-xl border border-[var(--color-border)] p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" data-apo="${i}:titulo" value="${esc(e.titulo || '')}" placeholder="Título" class="ui-control" />
+                    <select data-apo="${i}:fuente" class="ui-control">${makeOpts(enums.referenciaFuentes, e.fuente || 'otro')}</select>
+                    <input type="url" data-apo="${i}:url" value="${esc(e.url || '')}" placeholder="https://..." class="ui-control font-mono" />
+                    <input type="text" data-apo="${i}:resumen" value="${esc(e.resumen || '')}" placeholder="Descripción breve..." class="sm:col-span-2 ui-control" />
+                    <button type="button" data-del-apo="${i}" class="text-[var(--color-danger)] font-semibold text-right cursor-pointer">Quitar</button>
+                  </div>
+                `).join('')}
+              </div>
+              <label class="block"><span class="font-medium">Nota complementaria (opcional)</span><textarea id="sec-apo-nota" rows="2" class="mt-1 w-full ui-control">${esc(sec.nota || '')}</textarea></label>
+            </div>
+          `;
+          panelEl.querySelector('#add-apo-link')?.addEventListener('click', () => { sec.enlaces.push({ titulo: '', fuente: 'otro', url: 'https://', resumen: '' }); renderAll(); });
+          panelEl.querySelectorAll('[data-apo]').forEach((el) => {
+            const [i, f] = String(el.getAttribute('data-apo')).split(':');
+            el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { sec.enlaces[Number(i)][f] = el.value; updateStatusUI(); });
+          });
+          panelEl.querySelectorAll('[data-del-apo]').forEach((b) => {
+            b.addEventListener('click', () => { sec.enlaces.splice(Number(b.getAttribute('data-del-apo')), 1); renderAll(); });
+          });
+          panelEl.querySelector('#sec-apo-nota')?.addEventListener('input', (e) => { sec.nota = e.target.value; updateStatusUI(); });
+          return;
+        }
+
+        // reto_caso
+        const sec = secciones.reto_caso || { titulo: 'Caso práctico / Reto de aplicación', descripcion: '', pasos: [], enlace: '' };
+        secciones.reto_caso = sec;
+        panelEl.innerHTML = `
+          ${header}
+          <div class="space-y-3 text-xs">
+            <label class="block"><span class="font-medium">Título</span><input id="sec-rc-tit" type="text" value="${esc(sec.titulo || '')}" class="mt-1 w-full ui-control text-sm" /></label>
+            <label class="block"><span class="font-medium">Descripción del caso ejemplo o reto práctico</span><textarea id="sec-rc-desc" rows="3" class="mt-1 w-full ui-control text-sm">${esc(sec.descripcion || '')}</textarea></label>
+            <div>
+              <p class="font-medium mb-1.5">Pasos sugeridos</p>
+              ${renderStringList('rc-pasos', sec.pasos || [], 'Ej. Registrar medición antes y después')}
+            </div>
+            <label class="block"><span class="font-medium">Enlace opcional a práctica</span><input id="sec-rc-lnk" type="text" value="${esc(sec.enlace || '')}" placeholder="https://... o /..." class="mt-1 w-full ui-control font-mono" /></label>
+          </div>
+        `;
+        panelEl.querySelector('#sec-rc-tit')?.addEventListener('input', (e) => { sec.titulo = e.target.value; updateStatusUI(); });
+        panelEl.querySelector('#sec-rc-desc')?.addEventListener('input', (e) => { sec.descripcion = e.target.value; updateStatusUI(); });
+        panelEl.querySelector('#sec-rc-lnk')?.addEventListener('input', (e) => { sec.enlace = e.target.value; updateStatusUI(); });
+        bindStringList('rc-pasos', sec, 'pasos');
+      }
+
+      function renderAll() {
+        updateStatusUI();
+        renderPanel();
+      }
+
+      prevBtn?.addEventListener('click', () => {
+        const idx = blueprint.findIndex((b) => b.key === activeKey);
+        if (idx > 0) { activeKey = blueprint[idx - 1].key; renderAll(); }
+      });
+
+      nextBtn?.addEventListener('click', () => {
+        const idx = blueprint.findIndex((b) => b.key === activeKey);
+        if (idx >= 0 && idx < blueprint.length - 1) { activeKey = blueprint[idx + 1].key; renderAll(); }
+      });
+
+      saveBtn?.addEventListener('click', async () => {
+        saveBtn.setAttribute('disabled', 'true');
+        const prev = saveBtn.textContent;
+        saveBtn.textContent = 'Guardando...';
+        fbEl?.classList.add('hidden');
+        try {
+          const res = await fetch('/api/operacion/recursos/estructura', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ recursoDocumentId, recursoSlug, estructura }),
+          });
+          const j = await res.json().catch(() => ({}));
+          if (res.ok && j.ok) {
+            if (j.estructura) estructura = j.estructura;
+            showFb(j.minimums?.ok ? 'Secciones guardadas ✓ Mínimos de contenido completos.' : `Secciones guardadas. ${j.minimums?.summary || ''}`, 'success');
+            renderAll();
+          } else {
+            showFb(j.error || 'No se pudieron guardar las secciones.', 'danger');
+          }
+        } catch {
+          showFb('Error de conexión guardando las secciones.', 'danger');
+        }
+        saveBtn.removeAttribute('disabled');
+        saveBtn.textContent = prev || 'Guardar secciones';
+      });
+
+      renderAll();
+    })();
+  </script>
+)}
