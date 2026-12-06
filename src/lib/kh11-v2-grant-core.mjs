@@ -1,5 +1,25 @@
 import { computeEntitlementOriginKey, ENTITLEMENT_ORIGINS, ENTITLEMENT_TYPES } from './kh11-entitlements-core.mjs';
 
+export const APPROVED_KH11_PILOT_POLICY = Object.freeze({
+  politicaVersion: 'kh11-dp006-dp011-20261206',
+  minNoticeHours: 24,
+  vigenciaDias: 90,
+  liquidarNoShow: false,
+  liquidarCancelacionTardia: false,
+  retencionExpedienteDias: 365,
+  splitsBps: Object.freeze({
+    plataformaBps: 1500,
+    autorBps: 1500,
+    aliadoBps: 2000,
+    prestadorBps: 5000,
+  }),
+  reembolsoParcialMetodos: Object.freeze([
+    'transferencia_bancaria_conciliada',
+    'nota_credito_aprobada',
+  ]),
+  meetingProvider: 'jitsi',
+});
+
 function cleanStr(val) {
   return typeof val === 'string' ? val.trim() : val == null ? '' : String(val).trim();
 }
@@ -17,7 +37,7 @@ function mapEventOriginToEntitlementOrigin(rawOrigin, { amountInCents = 0, autor
  * Traduce un evento v2 firmado desde el outbox de Reservas a una operación idempotente sobre
  * `derechos-acompanamiento` en Formación. Devuelve `null` para eventos legacy o sin componente de acompañamiento.
  */
-export function planV2EntitlementOperationFromWebhook(body) {
+export function planV2EntitlementOperationFromWebhook(body, { now = new Date() } = {}) {
   if (!body || typeof body !== 'object') return null;
 
   const isV2 =
@@ -76,6 +96,20 @@ export function planV2EntitlementOperationFromWebhook(body) {
   });
 
   if (eventType === 'enrollment.paid' || eventType === 'grant.activated') {
+    const nowDate = now instanceof Date ? now : new Date(now);
+    const safeNowDate = Number.isFinite(nowDate.getTime()) ? nowDate : new Date();
+    const vigenciaDesde = cleanStr(body.vigenciaDesde) || safeNowDate.toISOString();
+    const vigenciaDias = Number(body.vigenciaDias ?? APPROVED_KH11_PILOT_POLICY.vigenciaDias);
+    const defaultUntilIso = new Date(
+      safeNowDate.getTime() + (Number.isInteger(vigenciaDias) && vigenciaDias >= 1 ? vigenciaDias : 90) * 86_400_000,
+    ).toISOString();
+    const vigenciaHasta = cleanStr(body.vigenciaHasta) || defaultUntilIso;
+    const minNoticeHours = Number(body.minNoticeHours ?? APPROVED_KH11_PILOT_POLICY.minNoticeHours);
+    const prevCond =
+      body.condicionesCongeladas && typeof body.condicionesCongeladas === 'object'
+        ? body.condicionesCongeladas
+        : {};
+
     return {
       action: 'otorgar',
       originKey,
@@ -90,6 +124,18 @@ export function planV2EntitlementOperationFromWebhook(body) {
         snapshotId,
         recursoSlug,
         recursoDocumentId,
+        vigenciaDesde,
+        vigenciaHasta,
+        condicionesCongeladasJson: {
+          politica_version: APPROVED_KH11_PILOT_POLICY.politicaVersion,
+          min_notice_hours: Number.isFinite(minNoticeHours) ? minNoticeHours : 24,
+          vigencia_dias: Number.isInteger(vigenciaDias) && vigenciaDias >= 1 ? vigenciaDias : 90,
+          liquidar_no_show: APPROVED_KH11_PILOT_POLICY.liquidarNoShow,
+          liquidar_cancelacion_tardia: APPROVED_KH11_PILOT_POLICY.liquidarCancelacionTardia,
+          splits_bps: APPROVED_KH11_PILOT_POLICY.splitsBps,
+          reembolso_parcial_metodos: [...APPROVED_KH11_PILOT_POLICY.reembolsoParcialMetodos],
+          ...prevCond,
+        },
         operacionId: `grant_v2_${cleanStr(body.eventId || ordenId)}`,
         motivo: `Activación automática v2 (${eventType})`,
       },

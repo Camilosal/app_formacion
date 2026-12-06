@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { planV2EntitlementOperationFromWebhook } from '../src/lib/kh11-v2-grant-core.mjs';
+import {
+  APPROVED_KH11_PILOT_POLICY,
+  planV2EntitlementOperationFromWebhook,
+} from '../src/lib/kh11-v2-grant-core.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -26,7 +29,8 @@ test('Punto 2 (Formación): planV2EntitlementOperationFromWebhook traduce pago v
     recursos: [{ recursoSlug: 'mentoria-campo', recursoDocumentId: 'rec-doc-1' }],
   };
 
-  const plan = planV2EntitlementOperationFromWebhook(eventPaid);
+  const fixedNow = new Date('2026-12-06T00:00:00.000Z');
+  const plan = planV2EntitlementOperationFromWebhook(eventPaid, { now: fixedNow });
   assert.ok(plan);
   assert.equal(plan.action, 'otorgar');
   assert.equal(plan.payload.origen, 'pago_reservas');
@@ -37,6 +41,12 @@ test('Punto 2 (Formación): planV2EntitlementOperationFromWebhook traduce pago v
   assert.equal(plan.payload.tipoDerecho, 'paquete_sesiones');
   assert.equal(plan.payload.unidadesOtorgadas, 4);
   assert.equal(plan.payload.recursoDocumentId, 'rec-doc-1');
+  assert.equal(plan.payload.vigenciaDesde, '2026-12-06T00:00:00.000Z');
+  assert.equal(plan.payload.vigenciaHasta, '2027-03-06T00:00:00.000Z');
+  assert.equal(plan.payload.condicionesCongeladasJson.min_notice_hours, 24);
+  assert.equal(plan.payload.condicionesCongeladasJson.vigencia_dias, 90);
+  assert.equal(plan.payload.condicionesCongeladasJson.liquidar_no_show, false);
+  assert.equal(APPROVED_KH11_PILOT_POLICY.splitsBps.prestadorBps, 5000);
 
   // Reembolso genera operación revocar usando mismo originKey
   const revPlan = planV2EntitlementOperationFromWebhook({
@@ -61,10 +71,15 @@ test('Punto 2 (Formación): planV2EntitlementOperationFromWebhook traduce pago v
   );
 });
 
-test('Punto 2 (Formación): reservas-grant-handler integra planV2EntitlementOperationFromWebhook con ledger de derechos', () => {
+test('Punto 2 (Formación): reservas-grant-handler integra planV2EntitlementOperationFromWebhook y el acta DP-006..DP-011 existe', () => {
   const src = read('src/lib/reservas-grant-handler.ts');
   assert.match(src, /planV2EntitlementOperationFromWebhook/);
   assert.match(src, /derechos-acompanamiento\/otorgar/);
   assert.match(src, /derechos-acompanamiento\/operar/);
   assert.match(src, /entitlementResult/);
+
+  const acta = read('docs/kh-11/14-aprobacion-dp006-dp011-20261206.md');
+  for (const id of ['DP-006', 'DP-007', 'DP-008', 'DP-009', 'DP-010', 'DP-011']) {
+    assert.match(acta, new RegExp(id));
+  }
 });
