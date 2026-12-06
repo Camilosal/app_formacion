@@ -5,6 +5,8 @@ import {
   RESOURCE_TYPES,
   DELIVERY_MODALITIES,
   validatePedagogicalMetadata,
+  validateAcompanamientoDefinition,
+  evaluateAcompanamientoGovernance,
 } from '../../../../lib/kh-domain-core.mjs';
 import {
   GOVERNANCE_CAPABILITIES,
@@ -83,6 +85,7 @@ export const GET: APIRoute = async ({ request, url }) => {
         slug: rec.slug,
         titulo: rec.titulo,
         tipo_recurso: rec.tipo_recurso,
+        acompanamiento_subtipo: rec.acompanamiento_json?.subtipo || null,
         modalidad_entrega: rec.modalidad_entrega,
         estado_editorial: rec.estado_editorial,
         madurez_tecnica: rec.madurez_tecnica,
@@ -156,6 +159,14 @@ export const POST: APIRoute = async ({ request }) => {
   if (!pedCheck.ok) {
     return opJson({ ok: false, error: pedCheck.error }, 400);
   }
+  let normalizedAcompanamiento: Record<string, any> | null | undefined = undefined;
+  if (body.acompanamiento_json !== undefined) {
+    const acompCheck = validateAcompanamientoDefinition(body.acompanamiento_json);
+    if (!acompCheck.ok) {
+      return opJson({ ok: false, error: acompCheck.errors.join('; ') }, 400);
+    }
+    normalizedAcompanamiento = acompCheck.normalized;
+  }
   const vakHits = scanForbiddenVakContent({
     titulo,
     subtitulo: body.subtitulo,
@@ -163,6 +174,7 @@ export const POST: APIRoute = async ({ request }) => {
     descripcion: body.descripcion,
     procedencia_json: body.procedencia_json,
     gobernanza_json: body.gobernanza_json,
+    acompanamiento_json: normalizedAcompanamiento,
   });
   if (vakHits.length > 0) {
     return opJson(
@@ -243,6 +255,21 @@ export const POST: APIRoute = async ({ request }) => {
       programaDocId = pRes.data?.[0]?.documentId || null;
     }
 
+    if (
+      normalizedAcompanamiento &&
+      body.acompanamiento_json &&
+      typeof body.acompanamiento_json === 'object' &&
+      existingRec?.acompanamiento_json &&
+      typeof existingRec.acompanamiento_json === 'object'
+    ) {
+      if (body.acompanamiento_json.especialista_habilitado === undefined) {
+        normalizedAcompanamiento.especialista_habilitado = existingRec.acompanamiento_json.especialista_habilitado ?? null;
+      }
+      if (body.acompanamiento_json.capacidad_operativa === undefined) {
+        normalizedAcompanamiento.capacidad_operativa = existingRec.acompanamiento_json.capacidad_operativa ?? null;
+      }
+    }
+
     const payload: Record<string, any> = {
       titulo,
       ...(slug ? { slug } : {}),
@@ -258,6 +285,7 @@ export const POST: APIRoute = async ({ request }) => {
       estado_editorial: estadoEditorial,
       estado_produccion: estadoProduccion,
       procedencia_json: body.procedencia_json ?? undefined,
+      acompanamiento_json: normalizedAcompanamiento !== undefined ? normalizedAcompanamiento : undefined,
       momentos_necesidad: body.momentos_necesidad !== undefined ? body.momentos_necesidad : undefined,
       contextos_uso: body.contextos_uso !== undefined ? body.contextos_uso : undefined,
       actores_objetivo: body.actores_objetivo !== undefined ? body.actores_objetivo : undefined,
@@ -272,6 +300,43 @@ export const POST: APIRoute = async ({ request }) => {
     const targetDocId = documentId || existingRec?.documentId || '';
     const shouldPublish =
       ['publicado', 'en_actualizacion', 'archivado', 'retirado'].includes(estadoEditorial) || body.publicar === true;
+
+    if (tipoRecurso === 'acompanamiento' && (estadoEditorial === 'publicado' || body.publicar === true)) {
+      const candidate = {
+        ...(existingRec || {}),
+        tipo_recurso: tipoRecurso,
+        modalidad_entrega: modalidadEntrega,
+        licencia_tipo: licenciaTipo ?? existingRec?.licencia_tipo,
+        procedencia_json: body.procedencia_json ?? existingRec?.procedencia_json,
+        gobernanza_json: body.gobernanza_json ?? existingRec?.gobernanza_json,
+        acompanamiento_json:
+          normalizedAcompanamiento !== undefined ? normalizedAcompanamiento : existingRec?.acompanamiento_json,
+      };
+      const acompGov = evaluateAcompanamientoGovernance(candidate);
+      if (!acompGov.ok) {
+        return opJson(
+          {
+            ok: false,
+            code: 'acompanamiento_governance_incomplete',
+            error: `Un acompañamiento incompleto no puede publicarse. Bloqueadores: ${acompGov.blockers.join(', ')}.`,
+            blockers: acompGov.blockers,
+          },
+          409,
+        );
+      }
+      const existingVersion = existingEditable?.bundle?.versionVigente;
+      if (!existingVersion || existingVersion.estado !== 'publicada' || !existingVersion.es_vigente) {
+        return opJson(
+          {
+            ok: false,
+            code: 'acompanamiento_version_required',
+            error: 'Un acompañamiento requiere versión vigente publicada antes de publicarse.',
+            blockers: ['sin_version_vigente_publicada'],
+          },
+          409,
+        );
+      }
+    }
     const saved = targetDocId
       ? await strapiUpdate<Record<string, any>>('recursos-conocimiento', targetDocId, payload, {
         status: shouldPublish ? 'published' : 'draft',

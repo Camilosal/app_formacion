@@ -7,6 +7,12 @@ import {
   EVENT_MODALITIES,
 } from '../../../lib/kh-events-core.mjs';
 import {
+  ACOMPANAMIENTO_BOOKING_MOMENTS,
+  ACOMPANAMIENTO_COMMERCIAL_MODES,
+  ACOMPANAMIENTO_DELIVERY_PATTERNS,
+  ACOMPANAMIENTO_PARTICIPATION_FORMATS,
+  ACOMPANAMIENTO_SCHEDULING_MODES,
+  ACOMPANAMIENTO_SUBTYPES,
   ACTORES_OBJETIVO,
   ANCLAS_SITIO,
   CONTEXTOS_USO,
@@ -113,6 +119,15 @@ const actoresActuales = new Set(Array.isArray(rec.actores_objetivo) ? rec.actore
 const anclasActuales = new Set(Array.isArray(rec.anclas_sitio) ? rec.anclas_sitio : []);
 const competenciasJsonStr = JSON.stringify(rec.competencias_tags_json || [], null, 2);
 const objetivosJsonStr = JSON.stringify(rec.objetivos_aplicacion_json || [], null, 2);
+const acompJson = rec.acompanamiento_json && typeof rec.acompanamiento_json === 'object' ? rec.acompanamiento_json : {};
+const acompObjetivosText = Array.isArray(acompJson.objetivos) ? acompJson.objetivos.join('\n') : '';
+const acompLimitesText = Array.isArray(acompJson.limites) ? acompJson.limites.join('\n') : '';
+const acompPoliticaText =
+  typeof acompJson.politica_servicio === 'string'
+    ? acompJson.politica_servicio
+    : acompJson.politica_servicio && typeof acompJson.politica_servicio === 'object'
+      ? acompJson.politica_servicio.resumen || ''
+      : '';
 const RELATION_TYPES = [
   'part_of',
   'requires',
@@ -279,6 +294,81 @@ const RELATION_TYPES = [
             <span class="font-semibold text-[var(--color-text)] block mb-1">Competencias asociadas (JSON)</span>
             <textarea name="competencias_tags_json" rows="3" class="w-full ui-control font-mono text-[11px]">{competenciasJsonStr}</textarea>
           </div>
+
+          <fieldset
+            id="fieldset-acompanamiento"
+            class={`space-y-3 rounded-lg border border-[var(--color-border)] p-3 ${rec.tipo_recurso === 'acompanamiento' ? '' : 'hidden'}`}
+          >
+            <legend class="px-1 text-xs font-bold text-[var(--color-text)]">Definición canónica de acompañamiento (KH-11.1)</legend>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Subtipo</span>
+                <select name="acomp_subtipo" class="mt-1 w-full ui-control">
+                  <option value="">Selecciona subtipo</option>
+                  {ACOMPANAMIENTO_SUBTYPES.map((st) => <option value={st} selected={st === acompJson.subtipo}>{st}</option>)}
+                </select>
+              </label>
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Formato de participación</span>
+                <select name="acomp_formato_participacion" class="mt-1 w-full ui-control">
+                  {ACOMPANAMIENTO_PARTICIPATION_FORMATS.map((fmt) => <option value={fmt} selected={fmt === (acompJson.formato_participacion || 'individual')}>{fmt}</option>)}
+                </select>
+              </label>
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Modo de agendamiento</span>
+                <select name="acomp_modo_agendamiento" class="mt-1 w-full ui-control">
+                  <option value="">Selecciona modo</option>
+                  {ACOMPANAMIENTO_SCHEDULING_MODES.map((am) => <option value={am} selected={am === acompJson.modo_agendamiento}>{am}</option>)}
+                </select>
+              </label>
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Momento de reserva</span>
+                <select name="acomp_momento_reserva" class="mt-1 w-full ui-control">
+                  {ACOMPANAMIENTO_BOOKING_MOMENTS.map((bm) => <option value={bm} selected={bm === (acompJson.momento_reserva || 'despues_compra')}>{bm}</option>)}
+                </select>
+              </label>
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Patrón de prestación</span>
+                <select name="acomp_patron_prestacion" class="mt-1 w-full ui-control">
+                  {ACOMPANAMIENTO_DELIVERY_PATTERNS.map((dp) => <option value={dp} selected={dp === (acompJson.patron_prestacion || 'encuentro_unico')}>{dp}</option>)}
+                </select>
+              </label>
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Modo comercial</span>
+                <select name="acomp_modo_comercial" class="mt-1 w-full ui-control">
+                  {ACOMPANAMIENTO_COMMERCIAL_MODES.map((cm) => <option value={cm} selected={cm === (acompJson.modo_comercial || 'autonomo')}>{cm}</option>)}
+                </select>
+              </label>
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Duración (minutos)</span>
+                <input type="number" min="1" max="480" name="acomp_duracion_minutos" value={acompJson.duracion_minutos ?? ''} class="mt-1 w-full ui-control" />
+              </label>
+              <label class="block">
+                <span class="font-semibold text-[var(--color-text)]">Responsable de curaduría</span>
+                <input type="text" name="acomp_responsable_curaduria" value={acompJson.responsable_curaduria ?? ''} class="mt-1 w-full ui-control" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Alcance</span>
+              <input type="text" name="acomp_alcance" value={acompJson.alcance ?? ''} class="mt-1 w-full ui-control" />
+            </label>
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Metodología</span>
+              <textarea name="acomp_metodologia" rows="2" class="mt-1 w-full ui-control">{acompJson.metodologia ?? ''}</textarea>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Objetivos (uno por línea)</span>
+              <textarea name="acomp_objetivos" rows="2" class="mt-1 w-full ui-control">{acompObjetivosText}</textarea>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Límites (uno por línea)</span>
+              <textarea name="acomp_limites" rows="2" class="mt-1 w-full ui-control">{acompLimitesText}</textarea>
+            </label>
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Política de servicio</span>
+              <input type="text" name="acomp_politica_servicio" value={acompPoliticaText} class="mt-1 w-full ui-control" />
+            </label>
+          </fieldset>
 
           <button type="submit" class="ui-button cursor-pointer">
             Guardar metadatos del recurso
@@ -706,6 +796,14 @@ const RELATION_TYPES = [
       if (logEl) logEl.textContent = JSON.stringify(obj, null, 2);
     };
 
+    const tipoRecursoSelect = document.querySelector('#form-recurso-meta select[name="tipo_recurso"]');
+    const acompFieldset = document.getElementById('fieldset-acompanamiento');
+    tipoRecursoSelect?.addEventListener('change', () => {
+      if (acompFieldset) {
+        acompFieldset.classList.toggle('hidden', tipoRecursoSelect.value !== 'acompanamiento');
+      }
+    });
+
     document.getElementById('form-recurso-meta')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const form = ev.target;
@@ -720,11 +818,15 @@ const RELATION_TYPES = [
         return;
       }
 
+      const splitLines = (val) => String(val || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const tipoSeleccionado = String(fd.get('tipo_recurso') || '').trim();
+      const duracionRaw = String(fd.get('acomp_duracion_minutos') || '').trim();
+
       const payload = {
         documentId: fd.get('documentId'),
         slug: fd.get('slug'),
         titulo: fd.get('titulo'),
-        tipo_recurso: fd.get('tipo_recurso'),
+        tipo_recurso: tipoSeleccionado,
         modalidad_entrega: fd.get('modalidad_entrega'),
         licencia_tipo: fd.get('licencia_tipo') || null,
         estado_editorial: fd.get('estado_editorial'),
@@ -737,6 +839,25 @@ const RELATION_TYPES = [
         anclas_sitio: fd.getAll('anclas_sitio'),
         objetivos_aplicacion_json: objetivos,
         competencias_tags_json: competencias,
+        ...(tipoSeleccionado === 'acompanamiento'
+          ? {
+              acompanamiento_json: {
+                subtipo: String(fd.get('acomp_subtipo') || '').trim() || null,
+                formato_participacion: String(fd.get('acomp_formato_participacion') || 'individual').trim(),
+                modo_agendamiento: String(fd.get('acomp_modo_agendamiento') || '').trim() || null,
+                momento_reserva: String(fd.get('acomp_momento_reserva') || 'despues_compra').trim(),
+                patron_prestacion: String(fd.get('acomp_patron_prestacion') || 'encuentro_unico').trim(),
+                modo_comercial: String(fd.get('acomp_modo_comercial') || 'autonomo').trim(),
+                duracion_minutos: duracionRaw ? Number(duracionRaw) : null,
+                responsable_curaduria: String(fd.get('acomp_responsable_curaduria') || '').trim() || null,
+                alcance: String(fd.get('acomp_alcance') || '').trim() || null,
+                metodologia: String(fd.get('acomp_metodologia') || '').trim() || null,
+                objetivos: splitLines(fd.get('acomp_objetivos')),
+                limites: splitLines(fd.get('acomp_limites')),
+                politica_servicio: String(fd.get('acomp_politica_servicio') || '').trim() || null,
+              },
+            }
+          : {}),
       };
 
       const res = await fetch('/api/operacion/recursos', {

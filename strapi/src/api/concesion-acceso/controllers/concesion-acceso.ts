@@ -35,14 +35,22 @@ function computeOriginDedupKey(input: {
   ofertaCodigo: string;
   subjectKey: string;
   recursoId: string;
+  lineaId?: string;
+  componenteId?: string;
 }): string {
-  const canonical = [
+  const baseSegments = [
     input.origenActivacion.trim(),
     input.referenciaExterna.trim(),
     input.ofertaCodigo.trim(),
     input.subjectKey.trim(),
     input.recursoId.trim(),
-  ].join('|');
+  ];
+  const cleanLine = String(input.lineaId || '').trim();
+  const cleanComp = String(input.componenteId || '').trim();
+  if (cleanLine || cleanComp) {
+    baseSegments.push(cleanLine, cleanComp);
+  }
+  const canonical = baseSegments.join('|');
   return createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
@@ -296,7 +304,28 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
         let anyOutOfOrder = false;
         let lastReviewReason: string | null = null;
 
+        if (
+          isActivation &&
+          body.snapshotTotalMinor !== undefined &&
+          body.snapshotTotalMinor !== null &&
+          rawItems.every((it) => it.amountInCents !== undefined && it.amountInCents !== null)
+        ) {
+          const itemsSum = rawItems.reduce((acc, it) => acc + Number(it.amountInCents || 0), 0);
+          const expectedSnapshotTotal = Number(body.snapshotTotalMinor);
+          const snapCurrency = cleanStr(body.currency || 'COP').toUpperCase();
+          if (
+            snapCurrency !== 'COP' ||
+            !Number.isFinite(itemsSum) ||
+            !Number.isFinite(expectedSnapshotTotal) ||
+            itemsSum !== expectedSnapshotTotal
+          ) {
+            anyReview = true;
+            lastReviewReason = 'snapshot_amount_mismatch';
+          }
+        }
+
         for (const item of rawItems) {
+          if (lastReviewReason === 'snapshot_amount_mismatch') break;
           const itemRecursoDocId = cleanStr(item.recursoDocumentId);
           const itemRecursoSlug = cleanStr(item.recursoSlug);
           const itemProgDocId = cleanStr(item.programaDocumentId);
@@ -304,6 +333,8 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
           const itemEdicionDocId = cleanStr(item.edicionDocumentId);
           const itemEdicionCodigo = cleanStr(item.edicionCodigo);
           const itemOfferCode = cleanStr(item.offerCode) || globalOfferCode;
+          const itemLineaId = cleanStr(item.lineaId || body.lineaId);
+          const itemComponenteId = cleanStr(item.componenteId || body.componenteId);
 
           // Resolver recurso_conocimiento (y programa si corresponde)
           let recurso: any = null;
@@ -456,19 +487,26 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
               lastReviewReason = 'presale_disabled_v1';
               continue;
             }
-            const hasAmount = body.amountInCents !== undefined && body.amountInCents !== null && body.amountInCents !== '';
+            const itemAmountRaw = item.amountInCents !== undefined && item.amountInCents !== null ? item.amountInCents : body.amountInCents;
+            const hasAmount = itemAmountRaw !== undefined && itemAmountRaw !== null && itemAmountRaw !== '';
             const hasMontoCop = body.montoCop !== undefined && body.montoCop !== null && body.montoCop !== '';
             const hasCurrency = cleanStr(body.currency) !== '';
+            const autorizadoMontoCero = item.autorizadoMontoCero === true || body.autorizadoMontoCero === true;
             if (oferta && (hasAmount || hasMontoCop || hasCurrency)) {
               const expectedCurrency = cleanStr(oferta.moneda || 'COP').toUpperCase() || 'COP';
               const actualCurrency = cleanStr(body.currency || expectedCurrency).toUpperCase();
               const expectedCents = Math.round(Number(oferta.precio_cop || 0) * 100);
               const providedCents = hasAmount
-                ? Number(body.amountInCents)
+                ? Number(itemAmountRaw)
                 : hasMontoCop
                   ? Math.round(Number(body.montoCop) * 100)
                   : expectedCents;
-              if (actualCurrency !== expectedCurrency || !Number.isFinite(providedCents) || providedCents !== expectedCents) {
+              const zeroAuthorizedOk = providedCents === 0 && autorizadoMontoCero;
+              if (
+                actualCurrency !== expectedCurrency ||
+                !Number.isFinite(providedCents) ||
+                (!zeroAuthorizedOk && providedCents !== expectedCents)
+              ) {
                 anyReview = true;
                 lastReviewReason = 'payment_amount_or_currency_mismatch';
                 continue;
@@ -495,6 +533,8 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
             ofertaCodigo: effectiveOfferCode,
             subjectKey,
             recursoId: recurso.documentId,
+            lineaId: itemLineaId,
+            componenteId: itemComponenteId,
           });
 
           const existingByDedup = await strapi.documents(CONCESION_UID).findMany({
@@ -560,10 +600,11 @@ export default factories.createCoreController(CONCESION_UID, ({ strapi }) => ({
               if (!firstQrToken) firstQrToken = matricula.qr_token || null;
             }
 
+            const tipoRecurso = cleanStr(recurso.tipo_recurso);
             const needsQrForGrant = Boolean(
               (edicion && edicion.requiere_qr !== false) ||
-                ['taller', 'evento', 'actividad'].includes(cleanStr(recurso.tipo_recurso)) ||
-                ['presencial', 'hibrido'].includes(cleanStr(recurso.modalidad_entrega)),
+                ['taller', 'evento', 'actividad'].includes(tipoRecurso) ||
+                (tipoRecurso !== 'acompanamiento' && ['presencial', 'hibrido'].includes(cleanStr(recurso.modalidad_entrega))),
             );
             const grantQrToken = targetGrant?.qr_token || matricula?.qr_token || (needsQrForGrant ? generarQrToken() : null);
             const itemSlot =

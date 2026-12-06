@@ -2,7 +2,7 @@
 import AvailabilityBadge from './AvailabilityBadge.astro';
 import ResourceSharePanel from './ResourceSharePanel.astro';
 import Icon from '../ui/Icon.astro';
-import { activoDescargable, derivarFicha, precioFicha, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
+import { activoDescargable, derivarFicha, derivarOpcionesAdquisicion, precioFicha, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
 interface Props {
   recurso: Record<string, any>;
@@ -13,10 +13,11 @@ interface Props {
 const { recurso, activeGrantEntry = null, matricula = null, appPublicUrl } = Astro.props;
 // Qué es el recurso, cuánto cuesta y si ya se tiene: se decide en el core de la ficha para que este
 // panel y el diálogo de inscripción no puedan mostrar importes o llamadas a la acción contradictorios.
-const { isDownloadable, isEvent, isPresencial, isFreeOffer, ediciones: editions } = derivarFicha(recurso);
+const { isDownloadable, isEvent, isAcompanamiento, isPresencial, isFreeOffer, ediciones: editions } = derivarFicha(recurso);
 const hasAccess = tieneAcceso(activeGrantEntry, matricula);
 const primaryAsset = activoDescargable(versionesAccesibles(activeGrantEntry));
 const price = precioFicha(recurso);
+const opciones = derivarOpcionesAdquisicion(recurso, { hasAccess });
 ---
 
 <div class="space-y-4">
@@ -31,9 +32,33 @@ const price = precioFicha(recurso);
         <a href="/mi-aprendizaje" class="ui-button-secondary w-full"><Icon name="biblioteca" class="h-4 w-4 shrink-0" />Ver versiones y licencia en Mi Biblioteca</a>
       </div>
     ) : recurso.adquirible ? (
-      <button type="button" data-open-enroll-modal class="ui-button mt-4 w-full">{isDownloadable ? 'Descargar recurso' : isEvent || isPresencial ? 'Reservar cupo' : recurso.tipoRecurso === 'programa_ruta' && isFreeOffer ? 'Iniciar ruta' : 'Inscribirme'}</button>
+      <div class="mt-4 space-y-3">
+        {opciones.opcionesBase.length > 1 && (
+          <div class="ui-field text-xs">
+            <label for="variant-offer-select">Opción de adquisición</label>
+            <select id="variant-offer-select" class="ui-control">
+              {opciones.opcionesBase.map((of: any) => (
+                <option value={of.codigo}>{of.titulo}{of.sesionesIncluidas > 0 ? ` (${of.sesionesIncluidas} sesiones)` : ''}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        <button type="button" data-open-enroll-modal data-offer-code={recurso.ofertaPrincipalCodigo || ''} class="ui-button w-full">{isDownloadable ? 'Descargar recurso' : isAcompanamiento ? 'Solicitar acompañamiento' : isEvent || isPresencial ? 'Reservar cupo' : recurso.tipoRecurso === 'programa_ruta' && isFreeOffer ? 'Iniciar ruta' : 'Inscribirme'}</button>
+      </div>
     ) : (
-      <div id="unavailable-notice" class="ui-alert mt-4" data-tone="warning"><p class="font-semibold">{recurso.disponibilidadLabel}</p><p class="mt-1 text-xs">Este recurso aún no está habilitado para adquisición directa. Puedes guardarlo para revisarlo luego.</p></div>
+      <div id="unavailable-notice" role="status" class="ui-alert mt-4" data-tone="warning"><p class="font-semibold">{recurso.disponibilidadLabel}</p><p class="mt-1 text-xs">{isAcompanamiento ? 'Este acompañamiento aún no está habilitado para adquisición directa.' : 'Este recurso aún no está habilitado para adquisición directa. Puedes guardarlo para revisarlo luego.'}</p></div>
+    )}
+    {hasAccess && opciones.mostrarComplementosAcompanamiento && (
+      <div class="mt-4 space-y-2 border-t border-[var(--color-border)] pt-3">
+        <p class="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Acompañamiento adicional</p>
+        {opciones.opcionesAcompanamientoAdicional.map((of: any) => (
+          <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3 text-xs space-y-2">
+            <p class="font-semibold text-[var(--color-text)]">{of.titulo}{of.sesionesIncluidas > 0 ? ` · ${of.sesionesIncluidas} sesiones` : ''}</p>
+            {of.condicionesResumen && <p class="text-[var(--color-text-muted)]">{of.condicionesResumen}</p>}
+            <button type="button" data-open-enroll-modal data-offer-code={of.codigo} class="ui-button-secondary w-full">Adquirir acompañamiento adicional</button>
+          </div>
+        ))}
+      </div>
     )}
   </article>
 

@@ -1,8 +1,9 @@
 import { verifyCanonicalRequest } from './hmac.mjs';
+import { planV2EntitlementOperationFromWebhook } from './kh11-v2-grant-core.mjs';
 import { createMagicLinkToken } from './portal-auth';
 import { sendEnrollmentWelcomeEmail } from './correo';
 import { notificarEventoFormacion } from './notificar';
-import { strapiAction } from './strapi';
+import { strapiAction, strapiFetch } from './strapi';
 
 export async function handleReservasGrantWebhook(request: Request): Promise<Response> {
   const json = (body: unknown, status = 200) =>
@@ -41,6 +42,47 @@ export async function handleReservasGrantWebhook(request: Request): Promise<Resp
       ...body,
       origen: body.origen === 'iwagranja' || body.origen === 'admin' ? body.origen : 'reservas',
     });
+
+    let entitlementResult: Record<string, any> | null = null;
+    if (result.ok && !result.ignoredOutOfOrder && !result.reviewRequired) {
+      const entitlementPlan = planV2EntitlementOperationFromWebhook(body);
+      if (entitlementPlan?.action === 'otorgar') {
+        let recursoDocumentId = entitlementPlan.payload.recursoDocumentId || null;
+        if (!recursoDocumentId && entitlementPlan.payload.recursoSlug) {
+          const recRes = await strapiFetch<Record<string, any>>('recursos-conocimiento', {
+            filters: { slug: { $eq: entitlementPlan.payload.recursoSlug } },
+            pagination: { pageSize: 1 },
+          }).catch(() => ({ data: [] }));
+          recursoDocumentId = recRes.data?.[0]?.documentId || null;
+        }
+        entitlementResult = await strapiAction<Record<string, any>>('derechos-acompanamiento/otorgar', 'POST', {
+          ...entitlementPlan.payload,
+          ...(recursoDocumentId ? { recursoDocumentId } : {}),
+          ...(result.grantDocumentId ? { concesionAccesoDocumentId: result.grantDocumentId } : {}),
+        });
+      } else if (entitlementPlan?.action === 'revocar') {
+        const dRes = await strapiFetch<Record<string, any>>('derechos-acompanamiento', {
+          filters: { origin_key: { $eq: entitlementPlan.originKey } },
+          pagination: { pageSize: 1 },
+        });
+        const existingRight = dRes.data?.[0];
+        if (existingRight?.documentId && Number(existingRight.unidades_disponibles ?? 0) > 0) {
+          const revocableQty = Math.min(
+            Number(existingRight.unidades_disponibles),
+            Number(entitlementPlan.payload.cantidad || 1),
+          );
+          entitlementResult = await strapiAction<Record<string, any>>('derechos-acompanamiento/operar', 'POST', {
+            derechoDocumentId: existingRight.documentId,
+            operacionId: entitlementPlan.payload.operacionId,
+            tipoMovimiento: 'revocar',
+            cantidad: revocableQty,
+            motivo: entitlementPlan.payload.motivo,
+          });
+        } else {
+          entitlementResult = { ok: true, skipped: true, reason: 'no_available_balance_to_revoke' };
+        }
+      }
+    }
 
     const email = typeof body?.cliente?.email === 'string' ? body.cliente.email.trim().toLowerCase() : '';
     const nombre =
@@ -118,6 +160,7 @@ export async function handleReservasGrantWebhook(request: Request): Promise<Resp
       grantCodigo: result.grantCodigo || null,
       grants: Array.isArray(result.grants) ? result.grants : [],
       matriculaCodigo: result.matriculaCodigo || null,
+      ...(entitlementResult ? { entitlementResult } : {}),
     });
   } catch (err: any) {
     console.error('[integrations/reservas/access-grant] Error:', err?.message || err);

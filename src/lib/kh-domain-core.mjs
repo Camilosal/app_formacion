@@ -12,6 +12,52 @@ export const RESOURCE_TYPES = [
   'taller',
   'evento',
   'actividad',
+  'acompanamiento',
+];
+
+export const ACOMPANAMIENTO_SUBTYPES = [
+  'coaching',
+  'mentoria',
+  'asesoria_tecnica',
+  'tutoria',
+  'revision_experta',
+  'clinica_casos',
+  'acompanamiento_campo',
+  'facilitacion',
+];
+
+export const ACOMPANAMIENTO_PARTICIPATION_FORMATS = [
+  'individual',
+  'grupal',
+  'equipo',
+  'familiar',
+  'comunitaria',
+  'institucional',
+];
+
+export const ACOMPANAMIENTO_SCHEDULING_MODES = [
+  'no_requerido',
+  'fecha_fija',
+  'disponibilidad',
+  'coordinacion_previa',
+];
+
+export const ACOMPANAMIENTO_BOOKING_MOMENTS = [
+  'antes_compra',
+  'despues_compra',
+];
+
+export const ACOMPANAMIENTO_DELIVERY_PATTERNS = [
+  'encuentro_unico',
+  'paquete',
+  'periodico',
+  'condicionado_hitos',
+];
+
+export const ACOMPANAMIENTO_COMMERCIAL_MODES = [
+  'autonomo',
+  'incluido',
+  'adicional',
 ];
 
 export const DELIVERY_MODALITIES = [
@@ -108,14 +154,22 @@ export function computeOriginDedupKey({
   ofertaCodigo = '',
   subjectKey,
   recursoId,
+  lineaId = '',
+  componenteId = '',
 }) {
-  const canonical = [
+  const baseSegments = [
     String(origenActivacion || '').trim(),
     String(referenciaExterna || '').trim(),
     String(ofertaCodigo || '').trim(),
     String(subjectKey || '').trim(),
     String(recursoId || '').trim(),
-  ].join('|');
+  ];
+  const cleanLine = String(lineaId || '').trim();
+  const cleanComp = String(componenteId || '').trim();
+  if (cleanLine || cleanComp) {
+    baseSegments.push(cleanLine, cleanComp);
+  }
+  const canonical = baseSegments.join('|');
   return crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
@@ -223,12 +277,279 @@ export function validateRelationGraph({ existingEdges = [], newEdge }) {
   return { ok: true };
 }
 
+export function isKh11FlagEnabled(flagName, env = process.env) {
+  const key = String(flagName || '').trim();
+  if (!key || !env || typeof env !== 'object') return false;
+  return String(env[key] || '').trim().toLowerCase() === 'true';
+}
+
+function normalizeStringList(raw) {
+  if (raw === undefined || raw === null) return [];
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item || '').trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    return raw
+      .split(/\r?\n|;/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return null;
+}
+
+function isPlainObject(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+/**
+ * Valida y normaliza la definición canónica de un recurso de acompañamiento (KH-11.1).
+ */
+export function validateAcompanamientoDefinition(raw) {
+  if (raw === undefined || raw === null) {
+    return { ok: true, errors: [], normalized: null };
+  }
+  if (!isPlainObject(raw)) {
+    return { ok: false, errors: ['acompanamiento_json debe ser un objeto JSON'], normalized: null };
+  }
+
+  const errors = [];
+  const subtipo = raw.subtipo !== undefined && raw.subtipo !== null ? String(raw.subtipo).trim() : null;
+  if (subtipo && !ACOMPANAMIENTO_SUBTYPES.includes(subtipo)) {
+    errors.push(`subtipo inválido: ${subtipo}`);
+  }
+
+  const objetivos = normalizeStringList(raw.objetivos);
+  if (objetivos === null) {
+    errors.push('objetivos debe ser un arreglo o texto separable');
+  }
+
+  const limites = normalizeStringList(raw.limites);
+  if (limites === null) {
+    errors.push('limites debe ser un arreglo o texto separable');
+  }
+
+  let duracionMinutos = null;
+  if (raw.duracion_minutos !== undefined && raw.duracion_minutos !== null && raw.duracion_minutos !== '') {
+    const parsedDur = Number(raw.duracion_minutos);
+    if (!Number.isInteger(parsedDur) || parsedDur <= 0 || parsedDur > 480) {
+      errors.push('duracion_minutos debe ser un entero entre 1 y 480');
+    } else {
+      duracionMinutos = parsedDur;
+    }
+  }
+
+  const formatoParticipacion =
+    raw.formato_participacion !== undefined && raw.formato_participacion !== null && String(raw.formato_participacion).trim() !== ''
+      ? String(raw.formato_participacion).trim()
+      : 'individual';
+  if (!ACOMPANAMIENTO_PARTICIPATION_FORMATS.includes(formatoParticipacion)) {
+    errors.push(`formato_participacion inválido: ${formatoParticipacion}`);
+  }
+
+  const modoAgendamiento =
+    raw.modo_agendamiento !== undefined && raw.modo_agendamiento !== null && String(raw.modo_agendamiento).trim() !== ''
+      ? String(raw.modo_agendamiento).trim()
+      : null;
+  if (modoAgendamiento && !ACOMPANAMIENTO_SCHEDULING_MODES.includes(modoAgendamiento)) {
+    errors.push(`modo_agendamiento inválido: ${modoAgendamiento}`);
+  }
+
+  const momentoReserva =
+    raw.momento_reserva !== undefined && raw.momento_reserva !== null && String(raw.momento_reserva).trim() !== ''
+      ? String(raw.momento_reserva).trim()
+      : 'despues_compra';
+  if (!ACOMPANAMIENTO_BOOKING_MOMENTS.includes(momentoReserva)) {
+    errors.push(`momento_reserva inválido: ${momentoReserva}`);
+  }
+
+  const patronPrestacion =
+    raw.patron_prestacion !== undefined && raw.patron_prestacion !== null && String(raw.patron_prestacion).trim() !== ''
+      ? String(raw.patron_prestacion).trim()
+      : 'encuentro_unico';
+  if (!ACOMPANAMIENTO_DELIVERY_PATTERNS.includes(patronPrestacion)) {
+    errors.push(`patron_prestacion inválido: ${patronPrestacion}`);
+  }
+
+  const modoComercial =
+    raw.modo_comercial !== undefined && raw.modo_comercial !== null && String(raw.modo_comercial).trim() !== ''
+      ? String(raw.modo_comercial).trim()
+      : 'autonomo';
+  if (!ACOMPANAMIENTO_COMMERCIAL_MODES.includes(modoComercial)) {
+    errors.push(`modo_comercial inválido: ${modoComercial}`);
+  }
+
+  let capacidadSimultanea = null;
+  if (raw.capacidad_simultanea !== undefined && raw.capacidad_simultanea !== null && raw.capacidad_simultanea !== '') {
+    const parsedCap = Number(raw.capacidad_simultanea);
+    if (!Number.isInteger(parsedCap) || parsedCap < 1) {
+      errors.push('capacidad_simultanea debe ser un entero mayor o igual a 1');
+    } else {
+      capacidadSimultanea = parsedCap;
+    }
+  }
+
+  let politicaServicio = null;
+  if (raw.politica_servicio !== undefined && raw.politica_servicio !== null && raw.politica_servicio !== '') {
+    if (typeof raw.politica_servicio === 'string') {
+      politicaServicio = raw.politica_servicio.trim() || null;
+    } else if (isPlainObject(raw.politica_servicio)) {
+      const cleanPol = {};
+      for (const k of ['cancelacion', 'reprogramacion', 'inasistencia', 'vigencia', 'resumen']) {
+        if (raw.politica_servicio[k] !== undefined && raw.politica_servicio[k] !== null) {
+          const val = String(raw.politica_servicio[k]).trim();
+          if (val) cleanPol[k] = val;
+        }
+      }
+      politicaServicio = Object.keys(cleanPol).length > 0 ? cleanPol : {};
+    } else {
+      errors.push('politica_servicio debe ser texto u objeto JSON');
+    }
+  }
+
+  let especialistaHabilitado = null;
+  if (raw.especialista_habilitado !== undefined && raw.especialista_habilitado !== null) {
+    if (!isPlainObject(raw.especialista_habilitado)) {
+      errors.push('especialista_habilitado debe ser un objeto JSON');
+    } else {
+      especialistaHabilitado = {
+        habilitado: raw.especialista_habilitado.habilitado === true,
+        especialista_id: raw.especialista_habilitado.especialista_id ? String(raw.especialista_habilitado.especialista_id).trim() : null,
+        prestador_id: raw.especialista_habilitado.prestador_id ? String(raw.especialista_habilitado.prestador_id).trim() : null,
+        nombre: raw.especialista_habilitado.nombre ? String(raw.especialista_habilitado.nombre).trim() : null,
+        vigencia_hasta: raw.especialista_habilitado.vigencia_hasta ? String(raw.especialista_habilitado.vigencia_hasta).trim() : null,
+      };
+    }
+  }
+
+  let capacidadOperativa = null;
+  if (raw.capacidad_operativa !== undefined && raw.capacidad_operativa !== null) {
+    if (!isPlainObject(raw.capacidad_operativa)) {
+      errors.push('capacidad_operativa debe ser un objeto JSON');
+    } else {
+      capacidadOperativa = {
+        verificada: raw.capacidad_operativa.verificada === true,
+        mecanismo_coordinacion: raw.capacidad_operativa.mecanismo_coordinacion
+          ? String(raw.capacidad_operativa.mecanismo_coordinacion).trim()
+          : null,
+        zona_horaria: raw.capacidad_operativa.zona_horaria ? String(raw.capacidad_operativa.zona_horaria).trim() : null,
+        prestador_id: raw.capacidad_operativa.prestador_id ? String(raw.capacidad_operativa.prestador_id).trim() : null,
+      };
+    }
+  }
+
+  const normalized = {
+    subtipo: subtipo || null,
+    objetivos: objetivos || [],
+    alcance: raw.alcance ? String(raw.alcance).trim() : null,
+    metodologia: raw.metodologia ? String(raw.metodologia).trim() : null,
+    limites: limites || [],
+    duracion_minutos: duracionMinutos,
+    formato_participacion: formatoParticipacion,
+    modo_agendamiento: modoAgendamiento,
+    momento_reserva: momentoReserva,
+    patron_prestacion: patronPrestacion,
+    modo_comercial: modoComercial,
+    capacidad_simultanea: capacidadSimultanea,
+    responsable_curaduria: raw.responsable_curaduria ? String(raw.responsable_curaduria).trim() : null,
+    politica_servicio: politicaServicio,
+    especialista_habilitado: especialistaHabilitado,
+    capacidad_operativa: capacidadOperativa,
+  };
+
+  return { ok: errors.length === 0, errors, normalized };
+}
+
+/**
+ * Evalúa gobernanza editorial y operativa mínima de un recurso `acompanamiento`.
+ */
+export function evaluateAcompanamientoGovernance(recurso, { now = new Date() } = {}) {
+  const defCheck = validateAcompanamientoDefinition(recurso?.acompanamiento_json ?? null);
+  const norm = defCheck.normalized;
+  const blockers = [];
+  const missingFields = [];
+
+  if (!defCheck.ok || !norm) {
+    missingFields.push('subtipo', 'objetivos', 'metodologia', 'limites', 'duracion_minutos', 'modo_agendamiento');
+    blockers.push('acompanamiento_definicion_incompleta');
+    blockers.push('acompanamiento_sin_responsable');
+    blockers.push('acompanamiento_sin_especialista_habilitado');
+    blockers.push('acompanamiento_sin_capacidad_operativa');
+    blockers.push('acompanamiento_sin_politica_servicio');
+    return { ok: false, blockers, missingFields, normalized: norm };
+  }
+
+  if (!norm.subtipo) missingFields.push('subtipo');
+  if (!Array.isArray(norm.objetivos) || norm.objetivos.length === 0) missingFields.push('objetivos');
+  if (!norm.metodologia) missingFields.push('metodologia');
+  if (!Array.isArray(norm.limites) || norm.limites.length === 0) missingFields.push('limites');
+  if (!norm.duracion_minutos || norm.duracion_minutos <= 0) missingFields.push('duracion_minutos');
+  if (!ACOMPANAMIENTO_PARTICIPATION_FORMATS.includes(norm.formato_participacion)) {
+    missingFields.push('formato_participacion');
+  }
+  if (!norm.modo_agendamiento) missingFields.push('modo_agendamiento');
+
+  if (missingFields.length > 0) {
+    blockers.push('acompanamiento_definicion_incompleta');
+  }
+
+  const gob = isPlainObject(recurso?.gobernanza_json) ? recurso.gobernanza_json : {};
+  const proc = isPlainObject(recurso?.procedencia_json) ? recurso.procedencia_json : {};
+  const responsable = String(norm.responsable_curaduria || gob.autorResponsable || proc.autor || '').trim();
+  if (!responsable) {
+    blockers.push('acompanamiento_sin_responsable');
+  }
+
+  const esp = norm.especialista_habilitado;
+  let specialistOk = Boolean(esp && esp.habilitado === true && esp.especialista_id);
+  if (specialistOk && esp.vigencia_hasta) {
+    const expMs = new Date(esp.vigencia_hasta).getTime();
+    const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+    if (!Number.isFinite(expMs) || expMs <= nowMs) {
+      specialistOk = false;
+    }
+  }
+  if (!specialistOk) {
+    blockers.push('acompanamiento_sin_especialista_habilitado');
+  }
+
+  const cap = norm.capacidad_operativa;
+  let capacityOk = false;
+  if (norm.modo_agendamiento === 'no_requerido') {
+    capacityOk = Boolean(cap && (cap.verificada === true || cap.mecanismo_coordinacion));
+  } else if (norm.modo_agendamiento === 'coordinacion_previa') {
+    capacityOk = Boolean(cap && cap.verificada === true && cap.zona_horaria);
+  } else if (norm.modo_agendamiento === 'disponibilidad' || norm.modo_agendamiento === 'fecha_fija') {
+    const prestadorId = cap?.prestador_id || esp?.prestador_id;
+    capacityOk = Boolean(cap && cap.verificada === true && cap.zona_horaria && prestadorId);
+  }
+  if (!capacityOk) {
+    blockers.push('acompanamiento_sin_capacidad_operativa');
+  }
+
+  const pol = norm.politica_servicio;
+  const policyOk =
+    typeof pol === 'string'
+      ? pol.trim().length > 0
+      : isPlainObject(pol) && Object.values(pol).some((v) => typeof v === 'string' && v.trim().length > 0);
+  if (!policyOk) {
+    blockers.push('acompanamiento_sin_politica_servicio');
+  }
+
+  return {
+    ok: blockers.length === 0,
+    blockers,
+    missingFields,
+    normalized: norm,
+  };
+}
+
 export function evaluateReleaseReadiness({
   recurso,
   versionVigente = null,
   activos = [],
   oferta = null,
   ediciones = [],
+  kh11CheckoutEnabled = isKh11FlagEnabled('KH11_CHECKOUT_ENABLED'),
 }) {
   const blockers = [];
 
@@ -279,10 +600,35 @@ export function evaluateReleaseReadiness({
     }
   }
 
+  if (tipo === 'acompanamiento') {
+    const acompGov = evaluateAcompanamientoGovernance(recurso);
+    for (const blocker of acompGov.blockers) {
+      if (!blockers.includes(blocker)) {
+        blockers.push(blocker);
+      }
+    }
+    if (!kh11CheckoutEnabled) {
+      blockers.push('venta_acompanamiento_deshabilitada');
+    }
+  }
+
   const eligible = blockers.length === 0;
   let estadoDisponibilidadVisible = 'disponible';
   if (!eligible) {
-    if (blockers.includes('sin_activos_privados_reales') || blockers.includes('sin_version_vigente_publicada')) {
+    if (
+      blockers.includes('acompanamiento_definicion_incompleta') ||
+      blockers.includes('acompanamiento_sin_responsable') ||
+      blockers.includes('acompanamiento_sin_especialista_habilitado') ||
+      blockers.includes('acompanamiento_sin_capacidad_operativa') ||
+      blockers.includes('acompanamiento_sin_politica_servicio')
+    ) {
+      estadoDisponibilidadVisible = 'en_preparacion';
+    } else if (blockers.includes('venta_acompanamiento_deshabilitada')) {
+      estadoDisponibilidadVisible =
+        recurso?.estado_produccion === 'en_revision_tecnica' || recurso?.estado_produccion === 'en_revision_editorial'
+          ? 'en_preparacion'
+          : 'proximamente';
+    } else if (blockers.includes('sin_activos_privados_reales') || blockers.includes('sin_version_vigente_publicada')) {
       estadoDisponibilidadVisible =
         recurso?.estado_produccion === 'en_revision_tecnica' || recurso?.estado_produccion === 'en_revision_editorial'
           ? 'en_preparacion'

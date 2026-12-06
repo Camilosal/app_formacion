@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import { isKh11FlagEnabled } from '../../../lib/kh-domain-core.mjs';
+import { buildSignedOfferSnapshotForCheckout } from '../../../lib/kh11-commerce-core.mjs';
 import {
   classifyEventBookingMode,
   resolveEditionAvailabilityRange,
@@ -72,6 +74,17 @@ export const POST: APIRoute = async ({ request }) => {
 
   if (!bundle) {
     return json({ ok: false, error: 'Recurso no encontrado.' }, 404);
+  }
+
+  if (bundle.recurso?.tipo_recurso === 'acompanamiento' && !isKh11FlagEnabled('KH11_CHECKOUT_ENABLED')) {
+    return json(
+      {
+        ok: false,
+        code: 'kh11_acompanamiento_sale_disabled',
+        error: 'La adquisición de acompañamientos especializados está deshabilitada en esta fase.',
+      },
+      409,
+    );
   }
 
   // Oferta, precio, moneda, licencia y versión se resuelven EXCLUSIVAMENTE en backend
@@ -191,8 +204,9 @@ export const POST: APIRoute = async ({ request }) => {
     origen: origenCliente,
   });
 
+  let estudianteDoc: Record<string, any> | null = null;
   try {
-    await upsertEstudiante({
+    estudianteDoc = await upsertEstudiante({
       email,
       nombre,
       reservasUserId: session?.reservasUserId || null,
@@ -230,6 +244,33 @@ export const POST: APIRoute = async ({ request }) => {
     licenciaTipo: bundle.recurso.licencia_tipo,
   };
 
+  let signedKh11Snapshot: Record<string, any> | null = null;
+  if (bundle.recurso?.tipo_recurso === 'acompanamiento' && isKh11FlagEnabled('KH11_CHECKOUT_ENABLED')) {
+    const beneficiarioSubjectKey = String(
+      session?.subjectKey ||
+        estudianteDoc?.subject_key ||
+        (estudianteDoc?.documentId ? `est:${estudianteDoc.documentId}` : ''),
+    ).trim();
+    const snapRes = buildSignedOfferSnapshotForCheckout({
+      bundle,
+      oferta,
+      edicion,
+      beneficiarioSubjectKey,
+      hmacSecret: process.env.FORMACION_RESERVAS_HMAC_SECRET || '',
+    });
+    if (!snapRes.ok || !snapRes.snapshot) {
+      return json(
+        {
+          ok: false,
+          code: snapRes.code || 'snapshot_error',
+          error: snapRes.errors.join('; ') || 'No se pudo generar el snapshot comercial KH-11.',
+        },
+        snapRes.code === 'missing_hmac_secret' ? 503 : 409,
+      );
+    }
+    signedKh11Snapshot = snapRes.snapshot;
+  }
+
   const targetPath = isPresencial ? '/api/reservas' : '/api/ordenes';
   const upstreamBody = isPresencial
     ? {
@@ -240,6 +281,7 @@ export const POST: APIRoute = async ({ request }) => {
         metodo_pago: 'online',
         origen_url: origenUrl,
         formacion_snapshot: resolvedSnapshot,
+        ...(signedKh11Snapshot ? { kh11_snapshot: signedKh11Snapshot } : {}),
       }
     : {
         items: [{ recurso_slug: reservasSlug, cantidad_personas: 1 }],
@@ -247,6 +289,7 @@ export const POST: APIRoute = async ({ request }) => {
         metodo_pago: 'online',
         origen_url: origenUrl,
         formacion_snapshot: resolvedSnapshot,
+        ...(signedKh11Snapshot ? { kh11_snapshot: signedKh11Snapshot } : {}),
       };
 
   try {

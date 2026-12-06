@@ -1,4 +1,5 @@
-import { evaluateReleaseReadiness } from './kh-domain-core.mjs';
+import { evaluateReleaseReadiness, isKh11FlagEnabled } from './kh-domain-core.mjs';
+import { buildImmutableOfferSku, resolveOfferReservasSlug } from './kh11-commerce-core.mjs';
 import {
   buildReservasAvailabilityConfigFromEdition,
   classifyEventBookingMode,
@@ -94,10 +95,18 @@ export function resolveReservasRecursoSlug(
   programaOrRecurso: Record<string, any>,
   edicion?: Record<string, any> | null,
   oferta?: Record<string, any> | null,
+  options?: { totalOfertasRecurso?: number },
 ): string | null {
+  if (oferta) {
+    return resolveOfferReservasSlug({
+      recurso: programaOrRecurso,
+      oferta,
+      edicion,
+      totalOfertasRecurso: options?.totalOfertasRecurso ?? 1,
+    });
+  }
   return (
     edicion?.reservas_recurso_slug ||
-    oferta?.reservas_recurso_slug ||
     programaOrRecurso?.reservas_recurso_slug ||
     (programaOrRecurso?.slug && !edicion ? `frm-${programaOrRecurso.slug}` : null)
   );
@@ -115,7 +124,10 @@ export function mapFormacionOrigenToReservas(marcaSlug?: string | null, marcaObj
   return 'iwage_granja';
 }
 
-export function mapModalidadToReservasTipo(modalidadOrTipo: string): 'taller' | 'producto' {
+export function mapModalidadToReservasTipo(modalidadOrTipo: string): 'taller' | 'producto' | 'servicio' {
+  if (modalidadOrTipo === 'acompanamiento' || modalidadOrTipo === 'servicio') {
+    return 'servicio';
+  }
   if (
     modalidadOrTipo === 'taller_presencial' ||
     modalidadOrTipo === 'cohorte_hibrida' ||
@@ -225,10 +237,36 @@ export async function syncRecursoToReservas(
       ? Number(oferta.comision_override_pct)
       : null;
 
+  const tipoReservas =
+    tipoRecurso === 'acompanamiento'
+      ? 'servicio'
+      : mapModalidadToReservasTipo(bookingMode.requiresReservasSlot || bookingMode.isEvent ? 'taller' : 'producto');
+  const canBeActive =
+    tipoRecurso === 'acompanamiento'
+      ? readiness.eligible && isKh11FlagEnabled('KH11_CHECKOUT_ENABLED')
+      : readiness.eligible;
+  const acompMeta =
+    tipoRecurso === 'acompanamiento' && recurso?.acompanamiento_json && typeof recurso.acompanamiento_json === 'object'
+      ? {
+          acompanamiento_subtipo: recurso.acompanamiento_json.subtipo || null,
+          acompanamiento_modo_agendamiento: recurso.acompanamiento_json.modo_agendamiento || null,
+          acompanamiento_formato_participacion: recurso.acompanamiento_json.formato_participacion || null,
+          acompanamiento_duracion_minutos: recurso.acompanamiento_json.duracion_minutos ?? null,
+        }
+      : {};
+
+  const skuInfo = oferta
+    ? buildImmutableOfferSku({
+        recursoSlug: recurso?.slug,
+        ofertaCodigo: oferta?.codigo,
+        revision: Number(oferta?.condiciones_comerciales_json?.sku_revision || 1),
+      })
+    : null;
+
   const payload: Record<string, unknown> = {
     nombre: edicion?.titulo ? `${recurso.titulo} (${edicion.titulo})` : recurso.titulo,
     slug: recursoSlug,
-    tipo: mapModalidadToReservasTipo(bookingMode.requiresReservasSlot || bookingMode.isEvent ? 'taller' : 'producto'),
+    tipo: tipoReservas,
     origen: mapFormacionOrigenToReservas(marcaSlug, recurso?.marca),
     origen_id: edicion?.documentId || recurso.documentId,
     origen_slug: recursoSlug,
@@ -238,8 +276,8 @@ export async function syncRecursoToReservas(
     ...(resolvedComisionOverride !== null && Number.isFinite(resolvedComisionOverride)
       ? { comision_override_pct: resolvedComisionOverride }
       : {}),
-    activo: readiness.eligible,
-    estado_publicacion: readiness.eligible ? 'publicado' : 'borrador',
+    activo: canBeActive,
+    estado_publicacion: canBeActive ? 'publicado' : 'borrador',
     capacidad_maxima: edicion?.cupo_maximo || (bookingMode.requiresReservasSlot ? 15 : 100),
     tipo_disponibilidad: tipoDisponibilidad,
     config_disponibilidad: configDisponibilidad,
@@ -250,6 +288,7 @@ export async function syncRecursoToReservas(
       formacion_slug: recurso.programa_aprendizaje?.slug || recurso.slug,
       formacion_programa_id: recurso.programa_aprendizaje?.documentId || null,
       formacion_offer_code: oferta?.codigo || null,
+      ...(skuInfo ? { formacion_sku_id: skuInfo.sku_id, formacion_sku_revision: skuInfo.sku_revision } : {}),
       formacion_disponibilidad_comercial: oferta?.disponibilidad_comercial || 'pausada',
       formacion_release_ready: readiness.eligible,
       formacion_release_blockers: readiness.blockers,
@@ -263,6 +302,7 @@ export async function syncRecursoToReservas(
       marca_origen: marcaSlug,
       tipo_marca: recurso?.marca?.tipo_marca || 'hub',
       tipo_recurso: tipoRecurso,
+      ...acompMeta,
     },
     ...(resolvedAliadoId ? { aliado_reservas_document_id: resolvedAliadoId } : {}),
   };

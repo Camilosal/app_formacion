@@ -1,0 +1,79 @@
+{
+  "kind": "collectionType",
+  "collectionName": "habilitaciones_especialistas",
+  "info": {
+    "singularName": "habilitacion-especialista",
+    "pluralName": "habilitaciones-especialistas",
+    "displayName": "Habilitación de Especialista",
+    "description": "Autorización verificable especialista-servicio, competencias, vigencia y capacidad operativa (KH-11.3)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "especialista_subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "prestador_operativo_id": {
+      "type": "string",
+      "required": true
+    },
+    "perfil_productor": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::perfil-productor.perfil-productor"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    },
+    "marca": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::marca-origen.marca-origen"
+    },
+    "aliado_reservas_id": {
+      "type": "string"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["borrador", "activa", "suspendida", "vencida", "revocada"],
+      "default": "borrador"
+    },
+    "subtipos_habilitados_json": {
+      "type": "json"
+    },
+    "modalidades_habilitadas_json": {
+      "type": "json"
+    },
+    "competencias_json": {
+      "type": "json"
+    },
+    "credenciales_json": {
+      "type": "json"
+    },
+    "vigencia_desde": {
+      "type": "datetime"
+    },
+    "vigencia_hasta": {
+      "type": "datetime"
+    },
+    "zona_horaria": {
+      "type": "string",
+      "default": "America/Bogota"
+    },
+    "capacidad_json": {
+      "type": "json"
+    },
+    "criterios_curaduria_json": {
+      "type": "json"
+    }
+  }
+}

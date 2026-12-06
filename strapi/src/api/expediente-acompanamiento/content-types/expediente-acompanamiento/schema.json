@@ -1,0 +1,140 @@
+{
+  "kind": "collectionType",
+  "collectionName": "expedientes_acompanamiento",
+  "info": {
+    "singularName": "expediente-acompanamiento",
+    "pluralName": "expedientes-acompanamiento",
+    "displayName": "Expediente de Acompañamiento",
+    "description": "Expediente pedagógico confidencial referenciado por reserva y protegido contra indexación pública/RAG (KH-11.8)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "reserva_ref": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "operacion_id": {
+      "type": "string"
+    },
+    "derecho": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::derecho-acompanamiento.derecho-acompanamiento"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    },
+    "beneficiario_subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "especialista_asignado_subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "asignacion_activa": {
+      "type": "boolean",
+      "default": true,
+      "required": true
+    },
+    "estado_prestacion": {
+      "type": "enumeration",
+      "enum": ["preparacion", "en_curso", "prestada", "cerrada", "cancelada", "no_show"],
+      "default": "preparacion",
+      "required": true
+    },
+    "asistencia_confirmada": {
+      "type": "boolean",
+      "default": false,
+      "required": true
+    },
+    "consumo_unidad_confirmado": {
+      "type": "boolean",
+      "default": false,
+      "required": true
+    },
+    "competencia_emitida": {
+      "type": "boolean",
+      "default": false,
+      "required": true
+    },
+    "objetivo_intervencion": {
+      "type": "text"
+    },
+    "contexto_beneficiario": {
+      "type": "text"
+    },
+    "alcance_intervencion": {
+      "type": "text"
+    },
+    "recursos_previos_json": {
+      "type": "json"
+    },
+    "evidencias_autorizadas_json": {
+      "type": "json"
+    },
+    "acuerdos_compartidos_json": {
+      "type": "json"
+    },
+    "proximos_pasos_json": {
+      "type": "json"
+    },
+    "resultados_seguimiento_json": {
+      "type": "json"
+    },
+    "proyecto_usuario": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proyecto-usuario.proyecto-usuario"
+    },
+    "hito_proyecto": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::hito-proyecto.hito-proyecto"
+    },
+    "notas_administrativas": {
+      "type": "text"
+    },
+    "notas_compartidas": {
+      "type": "text"
+    },
+    "notas_restringidas": {
+      "type": "text"
+    },
+    "indexable_rag": {
+      "type": "boolean",
+      "default": false,
+      "required": true
+    },
+    "grabacion_habilitada": {
+      "type": "boolean",
+      "default": false,
+      "required": true
+    },
+    "consentimiento_grabacion_json": {
+      "type": "json"
+    },
+    "politica_retencion_dias": {
+      "type": "integer",
+      "default": 365,
+      "min": 30,
+      "required": true
+    },
+    "archivos_protegidos_json": {
+      "type": "json"
+    },
+    "auditoria_accesos_json": {
+      "type": "json"
+    }
+  }
+}

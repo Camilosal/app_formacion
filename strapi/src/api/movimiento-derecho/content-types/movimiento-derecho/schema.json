@@ -1,0 +1,70 @@
+{
+  "kind": "collectionType",
+  "collectionName": "movimientos_derechos",
+  "info": {
+    "singularName": "movimiento-derecho",
+    "pluralName": "movimientos-derechos",
+    "displayName": "Movimiento de Derecho",
+    "description": "Historial append-only de movimientos de derechos consumibles (KH-11.4)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "idempotency_key": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "derecho": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::derecho-acompanamiento.derecho-acompanamiento",
+      "inversedBy": "movimientos"
+    },
+    "operacion_id": {
+      "type": "string",
+      "required": true
+    },
+    "tipo_movimiento": {
+      "type": "enumeration",
+      "enum": [
+        "otorgar",
+        "retener",
+        "comprometer",
+        "liberar",
+        "consumir",
+        "penalizar",
+        "restituir",
+        "expirar",
+        "revocar",
+        "ajustar"
+      ],
+      "required": true
+    },
+    "cantidad": {
+      "type": "integer",
+      "required": true,
+      "min": 1
+    },
+    "payload_hash": {
+      "type": "string",
+      "required": true
+    },
+    "reserva_ref": {
+      "type": "string"
+    },
+    "estado_resultado": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "motivo": {
+      "type": "text"
+    },
+    "metadata_json": {
+      "type": "json"
+    }
+  }
+}

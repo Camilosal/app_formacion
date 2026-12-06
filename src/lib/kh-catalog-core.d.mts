@@ -1,4 +1,7 @@
 export const RESOURCE_TYPE_LABELS: Record<string, string>;
+export const ACOMPANAMIENTO_SUBTYPE_LABELS: Record<string, string>;
+export const ACOMPANAMIENTO_PARTICIPATION_LABELS: Record<string, string>;
+export const ACOMPANAMIENTO_SCHEDULING_LABELS: Record<string, string>;
 export const DELIVERY_MODALITY_LABELS: Record<string, string>;
 export const LICENSE_LABELS: Record<string, string>;
 export const MATURITY_LABELS: Record<string, string>;
@@ -23,7 +26,7 @@ export const MOMENTO_DESCRIPCION: Record<string, string>;
 export const CONTEXTO_LABELS: Record<string, string>;
 export const AYUDA_LABELS: Record<string, string>;
 
-export function classifyResourcePresentation(tipoRecurso: string): 'descargable' | 'academico' | 'evento';
+export function classifyResourcePresentation(tipoRecurso: string): 'descargable' | 'academico' | 'evento' | 'acompanamiento';
 
 export function etiquetaRecursos(count?: number): string;
 

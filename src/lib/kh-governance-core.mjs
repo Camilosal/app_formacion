@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { EDITORIAL_STATES, MATURITY_LEVELS } from './kh-domain-core.mjs';
+import { EDITORIAL_STATES, MATURITY_LEVELS, evaluateAcompanamientoGovernance } from './kh-domain-core.mjs';
 
 export const PRODUCTION_STATES = [
   'identificado',
@@ -58,6 +58,7 @@ export const GOVERNANCE_CAPABILITIES = {
   RETIRE_RESOURCE: 'retire_resource',
   UPDATE_MATURITY: 'update_maturity',
   UPDATE_PRODUCTION_STATE: 'update_production_state',
+  MANAGE_SPECIALIST_HABILITATIONS: 'manage_specialist_habilitations',
 };
 
 const ALL_CAPS = Object.values(GOVERNANCE_CAPABILITIES);
@@ -89,6 +90,7 @@ export const ROLE_CAPABILITIES_MATRIX = {
     GOVERNANCE_CAPABILITIES.RETURN_FROM_TECHNICAL_REVIEW,
     GOVERNANCE_CAPABILITIES.UPDATE_MATURITY,
     GOVERNANCE_CAPABILITIES.UPDATE_PRODUCTION_STATE,
+    GOVERNANCE_CAPABILITIES.MANAGE_SPECIALIST_HABILITATIONS,
   ],
   revisor_editorial: [
     GOVERNANCE_CAPABILITIES.VIEW_GOVERNANCE,
@@ -109,6 +111,7 @@ export const ROLE_CAPABILITIES_MATRIX = {
     GOVERNANCE_CAPABILITIES.START_UPDATE_CYCLE,
     GOVERNANCE_CAPABILITIES.ARCHIVE_RESOURCE,
     GOVERNANCE_CAPABILITIES.UPDATE_PRODUCTION_STATE,
+    GOVERNANCE_CAPABILITIES.MANAGE_SPECIALIST_HABILITATIONS,
   ],
   facilitador_mediador: [
     GOVERNANCE_CAPABILITIES.VIEW_GOVERNANCE,
@@ -718,6 +721,28 @@ export function evaluateEditorialTransition({
         code: 'pedagogical_gate_failed',
         error: `Compuerta Editorial Pedagógica KH-PED-016 incompleta (${gateResult.passedCount}/${gateResult.totalCriteria}). Faltan: ${gateResult.missingCriteria.join(', ')}.`,
         gate: gateResult,
+      };
+    }
+  }
+
+  if (targetState === 'publicado' && cleanStr(recurso?.tipo_recurso) === 'acompanamiento') {
+    const acompGov = evaluateAcompanamientoGovernance(recurso);
+    if (!acompGov.ok) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'acompanamiento_governance_incomplete',
+        error: `Un acompañamiento incompleto no puede publicarse. Bloqueadores: ${acompGov.blockers.join(', ')}.`,
+        blockers: acompGov.blockers,
+      };
+    }
+    if (bundle && (!bundle.versionVigente || bundle.versionVigente.estado !== 'publicada' || !bundle.versionVigente.es_vigente)) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'acompanamiento_version_required',
+        error: 'Un acompañamiento requiere versión vigente publicada antes de publicarse.',
+        blockers: ['sin_version_vigente_publicada'],
       };
     }
   }

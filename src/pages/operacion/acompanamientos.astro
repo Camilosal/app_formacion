@@ -1,0 +1,332 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import Icon from '../../components/ui/Icon.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
+import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
+import { projectExpedienteForActor } from '../../lib/kh11-expediente-core.mjs';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { strapiFetch } from '../../lib/strapi';
+
+const operatorSession = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!operatorSession) {
+  return Astro.redirect('/operacion/login');
+}
+
+const portalSession = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
+const isSuperadmin =
+  operatorSession.role === 'superadmin' ||
+  (Array.isArray(operatorSession.editorialRoles) && operatorSession.editorialRoles.includes('superadmin'));
+const auditReason = (Astro.url.searchParams.get('auditReason') || '').trim();
+const superadminNeedsAuditReason = isSuperadmin && !auditReason;
+
+const verifiedSubjectKey =
+  (typeof (operatorSession as any).subjectKey === 'string' && (operatorSession as any).subjectKey.trim()) ||
+  (portalSession?.subjectKey ? String(portalSession.subjectKey).trim() : '') ||
+  (operatorSession.username ? `op:${operatorSession.username.trim()}` : '');
+
+const actor = {
+  role: operatorSession.role,
+  editorialRoles: operatorSession.editorialRoles,
+  username: operatorSession.username,
+  subjectKey: verifiedSubjectKey,
+  auditReason,
+};
+
+let expedientes: Array<Record<string, any>> = [];
+if (!superadminNeedsAuditReason) {
+  try {
+    const res = await strapiFetch<Record<string, any>>('expedientes-acompanamiento', {
+      populate: ['recurso', 'recurso.marca', 'derecho', 'proyecto_usuario', 'hito_proyecto'],
+      sort: ['updatedAt:desc'],
+      pagination: { pageSize: 100 },
+    });
+    for (const exp of res.data || []) {
+      const projection = projectExpedienteForActor({ expediente: exp, actor });
+      if (projection.allowed && projection.data) {
+        expedientes.push(projection.data);
+      }
+    }
+  } catch {
+    expedientes = [];
+  }
+}
+
+const TONE_BY_ESTADO: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
+  cerrada: 'success',
+  prestada: 'success',
+  en_curso: 'info',
+  preparacion: 'info',
+  cancelada: 'warning',
+  no_show: 'danger',
+};
+---
+
+<PortalLayout title="Acompañamientos y Expedientes · Studio" activeNav="operacion">
+  <Container class="py-10 space-y-6">
+    <PageHeader
+      eyebrow="KH-11.8 · Prestación y Expediente Pedagógico"
+      title={`Acompañamientos asignados y expedientes (${expedientes.length})`}
+      description="Gestiona la preparación y el cierre pedagógico referenciados por reserva, separando asistencia, consumo de unidad y competencia evaluada."
+      class="pb-4 border-b border-[var(--color-border)]"
+    >
+      <div class="mt-3 flex flex-wrap gap-3 text-xs">
+        <a href="/operacion" class="font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)]">
+          ← Panel Operativo
+        </a>
+        <a href="/operacion/recursos" class="font-medium text-[var(--brand-primary)] hover:underline">
+          Recursos y gobernanza
+        </a>
+      </div>
+    </PageHeader>
+
+    <section class="ui-card p-4 bg-[var(--color-surface-muted)] grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="flex items-start gap-2">
+        <Icon name="confianza" class="h-4 w-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
+        <div>
+          <p class="font-semibold text-[var(--color-text)]">3 canales de confidencialidad</p>
+          <p class="text-[var(--color-text-muted)]">Notas administrativas, compartidas y restringidas separadas.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-2">
+        <Icon name="acceso" class="h-4 w-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
+        <div>
+          <p class="font-semibold text-[var(--color-text)]">RAG privado y grabación bloqueados</p>
+          <p class="text-[var(--color-text-muted)]">Ningún expediente entra al índice RAG ni graba sin consentimiento explícito.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-2">
+        <Icon name="personas" class="h-4 w-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
+        <div>
+          <p class="font-semibold text-[var(--color-text)]">Asistencia ≠ Competencia</p>
+          <p class="text-[var(--color-text-muted)]">Asistir o consumir unidad nunca emite competencia sin evidencia aprobada.</p>
+        </div>
+      </div>
+    </section>
+
+    {superadminNeedsAuditReason && (
+      <section class="ui-card p-5 space-y-3 border border-[var(--color-border)] bg-[var(--color-warning-soft)]">
+        <div class="flex items-start gap-2 text-xs text-[var(--color-warning)]">
+          <Icon name="acceso" class="h-4 w-4 shrink-0 mt-0.5" />
+          <p>
+            <strong>Auditoría administrativa requerida:</strong> el acceso superadmin a expedientes privados exige declarar un motivo explícito (`auditReason`) antes de consultar contenido restringido.
+          </p>
+        </div>
+        <form method="GET" action="/operacion/acompanamientos" class="flex flex-col sm:flex-row gap-2.5">
+          <label for="audit-reason-input" class="sr-only">Motivo de auditoría</label>
+          <input
+            id="audit-reason-input"
+            name="auditReason"
+            required
+            placeholder="Ej. Revisión de calidad pedagógica ticket #412"
+            class="flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs"
+          />
+          <button type="submit" class="ui-button">Registrar motivo y consultar</button>
+        </form>
+      </section>
+    )}
+
+    <div id="exp-feedback" class="hidden rounded-xl border px-4 py-3 text-xs" role="status"></div>
+
+    {!superadminNeedsAuditReason && expedientes.length === 0 ? (
+      <EmptyState
+        title="Sin expedientes asignados"
+        description="No tienes expedientes de acompañamiento asignados explícitamente con tu identidad operativa actual."
+      />
+    ) : !superadminNeedsAuditReason && (
+      <div class="space-y-5">
+        {expedientes.map((exp) => {
+          const evidencias = Array.isArray(exp.evidencias_autorizadas_json) ? exp.evidencias_autorizadas_json : [];
+          const acuerdos = Array.isArray(exp.acuerdos_compartidos_json) ? exp.acuerdos_compartidos_json : [];
+          return (
+            <article class="ui-card p-5 space-y-4" data-reserva-ref={exp.reserva_ref}>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-semibold text-[var(--color-text)]">{exp.codigo || exp.documentId}</span>
+                  <span class="px-2 py-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-muted)]">
+                    Reserva: {exp.reserva_ref}
+                  </span>
+                </div>
+                <StatusBadge tone={TONE_BY_ESTADO[exp.estado_prestacion] || 'info'}>
+                  {exp.estado_prestacion}
+                </StatusBadge>
+              </div>
+
+              <div>
+                <h2 class="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+                  <Icon name="agenda" class="h-4 w-4 text-[var(--brand-primary)]" />
+                  <span>{exp.recurso?.titulo || 'Acompañamiento personalizado'}</span>
+                </h2>
+                <p class="text-xs text-[var(--color-text-muted)] mt-1">
+                  Beneficiario: <span class="font-mono">{exp.beneficiario_subject_key}</span> · Especialista: <span class="font-mono">{exp.especialista_asignado_subject_key}</span>
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3">
+                  <span class="text-[var(--color-text-muted)] block">Asistencia</span>
+                  <strong class="text-[var(--color-text)]">{exp.asistencia_confirmada ? 'Confirmada' : 'Pendiente'}</strong>
+                </div>
+                <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3">
+                  <span class="text-[var(--color-text-muted)] block">Consumo de unidad</span>
+                  <strong class="text-[var(--color-text)]">{exp.consumo_unidad_confirmado ? 'Confirmado' : 'Pendiente'}</strong>
+                </div>
+                <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3">
+                  <span class="text-[var(--color-text-muted)] block">Competencia evaluada</span>
+                  <strong class="text-[var(--color-text)]">{exp.competencia_emitida ? 'Emitida con rúbrica' : 'No emitida por asistencia'}</strong>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="rounded-xl border border-[var(--color-border)] p-3 space-y-1">
+                  <p class="font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                    <Icon name="documento" class="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <span>Preparación y alcance</span>
+                  </p>
+                  <p><strong>Objetivo:</strong> {exp.objetivo_intervencion || '—'}</p>
+                  <p><strong>Alcance:</strong> {exp.alcance_intervencion || '—'}</p>
+                  {exp.contexto_beneficiario && <p><strong>Contexto:</strong> {exp.contexto_beneficiario}</p>}
+                  <p><strong>Evidencias autorizadas:</strong> {evidencias.length}</p>
+                </div>
+
+                <div class="rounded-xl border border-[var(--color-border)] p-3 space-y-1">
+                  <p class="font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                    <Icon name="historial" class="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <span>Acuerdos y vinculación opcional</span>
+                  </p>
+                  <p><strong>Acuerdos registrados:</strong> {acuerdos.length}</p>
+                  <p><strong>Proyecto vinculado:</strong> {exp.proyecto_usuario?.titulo || exp.proyecto_usuario?.documentId || 'Opcional (no vinculado)'}</p>
+                  <p><strong>Hito vinculado:</strong> {exp.hito_proyecto?.titulo || exp.hito_proyecto?.documentId || 'Opcional (no vinculado)'}</p>
+                </div>
+              </div>
+
+              <form class="exp-closure-form space-y-3 border-t border-[var(--color-border)] pt-3" data-document-id={exp.documentId} data-reserva-ref={exp.reserva_ref}>
+                <p class="text-xs font-semibold text-[var(--color-text)]">Registrar cierre pedagógico</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label class="block font-medium text-[var(--color-text)] mb-1">Acuerdos compartidos</label>
+                    <input
+                      name="acuerdoCompartido"
+                      required
+                      placeholder="Acuerdo visible para el beneficiario"
+                      class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label class="block font-medium text-[var(--color-text)] mb-1">Próximos pasos</label>
+                    <input
+                      name="proximoPaso"
+                      placeholder="Acción sugerida para la siguiente etapa"
+                      class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label class="block font-medium text-[var(--color-text)] mb-1">Nota administrativa</label>
+                    <textarea name="notasAdministrativas" rows="2" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2" placeholder="Logística interna">{exp.notas_administrativas || ''}</textarea>
+                  </div>
+                  <div>
+                    <label class="block font-medium text-[var(--color-text)] mb-1">Nota compartida</label>
+                    <textarea name="notasCompartidas" rows="2" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2" placeholder="Visible al beneficiario">{exp.notas_compartidas || ''}</textarea>
+                  </div>
+                  <div>
+                    <label class="block font-medium text-[var(--color-text)] mb-1">Nota restringida (privada)</label>
+                    <textarea name="notasRestringidas" rows="2" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2" placeholder="Solo especialista / auditoría">{exp.notas_restringidas || ''}</textarea>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <input
+                    name="proyectoUsuarioDocumentId"
+                    placeholder="ID proyecto usuario (opcional)"
+                    value={exp.proyecto_usuario?.documentId || ''}
+                    class="rounded-xl border border-[var(--color-border)] px-3 py-2"
+                  />
+                  <input
+                    name="hitoProyectoDocumentId"
+                    placeholder="ID hito proyecto (opcional)"
+                    value={exp.hito_proyecto?.documentId || ''}
+                    class="rounded-xl border border-[var(--color-border)] px-3 py-2"
+                  />
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div class="flex flex-wrap gap-4">
+                    <label class="inline-flex items-center gap-1.5">
+                      <input type="checkbox" name="asistenciaConfirmada" checked={Boolean(exp.asistencia_confirmada)} />
+                      <span>Confirmar asistencia</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5">
+                      <input type="checkbox" name="consumoUnidadConfirmado" checked={Boolean(exp.consumo_unidad_confirmado)} />
+                      <span>Confirmar consumo de unidad</span>
+                    </label>
+                  </div>
+                  <button type="submit" class="ui-button">Guardar cierre pedagógico</button>
+                </div>
+              </form>
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </Container>
+
+  <script define:vars={{ auditReason }}>
+    const feedback = document.getElementById('exp-feedback');
+    const showFeedback = (msg, ok) => {
+      if (!feedback) return;
+      feedback.textContent = msg;
+      feedback.className = ok
+        ? 'rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)] px-4 py-3 text-xs'
+        : 'rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)] px-4 py-3 text-xs';
+      feedback.classList.remove('hidden');
+    };
+
+    document.querySelectorAll('.exp-closure-form').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget;
+        const fd = new FormData(f);
+        const acuerdo = String(fd.get('acuerdoCompartido') || '').trim();
+        const paso = String(fd.get('proximoPaso') || '').trim();
+        const payload = {
+          action: 'cerrar',
+          documentId: f.getAttribute('data-document-id') || '',
+          reservaRef: f.getAttribute('data-reserva-ref') || '',
+          auditReason: auditReason || undefined,
+          acuerdosCompartidos: acuerdo ? [acuerdo] : [],
+          proximosPasos: paso ? [paso] : [],
+          notasAdministrativas: String(fd.get('notasAdministrativas') || '').trim() || undefined,
+          notasCompartidas: String(fd.get('notasCompartidas') || '').trim() || undefined,
+          notasRestringidas: String(fd.get('notasRestringidas') || '').trim() || undefined,
+          proyectoUsuarioDocumentId: String(fd.get('proyectoUsuarioDocumentId') || '').trim() || undefined,
+          hitoProyectoDocumentId: String(fd.get('hitoProyectoDocumentId') || '').trim() || undefined,
+          asistenciaConfirmada: fd.get('asistenciaConfirmada') === 'on',
+          consumoUnidadConfirmado: fd.get('consumoUnidadConfirmado') === 'on',
+          emitirCompetencia: false,
+        };
+
+        try {
+          const res = await fetch('/api/operacion/recursos/expedientes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showFeedback(data.error || 'No fue posible cerrar el expediente.', false);
+            return;
+          }
+          showFeedback('Cierre pedagógico registrado correctamente sin emitir competencia automática.', true);
+          setTimeout(() => window.location.reload(), 600);
+        } catch {
+          showFeedback('Error de red al guardar el cierre pedagógico.', false);
+        }
+      });
+    });
+  </script>
+</PortalLayout>

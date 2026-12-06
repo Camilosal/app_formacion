@@ -1,4 +1,5 @@
 import { sendEnrollmentWelcomeEmail } from './correo';
+import { isKh11FlagEnabled } from './kh-domain-core.mjs';
 import { classifyEventBookingMode } from './kh-events-core.mjs';
 import {
   evaluateBundleReadiness,
@@ -66,6 +67,17 @@ export async function handleFreeAcquisition(request: Request): Promise<Response>
 
     if (!bundle) {
       return json({ ok: false, error: 'Recurso no encontrado' }, 404);
+    }
+
+    if (bundle.recurso?.tipo_recurso === 'acompanamiento' && !isKh11FlagEnabled('KH11_CHECKOUT_ENABLED')) {
+      return json(
+        {
+          ok: false,
+          code: 'kh11_acompanamiento_sale_disabled',
+          error: 'La adquisición de acompañamientos especializados está deshabilitada en esta fase.',
+        },
+        409,
+      );
     }
 
     const oferta = selectOfferForRequest(bundle, {

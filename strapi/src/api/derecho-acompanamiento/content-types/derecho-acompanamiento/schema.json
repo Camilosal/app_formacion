@@ -1,0 +1,134 @@
+{
+  "kind": "collectionType",
+  "collectionName": "derechos_acompanamiento",
+  "info": {
+    "singularName": "derecho-acompanamiento",
+    "pluralName": "derechos-acompanamiento",
+    "displayName": "Derecho de Acompañamiento",
+    "description": "Derechos consumibles independientes con proyección de saldo transaccional (KH-11.4)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "origin_key": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "origen": {
+      "type": "enumeration",
+      "enum": ["pago_reservas", "paquete_incluido", "beneficio_institucional", "cortesia_admin"],
+      "required": true
+    },
+    "orden_id": {
+      "type": "string",
+      "required": true
+    },
+    "linea_id": {
+      "type": "string",
+      "required": true
+    },
+    "componente_id": {
+      "type": "string",
+      "required": true
+    },
+    "beneficiario_subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "tipo_derecho": {
+      "type": "enumeration",
+      "enum": ["sesion_individual", "paquete_sesiones", "revision_asincrona", "hito_acompanamiento"],
+      "required": true,
+      "default": "sesion_individual"
+    },
+    "recurso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::recurso-conocimiento.recurso-conocimiento"
+    },
+    "concesion_acceso": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::concesion-acceso.concesion-acceso"
+    },
+    "snapshot_id": {
+      "type": "string"
+    },
+    "version_semver": {
+      "type": "string"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["activo", "agotado", "expirado", "revocado", "en_revision"],
+      "default": "activo"
+    },
+    "unidades_otorgadas": {
+      "type": "integer",
+      "required": true,
+      "min": 1
+    },
+    "unidades_disponibles": {
+      "type": "integer",
+      "required": true,
+      "min": 0
+    },
+    "unidades_retenidas": {
+      "type": "integer",
+      "required": true,
+      "min": 0,
+      "default": 0
+    },
+    "unidades_comprometidas": {
+      "type": "integer",
+      "required": true,
+      "min": 0,
+      "default": 0
+    },
+    "unidades_consumidas": {
+      "type": "integer",
+      "required": true,
+      "min": 0,
+      "default": 0
+    },
+    "unidades_penalizadas": {
+      "type": "integer",
+      "required": true,
+      "min": 0,
+      "default": 0
+    },
+    "unidades_revocadas": {
+      "type": "integer",
+      "required": true,
+      "min": 0,
+      "default": 0
+    },
+    "unidades_expiradas": {
+      "type": "integer",
+      "required": true,
+      "min": 0,
+      "default": 0
+    },
+    "vigencia_desde": {
+      "type": "datetime"
+    },
+    "vigencia_hasta": {
+      "type": "datetime"
+    },
+    "condiciones_congeladas_json": {
+      "type": "json"
+    },
+    "movimientos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::movimiento-derecho.movimiento-derecho",
+      "mappedBy": "derecho"
+    }
+  }
+}

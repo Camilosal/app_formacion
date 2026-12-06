@@ -1,4 +1,10 @@
 export declare const RESOURCE_TYPES: readonly string[];
+export declare const ACOMPANAMIENTO_SUBTYPES: readonly string[];
+export declare const ACOMPANAMIENTO_PARTICIPATION_FORMATS: readonly string[];
+export declare const ACOMPANAMIENTO_SCHEDULING_MODES: readonly string[];
+export declare const ACOMPANAMIENTO_BOOKING_MOMENTS: readonly string[];
+export declare const ACOMPANAMIENTO_DELIVERY_PATTERNS: readonly string[];
+export declare const ACOMPANAMIENTO_COMMERCIAL_MODES: readonly string[];
 export declare const DELIVERY_MODALITIES: readonly string[];
 export declare const MATURITY_LEVELS: readonly string[];
 export declare const EDITORIAL_STATES: readonly string[];
@@ -28,6 +34,8 @@ export declare function computeOriginDedupKey(input: {
   ofertaCodigo?: string;
   subjectKey: string;
   recursoId: string;
+  lineaId?: string;
+  componenteId?: string;
 }): string;
 
 export declare function evaluateVersionAccess(input: {
@@ -42,12 +50,31 @@ export declare function validateRelationGraph(input: {
   newEdge: { origen: string; destino: string; tipo_relacion: string };
 }): { ok: boolean; reason?: string };
 
+export declare function isKh11FlagEnabled(flagName: string, env?: Record<string, string | undefined>): boolean;
+
+export declare function validateAcompanamientoDefinition(raw: unknown): {
+  ok: boolean;
+  errors: string[];
+  normalized: Record<string, any> | null;
+};
+
+export declare function evaluateAcompanamientoGovernance(
+  recurso: Record<string, any> | null | undefined,
+  options?: { now?: Date | string | number },
+): {
+  ok: boolean;
+  blockers: string[];
+  missingFields: string[];
+  normalized: Record<string, any> | null;
+};
+
 export declare function evaluateReleaseReadiness(input: {
   recurso: Record<string, any> | null | undefined;
   versionVigente?: Record<string, any> | null;
   activos?: Array<Record<string, any>>;
   oferta?: Record<string, any> | null;
   ediciones?: Array<Record<string, any>>;
+  kh11CheckoutEnabled?: boolean;
 }): {
   eligible: boolean;
   blockers: string[];

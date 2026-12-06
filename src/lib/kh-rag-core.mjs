@@ -161,6 +161,16 @@ function extractBlockTextForRag(block) {
 
 export function buildKnowledgeChunksForResource(recurso, { maxChars = 750 } = {}) {
   if (!recurso || typeof recurso !== 'object') return [];
+  // Barrera de confidencialidad KH-11.8: nunca indexar expedientes privados ni notas restringidas en RAG/Qdrant.
+  if (
+    recurso.indexable_rag === false ||
+    recurso.es_expediente_privado === true ||
+    cleanStr(recurso.tipo_entidad) === 'expediente_acompanamiento' ||
+    Boolean(cleanStr(recurso.notas_restringidas)) ||
+    Boolean(cleanStr(recurso.reserva_ref))
+  ) {
+    return [];
+  }
   const recursoSlug = cleanStr(recurso.slug);
   if (!recursoSlug) return [];
 

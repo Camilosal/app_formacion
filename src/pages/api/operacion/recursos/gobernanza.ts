@@ -251,6 +251,7 @@ export const POST: APIRoute = async ({ request }) => {
             code: evalRes.code,
             error: evalRes.error,
             ...(evalRes.gate ? { gate: evalRes.gate } : {}),
+            ...(evalRes.blockers ? { blockers: evalRes.blockers } : {}),
           },
           evalRes.status || 409,
         );

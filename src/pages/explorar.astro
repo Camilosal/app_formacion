@@ -12,7 +12,7 @@ import { iconoCategoria } from '../lib/ui-iconos.mjs';
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
 import { CATEGORIA_BY_SLUG } from '../lib/tema-marca';
 
-const values = Object.fromEntries(['q', 'marca', 'categoria', 'tipo', 'modalidad', 'acceso', 'disponibilidad', 'momento', 'contexto', 'objetivo'].map((key) => [key, (Astro.url.searchParams.get(key) || '').trim()]));
+const values = Object.fromEntries(['q', 'marca', 'categoria', 'tipo', 'subtipo', 'modalidad', 'acceso', 'disponibilidad', 'momento', 'contexto', 'objetivo'].map((key) => [key, (Astro.url.searchParams.get(key) || '').trim()]));
 const { q: qParam, marca: marcaParam, categoria: categoriaParam, tipo: tipoParam, modalidad: modalidadParam, acceso: accesoParam, disponibilidad: disponibilidadParam, momento: momentoParam, contexto: contextoParam, objetivo: objetivoParam } = values;
 let allItems: Array<Record<string, any>> = [];
 let facets: Record<string, Array<{ value: string; label: string; count: number }>> = {};
@@ -24,7 +24,7 @@ const grupos = agruparPorCategoria(filtered);
 const activeCategoria = categoriaParam ? CATEGORIA_BY_SLUG[categoriaParam] || null : null;
 const hasActiveFilters = Object.values(values).some(Boolean);
 const filterProps = { facets, values, categoriaParam, hasActiveFilters };
-const filterLabels: Record<string, string> = { q: 'Búsqueda', marca: 'Marca', categoria: 'Categoría', tipo: 'Tipo', modalidad: 'Modalidad', acceso: 'Acceso', disponibilidad: 'Disponibilidad', momento: 'Necesidad', contexto: 'Contexto', objetivo: 'Objetivo' };
+const filterLabels: Record<string, string> = { q: 'Búsqueda', marca: 'Marca', categoria: 'Categoría', tipo: 'Tipo', subtipo: 'Subtipo', modalidad: 'Modalidad', acceso: 'Acceso', disponibilidad: 'Disponibilidad', momento: 'Necesidad', contexto: 'Contexto', objetivo: 'Objetivo' };
 const activeFilters = Object.entries(values).filter(([, value]) => value).map(([key, value]) => {
   const facet = Object.values(facets).flat().find((option) => option.value === value);
   const href = new URLSearchParams(Object.entries(values).filter(([other, otherValue]) => other !== key && otherValue));

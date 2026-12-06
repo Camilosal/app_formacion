@@ -110,6 +110,20 @@ export function classifyEventBookingMode(recurso, edicion = null) {
   const modalidadEdicion = String(edicion?.modalidad || '').trim();
   const tipoEventoEdicion = String(edicion?.tipo_evento || '').trim();
 
+  if (tipo === 'acompanamiento') {
+    const isEvent = Boolean(edicion && EVENT_EDITION_TYPES.includes(tipoEventoEdicion));
+    const isVirtualOnly =
+      modalidadEdicion === 'virtual' ||
+      (!edicion && ['asincrono', 'descargable', 'sincronico', 'interactivo'].includes(modalidadRecurso));
+    const modoAgendamiento = String(recurso?.acompanamiento_json?.modo_agendamiento || '').trim();
+    const requiresReservasSlot = modoAgendamiento === 'disponibilidad' || modoAgendamiento === 'fecha_fija';
+    return {
+      isEvent,
+      isVirtualOnly,
+      requiresReservasSlot,
+    };
+  }
+
   const isEvent =
     EVENT_RESOURCE_TYPES.includes(tipo) ||
     Boolean(edicion && EVENT_EDITION_TYPES.includes(tipoEventoEdicion));

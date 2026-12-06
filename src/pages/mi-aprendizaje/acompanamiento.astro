@@ -1,0 +1,569 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Icon from '../../components/ui/Icon.astro';
+import LearningSecondaryNav from '../../components/ui/LearningSecondaryNav.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import { isKh11FlagEnabled } from '../../lib/kh-domain-core.mjs';
+import {
+  extractBeneficiarySessions,
+  extractEligibleSpecialistsForEntitlement,
+  groupEntitlementsByAcquisition,
+} from '../../lib/kh11-mi-acompanamiento-core.mjs';
+import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
+import { strapiFetch } from '../../lib/strapi';
+
+const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
+const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
+if (!session) {
+  return Astro.redirect(`${reservasPublicUrl}/mi-cuenta/login?volver=${encodeURIComponent('/mi-aprendizaje/acompanamiento')}`);
+}
+
+const subjectKey = (session.subjectKey || '').trim();
+const bookingEnabled = isKh11FlagEnabled('KH11_BOOKING_ENABLED');
+
+let derechos: Array<Record<string, any>> = [];
+let habilitaciones: Array<Record<string, any>> = [];
+if (subjectKey) {
+  const [derechosRes, habRes] = await Promise.all([
+    strapiFetch<Record<string, any>>('derechos-acompanamiento', {
+      filters: {
+        beneficiario_subject_key: { $eq: subjectKey },
+      },
+      populate: ['recurso', 'concesion_acceso', 'movimientos'],
+      sort: ['createdAt:desc'],
+      pagination: { pageSize: 100 },
+    }).catch(() => ({ data: [] })),
+    strapiFetch<Record<string, any>>('habilitaciones-especialistas', {
+      filters: { estado: { $eq: 'activa' } },
+      populate: ['recurso', 'perfil_productor'],
+      pagination: { pageSize: 100 },
+    }).catch(() => ({ data: [] })),
+  ]);
+  derechos = derechosRes.data || [];
+  habilitaciones = habRes.data || [];
+}
+
+const now = new Date();
+const adquisiciones = groupEntitlementsByAcquisition(derechos, { subjectKey, now });
+const sesiones = extractBeneficiarySessions(derechos, { subjectKey, now });
+
+const specialistsByCard = new Map<string, Array<Record<string, any>>>();
+for (const card of adquisiciones) {
+  if (card.derechoDocumentId) {
+    specialistsByCard.set(
+      card.derechoDocumentId,
+      extractEligibleSpecialistsForEntitlement(habilitaciones, {
+        recursoId: card.recurso?.documentId || null,
+        subtipo: card.recurso?.subtipo || null,
+        now,
+      }),
+    );
+  }
+}
+
+const fmtDateTime = (iso?: string | null) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-CO', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'America/Bogota',
+  });
+};
+
+const MEETING_REASON_LABELS: Record<string, string> = {
+  unauthorized: 'Acceso restringido al participante asignado.',
+  reservation_inactive: 'El enlace se deshabilitó porque la reserva no está activa.',
+  missing_link: 'El enlace de la sesión aún no está disponible.',
+  before_window: 'El enlace se habilitará 15 minutos antes del inicio programado.',
+  after_window: 'La ventana de acceso de esta sesión ha finalizado.',
+  outside_time_window: 'El enlace no está disponible fuera de la ventana horaria.',
+};
+
+const ESTADO_LABELS: Record<string, string> = {
+  confirmada: 'Confirmada',
+  reprogramada: 'Reprogramada',
+  completada: 'Completada',
+  cancelada: 'Cancelada',
+  cancelada_beneficiario: 'Cancelada por ti',
+  cancelada_especialista: 'Cancelada por especialista',
+  no_show: 'Ausencia registrada',
+  revocada: 'Revocada',
+  en_revision: 'En revisión',
+};
+---
+
+<PortalLayout title="Mi Acompañamiento · Iwagé Conocimiento" activeNav="mi-aprendizaje">
+  <Container class="py-8 sm:py-12 space-y-6">
+    <LearningSecondaryNav currentPath="/mi-aprendizaje/acompanamiento" />
+    <PageHeader
+      eyebrow="Derechos consumibles y sesiones"
+      title="Mi Acompañamiento"
+      description="Consulta el saldo de tus derechos por adquisición, agenda encuentros disponibles y revisa los acuerdos compartidos."
+    >
+      <div class="mt-4 flex flex-wrap gap-2.5">
+        <a href="/mi-aprendizaje" class="ui-button-secondary">Ir a mi biblioteca</a>
+        <a href="/explorar?tipo=acompanamiento" class="ui-button">Explorar acompañamientos</a>
+      </div>
+    </PageHeader>
+
+    {!bookingEnabled && (
+      <div
+        role="status"
+        class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-4 py-3 text-xs text-[var(--color-warning)] flex items-start gap-2.5"
+      >
+        <Icon name="acceso" class="h-4 w-4 shrink-0 mt-0.5" />
+        <p>
+          <strong>Autogestión de reservas deshabilitada:</strong> la reserva, reprogramación o cancelación desde este
+          entorno permanece bloqueada por configuración de gobernanza (`KH11_BOOKING_ENABLED=false`).
+        </p>
+      </div>
+    )}
+
+    <div
+      id="booking-feedback"
+      role="status"
+      aria-live="polite"
+      class="hidden rounded-xl border px-4 py-3 text-xs"
+    ></div>
+
+    <section class="space-y-4">
+      <h2 class="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+        <Icon name="confianza" class="h-4 w-4 text-[var(--brand-primary)]" />
+        <span>Tus derechos de acompañamiento por adquisición ({adquisiciones.length})</span>
+      </h2>
+
+      {adquisiciones.length === 0 ? (
+        <div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-8 text-center space-y-3">
+          <p class="text-sm font-semibold text-[var(--color-text)]">No tienes derechos de acompañamiento activos todavía.</p>
+          <p class="text-xs text-[var(--color-text-muted)]">
+            Cada compra o asignación institucional genera una tarjeta independiente con sus unidades, vigencia y acceso a contenido.
+          </p>
+          <a href="/explorar" class="ui-button">Ver catálogo del Hub</a>
+        </div>
+      ) : (
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {adquisiciones.map((card, cardIdx) => {
+            const cardSpecialists = card.derechoDocumentId
+              ? specialistsByCard.get(card.derechoDocumentId) || []
+              : [];
+            const selId = `acomp-esp-${cardIdx}`;
+            const startId = `acomp-inicio-${cardIdx}`;
+            const endId = `acomp-fin-${cardIdx}`;
+
+            return (
+              <article class="ui-card p-5 space-y-4 flex flex-col justify-between" data-adquisicion-key={card.adquisicionKey}>
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="px-2.5 py-0.5 rounded-full font-semibold border border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)]">
+                      Orden {card.ordenId || 'sin-orden'} · Línea {card.lineaId || '—'}
+                    </span>
+                    {card.estadoReconciliacion === 'en_revision' ? (
+                      <span class="px-2.5 py-0.5 rounded-full font-semibold border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)]">
+                        En revisión
+                      </span>
+                    ) : card.expirado ? (
+                      <span class="px-2.5 py-0.5 rounded-full font-semibold border border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]">
+                        Expirado
+                      </span>
+                    ) : (
+                      <span class="px-2.5 py-0.5 rounded-full font-semibold border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]">
+                        {card.estado}
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <p class="text-xs text-[var(--color-text-muted)]">
+                      {card.codigo || card.derechoDocumentId} · {card.tipoDerecho}
+                      {card.recurso?.subtipo ? ` · ${card.recurso.subtipo}` : ''}
+                    </p>
+                    <h3 class="mt-1 text-lg font-bold text-[var(--color-text)]">
+                      {card.recurso?.slug ? (
+                        <a href={`/p/${card.recurso.slug}`} class="hover:underline">
+                          {card.recurso.titulo}
+                        </a>
+                      ) : (
+                        card.recurso?.titulo || 'Acompañamiento adquirido'
+                      )}
+                    </h3>
+                  </div>
+
+                  <dl class="grid grid-cols-3 sm:grid-cols-4 gap-2 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-3 text-xs">
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Disponibles</dt>
+                      <dd class="font-bold text-[var(--color-text)]">{card.saldos.disponibles}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Retenidas</dt>
+                      <dd class="font-bold text-[var(--color-text)]">{card.saldos.retenidas}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Agendadas</dt>
+                      <dd class="font-bold text-[var(--color-text)]">{card.saldos.comprometidas}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Consumidas</dt>
+                      <dd class="font-bold text-[var(--color-text)]">{card.saldos.consumidas}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Penalizadas</dt>
+                      <dd class="font-semibold text-[var(--color-text)]">{card.saldos.penalizadas}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Revocadas</dt>
+                      <dd class="font-semibold text-[var(--color-text)]">{card.saldos.revocadas}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Expiradas</dt>
+                      <dd class="font-semibold text-[var(--color-text)]">{card.saldos.expiradas}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[var(--color-text-muted)]">Total</dt>
+                      <dd class="font-bold text-[var(--color-text)]">{card.saldos.total}</dd>
+                    </div>
+                  </dl>
+
+                  <div class="text-xs text-[var(--color-text-muted)] space-y-1">
+                    {card.vigenciaHasta && (
+                      <p>
+                        <strong>Vigencia hasta:</strong> {fmtDateTime(card.vigenciaHasta)}
+                      </p>
+                    )}
+                    {card.concesionIndependiente && (
+                      <p class="flex items-center justify-between gap-2 pt-1">
+                        <span>
+                          <strong>Contenido asociado:</strong>{' '}
+                          {card.concesionIndependiente.preservada
+                            ? 'Acceso preservado de forma independiente'
+                            : `Estado: ${card.concesionIndependiente.estado}`}
+                        </span>
+                        <a href="/mi-aprendizaje" class="underline font-semibold text-[var(--brand-primary)]">
+                          Abrir biblioteca
+                        </a>
+                      </p>
+                    )}
+                  </div>
+
+                  {card.saldos.disponibles > 0 && !card.expirado && card.derechoDocumentId && (
+                    <form
+                      class="acomp-book-form border-t border-[var(--color-border)] pt-3 space-y-2.5 text-xs"
+                      data-derecho-id={card.derechoDocumentId}
+                      data-recurso-slug={card.recurso?.slug || ''}
+                    >
+                      <p class="font-semibold text-[var(--color-text)]">Agendar encuentro disponible</p>
+                      <div>
+                        <label for={selId} class="block font-medium text-[var(--color-text)] mb-1">
+                          Especialista habilitado
+                        </label>
+                        <select
+                          id={selId}
+                          name="prestadorOperativoId"
+                          required
+                          disabled={!bookingEnabled || cardSpecialists.length === 0}
+                          class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                        >
+                          {cardSpecialists.length === 0 ? (
+                            <option value="">Sin especialistas habilitados disponibles</option>
+                          ) : (
+                            cardSpecialists.map((sp) => (
+                              <option value={sp.prestadorOperativoId}>
+                                {sp.nombre} ({sp.zonaHoraria})
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label for={startId} class="block font-medium text-[var(--color-text)] mb-1">
+                            Inicio
+                          </label>
+                          <input
+                            id={startId}
+                            type="datetime-local"
+                            name="inicioLocal"
+                            required
+                            disabled={!bookingEnabled}
+                            class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                          />
+                        </div>
+                        <div>
+                          <label for={endId} class="block font-medium text-[var(--color-text)] mb-1">
+                            Fin
+                          </label>
+                          <input
+                            id={endId}
+                            type="datetime-local"
+                            name="finLocal"
+                            required
+                            disabled={!bookingEnabled}
+                            class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={!bookingEnabled || cardSpecialists.length === 0}
+                        class="ui-button"
+                      >
+                        Agendar sesión
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+        <Icon name="agenda" class="h-4 w-4 text-[var(--brand-primary)]" />
+        <span>Sesiones y acuerdos compartidos ({sesiones.length})</span>
+      </h2>
+
+      {sesiones.length === 0 ? (
+        <div class="rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-raised)] p-6 text-center text-xs text-[var(--color-text-muted)]">
+          No tienes sesiones de acompañamiento registradas en este momento.
+        </div>
+      ) : (
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {sesiones.map((ses) => {
+            const isActiveBooking = ses.estadoUi === 'confirmada' || ses.estadoUi === 'reprogramada';
+            return (
+              <article class="ui-card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="px-2.5 py-0.5 rounded-full font-semibold border border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)]">
+                    {ESTADO_LABELS[ses.estadoUi] || ses.estadoUi}
+                  </span>
+                  {ses.modalidad && (
+                    <span class="text-[var(--color-text-muted)]">{ses.modalidad}</span>
+                  )}
+                </div>
+
+                <div>
+                  <h3 class="text-base font-bold text-[var(--color-text)]">
+                    {ses.recursoTitulo || 'Sesión de acompañamiento'}
+                  </h3>
+                  {ses.especialistaNombre && (
+                    <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+                      Especialista: {ses.especialistaNombre}
+                    </p>
+                  )}
+                </div>
+
+                <div class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-3 text-xs space-y-1">
+                  {ses.inicioIso && <p><strong>Inicio:</strong> {fmtDateTime(ses.inicioIso)}</p>}
+                  {ses.finIso && <p><strong>Cierre:</strong> {fmtDateTime(ses.finIso)}</p>}
+                </div>
+
+                <div class="rounded-xl border border-[var(--color-border)] p-3 text-xs space-y-2">
+                  {ses.meetingAccess.allowed && ses.meetingAccess.url ? (
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-semibold text-[var(--color-success)]">Sala habilitada en ventana horaria</span>
+                      <a
+                        href={ses.meetingAccess.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="ui-button"
+                      >
+                        Entrar a la sesión
+                      </a>
+                    </div>
+                  ) : (
+                    <p class="text-[var(--color-text-muted)]">
+                      {MEETING_REASON_LABELS[ses.meetingAccess.reason] || 'Enlace no disponible.'}
+                      {ses.meetingAccess.opensAtIso ? ` (${fmtDateTime(ses.meetingAccess.opensAtIso)})` : ''}
+                    </p>
+                  )}
+                </div>
+
+                {isActiveBooking && ses.derechoDocumentId && ses.reservaId && (
+                  <div class="space-y-2 pt-2 border-t border-[var(--color-border)] text-xs">
+                    <form
+                      class="acomp-reschedule-form grid grid-cols-1 sm:grid-cols-3 gap-2 items-end"
+                      data-derecho-id={ses.derechoDocumentId}
+                      data-reserva-id={ses.reservaId}
+                    >
+                      <div>
+                        <label class="block text-[var(--color-text-muted)] mb-1">Nuevo inicio</label>
+                        <input
+                          type="datetime-local"
+                          name="nuevoInicioLocal"
+                          required
+                          disabled={!bookingEnabled}
+                          class="w-full rounded-xl border border-[var(--color-border)] px-2.5 py-1.5"
+                        />
+                      </div>
+                      <div>
+                        <label class="block text-[var(--color-text-muted)] mb-1">Nuevo fin</label>
+                        <input
+                          type="datetime-local"
+                          name="nuevoFinLocal"
+                          required
+                          disabled={!bookingEnabled}
+                          class="w-full rounded-xl border border-[var(--color-border)] px-2.5 py-1.5"
+                        />
+                      </div>
+                      <button type="submit" disabled={!bookingEnabled} class="ui-button-secondary">
+                        Reprogramar
+                      </button>
+                    </form>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={!bookingEnabled}
+                        class="ui-button-secondary acomp-cancel-btn"
+                        data-derecho-id={ses.derechoDocumentId}
+                        data-reserva-id={ses.reservaId}
+                        data-inicio-iso={ses.inicioIso || ''}
+                      >
+                        Cancelar sesión
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {ses.estadoUi === 'en_revision' && ses.derechoDocumentId && ses.operacionId && (
+                  <div class="pt-1 text-xs">
+                    <button
+                      type="button"
+                      disabled={!bookingEnabled}
+                      class="ui-button-secondary acomp-reconcile-btn"
+                      data-derecho-id={ses.derechoDocumentId}
+                      data-operacion-id={ses.operacionId}
+                    >
+                      Verificar estado de reserva
+                    </button>
+                  </div>
+                )}
+
+                {ses.acuerdosCompartidos.length > 0 && (
+                  <div class="space-y-1.5 pt-1 border-t border-[var(--color-border)]">
+                    <p class="text-xs font-semibold text-[var(--color-text)] flex items-center gap-1.5">
+                      <Icon name="historial" class="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                      <span>Acuerdos compartidos</span>
+                    </p>
+                    <ul class="list-disc pl-5 text-xs text-[var(--color-text-muted)] space-y-1">
+                      {ses.acuerdosCompartidos.map((acuerdo) => (
+                        <li>{acuerdo}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  </Container>
+
+  <script>
+    const feedback = document.getElementById('booking-feedback');
+    const showStatus = (msg: string, ok: boolean) => {
+      if (!feedback) return;
+      feedback.textContent = msg;
+      feedback.className = ok
+        ? 'rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)] px-4 py-3 text-xs'
+        : 'rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)] px-4 py-3 text-xs';
+      feedback.classList.remove('hidden');
+    };
+
+    const postBooking = async (payload: Record<string, any>, successMsg: string) => {
+      try {
+        const res = await fetch('/api/mi-aprendizaje/acompanamiento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          showStatus(data.message || data.error || 'No fue posible completar la operación.', false);
+          return;
+        }
+        showStatus(successMsg, true);
+        setTimeout(() => window.location.reload(), 600);
+      } catch {
+        showStatus('Error de comunicación al operar acompañamiento.', false);
+      }
+    };
+
+    document.querySelectorAll('.acomp-book-form').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const el = e.currentTarget as HTMLFormElement;
+        const fd = new FormData(el);
+        const inicioLocal = String(fd.get('inicioLocal') || '').trim();
+        const finLocal = String(fd.get('finLocal') || '').trim();
+        await postBooking(
+          {
+            action: 'reservar',
+            derechoDocumentId: el.getAttribute('data-derecho-id') || '',
+            recursoSlug: el.getAttribute('data-recurso-slug') || '',
+            prestadorOperativoId: String(fd.get('prestadorOperativoId') || '').trim(),
+            inicioIso: inicioLocal ? new Date(inicioLocal).toISOString() : '',
+            finIso: finLocal ? new Date(finLocal).toISOString() : '',
+          },
+          'Sesión agendada correctamente con cargo a tu derecho adquirido.',
+        );
+      });
+    });
+
+    document.querySelectorAll('.acomp-reschedule-form').forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const el = e.currentTarget as HTMLFormElement;
+        const fd = new FormData(el);
+        const ini = String(fd.get('nuevoInicioLocal') || '').trim();
+        const fin = String(fd.get('nuevoFinLocal') || '').trim();
+        await postBooking(
+          {
+            action: 'reprogramar',
+            derechoDocumentId: el.getAttribute('data-derecho-id') || '',
+            reservaId: el.getAttribute('data-reserva-id') || '',
+            inicioIso: ini ? new Date(ini).toISOString() : '',
+            finIso: fin ? new Date(fin).toISOString() : '',
+          },
+          'Sesión reprogramada correctamente conservando tu unidad.',
+        );
+      });
+    });
+
+    document.querySelectorAll('.acomp-cancel-btn').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        const el = e.currentTarget as HTMLElement;
+        await postBooking(
+          {
+            action: 'cancelar',
+            derechoDocumentId: el.getAttribute('data-derecho-id') || '',
+            reservaId: el.getAttribute('data-reserva-id') || '',
+            inicioIso: el.getAttribute('data-inicio-iso') || '',
+          },
+          'Sesión cancelada según la política vigente.',
+        );
+      });
+    });
+
+    document.querySelectorAll('.acomp-reconcile-btn').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        const el = e.currentTarget as HTMLElement;
+        await postBooking(
+          {
+            action: 'reconciliar',
+            derechoDocumentId: el.getAttribute('data-derecho-id') || '',
+            operacionId: el.getAttribute('data-operacion-id') || '',
+          },
+          'Estado reconciliado correctamente.',
+        );
+      });
+    });
+  </script>
+</PortalLayout>

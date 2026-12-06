@@ -1,5 +1,5 @@
 import { CATEGORIA_BY_SLUG, CATEGORIAS_MARKETPLACE, resolveProgramaCategoria, resolveProgramaCover } from './categorias-marketplace.mjs';
-import { compareSemver, evaluateReleaseReadiness } from './kh-domain-core.mjs';
+import { compareSemver, evaluateReleaseReadiness, validateAcompanamientoDefinition } from './kh-domain-core.mjs';
 import { isPartnerBrandPublic, serializeProducerProfile } from './kh-aliados-core.mjs';
 
 export const RESOURCE_TYPE_LABELS = {
@@ -14,6 +14,34 @@ export const RESOURCE_TYPE_LABELS = {
   taller: 'Taller práctico',
   evento: 'Evento / Encuentro',
   actividad: 'Actividad en sitio',
+  acompanamiento: 'Acompañamiento especializado',
+};
+
+export const ACOMPANAMIENTO_SUBTYPE_LABELS = {
+  coaching: 'Coaching',
+  mentoria: 'Mentoría',
+  asesoria_tecnica: 'Asesoría técnica',
+  tutoria: 'Tutoría',
+  revision_experta: 'Revisión experta',
+  clinica_casos: 'Clínica de casos',
+  acompanamiento_campo: 'Acompañamiento en campo',
+  facilitacion: 'Facilitación',
+};
+
+export const ACOMPANAMIENTO_PARTICIPATION_LABELS = {
+  individual: 'Individual',
+  grupal: 'Grupal',
+  equipo: 'Equipo',
+  familiar: 'Familiar',
+  comunitaria: 'Comunitaria',
+  institucional: 'Institucional',
+};
+
+export const ACOMPANAMIENTO_SCHEDULING_LABELS = {
+  no_requerido: 'Sin agenda previa',
+  fecha_fija: 'Fecha fija programada',
+  disponibilidad: 'Agenda por disponibilidad',
+  coordinacion_previa: 'Coordinación previa',
 };
 
 export const DELIVERY_MODALITY_LABELS = {
@@ -162,6 +190,7 @@ export function classifyResourcePresentation(tipoRecurso) {
   const clean = String(tipoRecurso || '').trim();
   if (DOWNLOADABLE_TYPES.has(clean)) return 'descargable';
   if (EVENT_TYPES.has(clean)) return 'evento';
+  if (clean === 'acompanamiento') return 'acompanamiento';
   return 'academico';
 }
 
@@ -294,6 +323,16 @@ export function projectPublicResource({
       estadoDisponibilidadVisible: r.estadoDisponibilidadVisible,
       incluyeSuscripcion: Boolean(of.incluye_suscripcion),
       reservasRecursoSlug: of.reservas_recurso_slug || null,
+      modoComercial:
+        of.condiciones_comerciales_json?.modo_comercial ||
+        (recurso.tipo_recurso === 'acompanamiento' ? recurso.acompanamiento_json?.modo_comercial || 'autonomo' : 'base'),
+      sesionesIncluidas: Number.isInteger(Number(of.condiciones_comerciales_json?.unidades_prestacion))
+        ? Math.max(0, Number(of.condiciones_comerciales_json.unidades_prestacion))
+        : 0,
+      condicionesResumen:
+        typeof of.condiciones_comerciales_json?.resumen === 'string' && of.condiciones_comerciales_json.resumen.trim()
+          ? of.condiciones_comerciales_json.resumen.trim()
+          : null,
     };
   });
 
@@ -346,6 +385,39 @@ export function projectPublicResource({
     tipoRecurso: recurso.tipo_recurso,
     tipoRecursoLabel: RESOURCE_TYPE_LABELS[recurso.tipo_recurso] || recurso.tipo_recurso,
     presentacion: classifyResourcePresentation(recurso.tipo_recurso),
+    acompanamiento: (() => {
+      if (recurso.tipo_recurso !== 'acompanamiento') return null;
+      const parsed = validateAcompanamientoDefinition(recurso.acompanamiento_json ?? null).normalized;
+      if (!parsed) return null;
+      const pol = parsed.politica_servicio;
+      const politicaServicioResumen =
+        typeof pol === 'string'
+          ? pol
+          : pol && typeof pol === 'object'
+            ? pol.resumen || [pol.cancelacion, pol.reprogramacion, pol.inasistencia, pol.vigencia].filter(Boolean).join(' · ') || null
+            : null;
+      return {
+        subtipo: parsed.subtipo,
+        subtipoLabel: parsed.subtipo ? ACOMPANAMIENTO_SUBTYPE_LABELS[parsed.subtipo] || parsed.subtipo : null,
+        objetivos: parsed.objetivos,
+        alcance: parsed.alcance,
+        metodologia: parsed.metodologia,
+        limites: parsed.limites,
+        duracionMinutos: parsed.duracion_minutos,
+        formatoParticipacion: parsed.formato_participacion,
+        formatoParticipacionLabel:
+          ACOMPANAMIENTO_PARTICIPATION_LABELS[parsed.formato_participacion] || parsed.formato_participacion,
+        modoAgendamiento: parsed.modo_agendamiento,
+        modoAgendamientoLabel: parsed.modo_agendamiento
+          ? ACOMPANAMIENTO_SCHEDULING_LABELS[parsed.modo_agendamiento] || parsed.modo_agendamiento
+          : null,
+        momentoReserva: parsed.momento_reserva,
+        patronPrestacion: parsed.patron_prestacion,
+        modoComercial: parsed.modo_comercial,
+        capacidadSimultanea: parsed.capacidad_simultanea,
+        politicaServicioResumen,
+      };
+    })(),
     modalidadEntrega: recurso.modalidad_entrega,
     modalidadEntregaLabel: DELIVERY_MODALITY_LABELS[recurso.modalidad_entrega] || recurso.modalidad_entrega,
     nivel: recurso.nivel || 'todos',
@@ -449,6 +521,10 @@ export function buildCatalogFacets(items = []) {
       (slug) => items.find((i) => i.categoria?.slug === slug)?.categoria?.nombreCorto || slug,
     ),
     tipos: countMap((i) => [i.tipoRecurso], (v) => RESOURCE_TYPE_LABELS[v] || v),
+    subtiposAcompanamiento: countMap(
+      (i) => (i.acompanamiento?.subtipo ? [i.acompanamiento.subtipo] : []),
+      (v) => ACOMPANAMIENTO_SUBTYPE_LABELS[v] || v,
+    ),
     modalidades: countMap((i) => [i.modalidadEntrega], (v) => DELIVERY_MODALITY_LABELS[v] || v),
     accesos: countMap((i) => [i.condicionAcceso], (v) => ACCESS_CONDITION_LABELS[v] || v),
     disponibilidades: countMap((i) => [i.estadoDisponibilidadVisible], (v) => AVAILABILITY_LABELS[v] || v),
@@ -527,6 +603,7 @@ export function filterPublicResources(items = [], query = {}) {
   const marca = clean('marca');
   const categoria = clean('categoria');
   const tipo = clean('tipo');
+  const subtipo = clean('subtipo');
   const modalidad = clean('modalidad');
   const acceso = clean('acceso');
   const disponibilidad = clean('disponibilidad');
@@ -541,6 +618,7 @@ export function filterPublicResources(items = [], query = {}) {
     if (marca && item.marca?.slug !== marca) return false;
     if (categoria && item.categoria?.slug !== categoria) return false;
     if (tipo && item.tipoRecurso !== tipo) return false;
+    if (subtipo && item.acompanamiento?.subtipo !== subtipo) return false;
     if (modalidad && item.modalidadEntrega !== modalidad) return false;
     if (acceso && item.condicionAcceso !== acceso) return false;
     if (disponibilidad && item.estadoDisponibilidadVisible !== disponibilidad) return false;
@@ -558,6 +636,9 @@ export function filterPublicResources(items = [], query = {}) {
         item.marca?.nombre,
         item.categoria?.nombre,
         item.tipoRecursoLabel,
+        item.acompanamiento?.subtipoLabel,
+        item.acompanamiento?.metodologia,
+        ...(item.acompanamiento?.objetivos || []),
         ...(item.objetivosAplicacion || []),
         ...(item.competenciasTags || []),
       ]

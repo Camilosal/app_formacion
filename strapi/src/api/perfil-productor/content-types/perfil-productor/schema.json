@@ -37,6 +37,9 @@
     "reservas_aliado_id": {
       "type": "string"
     },
+    "prestador_operativo_id": {
+      "type": "string"
+    },
     "tipo_productor": {
       "type": "enumeration",
       "enum": ["experto", "colectivo", "institucion", "maestro_campo"],

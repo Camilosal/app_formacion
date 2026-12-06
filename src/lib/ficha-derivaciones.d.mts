@@ -2,6 +2,7 @@ export interface FichaDerivada {
   isDownloadable: boolean;
   isEvent: boolean;
   isAcademic: boolean;
+  isAcompanamiento: boolean;
   isPresencial: boolean;
   offers: Array<Record<string, any>>;
   primaryOffer: Record<string, any> | null;
@@ -24,3 +25,21 @@ export declare function activoDescargable(
 export declare function primeraLeccion(
   modulos?: Array<Record<string, any>> | null,
 ): Record<string, any> | null;
+
+export declare function derivarOpcionesAdquisicion(
+  recurso?: Record<string, any> | null,
+  options?: { hasAccess?: boolean; derechosDisponibles?: number | null },
+): {
+  opcionesBase: Array<Record<string, any>>;
+  opcionesAcompanamientoAdicional: Array<Record<string, any>>;
+  bloquearRecompraContenido: boolean;
+  mostrarComplementosAcompanamiento: boolean;
+  sesionesAgotadas: boolean;
+};
+
+export declare function estadoAdquisicionUi(code?: string | null): {
+  titulo: string;
+  mensaje: string;
+  tono: 'success' | 'warning' | 'danger' | 'neutral';
+  role: 'status' | 'alert';
+};
