@@ -6,10 +6,10 @@
 
 Se revisan las **29 lecciones completas** publicadas en el programa `escuela-operacion-iwagranja` de Formación (`27` quedan como estructura vacía para el Punto 2), articuladas con las **22 microlecciones contextuales** de BioCorral:
 
-- **16 lecciones de Piloto P1** (Seguridad y autonomía alimentaria / hogares rurales): [`src/lib/biocorral-lessons-p1.mjs`](../../src/lib/biocorral-lessons-p1.mjs)
-- **9 lecciones adicionales de Piloto P6** (Organización productiva y mercados locales): [`src/lib/biocorral-lessons-p6-core.mjs`](../../src/lib/biocorral-lessons-p6-core.mjs)
-- **4 ampliaciones de módulos troncales ya iniciados** (Instalaciones, Alimentación/bodega, Sanidad/bioseguridad, Circularidad): [`src/lib/biocorral-lessons-p6-core.mjs`](../../src/lib/biocorral-lessons-p6-core.mjs)
-- **Documentos base de contraste:** [`Curso_Maestro_BioCorral_Lecciones_y_Actividades.md`](./Curso_Maestro_BioCorral_Lecciones_y_Actividades.md) e [`Informe_Benchmark_y_Matriz_de_Formulacion.md`](./Informe_Benchmark_y_Matriz_de_Formulacion.md)
+- **16 lecciones de Piloto P1** (Seguridad y autonomía alimentaria / hogares rurales): [`src/lib/biocorral-lessons-p1.mjs`](../src/lib/biocorral-lessons-p1.mjs)
+- **9 lecciones adicionales de Piloto P6** (Organización productiva y mercados locales): [`src/lib/biocorral-lessons-p6-core.mjs`](../src/lib/biocorral-lessons-p6-core.mjs)
+- **4 ampliaciones de módulos troncales ya iniciados** (Instalaciones, Alimentación/bodega, Sanidad/bioseguridad, Circularidad): [`src/lib/biocorral-lessons-p6-core.mjs`](../src/lib/biocorral-lessons-p6-core.mjs)
+- **Documentos base de contraste:** [`Curso_Maestro_BioCorral_Lecciones_y_Actividades.md`](./Curso_Maestro_BioCorral_Lecciones_y_Actividades.md) e [`Informe_Benchmark_y_Matriz_de_Formulacion.md`](./Planeacion/Informe_Benchmark_y_Matriz_de_Formulacion.md)
 
 ---
 

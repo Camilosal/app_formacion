@@ -2,7 +2,7 @@
 
 - **Estado:** Aprobado (alcance exclusivo: staging — 2026-11-28)
 - **Fecha:** 2026-11-27
-- **Reemplaza/Amplía:** [`./v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md`](./v1-kh00/ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md)
+- **Reemplaza/Amplía:** `ADR-002-concesion-acceso-y-matricula-sin-identidad-paralela.md` (v1 retirado del repositorio; queda en el historial de git)
 
 ## Contexto
 

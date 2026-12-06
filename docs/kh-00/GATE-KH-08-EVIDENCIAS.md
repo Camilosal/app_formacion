@@ -1,6 +1,6 @@
 # GATE-KH-08-EVIDENCIAS — Cierre Técnico KH-08 (V3 Fase 1 en Staging y Puentes Multi-App)
 
-- **Versión / Checkpoint:** `0.3.0-kh08` (Primer bloque de V3 bajo [`ADR-006`](./adr/ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md))
+- **Versión / Checkpoint:** `0.3.0-kh08` (Primer bloque de V3 bajo [`ADR-006`](../ADR/ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md))
 - **Fecha de cierre técnico:** `2026-12-02`
 - **Estado:** **VALIDADO EN STAGING (`formacion_staging` + repos `app_gallinero` y `app_espacios_plus`) — SIN DESPLIEGUE A PRODUCCIÓN**
 
@@ -47,7 +47,7 @@
 | **`formacion_staging`** (E2E + Playwright) | [`scripts/verify-kh08-staging.mjs`](/home/ubuntu/negocio/data/app_formacion/scripts/verify-kh08-staging.mjs) (`127.0.0.1:4338`) | **`4/4` PASS**: `KH08-PROJECTS-LTEM-REC-1` (`PRY-2026-B8667908`), `KH08-PORTFOLIO-CONSENT-PEER-XAPI-2`, `KH08-ECOSISTEMA-APPS-QR-3`, `KH08-UI-PLAYWRIGHT-4` |
 | **`formacion_staging`** (Regresiones V1/V2) | `verify-kh01`, `verify-kh05`, `verify-kh06`, `verify-kh07` | `KH-01`: **`5/5`**, `KH-05`: **`4/4`** (`HUB-CERT-76B8VM`), `KH-06`: **`4/4`** (`EVT-KH06-MX5D9E72`, `CON-2026-185899F3`), `KH-07`: **`4/4`** (`kh07-guia-riego-mx5daj47`) |
 | **`formacion_staging_db`** | Conteo post-E2E en PostgreSQL staging | `112` filas totales en `programas`, **`3`** proyectos, **`9`** hitos, **`37`** eventos xAPI |
-| **UI Staging (Chromium)** | Inspección visual de capturas `screenshots-kh08-ui/` | [`01-laboratorio-proyectos-ltem.png`](file:///home/ubuntu/.gemini/antigravity/brain/704ef452-dfef-4727-8b71-e18a6910a6d1/screenshots-kh08-ui/01-laboratorio-proyectos-ltem.png), [`02-portafolio-abierto-consentimiento.png`](file:///home/ubuntu/.gemini/antigravity/brain/704ef452-dfef-4727-8b71-e18a6910a6d1/screenshots-kh08-ui/02-portafolio-abierto-consentimiento.png), [`03-estacion-qr-movil.png`](file:///home/ubuntu/.gemini/antigravity/brain/704ef452-dfef-4727-8b71-e18a6910a6d1/screenshots-kh08-ui/03-estacion-qr-movil.png) |
+| **UI Staging (Chromium)** | Inspección visual de capturas `screenshots-kh08-ui/` | `01-laboratorio-proyectos-ltem.png`, `02-portafolio-abierto-consentimiento.png`, `03-estacion-qr-movil.png` |
 | **`app_gallinero`** | `DATABASE_URL="postgresql://test:test@127.0.0.1:59999/gallinero_unit_test" npx vitest run tests/formacion-practice-bridge.test.ts` + `npm run typecheck` + `npm run build` | Unitarias puente **`3/3` PASS** (`6.30s`), `typecheck` `0` errores, `next build` (`16.4.6` Turbopack) `exit 0` con `/api/escuela/practica` compilada |
 | **`app_espacios_plus`** | `npx tsx --test tests/formacion-bridge.test.mjs`, suite `test:configurador` (`--test-force-exit`), `npm run check:configurador`, `npm run typecheck`, `npm run build` | Puente **`3/3` PASS** (`1221.64ms`), configurador **`272` tests · `270` PASS · `0` FAIL · `2` SKIP** (subpruebas aisladas preexistentes Strapi/MCP), `check:configurador` **`0` anomalías** (30 configurables / 12 vivienda), `astro build` `exit 0` (`31.35s`) |
 

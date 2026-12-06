@@ -24,9 +24,9 @@ Se aplicaron documentalmente los **14 ajustes (`AJ-01` a `AJ-14`)**, detallados 
 ## 3. Documentos Modificados
 
 - [`PLAN-MAESTRO.md`](./PLAN-MAESTRO.md) *(convertido de symlink a archivo maestro único v0.2.1)*
-- [`../Plan Maestro de Iwagé Conocimiento.md`](../Plan%20Maestro%20de%20Iwag%C3%A9%20Conocimiento.md) *(convertido en referencia ligera hacia la fuente única)*
+- [`../Plan Maestro de Iwagé Conocimiento.md`](PLAN-MAESTRO.md) *(convertido en referencia ligera hacia la fuente única)*
 - [`CHANGELOG.md`](./CHANGELOG.md), [`ROADMAP.md`](./ROADMAP.md), [`BACKLOG-KH-01-DETALLADO.md`](./BACKLOG-KH-01-DETALLADO.md), [`MATRIZ-BACKLOG-RECONCILIADO.md`](./MATRIZ-BACKLOG-RECONCILIADO.md), [`DECISIONES-Y-AUTORIZACIONES-KH01.md`](./DECISIONES-Y-AUTORIZACIONES-KH01.md), [`INVENTARIO-ACTIVOS-PENDIENTES.md`](./INVENTARIO-ACTIVOS-PENDIENTES.md), [`VOCABULARIO-Y-ESTADOS.md`](./VOCABULARIO-Y-ESTADOS.md), [`README.md`](./README.md)
-- [`adr/ADR-001`](./adr/ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md) a [`adr/ADR-005`](./adr/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md)
+- [`adr/ADR-001`](../ADR/ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md) a [`adr/ADR-005`](../ADR/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md)
 - **12 archivos históricos de KH-00 (`01-`..`07-` y `adr/v1-kh00/ADR-001..005`):** únicamente inserción de la advertencia histórica visible al encabezado, conservando intacto el contenido original.
 
 ## 4. Documentos Creados

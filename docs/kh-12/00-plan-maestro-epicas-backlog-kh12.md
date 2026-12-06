@@ -8,7 +8,7 @@
 | Versión | `0.1.0` |
 | Fecha | `2026-12-06` |
 | Estado | Propuesto para aprobación (sin ejecución de código ni migraciones) |
-| ADR rector | [ADR-010 v0.4.0](../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) |
+| ADR rector | [ADR-010 v0.4.0](../ADR/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) |
 | Línea base previa | `app_formacion` (`6b19c94`), `app_reservas` (`3f3feda`), contrato `kh11.route-extension.v1` |
 | Caso ancla piloto | **"Implementar mi meliponario"** |
 

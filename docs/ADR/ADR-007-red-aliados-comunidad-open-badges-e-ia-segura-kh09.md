@@ -3,7 +3,7 @@
 - **Estado:** Propuesto para implementación secuencial en staging (`2026-12-02`) — decisiones de diseño alineadas con dirección (`/grill-me` `KH-09.1` + lineamientos `D-PED-06` de `ADR-006`)
 - **Fecha:** `2026-12-02`
 - **Épicas cubiertas:** `KH-09` (`KH-09.1`, `KH-09.2`, `KH-09.3`), historias `KH-035`, `KH-036`, `KH-037` y `KH-PED-022`, `KH-PED-023`, `KH-PED-024`
-- **Referencias:** [`PLAN-MAESTRO.md`](../PLAN-MAESTRO.md), [`ROADMAP.md`](../ROADMAP.md), [`CONTRATOS-API-VIGENTES.md`](../CONTRATOS-API-VIGENTES.md), [`VOCABULARIO-Y-ESTADOS.md`](../VOCABULARIO-Y-ESTADOS.md), [`ADR-006`](./ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md), [`../../kh-ped-01/06-interoperabilidad-y-tecnologia.md`](../../kh-ped-01/06-interoperabilidad-y-tecnologia.md)
+- **Referencias:** [`PLAN-MAESTRO.md`](../kh-00/PLAN-MAESTRO.md), [`ROADMAP.md`](../kh-00/ROADMAP.md), [`CONTRATOS-API-VIGENTES.md`](../kh-00/CONTRATOS-API-VIGENTES.md), [`VOCABULARIO-Y-ESTADOS.md`](../kh-00/VOCABULARIO-Y-ESTADOS.md), [`ADR-006`](./ADR-006-laboratorio-proyectos-evidencias-y-ecosistema-v3.md), [`../../kh-ped-01/06-interoperabilidad-y-tecnologia.md`](../kh-ped-01/06-interoperabilidad-y-tecnologia.md)
 
 ---
 
@@ -89,7 +89,7 @@ Conservando intactas todas las colecciones y tablas de V1, V2 y `KH-08`, se inco
    - Generado únicamente para `certificado` emitido cuyo respaldo cumpla rúbrica Tier 6 (`Nivel >= 3` en ejecución y criterios mínimos aprobados).
    - Expuesto en endpoint verificable público (ej. `/api/public/certificados/[codigo]/badge.json` en `application/ld+json`), conservando `/verificar/[codigo]` y descarga PDF+QR sin cambios.
    - El campo de evidencia dentro del JSON-LD **solo** apunta a `/portafolio` o evidencia pública cuando el titular mantiene consentimiento explícito `'publicable_autorizada'`.
-   - **No** se despliega un servidor LRS externo mientras no se cumplan los 3 disparadores de [`06-interoperabilidad-y-tecnologia.md`](../../kh-ped-01/06-interoperabilidad-y-tecnologia.md#L59-L62).
+   - **No** se despliega un servidor LRS externo mientras no se cumplan los 3 disparadores de [`06-interoperabilidad-y-tecnologia.md`](../kh-ped-01/06-interoperabilidad-y-tecnologia.md#L59-L62).
 2. **RAG Pedagógico en `qdrant` con Pre-Filtro `AccessGrant`:**
    - Todo chunk indexado en `qdrant` almacena obligatoriamente en payload: `recurso_id`, `recurso_slug`, `marca_slug`, `version_semver`, `visibilidad` (`publico | preview | solo_grant`), `asset_scope`.
    - Antes de consultar vectores en `qdrant`, el BFF de `app_formacion` resuelve en servidor los `AccessGrant` vigentes (`estado === 'activo'`, ventana temporal y `version_scope` semver) del `subject_key` autenticado e inyecta un **filtro obligatorio `must`/`should`** en la consulta Qdrant que restringe los resultados exclusivamente a recursos `publico`/`preview` más los `(recurso_id, version_semver)` autorizados para ese `subject_key`.
@@ -103,7 +103,7 @@ Conservando intactas todas las colecciones y tablas de V1, V2 y `KH-08`, se inco
 
 ## 4. Secuencia de Implementación y Criterios de `Gate V3`
 
-Siguiendo la política [`AJ-05`](../ROADMAP.md#L58-L68), la implementación se ejecuta primero en **`formacion_staging`** y entornos de prueba aislados de **`app_reservas`**, sin modificar producción hasta aprobar **`Gate V3`**:
+Siguiendo la política [`AJ-05`](../kh-00/ROADMAP.md#L58-L68), la implementación se ejecuta primero en **`formacion_staging`** y entornos de prueba aislados de **`app_reservas`**, sin modificar producción hasta aprobar **`Gate V3`**:
 
 1. **Bloque `KH-09.1` (Red de Aliados Multi-Marca + Liquidaciones + Licencias Institucionales):**
    - Esquemas aditivos en `formacion_staging` y `app_reservas` + migración de token Strapi.

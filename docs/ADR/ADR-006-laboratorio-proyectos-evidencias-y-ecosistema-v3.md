@@ -3,7 +3,7 @@
 - **Estado:** Aprobado por dirección en chat (alcance exclusivo staging para `KH-08`; lineamientos preliminares `D-PED-06` definidos para `KH-09` — 2026-12-01)
 - **Fecha:** 2026-12-01
 - **Épicas cubiertas:** `KH-08` (`KH-08.1`, `KH-08.2`, `KH-08.3`) y preparación estructural hacia `KH-09`
-- **Referencias:** [`PLAN-MAESTRO.md`](../PLAN-MAESTRO.md), [`CONTRATOS-API-VIGENTES.md`](../CONTRATOS-API-VIGENTES.md), [`../../kh-ped-01/05-competencias-y-evaluacion.md`](../../kh-ped-01/05-competencias-y-evaluacion.md), [`../../kh-ped-01/06-interoperabilidad-y-tecnologia.md`](../../kh-ped-01/06-interoperabilidad-y-tecnologia.md)
+- **Referencias:** [`PLAN-MAESTRO.md`](../kh-00/PLAN-MAESTRO.md), [`CONTRATOS-API-VIGENTES.md`](../kh-00/CONTRATOS-API-VIGENTES.md), [`../../kh-ped-01/05-competencias-y-evaluacion.md`](../kh-ped-01/05-competencias-y-evaluacion.md), [`../../kh-ped-01/06-interoperabilidad-y-tecnologia.md`](../kh-ped-01/06-interoperabilidad-y-tecnologia.md)
 
 ---
 

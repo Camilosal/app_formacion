@@ -1,6 +1,6 @@
 # Propuesta de adenda al ADR-009 v0.2.0
 
-**Estado: propuesta, sin aprobación.** No sustituye, reenumera ni modifica el [ADR-009 v0.2.0](../kh-00/adr/ADR-009-ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md). Requiere decisión del responsable del proyecto y de Formación, Reservas y Operaciones.
+**Estado: propuesta, sin aprobación.** No sustituye, reenumera ni modifica el [ADR-009 v0.2.0](../ADR/ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md). Requiere decisión del responsable del proyecto y de Formación, Reservas y Operaciones.
 
 1. **Idempotencia de transporte previa a nuevas concesiones.** Añadir como condición explícita la reconciliación entre `unique` declarado en `eventos_inbox.event_id` y su ausencia en el catálogo PostgreSQL efectivo. Auditar duplicados con datos agregados, diseñar remediación y verificar `UNIQUE` más concurrencia/reintentos. No confundirlo con `uq_concesiones_acceso_dedup`, que sí existe ni con la futura identidad de línea y componente. Ninguna creación de índice queda autorizada por esta propuesta.
 2. **Durabilidad del outbox.** Precisar que el envío directo tras fallo de enqueue no asegura recuperación automática. Seleccionar y probar una política fail-closed o mecanismo durable alternativo, manejo de reintentos y reconciliación de pagos vs. derechos. Conservar compatibilidad con eventos legacy y no borrar obligaciones.

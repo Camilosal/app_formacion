@@ -8,7 +8,7 @@
 | Versión | `0.1.0` |
 | Fecha | `2026-12-06` |
 | Estado | Propuesto para revisión — **sin implementación ejecutada todavía** |
-| Documentos rectores | [ADR-010 v0.4.0](../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) y [KH-12.01 — Matriz de Reclasificación Inicial](./01-matriz-reclasificacion-inicial-kh12.md) |
+| Documentos rectores | [ADR-010 v0.4.0](../ADR/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) y [KH-12.01 — Matriz de Reclasificación Inicial](./01-matriz-reclasificacion-inicial-kh12.md) |
 | Repositorios afectados | `app_reservas` (`Portal-Reservas`) y `app_formacion` |
 
 ### Qué entra en Fase 2A vs qué queda fuera (diferido a Fase 2B/2C)

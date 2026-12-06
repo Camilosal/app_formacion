@@ -6,7 +6,7 @@
 |---|---|
 | Documento | KH-12.01 — Matriz de Reclasificación Inicial |
 | Fecha de extracción | 2026-12-06 (lectura directa en vivo sobre PostgreSQL `formacion` y `reservas`) |
-| ADR de referencia | [ADR-010 v0.3.0](../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) |
+| ADR de referencia | [ADR-010 v0.3.0](../ADR/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) |
 | Estado | Propuesto para validación editorial — **cero mutaciones ejecutadas en BD ni código** |
 
 ### Resumen cuantitativo (`app_formacion`)

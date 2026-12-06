@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-06
 - **Proyectos:** `app_formacion` + `app_reservas`
-- **Referencia arquitectónica:** [`ADR-010`](../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) (`D-KH12-03`, `D-KH12-04`), [`00-plan-maestro-epicas-backlog-kh12.md`](./00-plan-maestro-epicas-backlog-kh12.md).
+- **Referencia arquitectónica:** [`ADR-010`](../ADR/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) (`D-KH12-03`, `D-KH12-04`), [`00-plan-maestro-epicas-backlog-kh12.md`](./00-plan-maestro-epicas-backlog-kh12.md).
 
 ---
 

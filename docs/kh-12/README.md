@@ -3,7 +3,7 @@
 > **Estado vigente:** Planeación arquitectónica y técnica completa (**pendiente de aprobación formal en `GATE-ENTRADA-KH12.md`**). No se ha ejecutado todavía código de implementación, migración de esquemas ni cambios en bases de datos.
 
 **Fecha de corte:** 2026-12-06  
-**ADR rector:** [ADR-010 v0.4.0](../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) (`D-KH12-01` a `D-KH12-09`)  
+**ADR rector:** [ADR-010 v0.4.0](../ADR/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) (`D-KH12-01` a `D-KH12-09`)  
 **Fase estratégica:** **Fase 2** (sobre Fase 1 consolidada en `KH-11` y contrato `kh11.route-extension.v1` / `DP-013`)  
 **Sistemas involucrados:** `app_formacion`, `app_reservas` (`Portal-Reservas`) y tiendas/portales del ecosistema
 
@@ -13,7 +13,7 @@
 
 | # | Documento | Propósito | Estado |
 |---|---|---|---|
-| **ADR** | [`../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md`](../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) | Decisiones arquitectónicas `D-KH12-01..09`, modelo de entidades, clasificación `app_reservas` y caso ancla *Meliponario* | `v0.4.0` — Propuesto para aprobación |
+| **ADR** | [`../kh-00/adr/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md`](../ADR/ADR-010-rutas-conocimiento-aplicado-como-agregadores.md) | Decisiones arquitectónicas `D-KH12-01..09`, modelo de entidades, clasificación `app_reservas` y caso ancla *Meliponario* | `v0.4.0` — Propuesto para aprobación |
 | **00** | [`00-plan-maestro-epicas-backlog-kh12.md`](./00-plan-maestro-epicas-backlog-kh12.md) | **Plan Maestro:** fases (`2A`, `2B`, `2C`), bloques, 7 épicas (`KH-12.1`..`KH-12.7`), backlog atómico, validaciones y procesos operativos | `v0.1.0` — Borrador completo |
 | **01** | [`01-matriz-reclasificacion-inicial-kh12.md`](./01-matriz-reclasificacion-inicial-kh12.md) | Inventario 1:1 de los `223` registros actuales de `app_reservas`, los `6` `programa_ruta`/`kit_tecnico` de `app_formacion` y hallazgos de higiene | `v0.1.0` — Validación editorial pendiente |
 | **02** | [`02-especificacion-tecnica-fase-2a-kh12.md`](./02-especificacion-tecnica-fase-2a-kh12.md) | Diseño técnico detallado de Fase 2A: esquemas Strapi, validador `app_reservas`, motor `kh12-routes-core`, contratos HTTP, UX y secuencia de despliegue | `v0.1.0` — Especificado |

@@ -9,7 +9,7 @@
 | Fecha | 2026-12-06 |
 | Estado | Aprobado para implementación de Fase 2A (desarrollo y pruebas aisladas) |
 | Sustituye | ADR-010 v0.3.0 |
-| Evidencia de base | [KH-12.01 — Matriz de Reclasificación Inicial](../../kh-12/01-matriz-reclasificacion-inicial-kh12.md) |
+| Evidencia de base | [KH-12.01 — Matriz de Reclasificación Inicial](../kh-12/01-matriz-reclasificacion-inicial-kh12.md) |
 | Proyecto | Iwagé Conocimiento / Hub de Formación |
 | Bloque asociado | KH-12 |
 | Fase estratégica | Fase 2 — Rutas de Conocimiento Aplicado y Misiones Vivas |
@@ -52,7 +52,7 @@ La inspección del código vigente y de la base de datos de producción (`formac
    - Existe la colección [relacion-recurso/schema.json](file:///home/ubuntu/negocio/data/app_formacion/strapi/src/api/relacion-recurso/content-types/relacion-recurso/schema.json) con tipos `part_of`, `requires`, `complements`, `derived_from`, `implements`, `supersedes`, `used_in`, `validated_by` y `related_to`, atributo entero `orden` y `notas`, además de soporte parcial en Studio ([relaciones.ts](file:///home/ubuntu/negocio/data/app_formacion/src/pages/api/operacion/recursos/relaciones.ts)).
    - En producción solo hay **2 relaciones registradas** (`1` `requires` y `1` `derived_from`, `0` `part_of`). El grafo actual no modela etapas, no ordena nodos de distinta naturaleza ni referencia recursos de `app_reservas` no vinculados a Formación.
 3. **Recursos en `app_reservas` sin clasificación explícita y hallazgos de higiene:**
-   - Según el inventario completo en [KH-12.01](../../kh-12/01-matriz-reclasificacion-inicial-kh12.md), la tabla `recursos_reservables` contiene **223 registros**: **170** activos limpios estimados (`31` Grupo 1, `95` Grupo 2a, `23` Grupo 2b y `21` Grupo 2c) y **53** registros con hallazgos directos de higiene que deben sanearse antes o durante el backfill:
+   - Según el inventario completo en [KH-12.01](../kh-12/01-matriz-reclasificacion-inicial-kh12.md), la tabla `recursos_reservables` contiene **223 registros**: **170** activos limpios estimados (`31` Grupo 1, `95` Grupo 2a, `23` Grupo 2b y `21` Grupo 2c) y **53** registros con hallazgos directos de higiene que deben sanearse antes o durante el backfill:
      - **22** registros de prueba / *smoke test* (`zz-*`, `test-*`, `*smoke-test*`) y **1** registro demostrativo (`demo-finca-viva-ambala-coincidencias`).
      - **16** registros de descargables legados que duplican un `frm-*` ya sincronizado desde `app_formacion`, más **7** descargables legados adicionales (`6` en `espaciosplus.com/catalogo-descargable` y `mp-5-principios-tecnologia-consciente`) que coinciden con recursos publicados en Formación pero aún conservan URL/slug legado.
      - **14** posibles duplicados en mobiliario `espacios_plus` (`espacios-<slug>` junto a `<slug>` base).
@@ -222,7 +222,7 @@ La ficha pública `/rutas/[slug]` responde en un solo lugar *qué ofrece la ruta
 
 ### `D-KH12-09` — Saneamiento e higiene obligatoria en `app_reservas` previa al selector de rutas
 
-Como parte inseparable de la reclasificación inicial (`Fase 2A`) y tomando como base la matriz [KH-12.01](../../kh-12/01-matriz-reclasificacion-inicial-kh12.md), se ejecutan tres acciones controladas sobre `recursos_reservables` en `app_reservas` (siempre previo respaldo fresco y sin borrar historial comercial existente):
+Como parte inseparable de la reclasificación inicial (`Fase 2A`) y tomando como base la matriz [KH-12.01](../kh-12/01-matriz-reclasificacion-inicial-kh12.md), se ejecutan tres acciones controladas sobre `recursos_reservables` en `app_reservas` (siempre previo respaldo fresco y sin borrar historial comercial existente):
 
 1. **Registros de prueba / *smoke* / demo (`22` + `1`):**
    - Verificar referencias en reservas, líneas de orden y disponibilidades:
@@ -299,7 +299,7 @@ Las definiciones arquitectónicas clave quedan alineadas de la siguiente manera:
 
 ### Artefactos de planeación (estado y siguiente paso)
 
-1. **Matriz bilateral AS-IS (`Completado — pendiente de validación puntual`):** [01-matriz-reclasificacion-inicial-kh12.md](../../kh-12/01-matriz-reclasificacion-inicial-kh12.md) con el 100 % de los `223` registros de `app_reservas` y los `6` `programa_ruta`/`kit_tecnico` de `app_formacion`.
+1. **Matriz bilateral AS-IS (`Completado — pendiente de validación puntual`):** [01-matriz-reclasificacion-inicial-kh12.md](../kh-12/01-matriz-reclasificacion-inicial-kh12.md) con el 100 % de los `223` registros de `app_reservas` y los `6` `programa_ruta`/`kit_tecnico` de `app_formacion`.
 2. **Siguiente paso — Especificación técnica de Fase 2A (contratos, esquemas, scripts de saneamiento y diseño UX):**
    - Diseño exacto de atributos/relaciones de `ruta-conocimiento`, `etapa-ruta`, `nodo-ruta` y `recurso-reservable.clasificacion_ecosistema`.
    - Plan detallado de ejecución segura para saneamiento (`D-KH12-09`) y reclasificaciones iniciales (consultas de integridad en órdenes/reservas antes de pausar).

@@ -35,18 +35,18 @@ Antes de implementar cualquier épica o interpretar un documento histórico, con
 | **Informe de cierre KH-00R.1** | Dictamen final obligatorio para revisión de dirección | [INFORME-CIERRE-KH00R1.md](./INFORME-CIERRE-KH00R1.md) |
 
 ### Registros de Decisión Arquitectónica (`adr/`, Estado: `Propuesto — pendiente aprobación explícita`)
-- [ADR-001: Modelo de conocimiento, 6 colecciones, invariantes y `release_readiness`](./adr/ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md)
-- [ADR-002: Identidad estable, cardinalidad `N:1`, `version_scope`, idempotencia dual y outbox P0](./adr/ADR-002-identidad-concesiones-multiples-versiones-e-idempotencia.md)
-- [ADR-003: Almacenamiento privado de activos y evidencias estudiantiles + seguridad perimetral](./adr/ADR-003-almacenamiento-privado-activos-y-evidencias-estudiantes.md)
-- [ADR-004: URLs canónicas, fuente maestra única y rollback sin pérdida](./adr/ADR-004-urls-canonicas-compatibilidad-y-rollback-sin-perdida.md)
-- [ADR-005: Aislamiento integral de staging, pruebas y piloto vertical ampliado](./adr/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md)
+- [ADR-001: Modelo de conocimiento, 6 colecciones, invariantes y `release_readiness`](../ADR/ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md)
+- [ADR-002: Identidad estable, cardinalidad `N:1`, `version_scope`, idempotencia dual y outbox P0](../ADR/ADR-002-identidad-concesiones-multiples-versiones-e-idempotencia.md)
+- [ADR-003: Almacenamiento privado de activos y evidencias estudiantiles + seguridad perimetral](../ADR/ADR-003-almacenamiento-privado-activos-y-evidencias-estudiantes.md)
+- [ADR-004: URLs canónicas, fuente maestra única y rollback sin pérdida](../ADR/ADR-004-urls-canonicas-compatibilidad-y-rollback-sin-perdida.md)
+- [ADR-005: Aislamiento integral de staging, pruebas y piloto vertical ampliado](../ADR/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md)
 
 ---
 
 ## Documentación Histórica de Auditoría AS-IS (`KH-00` — Conservada con Advertencia)
 
 Contiene la evidencia de partida recolectada en `KH-00`. Sus propuestas técnicas pueden haber sido sustituidas por `KH-00R`, `KH-00R.1` y los ADR vigentes:
-- [01-inventario-tecnico-as-is.md](./01-inventario-tecnico-as-is.md) · [02-arquitectura-as-is-y-to-be.md](./02-arquitectura-as-is-y-to-be.md) · [03-inventario-y-migracion-contenidos.md](./03-inventario-y-migracion-contenidos.md) · [04-modelo-dominio-y-brechas.md](./04-modelo-dominio-y-brechas.md) · [05-especificacion-contratos-api.md](./05-especificacion-contratos-api.md) · [06-estrategia-migracion-rollback-y-pruebas.md](./06-estrategia-migracion-rollback-y-pruebas.md) · [07-backlog-riesgos-y-decisiones.md](./07-backlog-riesgos-y-decisiones.md) · Archivo inicial [`adr/v1-kh00/`](./adr/v1-kh00/ADR-001-reconciliacion-modelo-conocimiento-sobre-strapi.md).
+- [01-inventario-tecnico-as-is.md](./01-inventario-tecnico-as-is.md) · [02-arquitectura-as-is-y-to-be.md](./02-arquitectura-as-is-y-to-be.md) · [03-inventario-y-migracion-contenidos.md](./03-inventario-y-migracion-contenidos.md) · [04-modelo-dominio-y-brechas.md](./04-modelo-dominio-y-brechas.md) · [05-especificacion-contratos-api.md](./05-especificacion-contratos-api.md) · [06-estrategia-migracion-rollback-y-pruebas.md](./06-estrategia-migracion-rollback-y-pruebas.md) · [07-backlog-riesgos-y-decisiones.md](./07-backlog-riesgos-y-decisiones.md) · Archivo inicial `adr/v1-kh00/` (retirado del repositorio; queda en el historial de git).
 
 ## Extensión documental KH-13
 

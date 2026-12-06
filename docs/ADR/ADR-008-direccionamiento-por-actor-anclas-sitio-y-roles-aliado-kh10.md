@@ -3,7 +3,7 @@
 - **Estado:** Aprobado por dirección en chat el `2026-12-04` (alcance exclusivo: staging). `AJ-03` satisfecho: autoriza `KH-10.1`, `KH-10.2` y `KH-10.3`. `KH-10.4` queda fuera (cada marca con su propio ciclo spec → plan).
 - **Fecha:** `2026-12-04`
 - **Épica propuesta:** `KH-10` (`KH-10.1` Roles funcionales en `app_reservas`, `KH-10.2` Actor y anclas en `app_formacion`, `KH-10.3` Vinculación página→recurso en `app_iwage`, `KH-10.4` Producción de contenido por marca)
-- **Referencias:** [`PLAN-MAESTRO.md`](../PLAN-MAESTRO.md), [`ROADMAP.md`](../ROADMAP.md) (termina en `KH-09`), [`VOCABULARIO-Y-ESTADOS.md`](../VOCABULARIO-Y-ESTADOS.md), [`CONTRATOS-API-VIGENTES.md`](../CONTRATOS-API-VIGENTES.md), [`ADR-001`](./ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md), [`ADR-007`](./ADR-007-red-aliados-comunidad-open-badges-e-ia-segura-kh09.md), y el diseño origen: `app_iwage/docs/superpowers/specs/2026-12-04-contenido-formativo-actores-iwage-design.md`
+- **Referencias:** [`PLAN-MAESTRO.md`](../kh-00/PLAN-MAESTRO.md), [`ROADMAP.md`](../kh-00/ROADMAP.md) (termina en `KH-09`), [`VOCABULARIO-Y-ESTADOS.md`](../kh-00/VOCABULARIO-Y-ESTADOS.md), [`CONTRATOS-API-VIGENTES.md`](../kh-00/CONTRATOS-API-VIGENTES.md), [`ADR-001`](./ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md), [`ADR-007`](./ADR-007-red-aliados-comunidad-open-badges-e-ia-segura-kh09.md), y el diseño origen: `app_iwage/docs/superpowers/specs/2026-12-04-contenido-formativo-actores-iwage-design.md`
 
 ---
 

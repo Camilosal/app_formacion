@@ -10,7 +10,7 @@
 
 | Archivo rector preexistente | SHA-256 al inicio de KH-11.0-E |
 |---|---|
-| [ADR-009 v0.2.0](../kh-00/adr/ADR-009-ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md) | `ee9919f4c2156fe2215ca962a3f7b46aadc60e942b722f66d2097efb5c036f58` |
+| [ADR-009 v0.2.0](../ADR/ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md) | `ee9919f4c2156fe2215ca962a3f7b46aadc60e942b722f66d2097efb5c036f58` |
 | [Plan maestro y backlog v0.2.0](KH-11-Plan-maestro-y-backlog-v0.2.0.md) | `bc9e1bcd74c1f78dd938230a67031fa0180b45f6f64cc3be88b0a60e012d141b` |
 | [Informe bilateral v0.2.0](KH-11.0-Informe-reconciliacion-v0.2.0.md) | `2732f38d68e539a36ff6d9c2f239433893352e78346ab0d980f875230a2d1700` |
 

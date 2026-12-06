@@ -5,7 +5,7 @@
 **Estado:** propuesta integrada para socialización y decisión de Dirección y Producto.  
 **Ámbito:** portal de Formación del Hub Iwagé, su experiencia, oferta, operación y relaciones con el ecosistema.
 
-> Este documento propone una dirección compartida y traduce la evidencia disponible a decisiones de producto. No constituye aprobación de presupuestos, políticas comerciales, cambios técnicos ni liberaciones. Complementa el [Plan Maestro técnico vigente](kh-00/PLAN-MAESTRO.md) y respeta la [jerarquía documental](kh-00/INDICE-DOCUMENTACION-VIGENTE.md); ante una contradicción normativa prevalecen las decisiones y documentos que esa jerarquía establezca. La información operativa es una fotografía documentada, no una consulta en tiempo real.
+> Este documento propone una dirección compartida y traduce la evidencia disponible a decisiones de producto. No constituye aprobación de presupuestos, políticas comerciales, cambios técnicos ni liberaciones. Complementa el [Plan Maestro técnico vigente](../kh-00/PLAN-MAESTRO.md) y respeta la [jerarquía documental](../kh-00/INDICE-DOCUMENTACION-VIGENTE.md); ante una contradicción normativa prevalecen las decisiones y documentos que esa jerarquía establezca. La información operativa es una fotografía documentada, no una consulta en tiempo real.
 
 ## El propósito, en palabras sencillas
 
@@ -39,7 +39,7 @@ Esta formulación es una **propuesta estratégica para validar**, construida al 
 
 Su promesa central es **ayudar a pasar de una necesidad concreta a una acción mejor informada**, mediante conocimiento confiable, cercano y aplicable. Una persona debe poder resolver una duda puntual con una guía sin cursar un programa completo; otra puede seguir una ruta, participar en un taller o demostrar lo aprendido mediante una evidencia. Los espacios físicos, las marcas y las aplicaciones del ecosistema enriquecen esa experiencia cuando existe una integración y una razón pedagógica reales.
 
-El portal ya tiene una base tecnológica y funcional extensa. La prioridad propuesta no es sumar módulos por inercia, sino **hacer confiable y útil el recorrido completo de una oferta real**, aprender de sus usuarios y ampliar gradualmente. La foto documental del 4 de diciembre registra 42 fichas públicas, 5 ofertas adquiribles y una primera concesión activa por suscripción; la compra, entrega, revisión y certificación todavía necesitan aceptación integral con la versión actual y personas reales. [Seguimiento de puesta en marcha](SEGUIMIENTO-PUESTA-EN-MARCHA-2026-12-04.md).
+El portal ya tiene una base tecnológica y funcional extensa. La prioridad propuesta no es sumar módulos por inercia, sino **hacer confiable y útil el recorrido completo de una oferta real**, aprender de sus usuarios y ampliar gradualmente. La foto documental del 4 de diciembre registra 42 fichas públicas, 5 ofertas adquiribles y una primera concesión activa por suscripción; la compra, entrega, revisión y certificación todavía necesitan aceptación integral con la versión actual y personas reales. Seguimiento de puesta en marcha (retirado del repositorio; queda en el historial de git).
 
 **Propuesta de enfoque:** comenzar por quienes necesitan aplicar conocimiento en actividades rurales y productivas conectadas con BioCorral y las experiencias del Hub; mantener abiertas otras marcas y audiencias mediante el mismo modelo, sin dispersar la operación inicial. Esta prioridad es una hipótesis para Dirección, no una segmentación ya validada.
 
@@ -60,7 +60,7 @@ El problema comercial y operativo es similar: una ficha visible o una función d
 - **Objetivo operativo:** dar a cada recurso responsable, versión, derechos, estado y soporte claros, y medir el recorrido que realmente ofrece.
 - **Objetivo de impacto:** obtener evidencia gradual de uso y aplicación, sin confundir visitas, descargas, finalización, competencia demostrada y cambio sostenido.
 
-**Lema existente:** «Aprende. Experimenta. Transforma.». Su uso como mensaje principal de marca queda por confirmar; es coherente con el [Plan Maestro](kh-00/PLAN-MAESTRO.md).
+**Lema existente:** «Aprende. Experimenta. Transforma.». Su uso como mensaje principal de marca queda por confirmar; es coherente con el [Plan Maestro](../kh-00/PLAN-MAESTRO.md).
 
 ### 2.3 Qué es y qué no pretende sustituir
 
@@ -87,7 +87,7 @@ La expresión **«hábitat sostenible»** es la idea integradora; sus componente
 | Espacios Plus | Diseño, uso, mantenimiento y transformación de espacios y mobiliario | Guía de barnizado; diagnóstico de espacio; muebles multifuncionales | ¿Cómo mejoro el uso, diseño o mantenimiento de un espacio? |
 | Marca personal / tecnología | Herramientas digitales, técnicas y financieras para proyectos y decisiones | Tecnología consciente; modelo financiero de granja; kit de tecnología rural | ¿Qué herramientas pueden ayudarme a diseñar, operar o evaluar mi proyecto? |
 
-Los ejemplos describen **afinidad temática**, no disponibilidad actual ni cumplimiento ambiental demostrado. Proceden del [inventario histórico de contenidos](kh-00/03-inventario-y-migracion-contenidos.md); para su estado vigente debe consultarse la oferta correspondiente y el [seguimiento del piloto](SEGUIMIENTO-PUESTA-EN-MARCHA-2026-12-04.md).
+Los ejemplos describen **afinidad temática**, no disponibilidad actual ni cumplimiento ambiental demostrado. Proceden del [inventario histórico de contenidos](../kh-00/03-inventario-y-migracion-contenidos.md); para su estado vigente debe consultarse la oferta correspondiente y el seguimiento del piloto (retirado del repositorio; queda en el historial de git).
 
 #### Qué significa «más sostenible» en este portal
 
@@ -216,13 +216,13 @@ Cada recorrido termina cuando se cumple la promesa de la oferta: para una guía 
 
 ### 6.2 Aprendizaje aplicado
 
-El modelo pedagógico propuesto en [KH-PED-01](kh-ped-01/README.md) plantea partir de problemas y decisiones, combinar consulta, práctica y retroalimentación, y verificar aplicación posterior cuando sea relevante. Su documento general continúa en estado **propuesto**; algunas capacidades afines ya tienen implementación y evidencia técnica. Se debe aprobar cada decisión pendiente antes de convertir la propuesta completa en política.
+El modelo pedagógico propuesto en [KH-PED-01](../kh-ped-01/README.md) plantea partir de problemas y decisiones, combinar consulta, práctica y retroalimentación, y verificar aplicación posterior cuando sea relevante. Su documento general continúa en estado **propuesto**; algunas capacidades afines ya tienen implementación y evidencia técnica. Se debe aprobar cada decisión pendiente antes de convertir la propuesta completa en política.
 
 Para cada experiencia formativa se recomienda definir: necesidad y público, acción esperada, condiciones y seguridad, actividad práctica, criterio observable, forma de devolución y alternativa para quien tenga limitaciones de conectividad o accesibilidad. Las «misiones vivas» pueden organizar recursos, lecciones, prácticas y cohortes existentes; no exigen que una persona compre una ruta completa para usar una guía independiente.
 
 Distinguir cuatro niveles de resultado: **acceso** al contenido; **participación** en una actividad; **desempeño observado** con criterios; y **aplicación posterior** en el contexto real. Ninguno prueba automáticamente el siguiente. Un seguimiento a 30/60/90 días es una hipótesis útil para experiencias seleccionadas, no una obligación universal ni un impacto demostrado.
 
-El [piloto pedagógico propuesto](kh-ped-01/07-pilotos-experimentales.md) de sistemas vivos y trazabilidad requiere decisión propia y es independiente de la aceptación técnica y comercial del piloto actual. Sus cifras de participación, costo y resultados son estimaciones o umbrales experimentales, no compromisos aprobados.
+El [piloto pedagógico propuesto](../kh-ped-01/07-pilotos-experimentales.md) de sistemas vivos y trazabilidad requiere decisión propia y es independiente de la aceptación técnica y comercial del piloto actual. Sus cifras de participación, costo y resultados son estimaciones o umbrales experimentales, no compromisos aprobados.
 
 ## 7. Modelo de negocio y sostenibilidad
 
@@ -241,7 +241,7 @@ Los mecanismos están apoyados en distinto grado por el código; **no todos cons
 
 Antes de publicar o ampliar, registrar: destinatario y problema; entregable; precio o condición gratuita y moneda; costos de producción, actualización, facilitación, plataforma, cobro y soporte; comisiones y distribución pactadas; capacidad; responsable; supuestos de demanda; y condiciones de acceso, cambios o devolución. Estimar margen por unidad o cohorte con datos reales y revisar después de cada ejecución. En ofertas gratuitas medir el costo y el propósito que justifican sostenerlas.
 
-Los precios y condiciones de las cinco ofertas iniciales son una fotografía en el [acta de piloto](ACTA-ACEPTACION-PILOTO-2026-12-03.md), no una lista de precios canónica perpetua. Las condiciones vigentes deben consultarse en la oferta autorizada y el sistema comercial correspondiente.
+Los precios y condiciones de las cinco ofertas iniciales son una fotografía en el acta de piloto (retirado del repositorio; queda en el historial de git), no una lista de precios canónica perpetua. Las condiciones vigentes deben consultarse en la oferta autorizada y el sistema comercial correspondiente.
 
 ### 7.3 Distribución y crecimiento
 
@@ -260,7 +260,7 @@ Propuesta de secuencia: necesidades frecuentes → fichas y recursos útiles →
 | Catálogo BioCorral con datos de Strapi; Qdrant responde con colección y puntos | Falta comprobar con usuario el salto Escuela–BioCorral y sus permisos; la indexación no demuestra utilidad o seguridad integral de un asistente. |
 | El `gitSha` reportado era `unknown`; cambio local de navegación con prueba fallida | No se puede asociar con certeza la imagen actual a una revisión por el health reportado; el cambio local requiere terminarse y verificarse. |
 
-Fuente de los datos y pendientes: [Seguimiento de puesta en marcha](SEGUIMIENTO-PUESTA-EN-MARCHA-2026-12-04.md). El [acta del 3 de diciembre](ACTA-ACEPTACION-PILOTO-2026-12-03.md) y los gates aportan evidencia para sus revisiones y entornos; no prueban automáticamente todos los recorridos actuales. La [auditoría anterior](AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md) describe una situación previa con todas las ofertas pausadas; no debe confundirse con el corte posterior. Esta revisión de white paper no repitió pruebas de producción.
+Fuente de los datos y pendientes: Seguimiento de puesta en marcha (retirado del repositorio; queda en el historial de git). El acta del 3 de diciembre (retirado del repositorio; queda en el historial de git) y los gates aportan evidencia para sus revisiones y entornos; no prueban automáticamente todos los recorridos actuales. La auditoría anterior (retirado del repositorio; queda en el historial de git) describe una situación previa con todas las ofertas pausadas; no debe confundirse con el corte posterior. Esta revisión de white paper no repitió pruebas de producción.
 
 ### 8.2 Mapa de capacidades y cautelas
 
@@ -268,17 +268,17 @@ Fuente de los datos y pendientes: [Seguimiento de puesta en marcha](SEGUIMIENTO-
 
 | Capacidad | Evidencia principal | Lectura para producto |
 |---|---|---|
-| Catálogo, marcas, fichas y QR | Código en [Explorar](../src/pages/explorar.astro), [ficha](../src/pages/p/%5Bslug%5D.astro) y [estación](../src/pages/r/%5Bslug%5D.astro); consulta pública documentada | Disponible para descubrir; solo cinco ofertas estaban adquiribles al corte. |
-| Acceso gratuito, pago, reservas y derechos | [Checkout](../src/pages/api/checkout/iniciar.ts), concesiones y [gate KH-03](kh-00/GATE-KH-03-EVIDENCIAS.md); piloto documentado | Circuitos implementados y probados en entornos concretos; repetir aceptación actual completa, incluido pago/reintento y revocación. |
-| Aula, progreso, entregas y revisión | [Aula](../src/pages/aula/%5Bprograma%5D/%5Bleccion%5D.astro), [operación de entregas](../src/pages/operacion/entregas.astro) y [gate KH-05](kh-00/GATE-KH-05-EVIDENCIAS.md) | Capacidad implementada; el corte no registra entregas productivas ni prueba integral con participantes. |
-| Agenda, cohortes y asistencia | [Agenda](../src/pages/mi-aprendizaje/agenda.astro), [asistencia](../src/pages/operacion/asistencia.astro) y [gate KH-06](kh-00/GATE-KH-06-EVIDENCIAS.md) | Existe capacidad y evidencia de staging; conciliar fechas, franjas y cupos antes de ampliar. |
-| Certificados, PDF y verificación | [Verificación](../src/pages/verificar/%5Bcodigo%5D.astro) y [gate KH-05](kh-00/GATE-KH-05-EVIDENCIAS.md) | Función y evidencia técnica; sin certificados productivos al corte. Reconocimiento externo y emisión dependen de la oferta. |
-| Proyectos, portafolio y revisión entre pares | [Proyectos](../src/pages/mi-aprendizaje/proyectos.astro), [portafolio](../src/pages/portafolio/index.astro) y [gate KH-08](kh-00/GATE-KH-08-EVIDENCIAS.md) | Hay componentes y pruebas de staging; validar necesidad, mediación, consentimiento y uso real. |
-| Aliados, licencias institucionales y comunidad | [Aliados](../src/pages/operacion/aliados.astro), [licencias](../src/pages/mi-aprendizaje/licencias.astro), [comunidad](../src/pages/comunidad/index.astro) y [gate KH-09](kh-00/GATE-KH-09-EVIDENCIAS.md) | Hay implementación y evidencia técnica; falta validar operación, acuerdos y adopción. El ADR-007 figura propuesto en el índice: no tratarlo como autorización global. |
-| Asistente e integraciones externas | [Asistente operativo](../src/pages/operacion/asistente.astro), [integraciones](../src/pages/api/integrations/ecosistema/) y seguimiento del corte | Hay código e indexación; n8n y Home Assistant sin configuración productiva al corte, puentes de aplicaciones por verificar. No prometer asistente público o integración activa de punta a punta sin aceptación. |
-| Operación y gobierno | [Studio](../src/pages/operacion/cursos/index.astro), [gobernanza](../src/pages/operacion/gobernanza.astro) y [diagnóstico](../src/pages/api/operacion/diagnostico.ts) | Hay herramientas; asignar personas y comprobar permisos, estados, soporte y seguimiento en escenarios reales. |
+| Catálogo, marcas, fichas y QR | Código en [Explorar](../../src/pages/explorar.astro), [ficha](../../src/pages/p/%5Bslug%5D.astro) y [estación](../../src/pages/r/%5Bslug%5D.astro); consulta pública documentada | Disponible para descubrir; solo cinco ofertas estaban adquiribles al corte. |
+| Acceso gratuito, pago, reservas y derechos | [Checkout](../../src/pages/api/checkout/iniciar.ts), concesiones y [gate KH-03](../kh-00/GATE-KH-03-EVIDENCIAS.md); piloto documentado | Circuitos implementados y probados en entornos concretos; repetir aceptación actual completa, incluido pago/reintento y revocación. |
+| Aula, progreso, entregas y revisión | [Aula](../../src/pages/aula/%5Bprograma%5D/%5Bleccion%5D.astro), [operación de entregas](../../src/pages/operacion/entregas.astro) y [gate KH-05](../kh-00/GATE-KH-05-EVIDENCIAS.md) | Capacidad implementada; el corte no registra entregas productivas ni prueba integral con participantes. |
+| Agenda, cohortes y asistencia | [Agenda](../../src/pages/mi-aprendizaje/agenda.astro), [asistencia](../../src/pages/operacion/asistencia.astro) y [gate KH-06](../kh-00/GATE-KH-06-EVIDENCIAS.md) | Existe capacidad y evidencia de staging; conciliar fechas, franjas y cupos antes de ampliar. |
+| Certificados, PDF y verificación | [Verificación](../../src/pages/verificar/%5Bcodigo%5D.astro) y [gate KH-05](../kh-00/GATE-KH-05-EVIDENCIAS.md) | Función y evidencia técnica; sin certificados productivos al corte. Reconocimiento externo y emisión dependen de la oferta. |
+| Proyectos, portafolio y revisión entre pares | [Proyectos](../../src/pages/mi-aprendizaje/proyectos.astro), [portafolio](../../src/pages/portafolio/index.astro) y [gate KH-08](../kh-00/GATE-KH-08-EVIDENCIAS.md) | Hay componentes y pruebas de staging; validar necesidad, mediación, consentimiento y uso real. |
+| Aliados, licencias institucionales y comunidad | [Aliados](../../src/pages/operacion/aliados.astro), [licencias](../../src/pages/mi-aprendizaje/licencias.astro), [comunidad](../../src/pages/comunidad/index.astro) y [gate KH-09](../kh-00/GATE-KH-09-EVIDENCIAS.md) | Hay implementación y evidencia técnica; falta validar operación, acuerdos y adopción. El ADR-007 figura propuesto en el índice: no tratarlo como autorización global. |
+| Asistente e integraciones externas | [Asistente operativo](../../src/pages/operacion/asistente.astro), [integraciones](../../src/pages/api/integrations/ecosistema/) y seguimiento del corte | Hay código e indexación; n8n y Home Assistant sin configuración productiva al corte, puentes de aplicaciones por verificar. No prometer asistente público o integración activa de punta a punta sin aceptación. |
+| Operación y gobierno | [Studio](../../src/pages/operacion/cursos/index.astro), [gobernanza](../../src/pages/operacion/gobernanza.astro) y [diagnóstico](../../src/pages/api/operacion/diagnostico.ts) | Hay herramientas; asignar personas y comprobar permisos, estados, soporte y seguimiento en escenarios reales. |
 
-La [wiki de producto](../.qoder/repowiki/en/content/Product%20vision%20and%20value%20proposition.md) ofrece un mapa útil de capacidades. Sus formulaciones generales sobre V3 y gates deben leerse junto a los alcances, fechas y pendientes de cada acta; despliegue de un núcleo y validación histórica no son sinónimos de adopción ni de disponibilidad de cada función.
+La [wiki de producto](../../.qoder/repowiki/en/content/Product%20vision%20and%20value%20proposition.md) ofrece un mapa útil de capacidades. Sus formulaciones generales sobre V3 y gates deben leerse junto a los alcances, fechas y pendientes de cada acta; despliegue de un núcleo y validación histórica no son sinónimos de adopción ni de disponibilidad de cada función.
 
 ## 9. Modelo de dominio y límites de integración
 
@@ -295,7 +295,7 @@ La [wiki de producto](../.qoder/repowiki/en/content/Product%20vision%20and%20val
 | Certificado | Registro de un reconocimiento bajo condiciones de emisión | Debe describir emisor y alcance; no asumir acreditación externa. |
 | Proyecto, portafolio y contribución | Aplicación y, si se autoriza, exposición o intercambio | Privacidad y consentimiento deben gobernar la publicación. |
 
-La estructura real utiliza Astro SSR y Strapi, con PostgreSQL, Redis, almacenamiento privado y la integración con Reservas; Qdrant aporta capacidad de búsqueda indexada. Ver [configuración del portal](../astro.config.mjs), [paquetes](../package.json), [modelo de acceso](../strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json) y [contratos vigentes](kh-00/CONTRATOS-API-VIGENTES.md).
+La estructura real utiliza Astro SSR y Strapi, con PostgreSQL, Redis, almacenamiento privado y la integración con Reservas; Qdrant aporta capacidad de búsqueda indexada. Ver [configuración del portal](../../astro.config.mjs), [paquetes](../../package.json), [modelo de acceso](../../strapi/src/api/concesion-acceso/content-types/concesion-acceso/schema.json) y [contratos vigentes](../kh-00/CONTRATOS-API-VIGENTES.md).
 
 | Sistema | Responsabilidad de referencia | Condición para integrar |
 |---|---|---|
@@ -435,9 +435,9 @@ Una persona responsable deja evidencia de cada punto antes de solicitar activaci
 
 ## 16. Fuentes y trazabilidad
 
-1. **Estrategia y autoridad documental:** [Plan Maestro KH-00](kh-00/PLAN-MAESTRO.md), [índice y jerarquía](kh-00/INDICE-DOCUMENTACION-VIGENTE.md), [roadmap](kh-00/ROADMAP.md), [vocabulario y estados](kh-00/VOCABULARIO-Y-ESTADOS.md) y [contratos API](kh-00/CONTRATOS-API-VIGENTES.md).
-2. **Estado operativo:** [auditoría del 3 de diciembre](AUDITORIA-ESTADO-Y-PUESTA-EN-MARCHA-2026-12-03.md), [acta del piloto](ACTA-ACEPTACION-PILOTO-2026-12-03.md) y [seguimiento del 4 de diciembre](SEGUIMIENTO-PUESTA-EN-MARCHA-2026-12-04.md). Cuando difieren, se presenta la fecha y el alcance de la evidencia más reciente, sin borrar la historia.
-3. **Evidencia de implementación:** [gates KH-03](kh-00/GATE-KH-03-EVIDENCIAS.md), [KH-05](kh-00/GATE-KH-05-EVIDENCIAS.md), [KH-06](kh-00/GATE-KH-06-EVIDENCIAS.md), [KH-07](kh-00/GATE-KH-07-EVIDENCIAS.md), [KH-08](kh-00/GATE-KH-08-EVIDENCIAS.md) y [KH-09](kh-00/GATE-KH-09-EVIDENCIAS.md); su aceptación es la declarada para cada entorno y revisión.
-4. **Pedagogía propuesta:** [KH-PED-01](kh-ped-01/README.md), [misiones vivas](kh-ped-01/03-modelo-misiones-vivas.md) y [piloto experimental](kh-ped-01/07-pilotos-experimentales.md).
-5. **Wiki de negocio y estructura:** [visión de producto](../.qoder/repowiki/en/content/Product%20vision%20and%20value%20proposition.md), [catálogo](../.qoder/repowiki/en/content/Catalog%20and%20discovery/Catalog%20and%20discovery.md), [ofertas y precios](../.qoder/repowiki/en/content/Enrollment%2C%20eligibility%20and%20checkout/Commercial%20offers%20and%20pricing.md), [aprendizaje](../.qoder/repowiki/en/content/Learning%20experience_%20classroom%2C%20progress%20and%20submissions/Learning%20experience_%20classroom%2C%20progress%20and%20submissions.md), [aliados](../.qoder/repowiki/en/content/Partners%2C%20institutional%20licenses%20and%20ecosystem.md) y [operación](../.qoder/repowiki/en/content/Operations%2C%20support%20and%20user-facing%20security/Editorial%20operations%20panel.md). La wiki es descriptiva y debe contrastarse con código y actas.
-6. **Código inspeccionado:** rutas públicas y privadas en [`src/pages`](../src/pages/), componentes de dominio en [`src/lib`](../src/lib/), modelos en [`strapi/src/api`](../strapi/src/api/) y pruebas en [`tests`](../tests/). La presencia de código confirma capacidad técnica, no despliegue, adopción ni cumplimiento de una promesa comercial.
+1. **Estrategia y autoridad documental:** [Plan Maestro KH-00](../kh-00/PLAN-MAESTRO.md), [índice y jerarquía](../kh-00/INDICE-DOCUMENTACION-VIGENTE.md), [roadmap](../kh-00/ROADMAP.md), [vocabulario y estados](../kh-00/VOCABULARIO-Y-ESTADOS.md) y [contratos API](../kh-00/CONTRATOS-API-VIGENTES.md).
+2. **Estado operativo:** auditoría del 3 de diciembre (retirado del repositorio; queda en el historial de git), acta del piloto (retirado del repositorio; queda en el historial de git) y seguimiento del 4 de diciembre (retirado del repositorio; queda en el historial de git). Cuando difieren, se presenta la fecha y el alcance de la evidencia más reciente, sin borrar la historia.
+3. **Evidencia de implementación:** [gates KH-03](../kh-00/GATE-KH-03-EVIDENCIAS.md), [KH-05](../kh-00/GATE-KH-05-EVIDENCIAS.md), [KH-06](../kh-00/GATE-KH-06-EVIDENCIAS.md), [KH-07](../kh-00/GATE-KH-07-EVIDENCIAS.md), [KH-08](../kh-00/GATE-KH-08-EVIDENCIAS.md) y [KH-09](../kh-00/GATE-KH-09-EVIDENCIAS.md); su aceptación es la declarada para cada entorno y revisión.
+4. **Pedagogía propuesta:** [KH-PED-01](../kh-ped-01/README.md), [misiones vivas](../kh-ped-01/03-modelo-misiones-vivas.md) y [piloto experimental](../kh-ped-01/07-pilotos-experimentales.md).
+5. **Wiki de negocio y estructura:** [visión de producto](../../.qoder/repowiki/en/content/Product%20vision%20and%20value%20proposition.md), [catálogo](../../.qoder/repowiki/en/content/Catalog%20and%20discovery/Catalog%20and%20discovery.md), [ofertas y precios](../../.qoder/repowiki/en/content/Enrollment%2C%20eligibility%20and%20checkout/Commercial%20offers%20and%20pricing.md), [aprendizaje](../../.qoder/repowiki/en/content/Learning%20experience_%20classroom%2C%20progress%20and%20submissions/Learning%20experience_%20classroom%2C%20progress%20and%20submissions.md), [aliados](../../.qoder/repowiki/en/content/Partners%2C%20institutional%20licenses%20and%20ecosystem.md) y [operación](../../.qoder/repowiki/en/content/Operations%2C%20support%20and%20user-facing%20security/Editorial%20operations%20panel.md). La wiki es descriptiva y debe contrastarse con código y actas.
+6. **Código inspeccionado:** rutas públicas y privadas en [`src/pages`](../../src/pages/), componentes de dominio en [`src/lib`](../../src/lib/), modelos en [`strapi/src/api`](../../strapi/src/api/) y pruebas en [`tests`](../../tests/). La presencia de código confirma capacidad técnica, no despliegue, adopción ni cumplimiento de una promesa comercial.

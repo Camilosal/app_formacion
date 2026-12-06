@@ -10,7 +10,7 @@
 
 ## Documentos rectores, conservados en su versión original
 
-- [ADR-009 v0.2.0: acompañamiento especializado](../kh-00/adr/ADR-009-ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md): propuesto; pendiente de aprobación.
+- [ADR-009 v0.2.0: acompañamiento especializado](../ADR/ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md): propuesto; pendiente de aprobación.
 - [KH-11 — Plan maestro y backlog v0.2.0](KH-11-Plan-maestro-y-backlog-v0.2.0.md): plan propuesto.
 - [KH-11.0 — Informe de reconciliación bilateral v0.2.0](KH-11.0-Informe-reconciliacion-v0.2.0.md): línea base estática; sus resultados históricos no se presentan como mediciones actuales.
 

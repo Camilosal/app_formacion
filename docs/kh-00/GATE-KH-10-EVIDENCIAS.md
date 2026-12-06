@@ -1,6 +1,6 @@
 # GATE-KH-10-EVIDENCIAS — Cierre Técnico KH-10 (`V4` Fase 1) con Gate en Staging Pendiente
 
-- **Versión / Checkpoint:** `0.4.2-kh10` (**Gate `KH-10` verificado en esta estación; firma en staging pendiente del propietario**, bajo [`ADR-008`](./adr/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md))
+- **Versión / Checkpoint:** `0.4.2-kh10` (**Gate `KH-10` verificado en esta estación; firma en staging pendiente del propietario**, bajo [`ADR-008`](../ADR/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md))
 - **Fecha de cierre técnico:** `2026-12-05`
 - **Estado:** **VERIFICACIÓN LOCAL COMPLETA Y STAGING PENDIENTE (suites de los tres repos verdes y degradado SSR probado con control positivo; `backfill`, cero reseñas y regresiones `KH-01/05/06/07/08/09` sin salida del propietario; `2` ítems del review final de `app_formacion` contenidos y sin ejecutar) — SIN DESPLIEGUE A PRODUCCIÓN**
 

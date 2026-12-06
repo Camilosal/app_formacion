@@ -1,6 +1,6 @@
 # 05 — Diseño detallado propuesto para el GO de implementación
 
-**Estado:** propuesta técnica para revisión; no aprobada ni implementada. **Corte:** 2026-12-05, Colombia. Complementa, sin sustituir, [ADR-009 v0.2.0](../kh-00/adr/ADR-009-ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md), [plan KH-11](KH-11-Plan-maestro-y-backlog-v0.2.0.md) y [decisiones para aprobación](06-decisiones-para-aprobacion.md). Cualquier ruta, tabla, flag o mensaje descrito como nuevo es un contrato candidato, no una capacidad actual.
+**Estado:** propuesta técnica para revisión; no aprobada ni implementada. **Corte:** 2026-12-05, Colombia. Complementa, sin sustituir, [ADR-009 v0.2.0](../ADR/ADR-009-acompanamiento-especializado-y-transferencia-conocimiento-aplicado.md), [plan KH-11](KH-11-Plan-maestro-y-backlog-v0.2.0.md) y [decisiones para aprobación](06-decisiones-para-aprobacion.md). Cualquier ruta, tabla, flag o mensaje descrito como nuevo es un contrato candidato, no una capacidad actual.
 
 ## 1. Alcance y autoridades
 

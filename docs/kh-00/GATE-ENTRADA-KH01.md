@@ -16,8 +16,8 @@
 | 4 | Autorizar **`A-03`** (ajuste `nginx.conf` tras inspección de dependencias Admin/Studio) | Autorización seguridad | [`DECISIONES-Y-AUTORIZACIONES-KH01.md`](./DECISIONES-Y-AUTORIZACIONES-KH01.md) | `Aprobado (solo staging — 2026-11-28)` |
 | 5 | Autorizar **`A-04`** (rotación a API Token granular Strapi con expiración y sin permisos globales) | Autorización seguridad | [`DECISIONES-Y-AUTORIZACIONES-KH01.md`](./DECISIONES-Y-AUTORIZACIONES-KH01.md) | `Aprobado (solo staging — 2026-11-28)` |
 | 6 | Autorizar **`A-06`** (upgrade de runtime a **Node.js 26 Active LTS `node:26-alpine`** en staging: `Dockerfile`, `strapi/Dockerfile`, `package.json`, `strapi/package.json`) | Autorización seguridad / runtime | [`BACKLOG-KH-01-DETALLADO.md`](./BACKLOG-KH-01-DETALLADO.md) | `Aprobado (directiva Node LTS — solo staging)` |
-| 7 | Aprobar **`ADR-003`** (Almacenamiento privado de activos y evidencias estudiantiles + perímetro) | ADR | [`adr/ADR-003-...`](./adr/ADR-003-almacenamiento-privado-activos-y-evidencias-estudiantes.md) | `Aprobado (solo staging — 2026-11-28)` |
-| 8 | Aprobar **`ADR-005`** (Aislamiento integral de staging, estrategia pruebas y piloto ampliado) | ADR | [`adr/ADR-005-...`](./adr/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md) | `Aprobado (solo staging — 2026-11-28)` |
+| 7 | Aprobar **`ADR-003`** (Almacenamiento privado de activos y evidencias estudiantiles + perímetro) | ADR | [`adr/ADR-003-...`](../ADR/ADR-003-almacenamiento-privado-activos-y-evidencias-estudiantes.md) | `Aprobado (solo staging — 2026-11-28)` |
+| 8 | Aprobar **`ADR-005`** (Aislamiento integral de staging, estrategia pruebas y piloto ampliado) | ADR | [`adr/ADR-005-...`](../ADR/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md) | `Aprobado (solo staging — 2026-11-28)` |
 
 ---
 

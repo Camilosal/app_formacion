@@ -62,7 +62,7 @@
 - **Componentes y páginas UI:**
   - [`src/components/recurso/AvailabilityBadge.astro`](../../src/components/recurso/AvailabilityBadge.astro)
   - [`src/components/recurso/ResourceCard.astro`](../../src/components/recurso/ResourceCard.astro)
-  - [`src/components/recurso/AdaptiveResourceDetail.astro`](../../src/components/recurso/AdaptiveResourceDetail.astro)
+  - `src/components/recurso/AdaptiveResourceDetail.astro` (evidencia de la época del gate; el componente se retiró después en `98b1774` y la ficha se sirve desde `src/pages/p/[slug].astro`)
   - [`src/components/PortalLayout.astro`](../../src/components/PortalLayout.astro)
   - [`src/pages/index.astro`](../../src/pages/index.astro), [`src/pages/explorar.astro`](../../src/pages/explorar.astro), [`src/pages/p/[slug].astro`](../../src/pages/p/%5Bslug%5D.astro), [`src/pages/mi-aprendizaje/index.astro`](../../src/pages/mi-aprendizaje/index.astro), [`src/pages/mis-cursos.astro`](../../src/pages/mis-cursos.astro), [`src/pages/go/[slug].astro`](../../src/pages/go/%5Bslug%5D.astro)
 
@@ -74,7 +74,7 @@
 
 ## 4. Capturas Reales para Revisión de Dirección
 
-Generadas con Playwright + Chromium headless sobre el entorno vivo de staging en [`/home/ubuntu/.gemini/antigravity/brain/704ef452-dfef-4727-8b71-e18a6910a6d1/screenshots-kh04/`](file:///home/ubuntu/.gemini/antigravity/brain/704ef452-dfef-4727-8b71-e18a6910a6d1/screenshots-kh04/):
+Generadas con Playwright + Chromium headless sobre el entorno vivo de staging en `/home/ubuntu/.gemini/antigravity/brain/704ef452-dfef-4727-8b71-e18a6910a6d1/screenshots-kh04/` (directorio de trabajo efímero de la herramienta de ejecución: no se versiona en el repositorio; se conserva el listado de capturas como evidencia):
 1. `01-home-desktop.png` (`1280x800` — portada catálogo y temáticas)
 2. `02-home-mobile.png` (`390x844` — navegación mobile-first sin desbordamiento horizontal)
 3. `03-explorar-filtros.png` (`1280x800` — filtros por marca, tipo, acceso, disponibilidad y facetas reales)

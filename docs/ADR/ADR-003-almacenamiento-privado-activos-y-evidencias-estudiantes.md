@@ -2,7 +2,7 @@
 
 - **Estado:** Aprobado (alcance exclusivo: staging — 2026-11-28)
 - **Fecha:** 2026-11-27
-- **Reemplaza/Amplía:** [`./v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md`](./v1-kh00/ADR-003-almacenamiento-privado-y-descarga-segura-activos.md)
+- **Reemplaza/Amplía:** `ADR-003-almacenamiento-privado-y-descarga-segura-activos.md` (v1 retirado del repositorio; queda en el historial de git)
 
 ## Contexto
 

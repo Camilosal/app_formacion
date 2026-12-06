@@ -240,7 +240,7 @@ La especificación normativa vigente reconciliada reside en [`CONTRATOS-API-VIGE
 
 ## 10. Migración, continuidad y rollback sin pérdida
 
-Consolidado según [`ADR-004`](./adr/ADR-004-urls-canonicas-compatibilidad-y-rollback-sin-perdida.md) (`AJ-13`):
+Consolidado según [`ADR-004`](../ADR/ADR-004-urls-canonicas-compatibilidad-y-rollback-sin-perdida.md) (`AJ-13`):
 - **Antes de adquisiciones reales (staging / pre-corte):** permitidos ensayos destructivos con backup/restore, comparación de inventarios y scripts `--dry-run`. Cada lote registra los 10 campos obligatorios (`batch_id`, `script_version`, `executed_at`, `source_count`, `id_mapping_table`, `created_count`, `updated_count`, `exceptions`, `validation_result`, `rollback_procedure`).
 - **Después de adquisiciones reales:** prohibida la restauración destructiva como rollback ordinario; se suspenden operaciones riesgosas, se revierte código conservando concesiones y tablas aditivas intactas, y se reconcilian eventos pendientes desde `app_reservas.pago_eventos` / `pagos`.
 
@@ -301,7 +301,7 @@ flowchart LR
 ## 15. Riesgos, ADRs propuestos y decisiones escalonadas
 
 - **ADRs vigentes (todos en estado `Propuesto — pendiente aprobación explícita`):**
-  [`ADR-001`](./adr/ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md), [`ADR-002`](./adr/ADR-002-identidad-concesiones-multiples-versiones-e-idempotencia.md), [`ADR-003`](./adr/ADR-003-almacenamiento-privado-activos-y-evidencias-estudiantes.md), [`ADR-004`](./adr/ADR-004-urls-canonicas-compatibilidad-y-rollback-sin-perdida.md), [`ADR-005`](./adr/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md).
+  [`ADR-001`](../ADR/ADR-001-modelo-conocimiento-taxonomia-y-relaciones.md), [`ADR-002`](../ADR/ADR-002-identidad-concesiones-multiples-versiones-e-idempotencia.md), [`ADR-003`](../ADR/ADR-003-almacenamiento-privado-activos-y-evidencias-estudiantes.md), [`ADR-004`](../ADR/ADR-004-urls-canonicas-compatibilidad-y-rollback-sin-perdida.md), [`ADR-005`](../ADR/ADR-005-staging-pruebas-publicacion-minima-y-piloto-ampliado.md).
 - **Aprobación escalonada (`AJ-05`):** ver matriz completa de gates (`Entrada KH-01`, `Entrada KH-02`, `Entrada KH-03`, `Entrada KH-04`, `Certificación D-06`, y `Despliegue Productivo`) en [`DECISIONES-Y-AUTORIZACIONES-KH01.md`](./DECISIONES-Y-AUTORIZACIONES-KH01.md) y [`GATE-ENTRADA-KH01.md`](./GATE-ENTRADA-KH01.md).
 
 ---
@@ -311,28 +311,34 @@ flowchart LR
 ### Estructura documental canónica vigente
 ```text
 data/app_formacion/docs/
-├── Plan Maestro de Iwagé Conocimiento.md   # Referencia ligera hacia ./kh-00/PLAN-MAESTRO.md
+├── Curso_Maestro_BioCorral_Lecciones_y_Actividades.md
+├── GUIA-REVISION-EDITORIAL-29-LECCIONES.md
 ├── n8n-workflow-formacion-crm.json
-└── kh-00/
-    ├── INDICE-DOCUMENTACION-VIGENTE.md     # Jerarquía y catálogo maestro vigente
-    ├── PLAN-MAESTRO.md                     # Fuente maestra única (v0.2.1)
-    ├── README.md
-    ├── CHANGELOG.md
-    ├── ROADMAP.md
-    ├── MATRIZ-BACKLOG-RECONCILIADO.md
-    ├── MATRIZ-AJUSTES-KH00R1.md
-    ├── VOCABULARIO-Y-ESTADOS.md
-    ├── CONTRATOS-API-VIGENTES.md
-    ├── BACKLOG-KH-01-DETALLADO.md
-    ├── GATE-ENTRADA-KH01.md
-    ├── INVENTARIO-ACTIVOS-PENDIENTES.md
-    ├── DECISIONES-Y-AUTORIZACIONES-KH01.md
-    ├── INFORME-CIERRE-KH00R1.md
-    ├── 01-... a 07-...                     # Documentación histórica congelada (con advertencia)
-    └── adr/
-        ├── ADR-001..ADR-005                # ADRs revisados KH-00R.1 (Propuestos)
-        └── v1-kh00/                        # ADRs históricos iniciales (con advertencia)
+├── ADR/                            # ADR-001..ADR-010 vigentes (antes en kh-00/adr/)
+├── Planeacion/                     # White Paper maestro y matriz de formulación
+├── plans/                          # planes de diseño fechados
+├── kh-00/                          # fase fundacional (v0.2.1) — este directorio
+│   ├── INDICE-DOCUMENTACION-VIGENTE.md   # jerarquía y catálogo maestro vigente
+│   ├── PLAN-MAESTRO.md                   # fuente maestra única (este documento)
+│   ├── README.md · CHANGELOG.md · ROADMAP.md
+│   ├── MATRIZ-BACKLOG-RECONCILIADO.md · MATRIZ-AJUSTES-KH00R1.md
+│   ├── VOCABULARIO-Y-ESTADOS.md · CONTRATOS-API-VIGENTES.md
+│   ├── BACKLOG-KH-01-DETALLADO.md · GATE-ENTRADA-KH01.md
+│   ├── DECISIONES-Y-AUTORIZACIONES-KH01.md · INVENTARIO-ACTIVOS-PENDIENTES.md
+│   ├── INFORME-CIERRE-KH00R1.md
+│   ├── GATE-KH-01..10-EVIDENCIAS.md
+│   ├── PLAN-PROMOCION-PRODUCCION-V2.md · PLAN-PROMOCION-PRODUCCION-V3.md
+│   ├── ACTA-PROMOCION-V3.2-2026-12-05.md
+│   └── 01-... a 07-...                   # Documentación histórica congelada (con advertencia)
+├── kh-11/                          # Reconciliación de entorno y gate KH-11
+├── kh-12/                          # Rutas de Conocimiento Aplicado como agregadores
+├── kh-13/                          # Arquitectura editorial y estrategia de contenidos
+└── kh-ped-01/                      # Arquitectura pedagógica y evolución phygital
 ```
+
+> Los ADR se publican ahora en `../ADR/` (directorio de serie, no por incremento). Las
+> propuestas iniciales `v1` de KH-00 se retiraron del repositorio al aprobarse su
+> versión final; quedan únicamente en el historial de git.
 
 ---
 
