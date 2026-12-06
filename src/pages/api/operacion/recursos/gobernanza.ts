@@ -21,6 +21,7 @@ import {
   recordGovernanceAudit,
 } from '../../../../lib/kh-governance-audit';
 import { evaluateBundleReadiness, selectOfferForRequest } from '../../../../lib/kh-resource-loader';
+import { loadProgramCourseStructureCheck } from '../../../../lib/course-structure-server';
 import {
   assertOperatorBrandScope,
   assertOperatorCapability,
@@ -67,6 +68,10 @@ export const GET: APIRoute = async ({ request, url }) => {
         operatorSession: auth.session,
         recurso: rec,
       });
+      const courseStructureCheck =
+        rec.programa_aprendizaje?.documentId && ['curso', 'programa_ruta'].includes(String(rec.tipo_recurso || ''))
+          ? await loadProgramCourseStructureCheck(rec.programa_aprendizaje.documentId).catch(() => null)
+          : null;
       const canUpdateMaturity = hasOperatorCapability(auth.session, GOVERNANCE_CAPABILITIES.UPDATE_MATURITY, rec);
       const historial = await listGovernanceAudit({
         operatorSession: auth.session,
@@ -98,6 +103,7 @@ export const GET: APIRoute = async ({ request, url }) => {
         pedagogicalGate: gate,
         ficha22,
         readiness,
+        courseStructureCheck,
         allowedTransitions,
         canUpdateMaturity,
         canEditFicha22: hasOperatorCapability(auth.session, GOVERNANCE_CAPABILITIES.EDIT_FICHA_22, rec),
@@ -255,6 +261,25 @@ export const POST: APIRoute = async ({ request }) => {
           },
           evalRes.status || 409,
         );
+      }
+
+      if (
+        toState === 'publicado' &&
+        rec.programa_aprendizaje?.documentId &&
+        ['curso', 'programa_ruta'].includes(String(rec.tipo_recurso || ''))
+      ) {
+        const courseCheck = await loadProgramCourseStructureCheck(rec.programa_aprendizaje.documentId);
+        if (!courseCheck.ok) {
+          return opJson(
+            {
+              ok: false,
+              code: 'course_lessons_incomplete',
+              error: courseCheck.summary,
+              incompleteLessons: courseCheck.incompleteLessons,
+            },
+            409,
+          );
+        }
       }
 
       const nextGob: Record<string, any> = {

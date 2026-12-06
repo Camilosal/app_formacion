@@ -37,6 +37,7 @@ import {
   operatorMatchesResourceBrand,
 } from '../../../lib/kh-governance-core.mjs';
 import { listGovernanceAudit, loadEditableResourceBundle } from '../../../lib/kh-governance-audit';
+import { loadProgramCourseStructureCheck } from '../../../lib/course-structure-server';
 import { evaluateBundleReadiness, selectOfferForRequest } from '../../../lib/kh-resource-loader';
 import {
   HUMAN_EDITORIAL_STATE_LABELS,
@@ -96,9 +97,10 @@ let relaciones: Array<Record<string, any>> = [];
 let marcas: Array<Record<string, any>> = [];
 let habilitaciones: Array<Record<string, any>> = [];
 let perfilesProductores: Array<Record<string, any>> = [];
+let courseStructureCheck: Awaited<ReturnType<typeof loadProgramCourseStructureCheck>> | null = null;
 
 try {
-  const [mRes, rRes, relRes, habRes, prodRes] = await Promise.all([
+  const [mRes, rRes, relRes, habRes, prodRes, csRes] = await Promise.all([
     strapiFetch<Record<string, any>>('marcas-origen', { status: 'published', sort: ['nombre:asc'], pagination: { pageSize: 50 } }),
     strapiFetch<Record<string, any>>('recursos-conocimiento', {
       status: 'published',
@@ -126,12 +128,16 @@ try {
       sort: ['nombre_publico:asc'],
       pagination: { pageSize: 100 },
     }).catch(() => ({ data: [] })),
+    rec.programa_aprendizaje?.documentId && ['curso', 'programa_ruta'].includes(String(rec.tipo_recurso || ''))
+      ? loadProgramCourseStructureCheck(rec.programa_aprendizaje.documentId).catch(() => null)
+      : Promise.resolve(null),
   ]);
   marcas = mRes.data || [];
   allRecursos = (rRes.data || []).filter((item: any) => item.documentId !== rec.documentId);
   relaciones = relRes.data || [];
   habilitaciones = (habRes.data || []).filter((h: any) => h.estado === 'activa');
   perfilesProductores = prodRes.data || [];
+  courseStructureCheck = csRes;
 } catch {
   // fallback silencioso
 }
@@ -139,6 +145,12 @@ try {
 const checklist = translateReadinessToChecklist(readiness, {
   tipoRecurso: rec.tipo_recurso,
   modalidad: rec.modalidad_entrega,
+  ...(courseStructureCheck
+    ? {
+        courseStructureOk: courseStructureCheck.ok,
+        courseStructureSummary: courseStructureCheck.summary,
+      }
+    : {}),
 });
 
 const rawPaso = Number(Astro.url.searchParams.get('paso') || 0);

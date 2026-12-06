@@ -291,6 +291,18 @@ export function translateReadinessToChecklist(readiness, context = {}) {
     });
   }
 
+  if (['curso', 'programa_ruta'].includes(tipo) && typeof context.courseStructureOk === 'boolean') {
+    items.push({
+      id: 'lecciones_incompletas',
+      done: context.courseStructureOk,
+      title: 'Lecciones completas (4 estaciones mínimas)',
+      detail: context.courseStructureOk
+        ? 'Todas las lecciones tienen introducción, cápsula, verificación y reto.'
+        : context.courseStructureSummary || 'Revisa el currículo del curso y completa las estaciones faltantes.',
+      step: 2,
+    });
+  }
+
   const versionOk = !blockerSet.has('sin_version_vigente_publicada');
   items.push({
     id: 'version',

@@ -22,7 +22,12 @@ export function isSpecialistOnlySession(operatorSession: any): boolean;
 
 export function translateReadinessToChecklist(
   readiness: { eligible?: boolean; blockers?: string[] } | null | undefined,
-  context?: { tipoRecurso?: string; modalidad?: string },
+  context?: {
+    tipoRecurso?: string;
+    modalidad?: string;
+    courseStructureOk?: boolean;
+    courseStructureSummary?: string;
+  },
 ): {
   readyToPublish: boolean;
   isPublishedAndReady: boolean;

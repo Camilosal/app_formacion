@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../../lib/auth';
+import { loadProgramCourseStructureCheck } from '../../../../lib/course-structure-server';
 import { validateAndBuildProgramaPayload } from '../../../../lib/cursos-studio-core.mjs';
 import { strapiCreate, strapiDelete, strapiFetch, strapiUpdate, strapiUploadFile } from '../../../../lib/strapi';
 
@@ -291,6 +292,17 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     if (action === 'create') {
+      if (built.publishStatus === 'published') {
+        return jsonRes(
+          {
+            ok: false,
+            code: 'course_lessons_incomplete',
+            error:
+              'Guarda primero el curso como borrador y completa al menos una lección con sus 4 estaciones mínimas antes de publicarlo.',
+          },
+          409,
+        );
+      }
       const res = await strapiCreate<Record<string, any>>('programas', built.data, { status: built.publishStatus });
       const shouldEnsure = raw.ensureKnowledgeResource !== false && raw.ensureKnowledgeResource !== 'false';
       let linkedExpediente: Record<string, any> | null = null;
@@ -322,6 +334,21 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (!documentId) {
       return jsonRes({ ok: false, error: 'documentId es obligatorio para actualizar el curso.' }, 400);
+    }
+
+    if (built.publishStatus === 'published') {
+      const check = await loadProgramCourseStructureCheck(documentId);
+      if (!check.ok) {
+        return jsonRes(
+          {
+            ok: false,
+            code: 'course_lessons_incomplete',
+            error: check.summary,
+            incompleteLessons: check.incompleteLessons,
+          },
+          409,
+        );
+      }
     }
 
     const res = await strapiUpdate<Record<string, any>>('programas', documentId, built.data, {

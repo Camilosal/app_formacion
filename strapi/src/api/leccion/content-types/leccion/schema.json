@@ -65,6 +65,9 @@
         "leccion.campo-10-pasos",
         "leccion.referencia-externa"
       ]
+    },
+    "estructura_json": {
+      "type": "json"
     }
   }
 }

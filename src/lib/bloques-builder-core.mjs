@@ -231,6 +231,7 @@ export function validateAndNormalizeBloques(rawBloques) {
         tipo_archivo,
         requiere_matricula: parseBool(raw.requiere_matricula, true),
         ruta_privada: rutaPrivada,
+        ...(optStr(raw.activo_key) ? { activo_key: optStr(raw.activo_key) } : {}),
       };
       if (rawArchivoId && Number.isFinite(rawArchivoId) && rawArchivoId > 0) {
         out.archivo = Math.round(rawArchivoId);

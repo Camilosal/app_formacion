@@ -1,7 +1,12 @@
 import type { APIRoute } from 'astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../../../lib/auth';
 import { validateAndNormalizeBloques } from '../../../../../lib/bloques-builder-core.mjs';
-import { strapiUpdate } from '../../../../../lib/strapi';
+import {
+  evaluateLessonMinimums,
+  projectStructureToBloques,
+  validateAndNormalizeLessonStructure,
+} from '../../../../../lib/lesson-structure-core.mjs';
+import { strapiFetchOne, strapiUpdate } from '../../../../../lib/strapi';
 
 function jsonRes(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -26,6 +31,55 @@ export const POST: APIRoute = async ({ request }) => {
   const leccionDocumentId = String(body.leccionDocumentId || '').trim();
   if (!leccionDocumentId) {
     return jsonRes({ ok: false, error: 'leccionDocumentId es obligatorio.' }, 400);
+  }
+
+  if (body.estructura && typeof body.estructura === 'object') {
+    const validatedStruct = validateAndNormalizeLessonStructure(body.estructura);
+    if (!validatedStruct.ok) {
+      return jsonRes({ ok: false, error: validatedStruct.error }, 400);
+    }
+
+    try {
+      const existingDraft = await strapiFetchOne<Record<string, any>>('lecciones', leccionDocumentId, {
+        status: 'draft',
+        populate: { bloques: { populate: '*' } },
+      }).catch(() => null);
+      const existingPub = existingDraft?.data
+        ? null
+        : await strapiFetchOne<Record<string, any>>('lecciones', leccionDocumentId, {
+            status: 'published',
+            populate: { bloques: { populate: '*' } },
+          }).catch(() => null);
+      const existingBloques = existingDraft?.data?.bloques || existingPub?.data?.bloques || [];
+
+      const projected = projectStructureToBloques(validatedStruct.estructura, existingBloques);
+      const validatedBlocks = validateAndNormalizeBloques(projected);
+      if (!validatedBlocks.ok) {
+        return jsonRes({ ok: false, error: validatedBlocks.error }, 400);
+      }
+
+      const updated = await strapiUpdate<Record<string, any>>(
+        'lecciones',
+        leccionDocumentId,
+        {
+          estructura_json: validatedStruct.estructura,
+          bloques: validatedBlocks.bloques,
+        },
+        { status: 'published', populate: { bloques: { populate: '*' } } },
+      );
+
+      const minimums = evaluateLessonMinimums(validatedStruct.estructura);
+      return jsonRes({
+        ok: true,
+        leccionDocumentId,
+        bloquesCount: validatedBlocks.bloques.length,
+        bloques: updated.data?.bloques || validatedBlocks.bloques,
+        estructura: updated.data?.estructura_json || validatedStruct.estructura,
+        minimums,
+      });
+    } catch (err: any) {
+      return jsonRes({ ok: false, error: err?.message || 'Error guardando la estructura de la lección en Strapi.' }, 500);
+    }
   }
 
   const validated = validateAndNormalizeBloques(body.bloques);

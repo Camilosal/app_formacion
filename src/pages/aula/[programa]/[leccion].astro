@@ -6,8 +6,13 @@ import Hero from '../../../components/ui/Hero.astro';
 import LessonNavigation from '../../../components/aula/LessonNavigation.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
 import { resolveExternalPracticeAppUrl } from '../../../lib/kh-ecosistema-core.mjs';
+import {
+  evaluateLessonMinimums,
+  LESSON_STATIONS,
+  resolveLessonStructure,
+} from '../../../lib/lesson-structure-core.mjs';
 import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
-import { renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
+import { hasRichContent, renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
 import { resolveBrandTheme, resolveProgramaCover } from '../../../lib/tema-marca';
 
@@ -194,11 +199,25 @@ const flatLessons: any[] = modulos.flatMap((m: any) => m.lecciones || []);
 const currentIdx = flatLessons.findIndex((l) => l.slug === leccionActual.slug);
 const prevLesson = currentIdx > 0 ? flatLessons[currentIdx - 1] : null;
 const nextLesson = currentIdx >= 0 && currentIdx < flatLessons.length - 1 ? flatLessons[currentIdx + 1] : null;
+
 const bloques = Array.isArray(leccionActual.bloques) ? leccionActual.bloques : [];
-const needsKatex = bloques.some(
-  (b: any) => b.__component === 'leccion.texto-enriquecido' &&
-    typeof b.contenido === 'string' && /\$\$|[\$][^\s$]/.test(b.contenido),
-);
+const campo10Block = bloques.find((b: any) => b?.__component === 'leccion.campo-10-pasos') || null;
+const lessonStructure = resolveLessonStructure(leccionActual);
+const est = lessonStructure.estaciones;
+const minimums = evaluateLessonMinimums(lessonStructure, {
+  forceShowEntregable: Boolean(entregaActual),
+  hasLegacyCampo10: Boolean(campo10Block),
+});
+const activeStationDefs = LESSON_STATIONS.filter((st) => minimums.activeStations.includes(st.key));
+
+const mathPattern = /\$\$|[\$][^\s$]/;
+const needsKatex =
+  mathPattern.test(String(est.introduccion?.contenido || '')) ||
+  mathPattern.test(String(est.evaluacion?.caso_contexto || '')) ||
+  (est.capsula?.items || []).some((it: any) => it.tipo === 'texto' && mathPattern.test(String(it.contenido || ''))) ||
+  bloques.some(
+    (b: any) => b.__component === 'leccion.texto-enriquecido' && typeof b.contenido === 'string' && mathPattern.test(b.contenido),
+  );
 
 function videoEmbedUrl(proveedor: string, videoId: string): string | null {
   if (!videoId) return null;
@@ -208,6 +227,24 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
   if (proveedor === 'cloudflare_stream') return `https://iframe.videodelivery.net/${encodeURIComponent(videoId)}`;
   return null;
 }
+
+const MODALIDAD_EVAL_LABELS: Record<string, string> = {
+  conceptos: 'Evaluación de conceptos',
+  casos: 'Estudio de caso práctico',
+  mixta: 'Conceptos y estudio de caso',
+};
+
+const FORMATO_ENTREGABLE_LABELS: Record<string, string> = {
+  texto: 'Respuesta escrita',
+  archivo: 'Archivo o fotografía',
+  enlace: 'Enlace externo',
+};
+
+const meta10 =
+  campo10Block?.block10_editorial_meta_json && typeof campo10Block.block10_editorial_meta_json === 'object'
+    ? campo10Block.block10_editorial_meta_json
+    : {};
+const sources10 = Array.isArray(meta10.sources) ? meta10.sources : [];
 ---
 
 <PortalLayout
@@ -223,8 +260,8 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
         <span>
           Vista Previa Operador {isDraftPreview ? '(Borrador)' : ''} · Acceso habilitado para revisión sin matrícula.
         </span>
-        <a href={`/operacion/cursos/${programa.slug}?tab=curriculo`} class="font-semibold text-[var(--color-warning)] hover:underline">
-          ← Volver al Estudio del Curso
+        <a href={`/operacion/cursos/${programa.slug}/lecciones/${leccionActual.documentId}`} class="font-semibold text-[var(--color-warning)] hover:underline">
+          ← Estructurar esta lección
         </a>
       </div>
     </div>
@@ -233,18 +270,20 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
     <div class="bg-[var(--color-success)] text-white text-xs py-2.5 px-4 sm:px-6">
       <div class="ui-container flex flex-wrap items-center justify-between gap-2">
         <span>Lección de vista previa gratuita · Inscríbete para desbloquear todas las lecciones y el certificado.</span>
-        <a href={`/p/${toPublicBioCorralSlug(programa.slug)}`} class="font-semibold text-[var(--color-success)] hover:underline shrink-0">
+        <a href={`/p/${toPublicBioCorralSlug(programa.slug)}`} class="font-semibold text-[var(--color-success-soft)] hover:underline shrink-0">
           Ver programa e inscribirme →
         </a>
       </div>
     </div>
   )}
+
   <Hero
     size="band"
     image={resolveProgramaCover(programa)}
     eyebrow={`${leccionActual.modulo?.titulo || programa.titulo}${leccionActual.duracion_minutos ? ` · ${leccionActual.duracion_minutos} min` : ''}`}
     title={leccionActual.titulo}
   />
+
   <Container class="grid grid-cols-1 lg:grid-cols-4 gap-8 py-8">
     <aside class="lg:col-span-1 space-y-4">
       <LessonNavigation
@@ -260,480 +299,749 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
     </aside>
 
     <div class="lg:col-span-3 space-y-6">
-      <div class="ui-card p-6 sm:p-8">
-        <div class="space-y-6">
-          {bloques.length === 0 ? (
-            <p class="text-sm text-[var(--color-text-muted)]">Esta lección aún no tiene bloques de contenido.</p>
-          ) : (
-            bloques.map((b: any, idx: number) => {
-              if (b.__component === 'leccion.texto-enriquecido') {
-                return (
-                  <section class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-5 sm:p-6">
-                    {b.titulo && <h2 class="text-lg font-bold text-[var(--color-text)] mb-3">{b.titulo}</h2>}
-                    <div
-                      class="rich-content text-sm text-[var(--color-text)]"
-                      set:html={renderRichHtmlForAula(b.contenido)}
-                    />
-                  </section>
-                );
-              }
-              if (b.__component === 'leccion.video-externo') {
-                const embed = videoEmbedUrl(b.proveedor, b.video_id);
-                return (
-                  <section class="space-y-2">
-                    {b.titulo && <h2 class="text-base font-semibold text-[var(--color-text)]">{b.titulo}</h2>}
-                    {embed ? (
-                      <div class="aspect-video w-full rounded-xl overflow-hidden bg-[var(--color-text)] border border-[var(--color-border)]">
-                        <iframe src={embed} title={b.titulo || 'Video'} class="w-full h-full" allowfullscreen loading="lazy" />
-                      </div>
-                    ) : (
-                      <p class="text-xs text-[var(--color-text-muted)]">Video ({b.proveedor}): {b.video_id}</p>
-                    )}
-                    {b.transcripcion && (
-                      <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 text-xs text-[var(--color-text)]">
-                        <summary class="cursor-pointer font-semibold text-[var(--color-text)]">Ver transcripción / notas del video</summary>
-                        <p class="mt-2 whitespace-pre-line leading-relaxed">{b.transcripcion}</p>
-                      </details>
-                    )}
-                  </section>
-                );
-              }
-              if (b.__component === 'leccion.recurso-descargable') {
-                return (
-                  <section class="rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <p class="text-sm font-semibold text-[var(--color-text)]">{b.titulo}</p>
-                      {b.descripcion && <p class="text-xs text-[var(--color-text-muted)] mt-0.5">{b.descripcion}</p>}
-                    </div>
-                    <a
-                      href={`/api/descargas/${leccionActual.documentId}/${idx}`}
-                      class="px-4 py-2 rounded-lg text-xs font-semibold text-white shrink-0 text-center"
-                      style={`background-color: ${theme.primary};`}
-                    >
-                      Descargar ({b.tipo_archivo || 'archivo'})
-                    </a>
-                  </section>
-                );
-              }
-              if (b.__component === 'leccion.checklist') {
-                const items = Array.isArray(b.items_json) ? b.items_json : [];
-                return (
-                  <section class="rounded-xl border border-[var(--color-border)] p-5">
-                    <h2 class="text-base font-semibold text-[var(--color-text)] mb-3">{b.titulo}</h2>
-                    <ul class="space-y-2">
-                      {items.map((item: any, itemIdx: number) => {
-                        const checkKey = `${idx}:${itemIdx}`;
-                        return (
-                          <li class="flex items-start gap-2.5 text-sm text-[var(--color-text)]">
-                            <input
-                              type="checkbox"
-                              class="lesson-checklist-item mt-1 h-4 w-4 rounded border-[var(--color-border)]"
-                              data-check-key={checkKey}
-                              checked={savedChecklist.has(checkKey)}
-                            />
-                            <span>{typeof item === 'string' ? item : item?.label || JSON.stringify(item)}</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                );
-              }
-              if (b.__component === 'leccion.quiz') {
-                const preguntas = Array.isArray(b.preguntas_json) ? b.preguntas_json : [];
-                const puntajeMinimo = Number(b.puntaje_minimo ?? 70);
-                return (
-                  <section
-                    class="lesson-quiz-block rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-5 space-y-4"
-                    data-min-score={puntajeMinimo}
-                    data-quiz-idx={idx}
+      <div class="ui-card p-6 sm:p-8 space-y-6">
+        {activeStationDefs.length === 0 ? (
+          <p class="text-sm text-[var(--color-text-muted)]">Esta lección aún no tiene estaciones de contenido configuradas.</p>
+        ) : (
+          <div id="aula-stations-shell" class="space-y-6" data-initial-station={activeStationDefs[0]?.key}>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+              <nav aria-label="Estaciones de la lección" class="flex flex-wrap gap-1.5">
+                {activeStationDefs.map((st, idx) => (
+                  <button
+                    type="button"
+                    data-aula-station-tab={st.key}
+                    aria-current={idx === 0 ? 'step' : 'false'}
+                    class={`aula-station-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+                      idx === 0
+                        ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-white'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]'
+                    }`}
                   >
-                      <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-[var(--color-brand)]">Comprensión causal · LTEM Capa 2 (no sustituye práctica)</span>
-                        <h2 class="text-base font-semibold text-[var(--color-text)]">{b.titulo || 'Evaluación de la lección'}</h2>
-                      </div>
-                      <div class="flex items-center gap-2 text-xs">
-                        <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-brand)] font-medium">
-                          Puntaje mínimo: {puntajeMinimo}%
-                        </span>
-                        {savedQuizScore !== null && (
-                          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] font-semibold">
-                            Último resultado: {savedQuizScore}%
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {preguntas.length === 0 ? (
-                      <p class="text-xs text-[var(--color-text-muted)]">Esta evaluación no tiene preguntas configuradas todavía.</p>
-                    ) : (
-                      <div class="space-y-4">
-                        {preguntas.map((q: any, qIdx: number) => {
-                          const enunciado = q?.pregunta || q?.enunciado || q?.question || `Pregunta ${qIdx + 1}`;
-                          const opciones = Array.isArray(q?.opciones)
-                            ? q.opciones
-                            : Array.isArray(q?.options)
-                              ? q.options
-                              : [];
-                          const correcta = Number(q?.correcta ?? q?.respuesta_correcta ?? q?.answerIndex ?? 0);
-                          const explicacion = typeof q?.explicacion === 'string' ? q.explicacion : '';
-                          return (
-                            <fieldset
-                              class="quiz-question rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 space-y-2"
-                              data-correct={correcta}
-                              data-explanation={explicacion}
-                            >
-                              <legend class="text-sm font-medium text-[var(--color-text)] px-1">
-                                {qIdx + 1}. {enunciado}
-                              </legend>
-                              <div class="space-y-1.5 pt-1">
-                                {opciones.map((opt: any, optIdx: number) => (
-                                  <label class="flex items-center gap-2 text-sm text-[var(--color-text)] cursor-pointer">
-                                    <input
-                                      type="radio"
-                                      name={`quiz-${idx}-q-${qIdx}`}
-                                      value={String(optIdx)}
-                                      class="h-4 w-4 border-[var(--color-border)] text-[var(--color-brand)]"
-                                    />
-                                    <span>{typeof opt === 'string' ? opt : opt?.label || JSON.stringify(opt)}</span>
-                                  </label>
-                                ))}
-                              </div>
-                              <p class="quiz-question-note hidden text-xs text-[var(--color-text-muted)] pt-1"></p>
-                            </fieldset>
-                          );
-                        })}
-                        <div class="flex flex-wrap items-center gap-3">
-                          <button
-                            type="button"
-                            class="quiz-evaluate-btn px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer"
-                            style={`background-color: ${theme.primary};`}
-                          >
-                            Evaluar respuestas
-                          </button>
-                          <div class="quiz-feedback hidden text-xs font-medium px-3 py-1.5 rounded-lg border"></div>
-                        </div>
-                      </div>
-                    )}
-                  </section>
-                );
-              }
-              if (b.__component === 'leccion.referencia-externa') {
-                return (
-                  <section class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-warning)]">{b.fuente}</span>
-                      <p class="text-sm font-semibold text-[var(--color-text)] mt-0.5">{b.titulo}</p>
-                      {b.resumen && <p class="text-xs text-[var(--color-text-muted)] mt-1">{b.resumen}</p>}
-                    </div>
-                    <a
-                      href={b.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-warning)] hover:bg-[var(--color-warning-soft)] shrink-0"
-                    >
-                      Abrir recurso ↗
-                    </a>
-                  </section>
-                );
-              }
-              if (b.__component === 'leccion.campo-10-pasos') {
-                const checkItems = Array.isArray(b.block5_checklist_json) ? b.block5_checklist_json : [];
-                const meta10 =
-                  b.block10_editorial_meta_json && typeof b.block10_editorial_meta_json === 'object'
-                    ? b.block10_editorial_meta_json
-                    : {};
-                const sourcesList = Array.isArray(meta10.sources) ? meta10.sources : [];
-                return (
-                  <section class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/30 p-5 space-y-4">
-                    <div class="text-xs font-bold uppercase tracking-wider text-[var(--color-success)]">Ficha aplicada de campo (10 bloques)</div>
-                    <div>
-                      <p class="text-xs font-semibold text-[var(--color-text-muted)]">1. Pregunta de campo</p>
-                      <p class="text-base font-semibold text-[var(--color-text)]">{b.block1_field_question}</p>
-                    </div>
-                    <div class="grid sm:grid-cols-2 gap-4 text-sm">
-                      <div class="bg-[var(--color-surface-raised)] rounded-xl p-3.5 border border-[var(--color-border)]">
-                        <p class="text-xs font-semibold text-[var(--color-text-muted)]">2. Beneficio operativo</p>
-                        <p class="mt-1 text-[var(--color-text)]">{b.block2_learning_benefit}</p>
-                      </div>
-                      <div class="bg-[var(--color-surface-raised)] rounded-xl p-3.5 border border-[var(--color-border)]">
-                        <p class="text-xs font-semibold text-[var(--color-text-muted)]">4. Ejemplo práctico</p>
-                        <p class="mt-1 text-[var(--color-text)]">{b.block4_species_stage_example}</p>
-                      </div>
-                    </div>
-                    <div class="bg-[var(--color-surface-raised)] rounded-xl p-3.5 border border-[var(--color-border)] text-sm">
-                      <p class="text-xs font-semibold text-[var(--color-text-muted)]">3. Explicación directa</p>
-                      <p class="mt-1 text-[var(--color-text)]">{b.block3_plain_explanation}</p>
-                    </div>
-                    {checkItems.length > 0 && (
-                      <div class="bg-[var(--color-surface-raised)] rounded-xl p-3.5 border border-[var(--color-border)] text-sm">
-                        <p class="text-xs font-semibold text-[var(--color-text-muted)] mb-2">5. Comprobaciones en campo</p>
-                        <ul class="list-disc pl-5 space-y-1 text-[var(--color-text)]">
-                          {checkItems.map((c: any) => <li>{String(c)}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                    <div class="bg-[var(--color-success)] text-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <p class="text-xs uppercase tracking-wider text-[var(--color-success-soft)]">6–7. Hazlo en tu proyecto</p>
-                        <p class="text-sm mt-1">{b.block6_practice_task}</p>
-                      </div>
-                      <a
-                        href={resolveExternalPracticeAppUrl({
-                          href: b.block7_practice_module_href,
-                          marcaContexto: b.marca_contexto || programa?.marca?.slug || '',
-                        })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="px-4 py-2 rounded-lg bg-[var(--color-warning)] text-[var(--color-text)] text-xs font-bold shrink-0"
-                      >
-                        Abrir módulo en App ↗
-                      </a>
-                    </div>
-                    <div class="grid sm:grid-cols-3 gap-3 text-xs">
-                      <div class="bg-[var(--color-surface-raised)] rounded-xl p-3.5 border border-[var(--color-border)]">
-                        <p class="font-semibold text-[var(--color-text-muted)]">8. Seguimiento operativo</p>
-                        <p class="mt-1 font-medium text-[var(--color-text)]">
-                          {AUDIENCE_FAMILY_LABELS[b.block8_follow_up_insight_family] || 'Pulso operativo de la unidad'}
-                        </p>
-                      </div>
-                      <div class="bg-[var(--color-surface-raised)] rounded-xl p-3.5 border border-[var(--color-border)]">
-                        <p class="font-semibold text-[var(--color-text-muted)]">9. Red territorial</p>
-                        <p class="mt-1 font-medium text-[var(--color-text)]">
-                          {NETWORK_CATEGORY_LABELS[b.block9_network_category] || 'Acompañamiento de Formación'}
-                        </p>
-                      </div>
-                      <div class="bg-[var(--color-surface-raised)] rounded-xl p-3.5 border border-[var(--color-border)]">
-                        <p class="font-semibold text-[var(--color-text-muted)]">10. Trazabilidad y software</p>
-                        <p class="mt-1 text-[var(--color-text)]">
-                          {meta10.version ? `v${meta10.version}` : 'v1.0.0'}
-                          {meta10.normCode ? ` · ${meta10.normCode}` : ''}
-                        </p>
-                        {sourcesList.length > 0 && (
-                          <p class="mt-0.5 text-[11px] text-[var(--color-text-muted)] truncate" title={sourcesList.join(', ')}>
-                            {sourcesList.join(' · ')}
-                          </p>
-                        )}
-                        {meta10.appGuideSlug && (
-                          <a
-                            href={`https://biocorral.iwage.co/guia/${meta10.appGuideSlug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="mt-1.5 inline-block font-semibold text-[var(--color-success)] hover:underline"
-                          >
-                            Ver manual paso a paso en BioCorral ↗
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                    {(b.error_frecuente_emt || b.advertencia_seguridad) && (
-                      <div class="grid sm:grid-cols-2 gap-3 text-xs">
-                        {b.error_frecuente_emt && (
-                          <div class="bg-[var(--color-warning-soft)] border border-[var(--color-border)] rounded-xl p-3.5">
-                            <p class="font-semibold text-[var(--color-warning)]">Error frecuente y diagnóstico (EMT)</p>
-                            <p class="mt-1 text-[var(--color-text)] whitespace-pre-line">{b.error_frecuente_emt}</p>
-                          </div>
-                        )}
-                        {b.advertencia_seguridad && (
-                          <div class="bg-[var(--color-danger-soft)] border border-[var(--color-border)] rounded-xl p-3.5">
-                            <p class="font-semibold text-[var(--color-danger)]">Advertencia técnica y de seguridad</p>
-                            <p class="mt-1 text-[var(--color-text)] whitespace-pre-line">{b.advertencia_seguridad}</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </section>
-                );
-              }
-              return null;
-            })
-          )}
-        </div>
+                    {idx + 1}. {st.shortLabel}
+                  </button>
+                ))}
+              </nav>
 
-        {matricula && (
-          <section id="entrega-practica-card" class="mt-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-bold text-[var(--color-text)]">Entrega práctica / Evidencia de campo</h2>
-                <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
-                  Comparte tus observaciones, enlace o archivo de respaldo (PDF, imagen, documento o ZIP, máx. 10 MB).
-                </p>
-              </div>
-              {entregaActual?.estado_revision && (
-                <span
-                  class={`text-xs font-semibold px-3 py-1 rounded-full border ${
-                    entregaActual.estado_revision === 'aprobada'
-                      ? 'bg-[var(--color-success-soft)] border-[var(--color-border)] text-[var(--color-success)]'
-                      : entregaActual.estado_revision === 'ajustes_solicitados'
-                        ? 'bg-[var(--color-warning-soft)] border-[var(--color-border)] text-[var(--color-warning)]'
-                        : 'bg-[var(--color-info-soft)] border-[var(--color-border)] text-[var(--color-info)]'
-                  }`}
+              {activeStationDefs.length > 1 && (
+                <button
+                  id="toggle-aula-view-btn"
+                  type="button"
+                  class="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer shrink-0"
                 >
-                  {entregaActual.estado_revision === 'aprobada'
-                    ? 'Aprobada ✓'
-                    : entregaActual.estado_revision === 'ajustes_solicitados'
-                      ? 'Ajustes solicitados'
-                      : 'Pendiente de revisión'}
-                </span>
+                  Ver todo para repasar
+                </button>
               )}
             </div>
 
-            {entregaActual && (
-              <div class="rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 text-xs space-y-2">
-                {entregaActual.evidencia_texto && (
-                  <div>
-                    <p class="font-semibold text-[var(--color-text-muted)]">Evidencia enviada:</p>
-                    <p class="mt-0.5 text-[var(--color-text)] whitespace-pre-line">{entregaActual.evidencia_texto}</p>
-                  </div>
-                )}
-                {(entregaActual.archivo_privado_ruta || entregaActual.archivo?.url) && (
-                  <p>
-                    <span class="font-semibold text-[var(--color-text-muted)]">Archivo adjunto protegido: </span>
-                    <a
-                      href={`/api/evidencias/${entregaActual.documentId}/archivo`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="font-semibold text-[var(--color-success)] underline"
-                    >
-                      {entregaActual.archivo_privado_nombre || entregaActual.archivo?.name || 'Descargar evidencia'} ↗
-                    </a>
-                  </p>
-                )}
-                {entregaActual.external_practice_ref && (
-                  <p>
-                    <span class="font-semibold text-[var(--color-text-muted)]">Referencia externa: </span>
-                    <span class="font-mono text-[var(--color-text)]">{entregaActual.external_practice_ref}</span>
-                  </p>
-                )}
-                {entregaActual.feedback_instructor && (
-                  <div class="rounded-lg bg-[var(--color-warning-soft)] border border-[var(--color-border)] p-3 text-[var(--color-warning)]">
-                    <p class="font-semibold">Retroalimentación del instructor:</p>
-                    <p class="mt-0.5">{entregaActual.feedback_instructor}</p>
-                  </div>
-                )}
-                {entregaActual.error_observado_emt && (
-                  <p><span class="font-semibold text-[var(--color-text-muted)]">Error diagnosticado (EMT): </span>{entregaActual.error_observado_emt}</p>
-                )}
-                {entregaActual.reflexion_metacognitiva && (
-                  <p><span class="font-semibold text-[var(--color-text-muted)]">Reflexión metacognitiva: </span>{entregaActual.reflexion_metacognitiva}</p>
-                )}
-                {entregaActual.rubrica_evaluacion_json?.scores && (
-                  <div class="rounded-lg bg-[var(--color-brand-soft)] border border-[var(--color-border)] p-3 text-[var(--color-brand)]">
-                    <p class="font-semibold">
-                      Evaluación por Rúbrica 4 Niveles (LTEM Tier 6 · Promedio {entregaActual.rubrica_evaluacion_json.promedio}/4):
-                    </p>
-                    <p class="mt-1 font-mono text-[11px]">
-                      Diagnóstico: {entregaActual.rubrica_evaluacion_json.scores.A_diagnostico}/4 · Ejecución: {entregaActual.rubrica_evaluacion_json.scores.B_ejecucion}/4 · Gestión de errores: {entregaActual.rubrica_evaluacion_json.scores.C_gestion_errores}/4 · Documentación: {entregaActual.rubrica_evaluacion_json.scores.D_documentacion}/4
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
+            <div class="space-y-6">
+              {activeStationDefs.map((st, stIdx) => {
+                const isFirst = stIdx === 0;
+                const prevStation = stIdx > 0 ? activeStationDefs[stIdx - 1] : null;
+                const nextStation = stIdx < activeStationDefs.length - 1 ? activeStationDefs[stIdx + 1] : null;
 
-            {(!entregaActual || entregaActual.estado_revision !== 'aprobada') && (
-              <form
-                id="entrega-form"
-                data-matricula={matricula.documentId}
-                data-leccion={leccionActual.documentId}
-                enctype="multipart/form-data"
-                class="space-y-3"
-              >
-                <div>
-                  <label for="entrega-texto" class="block text-xs font-medium text-[var(--color-text)] mb-1">
-                    Descripción / resultado de tu práctica
-                  </label>
-                  <textarea
-                    id="entrega-texto"
-                    name="evidenciaTexto"
-                    rows="3"
-                    placeholder="Describe qué implementaste, medidas observadas o hallazgos de campo..."
-                    class="w-full ui-card px-3 py-2 text-sm"
-                  >{entregaActual?.evidencia_texto || ''}</textarea>
-                </div>
-
-                <div class="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label for="entrega-emt" class="block text-xs font-medium text-[var(--color-text)] mb-1">
-                      Diagnóstico de error o desviación en práctica (EMT)
-                    </label>
-                    <textarea
-                      id="entrega-emt"
-                      name="errorObservadoEmt"
-                      rows="2"
-                      placeholder="¿Qué fallo detectaste, cuál fue la causa y cómo lo corregiste?"
-                      class="w-full ui-card px-3 py-2 text-xs"
-                    >{entregaActual?.error_observado_emt || ''}</textarea>
-                  </div>
-                  <div>
-                    <label for="entrega-reflexion" class="block text-xs font-medium text-[var(--color-text)] mb-1">
-                      Reflexión individual metacognitiva {programa?.reglas_certificado_json?.requiereReflexionMetacognitiva ? '*' : '(recomendada)'}
-                    </label>
-                    <textarea
-                      id="entrega-reflexion"
-                      name="reflexionMetacognitiva"
-                      rows="2"
-                      required={Boolean(programa?.reglas_certificado_json?.requiereReflexionMetacognitiva)}
-                      placeholder="¿Por qué elegiste esta ruta técnica y qué supuesto cambió al aplicarla?"
-                      class="w-full ui-card px-3 py-2 text-xs"
-                    >{entregaActual?.reflexion_metacognitiva || ''}</textarea>
-                  </div>
-                </div>
-
-                <div class="grid sm:grid-cols-2 gap-3">
-                  <div>
-                    <label for="entrega-archivo" class="block text-xs font-medium text-[var(--color-text)] mb-1">
-                      Archivo o fotografía (opcional, máx. 10 MB)
-                    </label>
-                    <input
-                      id="entrega-archivo"
-                      name="archivo"
-                      type="file"
-                      accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.csv,.txt,.zip"
-                      class="w-full ui-card px-3 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label for="entrega-ref" class="block text-xs font-medium text-[var(--color-text)] mb-1">
-                      Enlace o código de registro (opcional)
-                    </label>
-                    <input
-                      id="entrega-ref"
-                      name="externalPracticeRef"
-                      type="text"
-                      value={entregaActual?.external_practice_ref || ''}
-                      placeholder="https://... o /ubicaciones"
-                      class="w-full ui-card px-3 py-2 text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-3">
-                  <button
-                    id="entrega-submit-btn"
-                    type="submit"
-                    class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95"
-                    style={`background-color: ${theme.primary};`}
+                return (
+                  <section
+                    data-aula-station={st.key}
+                    class={isFirst ? 'space-y-5' : 'hidden space-y-5'}
                   >
-                    {entregaActual ? 'Reenviar entrega práctica' : 'Enviar entrega práctica'}
-                  </button>
-                  <p id="entrega-feedback" class="hidden text-xs font-medium"></p>
-                </div>
-              </form>
-            )}
-          </section>
+                    {st.key === 'introduccion' && (
+                      <div class="space-y-5">
+                        <div class="rounded-2xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-5 sm:p-6 space-y-4">
+                          <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
+                              Estación {stIdx + 1} · {st.shortLabel}
+                            </span>
+                            <h2 class="text-xl font-bold text-[var(--color-text)] mt-1">
+                              {est.introduccion.titulo || 'Introducción y propósito'}
+                            </h2>
+                          </div>
+                          {hasRichContent(est.introduccion.contenido) && (
+                            <div
+                              class="rich-content text-sm text-[var(--color-text)]"
+                              set:html={renderRichHtmlForAula(est.introduccion.contenido)}
+                            />
+                          )}
+                          {Array.isArray(est.introduccion.objetivos) && est.introduccion.objetivos.length > 0 && (
+                            <div class="rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 space-y-2">
+                              <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                                Qué lograrás en esta lección
+                              </p>
+                              <ul class="space-y-1.5 text-sm text-[var(--color-text)]">
+                                {est.introduccion.objetivos.map((obj: string) => (
+                                  <li class="flex items-start gap-2">
+                                    <span class="text-[var(--color-success)] font-bold">✓</span>
+                                    <span>{obj}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+
+                        {est.introduccion.video?.video_id && (() => {
+                          const vEmbed = videoEmbedUrl(est.introduccion.video.proveedor, est.introduccion.video.video_id);
+                          return vEmbed ? (
+                            <div class="aspect-video w-full rounded-xl overflow-hidden bg-[var(--color-text)] border border-[var(--color-border)]">
+                              <iframe src={vEmbed} title={est.introduccion.video.titulo || 'Presentación'} class="w-full h-full" allowfullscreen loading="lazy" />
+                            </div>
+                          ) : null;
+                        })()}
+                      </div>
+                    )}
+
+                    {st.key === 'capsula' && (
+                      <div class="space-y-5">
+                        <div>
+                          <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
+                            Estación {stIdx + 1} · {st.shortLabel}
+                          </span>
+                          <h2 class="text-xl font-bold text-[var(--color-text)] mt-1">Cápsula de conocimiento</h2>
+                        </div>
+
+                        {(est.capsula.items || []).map((item: any, itemIdx: number) => {
+                          if (item.tipo === 'texto') {
+                            return (
+                              <article class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-5 sm:p-6">
+                                {item.titulo && <h3 class="text-base font-bold text-[var(--color-text)] mb-3">{item.titulo}</h3>}
+                                <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(item.contenido)} />
+                              </article>
+                            );
+                          }
+                          if (item.tipo === 'video') {
+                            const embed = videoEmbedUrl(item.proveedor, item.video_id);
+                            return (
+                              <article class="space-y-2.5">
+                                {item.titulo && <h3 class="text-base font-semibold text-[var(--color-text)]">{item.titulo}</h3>}
+                                {embed ? (
+                                  <div class="aspect-video w-full rounded-xl overflow-hidden bg-[var(--color-text)] border border-[var(--color-border)]">
+                                    <iframe src={embed} title={item.titulo || 'Video'} class="w-full h-full" allowfullscreen loading="lazy" />
+                                  </div>
+                                ) : (
+                                  <p class="text-xs text-[var(--color-text-muted)]">Video ({item.proveedor}): {item.video_id}</p>
+                                )}
+                                {item.transcripcion && (
+                                  <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 text-xs text-[var(--color-text)]">
+                                    <summary class="cursor-pointer font-semibold">Ver transcripción / notas del video</summary>
+                                    <p class="mt-2 whitespace-pre-line leading-relaxed">{item.transcripcion}</p>
+                                  </details>
+                                )}
+                              </article>
+                            );
+                          }
+                          if (item.tipo === 'audio') {
+                            const audioSrc = item.origen === 'privado'
+                              ? `/api/aula/audio/${leccionActual.documentId}/${itemIdx}`
+                              : item.url;
+                            return (
+                              <article class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                  <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">Audio explicativo</span>
+                                    <h3 class="text-base font-bold text-[var(--color-text)]">{item.titulo || 'Audio de la lección'}</h3>
+                                  </div>
+                                  {item.duracion_seg && (
+                                    <span class="text-xs text-[var(--color-text-muted)]">{Math.ceil(item.duracion_seg / 60)} min</span>
+                                  )}
+                                </div>
+                                {audioSrc && (
+                                  <audio controls preload="metadata" src={audioSrc} class="w-full">
+                                    Tu navegador no soporta reproducción de audio integrada.
+                                  </audio>
+                                )}
+                                {item.transcripcion && (
+                                  <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 text-xs text-[var(--color-text)]">
+                                    <summary class="cursor-pointer font-semibold">Ver transcripción o guion</summary>
+                                    <p class="mt-2 whitespace-pre-line leading-relaxed">{item.transcripcion}</p>
+                                  </details>
+                                )}
+                              </article>
+                            );
+                          }
+                          if (item.tipo === 'animacion') {
+                            return (
+                              <article class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                  <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">Animación / Presentación interactiva</span>
+                                    <h3 class="text-base font-bold text-[var(--color-text)]">{item.titulo}</h3>
+                                    {item.descripcion && <p class="text-xs text-[var(--color-text-muted)] mt-0.5">{item.descripcion}</p>}
+                                  </div>
+                                  <a
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="text-xs font-semibold text-[var(--color-brand)] hover:underline shrink-0"
+                                  >
+                                    Abrir en pantalla completa ↗
+                                  </a>
+                                </div>
+                                <div class="rounded-xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface-muted)]">
+                                  <iframe
+                                    src={item.url}
+                                    title={item.titulo || 'Animación interactiva'}
+                                    style={`width:100%;height:${Number(item.alto_px || 460)}px;`}
+                                    sandbox="allow-scripts allow-same-origin allow-presentation"
+                                    loading="lazy"
+                                  />
+                                </div>
+                              </article>
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    )}
+
+                    {st.key === 'descargables' && (
+                      <div class="space-y-4">
+                        <div>
+                          <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
+                            Estación {stIdx + 1} · {st.shortLabel}
+                          </span>
+                          <h2 class="text-xl font-bold text-[var(--color-text)] mt-1">Documentación y lecturas de apoyo</h2>
+                        </div>
+
+                        {(est.descargables.items || []).map((d: any) => {
+                          const dlIdx =
+                            typeof d.bloqueIndex === 'number'
+                              ? d.bloqueIndex
+                              : bloques.findIndex((b: any) => b.__component === 'leccion.recurso-descargable' && b.titulo === d.titulo);
+                          return (
+                            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <p class="text-sm font-semibold text-[var(--color-text)]">{d.titulo}</p>
+                                {d.descripcion && <p class="text-xs text-[var(--color-text-muted)] mt-0.5">{d.descripcion}</p>}
+                              </div>
+                              {dlIdx >= 0 && (
+                                <a
+                                  href={`/api/descargas/${leccionActual.documentId}/${dlIdx}`}
+                                  class="px-4 py-2 rounded-lg text-xs font-semibold text-white shrink-0 text-center"
+                                  style={`background-color: ${theme.primary};`}
+                                >
+                                  Descargar ({d.tipo_archivo || 'archivo'})
+                                </a>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {(est.descargables.enlaces || []).map((ref: any) => (
+                          <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-warning)]">{ref.fuente}</span>
+                              <p class="text-sm font-semibold text-[var(--color-text)] mt-0.5">{ref.titulo}</p>
+                              {ref.resumen && <p class="text-xs text-[var(--color-text-muted)] mt-1">{ref.resumen}</p>}
+                            </div>
+                            <a
+                              href={ref.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-warning)] shrink-0"
+                            >
+                              Abrir lectura ↗
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {st.key === 'herramienta' && (
+                      <div class="space-y-4">
+                        <div>
+                          <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
+                            Estación {stIdx + 1} · {st.shortLabel}
+                          </span>
+                          <h2 class="text-xl font-bold text-[var(--color-text)] mt-1">{est.herramienta.titulo || 'Herramienta interactiva'}</h2>
+                        </div>
+                        {est.herramienta.instrucciones && (
+                          <div class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-4 text-sm text-[var(--color-text)] whitespace-pre-line">
+                            {est.herramienta.instrucciones}
+                          </div>
+                        )}
+                        {est.herramienta.modo === 'iframe' ? (
+                          <div class="space-y-2">
+                            <div class="rounded-xl overflow-hidden border border-[var(--color-border)]">
+                              <iframe
+                                src={est.herramienta.url}
+                                title={est.herramienta.titulo || 'Simulador interactivo'}
+                                style={`width:100%;height:${Number(est.herramienta.alto_px || 520)}px;`}
+                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                                loading="lazy"
+                              />
+                            </div>
+                            <a href={est.herramienta.url} target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-semibold text-[var(--color-brand)] hover:underline">
+                              Abrir herramienta en ventana aparte ↗
+                            </a>
+                          </div>
+                        ) : (
+                          <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                              <p class="text-sm font-bold text-[var(--color-text)]">{est.herramienta.titulo}</p>
+                              <p class="text-xs text-[var(--color-text-muted)] mt-1">Practica con el simulador o herramienta interactiva en una pestaña dedicada.</p>
+                            </div>
+                            <a
+                              href={est.herramienta.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white shrink-0 text-center"
+                              style={`background-color: ${theme.primary};`}
+                            >
+                              Abrir herramienta ↗
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {st.key === 'evaluacion' && (() => {
+                      const ev = est.evaluacion;
+                      const preguntas = Array.isArray(ev.preguntas) ? ev.preguntas : [];
+                      const puntajeMinimo = Number(ev.puntaje_minimo ?? 70);
+                      return (
+                        <div class="space-y-4">
+                          <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
+                              Estación {stIdx + 1} · {MODALIDAD_EVAL_LABELS[ev.modalidad] || 'Evaluación'}
+                            </span>
+                            <h2 class="text-xl font-bold text-[var(--color-text)] mt-1">{ev.titulo || 'Evaluación de la lección'}</h2>
+                          </div>
+
+                          {hasRichContent(ev.caso_contexto) && (
+                            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)]/40 p-4 space-y-1.5">
+                              <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-warning)]">Situación / Caso práctico</p>
+                              <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(ev.caso_contexto)} />
+                            </div>
+                          )}
+
+                          <div
+                            class="lesson-quiz-block rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-5 space-y-4"
+                            data-min-score={puntajeMinimo}
+                            data-quiz-idx="0"
+                          >
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span class="text-[var(--color-text-muted)]">Verifica tu comprensión antes de pasar al reto práctico.</span>
+                              <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-brand)] font-medium">
+                                  Puntaje mínimo: {puntajeMinimo}%
+                                </span>
+                                {savedQuizScore !== null && (
+                                  <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] font-semibold">
+                                    Último resultado: {savedQuizScore}%
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div class="space-y-4">
+                              {preguntas.map((q: any, qIdx: number) => (
+                                <fieldset
+                                  class="quiz-question rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 space-y-2"
+                                  data-correct={Number(q.correcta ?? 0)}
+                                  data-explanation={q.explicacion || ''}
+                                >
+                                  <legend class="text-sm font-medium text-[var(--color-text)] px-1">
+                                    {qIdx + 1}. {q.pregunta}
+                                  </legend>
+                                  <div class="space-y-1.5 pt-1">
+                                    {(q.opciones || []).map((opt: any, optIdx: number) => (
+                                      <label class="flex items-center gap-2 text-sm text-[var(--color-text)] cursor-pointer">
+                                        <input
+                                          type="radio"
+                                          name={`quiz-0-q-${qIdx}`}
+                                          value={String(optIdx)}
+                                          class="h-4 w-4 border-[var(--color-border)] text-[var(--color-brand)]"
+                                        />
+                                        <span>{typeof opt === 'string' ? opt : opt?.label || JSON.stringify(opt)}</span>
+                                      </label>
+                                    ))}
+                                  </div>
+                                  <p class="quiz-question-note hidden text-xs text-[var(--color-text-muted)] pt-1"></p>
+                                </fieldset>
+                              ))}
+                              <div class="flex flex-wrap items-center gap-3">
+                                <button
+                                  type="button"
+                                  class="quiz-evaluate-btn px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer"
+                                  style={`background-color: ${theme.primary};`}
+                                >
+                                  Evaluar respuestas
+                                </button>
+                                <div class="quiz-feedback hidden text-xs font-medium px-3 py-1.5 rounded-lg border"></div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {st.key === 'entregable' && (
+                      <section id="entrega-practica-card" class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-brand)]">
+                              Estación {stIdx + 1} · {st.shortLabel}
+                            </span>
+                            <h2 class="text-lg font-bold text-[var(--color-text)] mt-0.5">
+                              {est.entregable.titulo || 'Entrega práctica de la lección'}
+                            </h2>
+                          </div>
+                          {entregaActual?.estado_revision && (
+                            <span
+                              class={`text-xs font-semibold px-3 py-1 rounded-full border ${
+                                entregaActual.estado_revision === 'aprobada'
+                                  ? 'bg-[var(--color-success-soft)] border-[var(--color-border)] text-[var(--color-success)]'
+                                  : entregaActual.estado_revision === 'ajustes_solicitados'
+                                    ? 'bg-[var(--color-warning-soft)] border-[var(--color-border)] text-[var(--color-warning)]'
+                                    : 'bg-[var(--color-info-soft)] border-[var(--color-border)] text-[var(--color-info)]'
+                              }`}
+                            >
+                              {entregaActual.estado_revision === 'aprobada'
+                                ? 'Aprobada ✓'
+                                : entregaActual.estado_revision === 'ajustes_solicitados'
+                                  ? 'Ajustes solicitados'
+                                  : 'Pendiente de revisión'}
+                            </span>
+                          )}
+                        </div>
+
+                        {hasRichContent(est.entregable.consigna) && (
+                          <div class="rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 text-sm text-[var(--color-text)] space-y-2">
+                            <p class="text-xs font-bold uppercase text-[var(--color-text-muted)]">Consigna de la tarea</p>
+                            <div class="rich-content" set:html={renderRichHtmlForAula(est.entregable.consigna)} />
+                            {est.entregable.criterios && (
+                              <p class="text-xs text-[var(--color-text-muted)] pt-2 border-t border-[var(--color-border)]">
+                                <strong>Criterios de evaluación:</strong> {est.entregable.criterios}
+                              </p>
+                            )}
+                            {Array.isArray(est.entregable.formatos_esperados) && est.entregable.formatos_esperados.length > 0 && (
+                              <div class="flex flex-wrap gap-1.5 pt-1">
+                                {est.entregable.formatos_esperados.map((fmt: string) => (
+                                  <span class="px-2 py-0.5 rounded-full bg-[var(--color-surface-muted)] text-[11px] font-medium text-[var(--color-text-muted)]">
+                                    {FORMATO_ENTREGABLE_LABELS[fmt] || fmt}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {entregaActual && (
+                          <div class="rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 text-xs space-y-2">
+                            {entregaActual.evidencia_texto && (
+                              <div>
+                                <p class="font-semibold text-[var(--color-text-muted)]">Evidencia enviada:</p>
+                                <p class="mt-0.5 text-[var(--color-text)] whitespace-pre-line">{entregaActual.evidencia_texto}</p>
+                              </div>
+                            )}
+                            {(entregaActual.archivo_privado_ruta || entregaActual.archivo?.url) && (
+                              <p>
+                                <span class="font-semibold text-[var(--color-text-muted)]">Archivo adjunto protegido: </span>
+                                <a
+                                  href={`/api/evidencias/${entregaActual.documentId}/archivo`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  class="font-semibold text-[var(--color-success)] underline"
+                                >
+                                  {entregaActual.archivo_privado_nombre || entregaActual.archivo?.name || 'Descargar evidencia'} ↗
+                                </a>
+                              </p>
+                            )}
+                            {entregaActual.external_practice_ref && (
+                              <p>
+                                <span class="font-semibold text-[var(--color-text-muted)]">Enlace o referencia: </span>
+                                <span class="font-mono text-[var(--color-text)]">{entregaActual.external_practice_ref}</span>
+                              </p>
+                            )}
+                            {entregaActual.feedback_instructor && (
+                              <div class="rounded-lg bg-[var(--color-warning-soft)] border border-[var(--color-border)] p-3 text-[var(--color-warning)]">
+                                <p class="font-semibold">Retroalimentación del tutor:</p>
+                                <p class="mt-0.5">{entregaActual.feedback_instructor}</p>
+                              </div>
+                            )}
+                            {entregaActual.error_observado_emt && (
+                              <p><span class="font-semibold text-[var(--color-text-muted)]">Hallazgo reportado: </span>{entregaActual.error_observado_emt}</p>
+                            )}
+                            {entregaActual.reflexion_metacognitiva && (
+                              <p><span class="font-semibold text-[var(--color-text-muted)]">Reflexión de aprendizaje: </span>{entregaActual.reflexion_metacognitiva}</p>
+                            )}
+                            {entregaActual.rubrica_evaluacion_json?.scores && (
+                              <div class="rounded-lg bg-[var(--color-brand-soft)] border border-[var(--color-border)] p-3 text-[var(--color-brand)]">
+                                <p class="font-semibold">
+                                  Evaluación por rúbrica de competencia (Promedio {entregaActual.rubrica_evaluacion_json.promedio}/4):
+                                </p>
+                                <p class="mt-1 font-mono text-[11px]">
+                                  Diagnóstico: {entregaActual.rubrica_evaluacion_json.scores.A_diagnostico}/4 · Ejecución: {entregaActual.rubrica_evaluacion_json.scores.B_ejecucion}/4 · Corrección de fallos: {entregaActual.rubrica_evaluacion_json.scores.C_gestion_errores}/4 · Documentación: {entregaActual.rubrica_evaluacion_json.scores.D_documentacion}/4
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {matricula ? (
+                          (!entregaActual || entregaActual.estado_revision !== 'aprobada') && (
+                            <form
+                              id="entrega-form"
+                              data-matricula={matricula.documentId}
+                              data-leccion={leccionActual.documentId}
+                              enctype="multipart/form-data"
+                              class="space-y-3"
+                            >
+                              <div>
+                                <label for="entrega-texto" class="block text-xs font-medium text-[var(--color-text)] mb-1">
+                                  Descripción / resultado de tu práctica
+                                </label>
+                                <textarea
+                                  id="entrega-texto"
+                                  name="evidenciaTexto"
+                                  rows="3"
+                                  placeholder="Describe qué implementaste, resultados medidos o hallazgos..."
+                                  class="w-full ui-card px-3 py-2 text-sm"
+                                >{entregaActual?.evidencia_texto || ''}</textarea>
+                              </div>
+
+                              <div class="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                  <label for="entrega-emt" class="block text-xs font-medium text-[var(--color-text)] mb-1">
+                                    Dificultad o hallazgo observado en la práctica
+                                  </label>
+                                  <textarea
+                                    id="entrega-emt"
+                                    name="errorObservadoEmt"
+                                    rows="2"
+                                    placeholder="¿Qué dificultad detectaste y cómo la resolviste?"
+                                    class="w-full ui-card px-3 py-2 text-xs"
+                                  >{entregaActual?.error_observado_emt || ''}</textarea>
+                                </div>
+                                <div>
+                                  <label for="entrega-reflexion" class="block text-xs font-medium text-[var(--color-text)] mb-1">
+                                    Reflexión individual {programa?.reglas_certificado_json?.requiereReflexionMetacognitiva ? '*' : '(recomendada)'}
+                                  </label>
+                                  <textarea
+                                    id="entrega-reflexion"
+                                    name="reflexionMetacognitiva"
+                                    rows="2"
+                                    required={Boolean(programa?.reglas_certificado_json?.requiereReflexionMetacognitiva)}
+                                    placeholder="¿Por qué elegiste esta decisión y qué aprendiste al aplicarla?"
+                                    class="w-full ui-card px-3 py-2 text-xs"
+                                  >{entregaActual?.reflexion_metacognitiva || ''}</textarea>
+                                </div>
+                              </div>
+
+                              <div class="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                  <label for="entrega-archivo" class="block text-xs font-medium text-[var(--color-text)] mb-1">
+                                    Archivo o fotografía (opcional, máx. 10 MB)
+                                  </label>
+                                  <input
+                                    id="entrega-archivo"
+                                    name="archivo"
+                                    type="file"
+                                    accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.csv,.txt,.zip"
+                                    class="w-full ui-card px-3 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div>
+                                  <label for="entrega-ref" class="block text-xs font-medium text-[var(--color-text)] mb-1">
+                                    Enlace o código de registro (opcional)
+                                  </label>
+                                  <input
+                                    id="entrega-ref"
+                                    name="externalPracticeRef"
+                                    type="text"
+                                    value={entregaActual?.external_practice_ref || ''}
+                                    placeholder="https://... o /ubicaciones"
+                                    class="w-full ui-card px-3 py-2 text-xs"
+                                  />
+                                </div>
+                              </div>
+
+                              <div class="flex flex-wrap items-center gap-3">
+                                <button
+                                  id="entrega-submit-btn"
+                                  type="submit"
+                                  class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95"
+                                  style={`background-color: ${theme.primary};`}
+                                >
+                                  {entregaActual ? 'Reenviar entrega práctica' : 'Enviar entrega práctica'}
+                                </button>
+                                <p id="entrega-feedback" class="hidden text-xs font-medium"></p>
+                              </div>
+                            </form>
+                          )
+                        ) : (
+                          <p class="text-xs text-[var(--color-text-muted)]">
+                            Inscríbete en este programa para enviar evidencias y recibir retroalimentación del tutor.
+                          </p>
+                        )}
+                      </section>
+                    )}
+
+                    {st.key === 'reto' && (
+                      <div class="space-y-5">
+                        <div class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-success-soft)]/30 p-5 space-y-4">
+                          <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-success)]">
+                              Estación {stIdx + 1} · {st.shortLabel}
+                            </span>
+                            <h2 class="text-xl font-bold text-[var(--color-text)] mt-1">
+                              {est.reto.titulo || 'Reto de aplicación'}
+                            </h2>
+                          </div>
+
+                          {hasRichContent(est.reto.desafio) && (
+                            <div class="rich-content text-sm text-[var(--color-text)]" set:html={renderRichHtmlForAula(est.reto.desafio)} />
+                          )}
+
+                          {Array.isArray(est.reto.pasos) && est.reto.pasos.length > 0 && (
+                            <div class="rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 space-y-2.5">
+                              <p class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                                Pasos verificables
+                              </p>
+                              <ul class="space-y-2">
+                                {est.reto.pasos.map((stepText: string, pIdx: number) => {
+                                  const checkKey = `reto:${pIdx}`;
+                                  const checked =
+                                    savedChecklist.has(checkKey) ||
+                                    (!lessonStructure.isExplicit &&
+                                      Array.from(savedChecklist).some((k) => k.endsWith(`:${pIdx}`)));
+                                  return (
+                                    <li class="flex items-start gap-2.5 text-sm text-[var(--color-text)]">
+                                      <input
+                                        type="checkbox"
+                                        class="lesson-checklist-item mt-1 h-4 w-4 rounded border-[var(--color-border)]"
+                                        data-check-key={checkKey}
+                                        checked={checked}
+                                      />
+                                      <span>{stepText}</span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
+                          )}
+
+                          {est.reto.enlace_practica && (
+                            <div class="bg-[var(--color-success)] text-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <p class="text-xs uppercase tracking-wider text-[var(--color-success-soft)]">Llévalo a la práctica</p>
+                                <p class="text-sm mt-0.5">Registra tu avance directamente en el módulo conectado.</p>
+                              </div>
+                              <a
+                                href={resolveExternalPracticeAppUrl({
+                                  href: est.reto.enlace_practica,
+                                  marcaContexto: campo10Block?.marca_contexto || programa?.marca?.slug || '',
+                                })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="px-4 py-2 rounded-lg bg-[var(--color-warning)] text-[var(--color-text)] text-xs font-bold shrink-0"
+                              >
+                                Abrir módulo de práctica ↗
+                              </a>
+                            </div>
+                          )}
+
+                          {est.reto.advertencia_seguridad && (
+                            <div class="bg-[var(--color-danger-soft)] border border-[var(--color-border)] rounded-xl p-3.5 text-xs">
+                              <p class="font-semibold text-[var(--color-danger)]">Advertencia técnica y de seguridad</p>
+                              <p class="mt-1 text-[var(--color-text)] whitespace-pre-line">{est.reto.advertencia_seguridad}</p>
+                            </div>
+                          )}
+                        </div>
+
+                        {campo10Block && (
+                          <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4 text-xs space-y-3">
+                            <summary class="cursor-pointer font-semibold text-[var(--color-text)]">
+                              Contexto aplicado de campo y trazabilidad técnica
+                            </summary>
+                            <div class="grid sm:grid-cols-3 gap-3 pt-2">
+                              <div class="bg-[var(--color-surface-raised)] rounded-xl p-3 border border-[var(--color-border)]">
+                                <p class="font-semibold text-[var(--color-text-muted)]">Seguimiento operativo</p>
+                                <p class="mt-1 font-medium text-[var(--color-text)]">
+                                  {AUDIENCE_FAMILY_LABELS[campo10Block.block8_follow_up_insight_family] || 'Pulso operativo de la unidad'}
+                                </p>
+                              </div>
+                              <div class="bg-[var(--color-surface-raised)] rounded-xl p-3 border border-[var(--color-border)]">
+                                <p class="font-semibold text-[var(--color-text-muted)]">Red territorial</p>
+                                <p class="mt-1 font-medium text-[var(--color-text)]">
+                                  {NETWORK_CATEGORY_LABELS[campo10Block.block9_network_category] || 'Acompañamiento de Formación'}
+                                </p>
+                              </div>
+                              <div class="bg-[var(--color-surface-raised)] rounded-xl p-3 border border-[var(--color-border)]">
+                                <p class="font-semibold text-[var(--color-text-muted)]">Referencia técnica</p>
+                                <p class="mt-1 text-[var(--color-text)]">
+                                  {meta10.version ? `v${meta10.version}` : 'v1.0.0'}
+                                </p>
+                                {sources10.length > 0 && (
+                                  <p class="mt-0.5 text-[11px] text-[var(--color-text-muted)] truncate" title={sources10.join(', ')}>
+                                    {sources10.join(' · ')}
+                                  </p>
+                                )}
+                                {meta10.appGuideSlug && (
+                                  <a
+                                    href={`https://biocorral.iwage.co/guia/${meta10.appGuideSlug}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="mt-1.5 inline-block font-semibold text-[var(--color-success)] hover:underline"
+                                  >
+                                    Ver manual en BioCorral ↗
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                            {campo10Block.error_frecuente_emt && (
+                              <div class="bg-[var(--color-warning-soft)] border border-[var(--color-border)] rounded-xl p-3">
+                                <p class="font-semibold text-[var(--color-warning)]">Error frecuente y qué revisar</p>
+                                <p class="mt-1 text-[var(--color-text)] whitespace-pre-line">{campo10Block.error_frecuente_emt}</p>
+                              </div>
+                            )}
+                          </details>
+                        )}
+                      </div>
+                    )}
+
+                    {activeStationDefs.length > 1 && (
+                      <div class="station-step-controls flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--color-border)]">
+                        {prevStation ? (
+                          <button
+                            type="button"
+                            data-goto-station={prevStation.key}
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--color-border)] bg-[var(--color-surface-muted)] hover:bg-[var(--color-surface-raised)] cursor-pointer"
+                          >
+                            ← {prevStation.shortLabel}
+                          </button>
+                        ) : (
+                          <span></span>
+                        )}
+                        {nextStation && (
+                          <button
+                            type="button"
+                            data-goto-station={nextStation.key}
+                            class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer hover:opacity-95"
+                            style={`background-color: ${theme.primary};`}
+                          >
+                            Siguiente: {nextStation.shortLabel} →
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         {matricula && (
           <section id="asistente-pedagogico-panel" class="mt-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/40 p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-sm font-bold text-[var(--color-text)]">Tutor Socrático y Resistencia Calibrada (KH-09.3)</h2>
+                <h2 class="text-sm font-bold text-[var(--color-text)]">Tutor Socrático de apoyo</h2>
                 <p class="text-xs text-[var(--color-text-muted)]">
-                  Te acompaña con preguntas de criterio LTEM filtradas por tu AccessGrant vigente. No resuelve exámenes ni entregas.
+                  Te acompaña con preguntas orientadoras basadas en este curso. No resuelve evaluaciones ni entregas por ti.
                 </p>
               </div>
               <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[11px] font-medium text-[var(--color-brand)]">
-                No resolutivo · Qdrant RAG
+                Guía de criterio
               </span>
             </div>
             <form
@@ -750,7 +1058,7 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
                 </label>
                 <label class="inline-flex items-center gap-1.5 cursor-pointer">
                   <input type="radio" name="ragMode" value="resistencia_calibrada" />
-                  <span>Resistencia Calibrada</span>
+                  <span>Desafío de criterio</span>
                 </label>
               </div>
               <div class="flex flex-col sm:flex-row gap-2">
@@ -779,12 +1087,12 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
           <div class="flex items-center gap-2">
             {prevLesson && (
               <a href={`/aula/${toPublicBioCorralSlug(programa.slug)}/${prevLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--color-surface-muted)] hover:bg-[var(--color-border)] text-[var(--color-text)]">
-                ← Anterior
+                ← Lección anterior
               </a>
             )}
             {nextLesson && (
               <a href={`/aula/${toPublicBioCorralSlug(programa.slug)}/${nextLesson.slug}`} class="px-3.5 py-2 rounded-xl text-xs font-medium bg-[var(--color-surface-muted)] hover:bg-[var(--color-border)] text-[var(--color-text)]">
-                Siguiente →
+                Siguiente lección →
               </a>
             )}
           </div>
@@ -810,6 +1118,70 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
   </Container>
 
   <script is:inline>
+    // Navegación libre por estaciones + vista completa de repaso
+    (function () {
+      const shell = document.getElementById('aula-stations-shell');
+      if (!shell) return;
+      const tabs = Array.from(shell.querySelectorAll('[data-aula-station-tab]'));
+      const sections = Array.from(shell.querySelectorAll('[data-aula-station]'));
+      const toggleBtn = document.getElementById('toggle-aula-view-btn');
+      const stepControls = Array.from(shell.querySelectorAll('.station-step-controls'));
+      let currentKey = shell.getAttribute('data-initial-station') || (sections[0]?.getAttribute('data-aula-station') || '');
+      let showAll = false;
+
+      function applyView() {
+        tabs.forEach((tab) => {
+          const key = tab.getAttribute('data-aula-station-tab');
+          const active = showAll || key === currentKey;
+          tab.setAttribute('aria-current', !showAll && key === currentKey ? 'step' : 'false');
+          tab.className = `aula-station-tab px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+            !showAll && key === currentKey
+              ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-white'
+              : active
+                ? 'border-[var(--color-brand)]/40 bg-[var(--color-brand-soft)] text-[var(--color-brand)]'
+                : 'border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)] hover:bg-[var(--color-surface-raised)]'
+          }`;
+        });
+
+        sections.forEach((sec) => {
+          const key = sec.getAttribute('data-aula-station');
+          sec.classList.toggle('hidden', !showAll && key !== currentKey);
+        });
+
+        stepControls.forEach((ctrl) => {
+          ctrl.classList.toggle('hidden', showAll);
+        });
+
+        if (toggleBtn) {
+          toggleBtn.textContent = showAll ? 'Vista paso a paso' : 'Ver todo para repasar';
+        }
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          currentKey = tab.getAttribute('data-aula-station-tab') || currentKey;
+          showAll = false;
+          applyView();
+        });
+      });
+
+      shell.querySelectorAll('[data-goto-station]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentKey = btn.getAttribute('data-goto-station') || currentKey;
+          showAll = false;
+          applyView();
+          shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      toggleBtn?.addEventListener('click', () => {
+        showAll = !showAll;
+        applyView();
+      });
+
+      applyView();
+    })();
+
     const cBtn = document.getElementById('complete-lesson-btn');
     const savedQuizRaw = cBtn?.getAttribute('data-saved-quiz');
     let latestQuizScore = savedQuizRaw !== null && savedQuizRaw !== '' ? Number(savedQuizRaw) : null;
