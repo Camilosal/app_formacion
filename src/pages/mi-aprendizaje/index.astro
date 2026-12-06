@@ -12,6 +12,7 @@ import {
   VERSION_SCOPE_LABELS,
 } from '../../lib/kh-catalog-core.mjs';
 import { serializeUserCollection } from '../../lib/kh-collections-core.mjs';
+import { computeSustainableWeeklyPulse } from '../../lib/badges-pulse-core.mjs';
 import { getLearningHighlights } from '../../lib/learning-dashboard.mjs';
 import { loadPersonalLibraryByIdentity } from '../../lib/mi-biblioteca-loader';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
@@ -38,6 +39,8 @@ let userCollections: Array<Record<string, any>> = [];
 let qrByMatriculaCode = new Map<string, string>();
 let firstLessonByProgSlug = new Map<string, string>();
 let pendingTasks: Array<Record<string, any>> = [];
+let pulsoSemanal = computeSustainableWeeklyPulse({});
+let insigniasCount = 0;
 const qrJobs: Array<{ token: string; key: string }> = [];
 
 try {
@@ -63,6 +66,7 @@ try {
         edicion: true,
         certificado: true,
         entregas: { populate: ['leccion'] },
+        progresos: true,
       },
       sort: ['createdAt:desc'],
       pagination: { pageSize: 50 },
@@ -107,16 +111,39 @@ try {
     matricula.qrDataUrl = matricula.codigo ? qrByMatriculaCode.get(matricula.codigo) || null : null;
   }
 
+  const allProgresos = (mRes.data || []).flatMap((m: any) => (Array.isArray(m.progresos) ? m.progresos : []));
+  const allEntregas = (mRes.data || []).flatMap((m: any) => (Array.isArray(m.entregas) ? m.entregas : []));
+  let rawProyectos: Array<Record<string, any>> = [];
+
   const effectiveSubjectKey = library.subjectKey || session.subjectKey;
   if (effectiveSubjectKey) {
-    const colRes = await strapiFetch<Record<string, any>>('colecciones-usuario', {
-      filters: { subject_key: { $eq: effectiveSubjectKey } },
-      populate: ['recursos'],
-      sort: ['es_favoritos:desc', 'orden:asc', 'createdAt:asc'],
-      pagination: { pageSize: 50 },
-    }).catch(() => ({ data: [] }));
+    const [colRes, pryRes, insRes] = await Promise.all([
+      strapiFetch<Record<string, any>>('colecciones-usuario', {
+        filters: { subject_key: { $eq: effectiveSubjectKey } },
+        populate: ['recursos'],
+        sort: ['es_favoritos:desc', 'orden:asc', 'createdAt:asc'],
+        pagination: { pageSize: 50 },
+      }).catch(() => ({ data: [] })),
+      strapiFetch<Record<string, any>>('proyectos-usuario', {
+        filters: { subject_key: { $eq: effectiveSubjectKey } },
+        populate: ['hitos'],
+        pagination: { pageSize: 30 },
+      }).catch(() => ({ data: [] })),
+      strapiFetch<Record<string, any>>('insignias-emitidas', {
+        filters: { subject_key: { $eq: effectiveSubjectKey } },
+        pagination: { pageSize: 50 },
+      }).catch(() => ({ data: [] })),
+    ]);
     userCollections = (colRes.data || []).map(serializeUserCollection);
+    rawProyectos = pryRes.data || [];
+    insigniasCount = (insRes.data || []).length;
   }
+
+  pulsoSemanal = computeSustainableWeeklyPulse({
+    progresos: allProgresos,
+    entregas: allEntregas,
+    proyectos: rawProyectos,
+  });
 } catch {
   // graceful fallback
 }
@@ -214,11 +241,12 @@ const formatBytes = (bytes?: number | null) => {
         </section>
       </div>
 
-      <section aria-label="Resumen de aprendizaje" class="grid gap-2.5 sm:grid-cols-3">
+      <section aria-label="Resumen de aprendizaje" class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: 'Accesos vigentes', value: highlights.activeCount, href: '/mi-aprendizaje?vista=vigentes' },
           { label: 'Programas completados', value: highlights.completedCount, href: '/mi-aprendizaje?vista=vigentes' },
           { label: 'Certificados', value: highlights.certificateCount, href: '/verificar' },
+          { label: 'Pulso e insignias', value: `${pulsoSemanal.activeWeeksCount} sem. · ${insigniasCount}`, href: '/mi-aprendizaje/proyectos#insignias' },
         ].map((metric) => (
           <a href={metric.href} class="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3 transition hover:bg-[var(--color-surface-muted)]">
             <span class="text-xs font-medium text-[var(--color-text-muted)]">{metric.label}</span>

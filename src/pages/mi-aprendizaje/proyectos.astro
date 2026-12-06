@@ -1,8 +1,10 @@
 ---
+import QRCode from 'qrcode';
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import LearningSecondaryNav from '../../components/ui/LearningSecondaryNav.astro';
+import { BADGES_CATALOG } from '../../lib/badges-pulse-core.mjs';
 import {
   ENTREGA_PRIVACY_LABELS,
   ENTREGA_PRIVACY_LEVELS,
@@ -35,6 +37,24 @@ const proyectos = workspace.proyectos || [];
 const entregasPropias = workspace.entregasPropias || [];
 const recomendaciones = workspace.recomendaciones || [];
 const libraryItems = workspace.libraryItems || [];
+const pulsoSemanal = workspace.pulsoSemanal;
+const insignias = workspace.insignias || [];
+const unlocks = workspace.unlocks;
+const appUrl = (process.env.APP_URL || 'https://formacion.iwage.co').replace(/\/+$/, '');
+
+const badgeByCodigo = new Map<string, any>(
+  insignias.map((ins: any) => [String(ins.insignia_codigo || ''), ins]),
+);
+const badgeQrMap = new Map<string, string>();
+await Promise.all(
+  insignias.map(async (ins: any) => {
+    const code = String(ins.codigo_verificacion || '').trim();
+    if (!code) return;
+    const url = `${appUrl}/verificar/${encodeURIComponent(code)}`;
+    const qr = await QRCode.toDataURL(url, { width: 120, margin: 1 }).catch(() => null);
+    if (qr) badgeQrMap.set(code, qr);
+  }),
+);
 ---
 
 <PortalLayout title="Laboratorio y Proyectos Aplicados · Iwagé Conocimiento" activeNav="mi-aprendizaje">
@@ -104,6 +124,152 @@ const libraryItems = workspace.libraryItems || [];
           <p class="font-bold text-[var(--color-warning)] uppercase tracking-wider text-[10px]">Impacto en campo</p>
           <p class="text-lg font-bold text-[var(--color-warning)]">{ltem.impacto.proyectosConImpactoDocumentado}</p>
           <p class="text-[var(--color-text)]">Proyectos con resultado medido en campo o taller</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1.5 Pulso semanal sostenible, Insignias verificables y Desbloqueos reales -->
+    <section id="insignias" class="ui-card p-5 space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-[var(--color-text)]">Pulso semanal sostenible</h2>
+            <span class={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--color-border)] ${
+              pulsoSemanal.pulseLevel === 'constancia_activa'
+                ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                : 'bg-[var(--color-surface-raised)] text-[var(--color-brand)]'
+            }`}>
+              {pulsoSemanal.pulseLabel}
+            </span>
+          </div>
+          <p class="text-2xl font-bold text-[var(--color-text)]">
+            {pulsoSemanal.activeWeeksCount} {pulsoSemanal.activeWeeksCount === 1 ? 'semana activa' : 'semanas activas'}
+          </p>
+          <p class="text-xs text-[var(--color-text-muted)]">{pulsoSemanal.message}</p>
+          {pulsoSemanal.weeklyHistory.length > 0 && (
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              {pulsoSemanal.weeklyHistory.map((wk: any) => (
+                <span class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-0.5 text-[11px] text-[var(--color-text)]">
+                  {wk.weekIso} · {wk.actionsCount} acc.
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div class="lg:col-span-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-brand-soft)]/30 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-[var(--color-text)]">Desbloqueos reales activos</h2>
+              <p class="text-xs text-[var(--color-text-muted)]">Tus prácticas verificadas habilitan prioridad y guías complementarias sin costo adicional.</p>
+            </div>
+            <span class={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[var(--color-border)] ${
+              unlocks.prioritySeatUnlocked
+                ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                : 'bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]'
+            }`}>
+              Cupo prioritario en encuentros: {unlocks.prioritySeatUnlocked ? 'Habilitado ✓' : 'Al completar 3 semanas o 1 práctica'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 space-y-1">
+              <p class="font-semibold text-[var(--color-text)]">
+                Material avanzado de campo
+              </p>
+              <p class="text-[var(--color-text-muted)]">
+                {unlocks.advancedMaterialUnlocked
+                  ? 'Acceso desbloqueado tras aprobación práctica ✓'
+                  : 'Se desbloquea al aprobar tu primera entrega práctica.'}
+              </p>
+            </div>
+            {unlocks.unlockedResources.slice(0, 3).map((res: any) => (
+              <a
+                href={res.href}
+                class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 hover:border-[var(--color-brand)] transition block space-y-1"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[var(--color-text)] truncate">{res.titulo}</span>
+                  <span class={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    res.unlocked
+                      ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                      : 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]'
+                  }`}>
+                    {res.unlocked ? 'Desbloqueado' : 'Por desbloquear'}
+                  </span>
+                </div>
+                <p class="text-[11px] text-[var(--color-text-muted)]">{res.marcaNombre} · Ver ficha →</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2 border-t border-[var(--color-border)]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-[var(--color-text)]">Mis Insignias Verificables</h2>
+            <p class="text-xs text-[var(--color-text-muted)]">
+              Nacen <strong>privadas por defecto</strong>. Si decides hacer pública una insignia, su código QR mostrará tu logro; puedes revertirlo en cualquier momento.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          {BADGES_CATALOG.map((def) => {
+            const emitted = badgeByCodigo.get(def.codigo) || null;
+            const code = emitted?.codigo_verificacion || '';
+            const qrImg = code ? badgeQrMap.get(code) : null;
+            const isPublic = emitted?.es_publica === true;
+            return (
+              <div class={`rounded-xl border p-4 space-y-2.5 ${
+                emitted
+                  ? 'border-[var(--color-border)] bg-[var(--color-surface-raised)]'
+                  : 'border-dashed border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 opacity-85'
+              }`}>
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-bold text-sm text-[var(--color-text)]">{def.nombre}</span>
+                      <span class={`px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[var(--color-border)] ${
+                        emitted
+                          ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                          : 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]'
+                      }`}>
+                        {emitted ? 'Obtenida ✓' : 'Pendiente'}
+                      </span>
+                    </div>
+                    <p class="text-[var(--color-text-muted)] mt-1">{emitted ? def.criterio : def.requisitoTexto}</p>
+                    <p class="text-[11px] text-[var(--color-brand)] mt-1">{def.beneficioTexto}</p>
+                  </div>
+                  {qrImg && (
+                    <img src={qrImg} alt={`QR insignia ${code}`} width="64" height="64" class="h-14 w-14 rounded-lg border border-[var(--color-border)] shrink-0" />
+                  )}
+                </div>
+
+                {emitted && (
+                  <div class="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
+                    <div class="space-y-0.5">
+                      <a href={`/verificar/${code}`} target="_blank" class="font-mono font-semibold text-[var(--color-brand)] hover:underline block">
+                        {code} ↗
+                      </a>
+                      <span class="text-[11px] text-[var(--color-text-muted)]">
+                        QR: {isPublic ? 'Pública (visible al escanear)' : 'Privada (protegida por defecto)'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      data-insignia-id={emitted.documentId}
+                      data-es-publica={isPublic ? 'true' : 'false'}
+                      class="badge-visibility-btn px-3 py-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)] font-semibold hover:bg-[var(--color-border)]/40 cursor-pointer"
+                    >
+                      {isPublic ? 'Volver privada' : 'Hacer visible con QR'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -321,7 +487,7 @@ const libraryItems = workspace.libraryItems || [];
       <div>
         <h2 class="text-base font-bold text-[var(--color-text)]">Control de Privacidad de Mis Evidencias (Consentimiento Revocable)</h2>
         <p class="text-xs text-[var(--color-text-muted)] mt-1">
-          Toda evidencia nace <strong>privada</strong> (<code>privada_titular</code>). Solo pasa al Portafolio Abierto tras aprobación por rúbrica y tu autorización expresa revocable en cualquier momento.
+          Toda evidencia nace <strong>privada</strong> (solo tú). Solo pasa al Portafolio Abierto tras aprobación por rúbrica y tu autorización expresa revocable en cualquier momento.
         </p>
       </div>
 
@@ -336,7 +502,7 @@ const libraryItems = workspace.libraryItems || [];
                   {ent.programaTitulo || 'Programa'} {ent.leccion?.titulo ? `· ${ent.leccion.titulo}` : ''}
                 </p>
                 <p class="text-[var(--color-text-muted)]">
-                  Estado revisión: <strong>{ent.estado_revision}</strong> · Actual: <code>{ent.privacidad || 'privada_titular'}</code>
+                  Estado revisión: <strong>{ent.estado_revision}</strong> · Visibilidad: <strong>{ENTREGA_PRIVACY_LABELS[ent.privacidad || 'privada_titular'] || 'Privada'}</strong>
                 </p>
                 {ent.evidencia_texto && <p class="text-[var(--color-text)] line-clamp-2">{ent.evidencia_texto}</p>}
               </div>
@@ -469,6 +635,29 @@ const libraryItems = workspace.libraryItems || [];
           }),
         });
         if (res.ok) window.location.reload();
+      });
+    });
+
+    document.querySelectorAll('.badge-visibility-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const b = btn as HTMLButtonElement;
+        const insigniaDocumentId = b.dataset.insigniaId || '';
+        const currentlyPublic = b.dataset.esPublica === 'true';
+        b.disabled = true;
+        const res = await fetch('/api/mi-aprendizaje/insignias', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'toggle_visibility',
+            insigniaDocumentId,
+            esPublica: !currentlyPublic,
+          }),
+        });
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          b.disabled = false;
+        }
       });
     });
   </script>

@@ -1,3 +1,5 @@
+import { computeSustainableWeeklyPulse, evaluateLearningUnlocks } from './badges-pulse-core.mjs';
+import { syncStudentBadges } from './badges-sync';
 import { resolveSubjectKey } from './evidencias-acl.mjs';
 import {
   buildLtemDashboardSummary,
@@ -72,6 +74,9 @@ export async function loadUserProjectsWorkspace(input: {
       recomendaciones: [],
       libraryItems: [],
       xapiEvents: [],
+      insignias: [],
+      pulsoSemanal: computeSustainableWeeklyPulse({}),
+      unlocks: evaluateLearningUnlocks({}),
     };
   }
 
@@ -155,6 +160,30 @@ export async function loadUserProjectsWorkspace(input: {
     maxItems: 3,
   });
 
+  const pulsoSemanal = computeSustainableWeeklyPulse({
+    progresos,
+    entregas: entregasPropias,
+    proyectos: rawProyectos,
+  });
+
+  const badgeSync = await syncStudentBadges({
+    subjectKey,
+    estudianteDocumentId: identity.estudianteDocumentId,
+    titularNombre: identity.estudiante?.nombre || 'Participante Hub',
+    progresos,
+    entregas: entregasPropias,
+    proyectos: rawProyectos,
+  }).catch(() => ({ insignias: [], newlyIssued: [] }));
+
+  const unlocks = evaluateLearningUnlocks({
+    pulse: pulsoSemanal,
+    insignias: badgeSync.insignias,
+    entregas: entregasPropias,
+    catalogResources: catalogRes.data || [],
+    relations: relRes.data || [],
+    ownedResourceSlugs,
+  });
+
   return {
     subjectKey,
     estudianteDocumentId: identity.estudianteDocumentId,
@@ -165,5 +194,8 @@ export async function loadUserProjectsWorkspace(input: {
     recomendaciones,
     libraryItems: library.items || [],
     xapiEvents: xapiRes.data || [],
+    insignias: badgeSync.insignias,
+    pulsoSemanal,
+    unlocks,
   };
 }

@@ -1,0 +1,67 @@
+{
+  "kind": "collectionType",
+  "collectionName": "insignias_emitidas",
+  "info": {
+    "singularName": "insignia-emitida",
+    "pluralName": "insignias-emitidas",
+    "displayName": "Insignia Emitida",
+    "description": "Insignias verificables IWAGE-VER-XXXX con privacidad QR configurable por el titular"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo_verificacion": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "insignia_codigo": {
+      "type": "string",
+      "required": true
+    },
+    "nombre_insignia": {
+      "type": "string",
+      "required": true
+    },
+    "criterio_cumplido": {
+      "type": "text"
+    },
+    "titular_nombre_snapshot": {
+      "type": "string"
+    },
+    "subject_key": {
+      "type": "string",
+      "required": true
+    },
+    "es_publica": {
+      "type": "boolean",
+      "default": false
+    },
+    "emitida_at": {
+      "type": "datetime",
+      "required": true
+    },
+    "evidencia_ref": {
+      "type": "string"
+    },
+    "metadata_json": {
+      "type": "json"
+    },
+    "estudiante": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::estudiante.estudiante"
+    },
+    "entrega": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::entrega-practica.entrega-practica"
+    },
+    "proyecto": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proyecto-usuario.proyecto-usuario"
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { syncStudentBadges } from '../../../lib/badges-sync';
 import { resolveSubjectKey } from '../../../lib/evidencias-acl.mjs';
 import { emitLearningEvent } from '../../../lib/kh-xapi';
 import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
@@ -166,6 +167,14 @@ export const POST: APIRoute = async ({ request }) => {
       },
       estudianteDocumentId: matricula.estudiante?.documentId || session.estudianteDocumentId,
     }).catch(() => {});
+
+    if (herramientaEjecutada || estado === 'completada') {
+      syncStudentBadges({
+        subjectKey,
+        estudianteDocumentId: matricula.estudiante?.documentId || session.estudianteDocumentId,
+        titularNombre: matricula.estudiante?.nombre || session.nombre,
+      }).catch(() => {});
+    }
 
     return json({ ok: true, progresoPct, completadas: completedIds.size, totalLecciones: totalLessons });
   } catch (err: any) {

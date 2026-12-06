@@ -1,16 +1,20 @@
 ---
+import QRCode from 'qrcode';
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
 import ActionLink from '../../components/ui/ActionLink.astro';
+import { isBadgeVerificationCode, projectBadgeVerificationView } from '../../lib/badges-pulse-core.mjs';
 import { isOpenBadge3Eligible } from '../../lib/kh-openbadges-core.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
 const { codigo = '' } = Astro.params;
 const cleanCode = codigo.trim().toUpperCase();
+const appUrl = (process.env.APP_URL || 'https://formacion.iwage.co').replace(/\/+$/, '');
 
 let cert: any = null;
+let insignia: any = null;
 try {
   if (cleanCode) {
     const res = await strapiFetch<Record<string, any>>('certificados', {
@@ -18,6 +22,13 @@ try {
       pagination: { pageSize: 1 },
     });
     cert = res.data[0] || null;
+    if (!cert && isBadgeVerificationCode(cleanCode)) {
+      const insRes = await strapiFetch<Record<string, any>>('insignias-emitidas', {
+        filters: { codigo_verificacion: { $eq: cleanCode } },
+        pagination: { pageSize: 1 },
+      }).catch(() => ({ data: [] }));
+      insignia = insRes.data?.[0] || null;
+    }
   }
 } catch {
   // fallback
@@ -25,21 +36,68 @@ try {
 
 const valido = Boolean(cert && !cert.revocado_at);
 const ob3Eligibility = cert ? isOpenBadge3Eligible(cert) : { eligible: false };
+const badgeView = insignia ? projectBadgeVerificationView(insignia, appUrl) : { found: false };
+const badgeQrDataUrl =
+  badgeView.found && badgeView.verifyUrl
+    ? await QRCode.toDataURL(badgeView.verifyUrl, { width: 160, margin: 1 }).catch(() => null)
+    : null;
 ---
 
-<PortalLayout title={`Verificar Certificado ${cleanCode} · Formación Hub`} activeNav="explorar">
+<PortalLayout title={`Verificar Credencial ${cleanCode} · Formación Hub`} activeNav="explorar">
   <Container class="py-10 sm:py-14">
     <div class="ui-card p-6 sm:p-8 mx-auto w-full max-w-[var(--container-md)]">
-      {!cert ? (
+      {!cert && !badgeView.found ? (
         <EmptyState
           as="h1"
-          title="Certificado no encontrado"
-          description={`No existe ningún registro emitido con el código ${cleanCode}.`}
+          title="Credencial no encontrada"
+          description={`No existe ningún certificado ni insignia emitida con el código ${cleanCode}.`}
           actionHref="/explorar"
           actionLabel="Volver al catálogo"
         >
           <StatusBadge tone="danger" class="mb-3">Código no encontrado</StatusBadge>
         </EmptyState>
+      ) : badgeView.found ? (
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <StatusBadge tone={badgeView.public ? 'success' : 'warning'}>
+              {badgeView.public ? 'Insignia verificada ✓' : 'Credencial válida en modo privado'}
+            </StatusBadge>
+            <span class="font-mono text-xs text-[var(--color-text-muted)]">{badgeView.codigoVerificacion}</span>
+          </div>
+
+          {!badgeView.public ? (
+            <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-5 space-y-2">
+              <h1 class="ui-title">{badgeView.statusTitle}</h1>
+              <p class="text-sm text-[var(--color-text-muted)]">{badgeView.statusDescription}</p>
+            </div>
+          ) : (
+            <div class="space-y-4">
+              <div>
+                <p class="text-xs uppercase tracking-wider text-[var(--color-text-muted)]">Insignia otorgada a</p>
+                <h1 class="ui-title mt-1">{badgeView.titularNombre}</h1>
+              </div>
+
+              <div class="rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-4 space-y-2 text-sm">
+                <p><span class="text-[var(--color-text-muted)]">Insignia:</span> <strong class="text-[var(--color-text)]">{badgeView.nombreInsignia}</strong></p>
+                {badgeView.criterioCumplido && (
+                  <p><span class="text-[var(--color-text-muted)]">Criterio verificado:</span> <span class="text-[var(--color-text)]">{badgeView.criterioCumplido}</span></p>
+                )}
+                {badgeView.emitidaAt && (
+                  <p><span class="text-[var(--color-text-muted)]">Fecha de emisión:</span> <span class="text-[var(--color-text)]">{badgeView.emitidaAt}</span></p>
+                )}
+              </div>
+
+              {badgeQrDataUrl && (
+                <div class="flex items-center gap-4 pt-2">
+                  <img src={badgeQrDataUrl} alt={`QR verificación ${badgeView.codigoVerificacion}`} width="96" height="96" class="h-24 w-24 rounded-xl border border-[var(--color-border)]" />
+                  <p class="text-xs text-[var(--color-text-muted)]">
+                    Código QR verificable de forma independiente sin requerir inicio de sesión.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       ) : (
         <div class="space-y-5">
           <div class="flex items-center justify-between gap-3">

@@ -60,6 +60,12 @@ export default {
       `CREATE UNIQUE INDEX IF NOT EXISTS ux_microlecciones_contextuales_canonical_key
        ON microlecciones_contextuales (canonical_key)
        WHERE canonical_key IS NOT NULL AND published_at IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS ux_insignias_emitidas_codigo
+       ON insignias_emitidas (codigo_verificacion)
+       WHERE codigo_verificacion IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS ux_insignias_emitidas_subject_insignia
+       ON insignias_emitidas (subject_key, insignia_codigo)
+       WHERE subject_key IS NOT NULL AND insignia_codigo IS NOT NULL`,
       `DO $$
        BEGIN
          ALTER TABLE relaciones_recurso
@@ -102,6 +108,10 @@ export default {
       ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
         baseAction: 'api::recurso-conocimiento.recurso-conocimiento.update',
         customAction: `api::expediente-acompanamiento.expediente-acompanamiento.${op}`,
+      })),
+      ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
+        baseAction: 'api::leccion.leccion.update',
+        customAction: `api::insignia-emitida.insignia-emitida.${op}`,
       })),
     ];
 

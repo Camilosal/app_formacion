@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAdminSession, getAdminSessionToken } from '../../../../lib/auth';
+import { syncStudentBadges } from '../../../../lib/badges-sync';
 import { canAccessEvidencia, resolveSubjectKey } from '../../../../lib/evidencias-acl.mjs';
 import { applyFeaturedToRubricPayload } from '../../../../lib/facilitator-analytics-core.mjs';
 import { evaluateFourLevelRubric } from '../../../../lib/kh-competencias-rubrica.mjs';
@@ -163,6 +164,14 @@ export const POST: APIRoute = async ({ request }) => {
         },
         estudianteDocumentId: entrega.matricula?.estudiante?.documentId || null,
       }).catch(() => {});
+
+      if (finalEstado === 'aprobada') {
+        syncStudentBadges({
+          subjectKey: learnerSubjectKey,
+          estudianteDocumentId: entrega.matricula?.estudiante?.documentId || null,
+          titularNombre: entrega.matricula?.estudiante?.nombre || null,
+        }).catch(() => {});
+      }
     }
 
     return json({

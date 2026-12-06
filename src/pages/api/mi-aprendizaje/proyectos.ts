@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { syncStudentBadges } from '../../../lib/badges-sync';
 import {
   FOLLOWUP_PRESETS,
   generateMilestoneCode,
@@ -299,6 +300,11 @@ export const POST: APIRoute = async ({ request }) => {
           estudianteDocumentId: identity.estudianteDocumentId,
           proyectoDocumentId: proyecto.documentId,
         });
+        syncStudentBadges({
+          subjectKey: identity.subjectKey,
+          estudianteDocumentId: identity.estudianteDocumentId,
+          titularNombre: identity.estudiante?.nombre || session.nombre,
+        }).catch(() => {});
       }
 
       const reloaded = await fetchOwnedProject(proyecto.documentId, identity.subjectKey);
@@ -344,6 +350,12 @@ export const POST: APIRoute = async ({ request }) => {
         recursoDocumentId: proyecto.recurso?.documentId || null,
         proyectoDocumentId: proyecto.documentId,
       });
+
+      syncStudentBadges({
+        subjectKey: identity.subjectKey,
+        estudianteDocumentId: identity.estudianteDocumentId,
+        titularNombre: identity.estudiante?.nombre || session.nombre,
+      }).catch(() => {});
 
       const reloaded = await fetchOwnedProject(proyecto.documentId, identity.subjectKey);
       return json({
