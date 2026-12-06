@@ -7,7 +7,13 @@ import {
   opJson,
   requireOperator,
 } from '../../../../lib/operacion-recursos-auth';
-import { validateAndNormalizeShowcaseMedia } from '../../../../lib/resource-showcase-core.mjs';
+import { renderPdfPreviewPages } from '../../../../lib/pdf-preview-generator.mjs';
+import { DEFAULT_PRIVATE_DIR, readPrivateFileSafe } from '../../../../lib/private-storage.mjs';
+import {
+  MAX_SHOWCASE_ITEMS,
+  resolveResourceShowcaseMedia,
+  validateAndNormalizeShowcaseMedia,
+} from '../../../../lib/resource-showcase-core.mjs';
 import { strapiUpdate, strapiUploadFile } from '../../../../lib/strapi';
 
 const MAX_IMAGEN_BYTES = 8 * 1024 * 1024;
@@ -110,6 +116,110 @@ export const POST: APIRoute = async ({ request }) => {
     if (scopeErr) return scopeErr;
     const capErr = assertOperatorCapability(auth.session, rec, GOVERNANCE_CAPABILITIES.EDIT_RESOURCE_DRAFT);
     if (capErr) return capErr;
+
+    if (String(body.action || '').trim() === 'generate_pdf_previews') {
+      const assetKey = String(body.assetKey || body.asset_key || '').trim();
+      if (!assetKey) {
+        return opJson({ ok: false, error: 'assetKey es obligatorio para generar muestras PDF.' }, 400);
+      }
+
+      const candidateAssets = [
+        ...(Array.isArray(bundle.activos) ? bundle.activos : []),
+        ...(Array.isArray(bundle.versiones)
+          ? bundle.versiones.flatMap((v: any) => (Array.isArray(v?.activos) ? v.activos : []))
+          : []),
+      ];
+      const asset = candidateAssets.find((a: any) => String(a?.asset_key || '').trim() === assetKey);
+      if (!asset) {
+        return opJson({ ok: false, error: `No se encontró el archivo "${assetKey}" en este recurso.` }, 404);
+      }
+
+      const isPdf =
+        String(asset.formato || '').toLowerCase() === 'pdf' ||
+        String(asset.nombre_archivo || '').toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        return opJson({ ok: false, error: 'Solo los archivos en formato PDF admiten vistas previas automáticas.' }, 400);
+      }
+      if (!asset.ruta_privada) {
+        return opJson({ ok: false, error: 'El archivo PDF no tiene almacenamiento privado local disponible.' }, 400);
+      }
+
+      const fileResult = await readPrivateFileSafe(DEFAULT_PRIVATE_DIR, asset.ruta_privada);
+      if (!fileResult.ok || !fileResult.buffer) {
+        return opJson({ ok: false, error: fileResult.error || 'Archivo privado no encontrado en disco.' }, 404);
+      }
+
+      const rendered = await renderPdfPreviewPages(fileResult.buffer, {
+        maxPages: 3,
+        dpi: 140,
+        slug: rec.slug,
+      });
+      if (!rendered.ok || rendered.pages.length === 0) {
+        return opJson(
+          { ok: false, error: rendered.warning || 'No fue posible renderizar vistas previas del PDF.' },
+          422,
+        );
+      }
+
+      const assetTitle = String(asset.titulo || asset.nombre_archivo || rec.titulo || 'Guía').trim();
+      const generatedItems: Array<Record<string, any>> = [];
+      for (const page of rendered.pages) {
+        const pageFile = new File([new Uint8Array(page.buffer)], page.filename, {
+          type: page.mimeType,
+        });
+        const uploaded = await strapiUploadFile(pageFile);
+        if (uploaded?.url) {
+          generatedItems.push({
+            id: `${assetKey}-p${page.pageNumber}`,
+            tipo: 'muestra_documento',
+            titulo: `${assetTitle} · Página ${page.pageNumber}`,
+            pie: 'Vista previa generada automáticamente desde la guía PDF.',
+            alt: `${assetTitle} - página ${page.pageNumber}`,
+            url: uploaded.url,
+            origenAssetKey: assetKey,
+          });
+        }
+      }
+
+      if (generatedItems.length === 0) {
+        return opJson({ ok: false, error: 'No se pudieron subir las vistas previas generadas.' }, 500);
+      }
+
+      const existingShowcase = resolveResourceShowcaseMedia(rec).filter(
+        (item) => item.origenAssetKey !== assetKey,
+      );
+      const merged = [...existingShowcase, ...generatedItems].slice(0, MAX_SHOWCASE_ITEMS);
+      const validated = validateAndNormalizeShowcaseMedia(merged);
+      if (!validated.ok) {
+        return opJson({ ok: false, error: validated.error }, 400);
+      }
+
+      const existingProc =
+        rec.procedencia_json && typeof rec.procedencia_json === 'object' ? rec.procedencia_json : {};
+      await strapiUpdate<Record<string, any>>(
+        'recursos-conocimiento',
+        rec.documentId,
+        { procedencia_json: { ...existingProc, showcase_media: validated.items } },
+        { status: strapiStatus },
+      );
+
+      await recordGovernanceAudit({
+        recurso: rec,
+        operatorSession: auth.session,
+        accion: 'edicion_ficha',
+        estadoEditorialAnterior: rec.estado_editorial || null,
+        estadoEditorialNuevo: rec.estado_editorial || null,
+        observaciones: `Generación de ${generatedItems.length} vista(s) previa(s) desde PDF "${assetKey}"`,
+        metadata: { assetKey, generatedCount: generatedItems.length },
+      });
+
+      return opJson({
+        ok: true,
+        recursoDocumentId: rec.documentId,
+        generatedCount: generatedItems.length,
+        items: validated.items,
+      });
+    }
 
     const validated = validateAndNormalizeShowcaseMedia(body.items ?? []);
     if (!validated.ok) {

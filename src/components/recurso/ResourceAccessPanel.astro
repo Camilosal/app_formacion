@@ -1,6 +1,5 @@
 ---
 import AvailabilityBadge from './AvailabilityBadge.astro';
-import ResourceSharePanel from './ResourceSharePanel.astro';
 import Icon from '../ui/Icon.astro';
 import { activoDescargable, derivarFicha, derivarOpcionesAdquisicion, precioFicha, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
@@ -8,9 +7,9 @@ interface Props {
   recurso: Record<string, any>;
   activeGrantEntry: Record<string, any> | null;
   matricula: Record<string, any> | null;
-  appPublicUrl: string;
+  appPublicUrl?: string;
 }
-const { recurso, activeGrantEntry = null, matricula = null, appPublicUrl } = Astro.props;
+const { recurso, activeGrantEntry = null, matricula = null } = Astro.props;
 // Qué es el recurso, cuánto cuesta y si ya se tiene: se decide en el core de la ficha para que este
 // panel y el diálogo de inscripción no puedan mostrar importes o llamadas a la acción contradictorios.
 const { isDownloadable, isEvent, isAcompanamiento, isPresencial, isFreeOffer, ediciones: editions } = derivarFicha(recurso);
@@ -68,6 +67,4 @@ const opciones = derivarOpcionesAdquisicion(recurso, { hasAccess });
       {editions.length === 0 ? <p class="mt-3 text-sm text-[var(--color-text-muted)]">No hay fechas abiertas en este momento.</p> : <ul class="mt-3 space-y-2">{editions.map((edition: any) => <li class="rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 text-sm"><p class="font-semibold">{edition.titulo || edition.codigo}</p>{edition.horarioTexto ? <p class="text-[var(--color-text-muted)]">{edition.horarioTexto}</p> : edition.fechaInicio ? <p class="text-[var(--color-text-muted)]">Inicio: {new Date(edition.fechaInicio).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</p> : null}{edition.ubicacion && <p class="text-[var(--color-text-muted)]">{edition.ubicacion}</p>}{edition.cupoMaximo && <p class="text-xs text-[var(--color-text-muted)]">Cupo: {edition.cupoMaximo}</p>}</li>)}</ul>}
     </article>
   )}
-
-  <ResourceSharePanel recurso={recurso} appPublicUrl={appPublicUrl} />
 </div>

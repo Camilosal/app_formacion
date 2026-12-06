@@ -756,12 +756,28 @@ const STEPS = [
 
               {bundle.activos.length > 0 && (
                 <ul class="space-y-1.5">
-                  {bundle.activos.map((act: any) => (
-                    <li class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex items-center justify-between gap-2">
-                      <span><strong>{act.titulo || act.nombre_archivo}</strong> · {act.formato || 'archivo'} ({act.rol_entregable})</span>
-                      <StatusBadge tone="success">Cargado</StatusBadge>
-                    </li>
-                  ))}
+                  {bundle.activos.map((act: any) => {
+                    const isPdfAsset =
+                      String(act.formato || '').toLowerCase() === 'pdf' ||
+                      String(act.nombre_archivo || '').toLowerCase().endsWith('.pdf');
+                    return (
+                      <li class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <span><strong>{act.titulo || act.nombre_archivo}</strong> · {act.formato || 'archivo'} ({act.rol_entregable})</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                          {isPdfAsset && act.asset_key && (
+                            <button
+                              type="button"
+                              data-generate-pdf-preview={act.asset_key}
+                              class="ui-button-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                            >
+                              Generar muestras desde PDF existente
+                            </button>
+                          )}
+                          <StatusBadge tone="success">Cargado</StatusBadge>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
 
@@ -1826,6 +1842,41 @@ const STEPS = [
 
       document.getElementById('btn-save-showcase')?.addEventListener('click', () => {
         persistShowcaseItems('Galería visual guardada correctamente.');
+      });
+
+      document.querySelectorAll('[data-generate-pdf-preview]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const assetKey = btn.getAttribute('data-generate-pdf-preview') || '';
+          if (!assetKey) return;
+          btn.setAttribute('disabled', 'true');
+          const origText = btn.textContent || 'Generar muestras desde PDF existente';
+          btn.textContent = 'Generando...';
+          try {
+            const res = await fetch('/api/operacion/recursos/galeria', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'generate_pdf_previews',
+                recursoSlug,
+                assetKey,
+              }),
+            });
+            const j = await res.json().catch(() => ({}));
+            if (res.ok && j.ok) {
+              if (Array.isArray(j.items)) {
+                showcaseItems = j.items;
+                renderShowcaseEditorList();
+              }
+              showToast(`Se generaron ${j.generatedCount || 0} página(s) de muestra en la galería visual.`, 'success');
+              setTimeout(() => window.location.reload(), 600);
+            } else {
+              showToast(j.error || 'No se pudieron generar las vistas previas del PDF.', 'danger');
+            }
+          } finally {
+            btn.textContent = origText;
+            btn.removeAttribute('disabled');
+          }
+        });
       });
 
       document.getElementById('form-relacion-add')?.addEventListener('submit', async (ev) => {

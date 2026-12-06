@@ -49,11 +49,17 @@ test('la tarjeta de compartir ofrece un botón simple que abre un único modal c
   assert.match(panel, /download=/, 'el QR se puede llevar impreso a la estación');
 });
 
-test('el QR suelto de la barra lateral desaparece de la ficha', () => {
+test('el QR suelto de la barra lateral desaparece y Favoritos queda arriba de Compartir', () => {
   const panel = read('src/components/recurso/ResourceAccessPanel.astro');
   assert.doesNotMatch(panel, /Acceso directo QR/, 'la tarjeta de acceso ya no publica un QR que lleva a la misma página');
-  assert.match(panel, /<ResourceSharePanel/, 'la ficha compone la tarjeta de compartir');
-  assert.equal((panel.match(/<ResourceSharePanel/g) || []).length, 1);
+
+  const ficha = read('src/pages/p/[slug].astro');
+  assert.match(ficha, /<ResourceSharePanel/, 'la ficha compone la tarjeta de compartir');
+  assert.equal((ficha.match(/<ResourceSharePanel/g) || []).length, 1);
+
+  const favPos = ficha.indexOf('<ResourceCollectionsPanel');
+  const sharePos = ficha.indexOf('<ResourceSharePanel');
+  assert.ok(favPos > 0 && sharePos > 0 && favPos < sharePos, 'Favoritos aparece encima de Compartir recurso');
 });
 
 test('el enlace corto de estación sigue existiendo para el QR', () => {

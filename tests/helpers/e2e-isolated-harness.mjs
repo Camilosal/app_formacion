@@ -330,6 +330,7 @@ export function createInMemoryStrapiServer() {
     'proyectos-usuario': [],
     'progresos-lecciones': [],
     'entregas-practicas': [],
+    'contribuciones-comunidad': [],
     'concesiones-acceso': [],
     'derechos-acompanamiento': [],
     'colecciones-usuario': [],
@@ -609,6 +610,18 @@ export function createInMemoryStrapiServer() {
       res.writeHead(statusCode, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(payload));
     };
+
+    if (pathname === '/api/upload' && req.method === 'POST') {
+      const id = ++seq;
+      return sendJson(200, [
+        {
+          id,
+          documentId: `upload-${id}`,
+          url: '/images/cursos/col-espacios.webp',
+          name: `muestra-p${id}.png`,
+        },
+      ]);
+    }
 
     if (pathname === '/api/concesiones-acceso/procesar-evento' && req.method === 'POST') {
       const payload = body?.data && typeof body.data === 'object' ? body.data : body;
