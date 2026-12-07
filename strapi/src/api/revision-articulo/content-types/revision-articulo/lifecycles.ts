@@ -1,10 +1,11 @@
-import { throwValidation } from '../../../../utils/kh-lifecycles';
+import { extractRelationDocumentId, throwValidation } from '../../../../utils/kh-lifecycles';
 
 const UID = 'api::revision-articulo.revision-articulo';
+const ARTICULO_UID = 'api::articulo-editorial.articulo-editorial';
 
 async function loadCurrent(event: any) {
   if (!event.params?.where) return null;
-  return strapi.db.query(UID).findOne({ where: event.params.where });
+  return strapi.db.query(UID).findOne({ where: event.params.where, populate: ['articulo'] });
 }
 
 function isInmutable(row: any) {
@@ -15,19 +16,46 @@ function isInmutable(row: any) {
   return false;
 }
 
+/**
+ * Resuelve el documentId del artículo desde la relación, desde el campo denormalizado
+ * o desde la fila actual, igual que version-recurso. Devuelve null si no se puede determinar.
+ */
+async function resolveArticuloDocumentId(data: any, current: any): Promise<string | null> {
+  const fromRelation = await extractRelationDocumentId(strapi, ARTICULO_UID, data?.articulo);
+  if (fromRelation) return fromRelation;
+  const fromField = typeof data?.articulo_document_id === 'string' ? data.articulo_document_id.trim() : '';
+  if (fromField) return fromField;
+  const currentField = typeof current?.articulo_document_id === 'string' ? current.articulo_document_id.trim() : '';
+  if (currentField) return currentField;
+  const fromCurrentRelation = await extractRelationDocumentId(strapi, ARTICULO_UID, current?.articulo);
+  return fromCurrentRelation || null;
+}
+
+/**
+ * Invariante "única vigente por artículo". Falla cerrado: si el artículo no se puede
+ * resolver, no se permite marcar la revisión como vigente.
+ */
+async function assertUnicaVigente(articuloDocumentId: string | null, currentDocId: string | null) {
+  if (!articuloDocumentId) {
+    throwValidation('No se puede marcar una revisión como vigente sin artículo asociado.');
+  }
+  const otras = await strapi.db.query(UID).findMany({
+    where: { articulo_document_id: articuloDocumentId, es_vigente: true },
+    select: ['id', 'documentId'],
+    limit: 2,
+  });
+  const conflicto = otras.find((row: any) => !currentDocId || row.documentId !== currentDocId);
+  if (conflicto) throwValidation('Ya existe una revisión vigente para este artículo.');
+}
+
 export default {
   async beforeCreate(event: any) {
     const data = event.params?.data || {};
     if (!String(data.autor || '').trim()) throwValidation('revision-articulo requiere autor.');
+    const articuloDocumentId = await resolveArticuloDocumentId(data, null);
+    if (articuloDocumentId && !data.articulo_document_id) data.articulo_document_id = articuloDocumentId;
     // única vigente por artículo
-    if (Boolean(data.es_vigente) && data.articulo_document_id) {
-      const otras = await strapi.db.query(UID).findMany({
-        where: { articulo_document_id: data.articulo_document_id, es_vigente: true },
-        select: ['id'],
-        limit: 1,
-      });
-      if (otras.length) throwValidation('Ya existe una revisión vigente para este artículo.');
-    }
+    if (Boolean(data.es_vigente)) await assertUnicaVigente(articuloDocumentId, null);
   },
   async beforeUpdate(event: any) {
     const data = event.params?.data || {};
@@ -37,15 +65,13 @@ export default {
       const mut = Object.keys(data).some((k) => !['es_vigente', 'estado', 'lock_version'].includes(k));
       if (mut) throwValidation('Las revisiones publicadas/aprobadas con digest son inmutables.');
     }
+    const articuloDocumentId = await resolveArticuloDocumentId(data, current);
+    const esVigente = data.es_vigente !== undefined ? Boolean(data.es_vigente) : Boolean(current?.es_vigente);
     // única vigente por artículo
-    if (data.es_vigente === true && data.articulo_document_id) {
-      const otras = await strapi.db.query(UID).findMany({
-        where: { articulo_document_id: data.articulo_document_id, es_vigente: true },
-        select: ['id', 'documentId'],
-        limit: 2,
-      });
-      const conflicto = otras.find((r: any) => !current || r.documentId !== current.documentId);
-      if (conflicto) throwValidation('Ya existe una revisión vigente para este artículo.');
+    if (esVigente) await assertUnicaVigente(articuloDocumentId, current?.documentId || null);
+    // Backfill del campo denormalizado solo en filas mutables (las inmutables no se tocan).
+    if (!isInmutable(current) && articuloDocumentId && !data.articulo_document_id) {
+      data.articulo_document_id = articuloDocumentId;
     }
   },
 };
