@@ -4,6 +4,11 @@ import {
   ARTICLE_CAPABILITIES,
   ARTICLE_ROLE_CAPABILITIES,
   hasArticleCapability,
+  ARTICLE_TRANSITIONS,
+  findTransition,
+  checkConcurrency,
+  assertNotSelfApproval,
+  validateTransition,
 } from '../src/lib/kh13-editorial-core.mjs';
 
 const C = ARTICLE_CAPABILITIES;
@@ -35,4 +40,81 @@ test('ACL: todos los roles del mapa son roles editoriales válidos', async () =>
   for (const rol of Object.keys(ARTICLE_ROLE_CAPABILITIES)) {
     assert.ok(EDITORIAL_ROLES.includes(rol), `${rol} debe existir en EDITORIAL_ROLES`);
   }
+});
+
+test('transiciones: mapa cubre el flujo simplificado', () => {
+  assert.ok(findTransition('borrador', 'SUBMIT_REVISION'));
+  assert.ok(findTransition('en_revision', 'APPROVE'));
+  assert.ok(findTransition('en_revision', 'RETURN'));
+  assert.ok(findTransition('aprobada', 'PUBLISH'));
+  assert.equal(findTransition('borrador', 'PUBLISH'), null);
+});
+
+test('validateTransition: transición inexistente → 409', () => {
+  const r = validateTransition({
+    estado: 'borrador', accion: 'APPROVE',
+    actorRoles: ['revisor'], actorUsername: 'revisor',
+    autorUsername: 'autor_productor', motivo: 'ok',
+    lockVersion: 0, persistedLockVersion: 0, publicEnabled: false,
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.status, 409);
+});
+
+test('validateTransition: feliz camino autor→revisor', () => {
+  const r = validateTransition({
+    estado: 'borrador', accion: 'SUBMIT_REVISION',
+    actorRoles: ['autor_productor'], actorUsername: 'autor_productor',
+    autorUsername: 'autor_productor', motivo: 'listo',
+    lockVersion: 3, persistedLockVersion: 3, publicEnabled: false,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.nextEstado, 'en_revision');
+});
+
+test('validateTransition: sin capability → 403', () => {
+  const r = validateTransition({
+    estado: 'en_revision', accion: 'APPROVE',
+    actorRoles: ['autor_productor'], actorUsername: 'autor_productor',
+    autorUsername: 'otro', motivo: 'x',
+    lockVersion: 0, persistedLockVersion: 0, publicEnabled: false,
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.status, 403);
+});
+
+test('anti-autoaprobación: mismo username autor y revisor → 403, sin excepción', () => {
+  const r = assertNotSelfApproval('superadmin', 'superadmin');
+  assert.equal(r.ok, false);
+  assert.equal(r.code, 'autoaprobacion_prohibida');
+  // Aprobar siendo el autor (mismo username) se rechaza aunque tenga capability
+  const rt = validateTransition({
+    estado: 'en_revision', accion: 'APPROVE',
+    actorRoles: ['superadmin'], actorUsername: 'superadmin',
+    autorUsername: 'superadmin', motivo: 'auto',
+    lockVersion: 0, persistedLockVersion: 0, publicEnabled: false,
+  });
+  assert.equal(rt.ok, false);
+  assert.equal(rt.status, 403);
+});
+
+test('concurrencia: lock_version distinto → 409', () => {
+  assert.equal(checkConcurrency(2, 3).ok, false);
+  assert.equal(checkConcurrency(2, 3).code, 'conflicto_concurrencia');
+  assert.equal(checkConcurrency(3, 3).ok, true);
+});
+
+test('publicación exige flag activo', () => {
+  const input = {
+    estado: 'aprobada', accion: 'PUBLISH',
+    actorRoles: ['revisor'], actorUsername: 'revisor',
+    autorUsername: 'autor_productor', motivo: 'salida',
+    lockVersion: 0, persistedLockVersion: 0,
+  };
+  const off = validateTransition({ ...input, publicEnabled: false });
+  assert.equal(off.ok, false);
+  assert.equal(off.code, 'publicacion_deshabilitada');
+  const on = validateTransition({ ...input, publicEnabled: true });
+  assert.equal(on.ok, true);
+  assert.equal(on.nextEstado, 'publicada');
 });
