@@ -113,7 +113,7 @@ services:
       STAGING_NOINDEX: "1"
       WOMPI_ENV: "sandbox"
       APP_URL: "http://127.0.0.1:4338"
-      # Estado efectivo del lector, explícito para que la puerta KH-13 lo lea en `printenv`; ausente = apagado pero ilegible. `false` = default de .env.example:24.
+      # Default explícito del lector: la puerta KH-13 lee el estado efectivo en `printenv`; ver .env.example
       KH13_EDITORIAL_PUBLIC_ENABLED: "false"
       STRAPI_URL: "http://formacion_staging_strapi:1337"
       STRAPI_TOKEN: "${STAGING_STRAPI_TOKEN:-}"
