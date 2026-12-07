@@ -31,7 +31,7 @@ Commit de trabajo fijado: `ce872ee3be071393f94f407091f963aee7e9233a`. Autorizaci
 
 ## 4. Resultado del baseline en una línea por capa
 
-Técnica PASS (build 22.7 s) · contratos 417/418 (1 FAIL de entorno preexistente) · navegador 85 PASS / 13 FAIL = 5 defectos D-01…D-05 (3 de deriva de datos, 1 visibilidad, 1 a11y real en `/operacion/recursos`) / 22 SKIP por cuenta de prueba inexistente · visual 10 superficies × 4 anchos PASS, 5 gates de sesión verificados, 2 NA · rendimiento: laboratorio registrado, campo = NA sin telemetría · a11y: axe 0 violaciones en 9 superficies públicas, 2 defectos con evidencia (D-05, D-06). Detalle completo en `BASELINE.md`.
+Técnica PASS (build 22.7 s) · contratos 417/418 (1 FAIL de entorno preexistente) · navegador 85 PASS / 13 FAIL = 5 defectos D-01…D-05 (3 de deriva de datos en el catálogo/ficha viva, 1 de selector obsoleto ante cambio deliberado de UI, 1 de a11y real en `/operacion/recursos`) / 22 SKIP por cuenta de prueba inexistente · visual 10 superficies × 4 anchos PASS, 5 gates de sesión verificados, 2 NA · rendimiento: laboratorio registrado, campo = NA sin telemetría · a11y: axe 0 violaciones en 9 superficies públicas, 2 defectos con evidencia (D-05, D-06). Detalle completo en `BASELINE.md`.
 
 ## 5. Propuesta de cierre G014-1
 

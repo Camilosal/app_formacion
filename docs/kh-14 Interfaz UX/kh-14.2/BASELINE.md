@@ -70,10 +70,10 @@ Cobertura de contratos (V16): las suites kh12-routes*, portal-auth, downloads-ac
 
 | ID defecto | Spec | Síntoma | Severidad propuesta | Disposición |
 |---|---|---|---|---|
-| D-01 | `explorar-filters.spec.ts:72` | 1 tarjeta fuera de grupo de categoría (35 vs 34): deriva de **datos** del catálogo vivo, no de código | P3 | Aceptar en baseline; fixture de datos en GI2 (EP-05) |
-| D-02 | `ficha-verificacion.spec.ts:48` | Chip "v1.0.0" titula otra tarjeta en `/p/meli-trazabilidad-…` (datos vivos) | P3 | Igual D-01 |
-| D-03 | `ficha-verificacion.spec.ts:75` | Tarjeta sin título/icono en ficha (datos vivos) | P3 | Igual D-01 |
-| D-04 | `ficha-verificacion.spec.ts:129` (desktop) | Bloque "acciones de compartir" no visible en la ficha usada | P2 | Verificar en GI2 con estado autenticado |
+| D-01 | `explorar-filters.spec.ts:72` | 1 tarjeta fuera de grupo de categoría (35 vs 34): hay un recurso cuyo estado no cae en ningún grupo del catálogo vivo (lectura GET de 2026-12-07) | P3 | Aceptar en baseline; fixture de datos en GI2 (EP-05) |
+| D-02 | `ficha-verificacion.spec.ts:48` | El texto "v1.0.0" titular una tarjeta fuera de las de versiones/procedencia en `/p/cafe-cata-calibracion-taza` (SLUG fijo de la spec; confirmado en la página viva) | P3 | Deriva del contenido de esa ficha; refrescar dato o relajar aserción en el incremento de saneamiento |
+| D-03 | `ficha-verificacion.spec.ts:75` | Tarjeta con encabezado vacío y sin icono de línea en esa misma ficha viva | P3 | Igual D-02 |
+| D-04 | `ficha-verificacion.spec.ts:129` (solo desktop) | `main .ui-button-ghost` ya no existe en la ficha (0 ocurrencias en producción): el selector quedó obsoleto tras el cambio deliberado de compartir a botón simple (la spec hermana `ficha-compartir` pasa) | P3 | Decidir intención (UI nueva manda) y actualizar la spec; no es un defecto de producto |
 | D-05 | `operations-flows.spec.ts:40` | axe: `/operacion/recursos` viola `aria-allowed-attr`, `aria-required-children` | **P2 (a11y real en UI operativa)** | Ingresar como deuda en EP-14; gate GI* lo exige verde antes de tocar operacion |
 
 22 SKIP: flujos de estudiante (requieren `E2E_STORAGE_STATE` con sesión de cuenta de prueba — no existe) y hero-contrast en tablet/móvil (condicionado por spec). **NOT_RUN efectivo**: V06 runtime, V08/V09 con sesión, V13, V15, V17/V18 parciales pedagógicas en runtime autenticado.
