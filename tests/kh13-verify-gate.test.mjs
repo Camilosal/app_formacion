@@ -33,9 +33,15 @@ import {
  * aceptaba un 404 indiferente al valor real del flag (N3). La de `840e2e7` añadió I1: la comprobación
  * del flag leía `docker exec formacion_web printenv` (default de producción) y llamaba "leído" a que
  * el comando funcionara, con lo que podía afirmar el flag de un despliegue distinto del sondeado.
- * Este fichero ejecuta el estado que los violaba — y, desde la ronda 3, también corre el script entero
- * contra un `docker` y un Astro de juguete (`fixture/gate`), así que los verdes falsos se reproducen
- * aquí y no solo a mano en un `/tmp`. La lógica de decisión vive en `scripts/kh13-verify-gate-core.mjs`
+ * Este fichero ejecuta el estado que los violaba. Cómo lo ejecuta, sin prometer un arnés que no hay
+ * (N6): el grueso son llamadas directas al núcleo (`kh13-verify-gate-core.mjs`), que es donde vive la
+ * lógica de decisión — ahí se prueban tanto el verde de la atadura como el rojo por contenedor mal
+ * atado. La única corrida de extremo a extremo del script entero es la del final, que lo lanza con
+ * `docker` FUERA del PATH: esa ejercita el rojo por destino inalcanzable, no el verde. No existe
+ * ningún `fixture/gate` con un `docker` y un Astro de juguete dentro del repo: la corrida verde con
+ * shim de `docker` se hizo a mano fuera del árbol y está transcrita en las re-revisiones
+ * (`rereview-6d4c6f8.md` §4), no es reproducible desde aquí. La lógica de decisión vive en
+ * `scripts/kh13-verify-gate-core.mjs`
  * (fuera de `src/lib` a propósito: no es código de la app, así que no entra en el bundle ni dispara la
  * guarda de dist fresco de `tests/kh13-endpoints-http.test.mjs:96`) y el verificador llama exactamente
  * a esas funciones (asertado más abajo), así que lo que se pone rojo aquí es lo que la puerta haría
@@ -355,6 +361,9 @@ test('el script delega en el núcleo y no vuelve a comparar solo cabeceras', () 
   // volver es una cadena de JS con ese nombre, que es lo que sería un default.
   assert.doesNotMatch(script, /['"]formacion_web['"]/, 'volvió un default que nombra producción (I1)');
   assert.doesNotMatch(script, /STAGING_APP_CONTAINER\s*\|\|/, 'el contenedor de la app volvió a llevar un default (I1)');
+  // Alcance honesto de estas dos: son guardas de TEXTO, no de comportamiento. Un default reescrito en
+  // otra forma (p. ej. `config(CLAVE_NOMBRE_CONTENEDOR, '') || 'otro'`) seguiría verde aquí; lo que
+  // impide el falso verde de I1 no es este regex sino la atadura al destino, probada arriba (N2).
   assert.doesNotMatch(script, /assert\.equal\((?:anon|sinToken)\.status/, 'volvió un assert inline de 401/403 sin delegar (M-R1)');
   assert.match(script, /config\(CLAVE_NOMBRE_CONTENEDOR, ''\)/, 'el contenedor de la app ya no viene también del env file (M-R3)');
   const cuerpoRun = script.slice(script.indexOf('async function run()'));

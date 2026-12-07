@@ -37,9 +37,11 @@ import {
  * Variables que espera (ninguna se hardcodea con secretos reales):
  *   STAGING_ENV_FILE       fichero env del entorno (default /tmp/formacion-staging.env). Se lee con
  *                          pereza en el primer uso: un env file ilegible ya no revienta el módulo con
- *                          una pila de `node:fs` (N10), queda registrado y la puerta sigue fallando
- *                          cerrado por la vía de las aserciones. De él se leen STAGING_STRAPI_TOKEN,
- *                          STAGING_ADMIN_USER/PASS y también STAGING_APP_CONTAINER.
+ *                          una pila de `node:fs` (N10), queda registrado, se avisa con una línea
+ *                          `WARN [KH13-ENV-FILE]` en stderr (N4: el JSON del RESUMEN solo se imprime
+ *                          en verde y el aviso quedaba invisible en los rojos) y la puerta sigue
+ *                          fallando cerrado por la vía de las aserciones. De él se leen
+ *                          STAGING_STRAPI_TOKEN, STAGING_ADMIN_USER/PASS y también STAGING_APP_CONTAINER.
  *   STAGING_APP_URL        Astro de staging        (default http://127.0.0.1:4338)
  *   STAGING_STRAPI_URL     Strapi de staging        (default http://127.0.0.1:1351)
  *   STAGING_ADMIN_USER     usuario operador para la sonda de cabeceras (default stg_admin)
@@ -93,8 +95,12 @@ const ENV_FILE = process.env.STAGING_ENV_FILE || '/tmp/formacion-staging.env';
 // N10 (segunda mitad): el env file se lee una vez, perezoso y tolerante. Un `/tmp/formacion-staging.env`
 // que no existe era un `ENOENT` en ámbito de módulo — pila cruda de `node:fs`, sin el marcador
 // VERIFY_KH13_FAILED — y tapaba cualquier otro fallo. Ahora queda registrado en `estadoEnvFile()`, se
-// degrada a `{}` (así que STRAPI_TOKEN='' y la sonda 4c sale roja por autenticación: sigue cerrado), y
-// el fallo del env file se ve en el JSON tanto si la puerta acaba verde como roja.
+// degrada a `{}` (así que STRAPI_TOKEN='' y la sonda 4c sale roja por autenticación: sigue cerrado)
+// y —N4— el fallo se AVISA EN STDERR en el mismo instante de la lectura, no solo dentro del JSON del
+// RESUMEN: ese JSON solo se imprime en verde, así que un rojo posterior (p. ej. el 403 del humo 4c)
+// podía dejar el env file ilegible sin ninguna línea que lo nombrara. La lectura se dispara en el
+// arranque del módulo (el primer `config()`), así que la línea sale esté la puerta verde o roja.
+// NO es un fallo duro: un env file ausente es legítimo si todo viene del entorno; solo se avisa.
 let envFileCache = null;
 function estadoEnvFile() {
   if (envFileCache === null) {
@@ -102,6 +108,10 @@ function estadoEnvFile() {
       envFileCache = { ruta: ENV_FILE, datos: parsearEnvTexto(fs.readFileSync(ENV_FILE, 'utf8')), error: '' };
     } catch (err) {
       envFileCache = { ruta: ENV_FILE, datos: {}, error: String(err?.code || err?.message || err).slice(0, 120) };
+      console.warn(
+        `WARN [KH13-ENV-FILE] no se pudo leer ${ENV_FILE} (${envFileCache.error}): las variables que no`
+        + ' vengan del entorno salen vacías y la puerta sigue fallando cerrado por sus aserciones.',
+      );
     }
   }
   return envFileCache;
