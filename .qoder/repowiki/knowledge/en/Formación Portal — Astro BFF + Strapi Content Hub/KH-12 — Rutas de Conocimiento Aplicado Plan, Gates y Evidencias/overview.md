@@ -1,1 +1,0 @@
-Documentación arquitectónica y gates del KH-12 que rediseña la plataforma Formación en rutas agregadas por objetivo (Astro/Tailwind), con fases 2A/2B/2C, saneamiento de reservas y paquetes comerciales.

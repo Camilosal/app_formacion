@@ -1,1 +1,0 @@
-Node `node:test` + `node:assert/strict`; TypeScript compiler used at runtime via `typescript.transpileModule` inside `node:vm` to execute `.ts` API handlers; Playwright (`chromium`) for browser automation; bcryptjs for admin password hashing; a hand-rolled RESP client/server pair implementing PING/QUIT/INFO/GET/SET/DEL for Redis mocking.

@@ -1,1 +1,0 @@
-`npm run dev` starts Astro dev server; `npm run build` runs `scripts/copy-katex.mjs` then Astro build into `dist/server/`; `npm start` runs `dist/server/entry.mjs`; `npm test` executes `node --test tests/*.test.mjs`; `npm run e2e` runs Playwright against a running stack; `scripts/kh11-staging/staging.sh` boots an isolated staging compose for bilateral regression.

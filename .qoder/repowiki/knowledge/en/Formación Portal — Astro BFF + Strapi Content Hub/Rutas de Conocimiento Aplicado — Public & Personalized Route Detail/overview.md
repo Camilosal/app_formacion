@@ -1,1 +1,0 @@
-Astro pages that list published knowledge-application routes and render a personalized, hydrated route detail with progress, incremental checkout, project closure, and public projects/clinica tabs.

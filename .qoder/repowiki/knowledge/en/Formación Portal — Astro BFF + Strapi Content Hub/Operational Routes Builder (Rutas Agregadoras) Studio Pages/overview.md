@@ -1,1 +1,0 @@
-Astro server-rendered Studio pages that list, create, and construct KH-12 knowledge routes with stages/nodes, package offers, and publish/save operations backed by Strapi.

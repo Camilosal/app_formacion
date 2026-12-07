@@ -1,7 +1,0 @@
-- Each route exports named `GET`/`POST`/`PATCH`/`DELETE` handlers typed as `APIRoute` from Astro and returns a `new Response(JSON.stringify(...))` with `Content-Type: application/json` and `Cache-Control: no-store`.
-- Error responses follow a uniform `{ ok: false, code: '<code>', error: '<message>' }` shape, with numeric status codes (400/401/403/404/409/422/500/502/503) chosen per failure class.
-- Student/session access goes through `getPortalSession(getPortalSessionToken(request.headers.get('cookie')))` rather than reading cookies directly.
-- Operator-only routes start with `const auth = await requireOperator(request); if (!auth.ok) return auth.response;` and enforce capabilities via `assertOperatorCapability(session, resource, GOVERNANCE_CAPABILITIES.X)`.
-- External webhook handlers verify authenticity with `verifyCanonicalRequest({ secret, timestampHeader, signatureHeader, method, pathAndQuery, rawBody })` before parsing JSON.
-- Idempotency for inbound events uses Redis `set(key, '1', 'EX', ttl, 'NX')` (dedup key prefixed with `REDIS_KEY_PREFIX`) or a unique `event_id` record in Strapi's `eventos-inbox`.
-- Strapi mutations target content types by name string (`'rutas-conocimiento'`, `'proyectos-usuario'`, `'hitos-proyecto'`, `'estudiantes'`) via `strapiCreate`/`strapiUpdate`/`strapiFetchOne`/`strapiFetch`.

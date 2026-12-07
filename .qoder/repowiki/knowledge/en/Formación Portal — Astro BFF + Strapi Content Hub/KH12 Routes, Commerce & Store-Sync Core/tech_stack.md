@@ -1,1 +1,0 @@
-Pure ESM modules (`.mjs` + hand-written `.d.mts`); Node `node:crypto.randomUUID`; HTTP via native `fetch` with `AbortSignal.timeout(5000)`; Redis-backed cache via local `./redis` helpers; Strapi content fetched through `./strapi` helper.

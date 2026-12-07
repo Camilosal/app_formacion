@@ -1,1 +1,0 @@
-Astro serverless API routes that expose the Formación portal, student learning surfaces, operations studio, and external integrations (Reservas Hub, Ecosistema) as a single HTTP entry point.

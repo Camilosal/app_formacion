@@ -25,10 +25,14 @@ strapi/private-files/evidencias/
 strapi/private-files/recursos/
 strapi/public/uploads/
 
-# Qoder: se ignora el estado local (sesiones, planes, settings);
-# se versiona el plan y la salida generada del RepoWiki y knowledge cards
+# Qoder: se versiona solo el plan del RepoWiki, que es entrada escrita a mano y
+# hace reproducible la regeneracion. La salida generada (content/, meta/,
+# knowledge/) queda fuera del repo: la administra Qoder en su propio store, y
+# versionarla producía duplicados por tema y churn en cada regeneración.
 .qoder/*
 !.qoder/repowiki/
+.qoder/repowiki/*
+!.qoder/repowiki/wiki_plan.yaml
 
 # Logs y temporales
 *.log

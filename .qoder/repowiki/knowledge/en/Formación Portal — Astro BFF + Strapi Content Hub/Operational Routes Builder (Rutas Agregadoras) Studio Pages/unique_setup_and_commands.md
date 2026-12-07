@@ -1,1 +1,0 @@
-Requires an authenticated admin session cookie (checked via `getAdminSessionToken(Astro.request.headers.get('cookie'))`); unauthenticated requests redirect to `/operacion/login`. Route creation posts to `/api/operacion/rutas` and editing/publishing patches `/api/operacion/rutas/:slug` with `{ action, etapas, oferta_paquete_json }`.

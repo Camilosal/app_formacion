@@ -1,6 +1,0 @@
-- Domain logic lives in `src/lib/<feature>-core.mjs` with a hand-written `src/lib/<feature>-core.d.mts` type declaration pair, consumed by both Astro pages and API routes.
-- API endpoints are file-based Astro handlers under `src/pages/api/<domain>/[...].ts` that delegate to `*-core` modules after authentication and ACL checks.
-- Strapi entities follow the `<entity>/content-types/<entity>/`, `controllers/`, `services/`, `routes/` layout under `strapi/src/api/<entity>/`.
-- Role-aware presentation uses the shell components (`AuthShell`, `LearningShell`, `OperationsShell`, `PublicShell`, `ShellFrame`) rather than ad-hoc nav guards.
-- Tests are written as Node MJS files under `tests/` and executed via `node --test`, with Playwright specs under `tests/e2e/` for browser flows.
-- Staging and integration verification scripts live under `scripts/` (and `scripts/kh11-staging/`) instead of being embedded in CI or package scripts.

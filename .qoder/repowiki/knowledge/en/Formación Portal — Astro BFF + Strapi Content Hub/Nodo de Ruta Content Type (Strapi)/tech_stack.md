@@ -1,1 +1,0 @@
-Strapi v4 content-type DSL (`schema.json`) with TypeScript controller/service/route stubs generated via `@strapi/strapi` factories.

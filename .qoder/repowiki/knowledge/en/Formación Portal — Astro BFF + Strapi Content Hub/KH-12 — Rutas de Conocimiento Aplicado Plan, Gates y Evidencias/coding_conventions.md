@@ -1,3 +1,0 @@
-- Los documentos siguen numeración secuencial `NN-nombre-fase-kh12.md` donde `00` es el plan maestro, `01` la matriz de reclasificación, `02..04` las especificaciones técnicas por fase y `05` el plan de cierre.
-- Cada gate define condiciones acumulativas con checkboxes `[x]` / `[ ]` y separa explícitamente requisitos documentales ya cubiertos de condiciones pendientes para autorizar la siguiente fase.
-- El archivo de evidencias se mantiene append-only: cada ejecución se registra con timestamp, comandos ejecutados, contadores pre/post y resultados de `npm run build` + suites, sin sobrescribir entradas anteriores.

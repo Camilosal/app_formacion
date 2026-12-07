@@ -1,1 +1,0 @@
-Core library for Knowledge Applied Routes: route normalization/validation, per-user progress hydration, package-based acquisition quoting, and Reservas webhook sync into user projects.

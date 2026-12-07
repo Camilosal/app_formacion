@@ -1,1 +1,0 @@
-Markdown técnico vinculado a ADRs y especificaciones de Astro/Tailwind design-system reset; los gates referencian herramientas reales usadas en las ejecuciones registradas: PostgreSQL (`pg_dump -Fc`), npm/node test runner (`node --test tests/*.test.mjs`), Playwright Chromium, Redis (`frm:kh12:*` keys), Wompi Sandbox y HMAC-SHA256 para webhooks.

@@ -1,5 +1,0 @@
-- Server-side data loading in Astro frontmatter follows a strict sequence: resolve session first, then load route detail, then hydrate personal sources, then compute derived state (progress, quote) before rendering.
-- Client interactivity is implemented as inline `<script is:inline>` blocks that query elements by `data-*` attributes (`data-route-tab`, `data-route-panel`, `data-ruta-slug`, `data-ext-node-select`, `data-project-id`) and post JSON to BFF endpoints with explicit `action` strings.
-- Error and success feedback is surfaced into sibling `<p id="msg-*">` elements whose `className` toggles between `hidden`, `text-red-600`, and `text-emerald-700` rather than using alerts or modals.
-- External store/service nodes are distinguished by `tipo_nodo === 'bien_fisico_tienda' | 'servicio_fisico_tienda'` and rendered with the corresponding `EXTERNAL_STORE_NODE_STATES` / `EXTERNAL_SERVICE_NODE_STATES` selector instead of generic links.
-- Currency values are formatted once with an `Intl.NumberFormat('es-CO', { currency: 'COP' })` instance and passed through a local `fmtCop` helper so price display stays consistent across the quote box and node tooltips.

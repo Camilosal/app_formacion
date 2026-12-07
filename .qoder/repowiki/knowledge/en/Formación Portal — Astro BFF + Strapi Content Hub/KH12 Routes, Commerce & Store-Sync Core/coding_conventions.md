@@ -1,6 +1,0 @@
-- Public APIs return an `{ ok, code?, errors? }` envelope where `ok` is derived from a `blockers` array rather than throwing.
-- String fields are sanitized through a local `cleanStr` helper that trims, coerces nulls to `''`, and guards non-string inputs before any downstream comparison.
-- Numeric percentages and prices are clamped and rounded (e.g. `Math.max(0, Math.min(100, ...))`, COP minor-unit arithmetic) instead of trusting raw input.
-- External catalogs are loaded through a Map keyed by slug/documentId built via `buildReservasSlugMap` / `buildRouteExtensionSpecForPriorRights` lookups, avoiding repeated linear scans.
-- Async data access wraps every `strapiFetch`/`fetch` call in `.catch(() => ({ data: [] }))` so callers receive empty arrays on failure rather than exceptions.
-- Schema-versioned payloads use a literal string constant (e.g. `'kh12.store-sync.v1'`, `'kh11.route-extension.v1'`) compared explicitly rather than loosely.

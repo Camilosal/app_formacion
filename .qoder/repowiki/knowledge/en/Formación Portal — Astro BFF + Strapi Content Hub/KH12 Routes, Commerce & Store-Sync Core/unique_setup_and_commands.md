@@ -1,1 +1,0 @@
-Requires `RESERVAS_API_URL` env var (default `http://reservas_app:4326`) for the ecosystem catalog endpoint `/api/recursos?solo_elegibles_rutas=true`; module-level tests run via `node --test tests/*.test.mjs` as documented in the project plan.

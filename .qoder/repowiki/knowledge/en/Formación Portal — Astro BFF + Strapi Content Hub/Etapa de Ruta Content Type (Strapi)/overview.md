@@ -1,1 +1,0 @@
-Strapi content type modeling an ordered stage within a knowledge route, exposing standard CRUD via generated controller, service, and router.

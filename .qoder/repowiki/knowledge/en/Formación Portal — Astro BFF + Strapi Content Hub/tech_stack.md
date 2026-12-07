@@ -1,1 +1,0 @@
-Astro 7 with `@astrojs/node` standalone server, React 19 for interactive components, Tailwind CSS v4 via Vite plugin, TypeScript, ioredis for caching/tokens, Nodemailer for notifications, PDF-lib + QR code for certificates/sharing, KaTeX for math rendering, Playwright + axe-core for e2e/a11y, and a sibling Strapi CMS providing content types and lifecycles.
