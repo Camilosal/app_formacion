@@ -66,6 +66,15 @@ export default {
       `CREATE UNIQUE INDEX IF NOT EXISTS ux_insignias_emitidas_subject_insignia
        ON insignias_emitidas (subject_key, insignia_codigo)
        WHERE subject_key IS NOT NULL AND insignia_codigo IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS ux_articulos_editoriales_clave
+       ON articulos_editoriales (clave)
+       WHERE clave IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS uq_revisiones_articulo_numero
+       ON revisiones_articulo (articulo_document_id, numero)
+       WHERE articulo_document_id IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS uq_revisiones_articulo_unica_vigente
+       ON revisiones_articulo (articulo_document_id)
+       WHERE es_vigente = true AND articulo_document_id IS NOT NULL`,
       `DO $$
        BEGIN
          ALTER TABLE relaciones_recurso
@@ -88,6 +97,10 @@ export default {
       {
         baseAction: 'api::version-recurso.version-recurso.update',
         customAction: 'api::version-recurso.version-recurso.promoverVigente',
+      },
+      {
+        baseAction: 'api::revision-articulo.revision-articulo.update',
+        customAction: 'api::revision-articulo.revision-articulo.promoverVigenteArticulo',
       },
       ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
         baseAction: 'api::leccion.leccion.update',
