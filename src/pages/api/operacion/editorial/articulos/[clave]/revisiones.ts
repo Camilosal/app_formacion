@@ -4,12 +4,12 @@ import { ARTICLE_CAPABILITIES, buildNuevaRevision, buildAuditEntry } from '../..
 import { strapiCreate, strapiFetch } from '../../../../../../lib/strapi';
 
 /**
- * Carrera perdida (RH-13-08): dos POST concurrentes leen el máximo con `sort: 'numero:desc'`
- * (líneas 46-51) y derivan el MISMO `numero` por la vía max+1; la perdedora choca contra el
- * índice UNIQUE `uq_revisiones_articulo_numero` (strapi/src/index.ts:72-74). `strapiCreate` arma
- * el mensaje con el cuerpo de la respuesta (src/lib/strapi.ts:111-113, recortado a 250 caracteres),
- * así que
- * cuando Strapi incluye el texto de PostgreSQL la firma es reconocible aquí.
+ * Carrera perdida (RH-13-08): dos POST concurrentes leen el máximo con `sort: 'numero:desc'` (el
+ * `strapiFetch` de `revisiones-articulo` más abajo) y derivan el MISMO `numero` por la vía max+1; la
+ * perdedora choca contra el índice UNIQUE `uq_revisiones_articulo_numero` (strapi/src/index.ts:72-74).
+ * `strapiCreate` arma el mensaje con el cuerpo de la respuesta
+ * (src/lib/strapi.ts:111-113, recortado a 250 caracteres), así que cuando Strapi incluye el texto de
+ * PostgreSQL la firma es reconocible aquí.
  *
  * Se traduce al 409 canónico del ciclo — el mismo `code` que produce `checkConcurrency`
  * (src/lib/kh13-editorial-core.mjs:73-79; la cadena no está exportada como constante, se
@@ -17,19 +17,28 @@ import { strapiCreate, strapiFetch } from '../../../../../../lib/strapi';
  * operador. Ningún otro error se degrada: sin firma, la ruta sigue respondiendo 500 igual
  * que antes. Sin reintentos: un 409 honesto es preferible a reescribir.
  *
- * LÍMITE MEDIDO (f1-lab-report.md §3-§8, imagen candidata + PostgreSQL 16): por el handler real
- * compilado del BFF, 0 de 5 carreras produjeron 409; la perdedora llega como 500 con el cuerpo
- * exacto {"data":null,"error":{"status":500,"name":"InternalServerError","message":"Internal Server Error"}}
- * — sin la firma de PostgreSQL ni el nombre del índice. La redacción NO depende de `NODE_ENV`:
+ * LÍMITE MEDIDO (f1-lab-report.md §3, §4, §5 y §8; imagen candidata + PostgreSQL 16). Por el handler
+ * real compilado del BFF se lanzaron 3 carreras (E4 y E6 x2, más la variante E5 con solapamiento
+ * forzado) y 0 produjeron 409: las tres salieron por el `catch` de esta ruta como 500 con el sobre
+ * `opJson` — nunca con la firma. El literal
+ * `{"data":null,"error":{"status":500,"name":"InternalServerError","message":"Internal Server Error"}}`
+ * es la respuesta que **Strapi** da a su llamador (§3 E2/E3, §4), no lo que esta ruta entrega: el
+ * cliente del BFF ve `{"ok":false,"error":…}` con el `err.message` que arma `strapiCreate` — en E6 el
+ * eco del 500 redactado, y en E4 el mensaje español del lifecycle cuando la temporización hace que
+ * pare el `SELECT` de la app antes que el índice. El "5" de otros párrafos es el recuento de
+ * perdedoras de **nivel PG en todo el run** (§5), incluidas 2 obtenidas por el camino corto sin pasar
+ * por este handler; no son 5 carreras medidas por el BFF. La redacción NO depende de `NODE_ENV`:
  * `@strapi/core/dist/services/errors.js:66-75` → `http-errors/index.js:94` fija
- * `expose = status < 500` y una sonda dentro de la imagen redacta igual en `development`. La causa
- * vive en el log del contenedor de Strapi: 5 líneas `error:` nombrando `uq_revisiones_articulo_numero`,
- * por la rama `@strapi/core/dist/middlewares/errors.js:35-36` (`strapi.log.error` +
- * `formatInternalError`) y no por la de `isDatabaseInputError` (`:29`). Quién garantiza la integridad
- * es el índice UNIQUE — 1 fila por `(articulo, numero)` y 0 duplicados en la base —, no este bloque:
- * aquí se traduce best-effort una firma que hoy nunca llega, y se conserva como defensa en profundidad
- * por si algún día Strapi señala el 23505 con un 4xx que la lleve. El texto no se inventa: ver
- * docs/kh-13/14-runbook §3.5.
+ * `expose = status < 500` y una sonda dentro de la imagen redacta igual en `development` que en
+ * `production` (§8). La causa vive en el log del contenedor de Strapi: 5 líneas `error:` nombrando
+ * `uq_revisiones_articulo_numero`, por la rama `@strapi/core/dist/middlewares/errors.js:35-36`
+ * (`strapi.log.error` + `formatInternalError`) y no por la de `isDatabaseInputError` (`:29`). Quién
+ * garantiza la integridad es el índice UNIQUE — 1 fila por `(articulo, numero)` y 0 duplicados en la
+ * base (§6) —, no este bloque: aquí se traduce best-effort una firma que hoy nunca llega, y se conserva
+ * como defensa en profundidad por si algún día Strapi señala el 23505 con un 4xx que la lleve. Por la
+ * misma razón el `console.error('[kh13][revisiones] carrera perdida …')` de abajo no apareció en el
+ * stderr de ninguna corrida medida (§3 E4-E6, §9): vive dentro de la rama que exige la firma, así que
+ * en un incidente hay que ir al log de Strapi, no al de Astro. Ver docs/kh-13/14-runbook §3.5.
  */
 const FIRMA_DUPLICADO = /duplicate key value violates unique constraint|uq_revisiones_articulo_numero/i;
 
