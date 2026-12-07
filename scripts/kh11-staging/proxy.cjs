@@ -19,17 +19,21 @@ const childCode = [
 ].join('');
 const origins = new Set([
   'http://127.0.0.1:4338', 'http://127.0.0.1:4339', 'http://localhost:4338', 'http://localhost:4339',
+  'http://127.0.0.1:4348', 'http://localhost:4348',
 ]);
 const csp = [
   "default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
-  "connect-src 'self' http://127.0.0.1:4338 http://127.0.0.1:4339 http://localhost:4338 http://localhost:4339",
-  "form-action 'self' http://127.0.0.1:4338 http://127.0.0.1:4339 http://localhost:4338 http://localhost:4339",
+  "connect-src 'self' http://127.0.0.1:4338 http://127.0.0.1:4339 http://localhost:4338 http://localhost:4339 http://127.0.0.1:4348",
+  "form-action 'self' http://127.0.0.1:4338 http://127.0.0.1:4339 http://localhost:4338 http://localhost:4339 http://127.0.0.1:4348",
   "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'",
 ].join('; ');
+// 4348 expone SOLO el Strapi de Formación (15552) para que la puerta KH-13 lo sondee desde el
+// anfitrión; sigue siendo loopback y sigue dentro del namespace sin red del ancla.
 const specs = [
   { name: 'formacion', port: 4338, target: 15600 },
   { name: 'reservas', port: 4339, target: 15626 },
+  { name: 'strapi', port: 4348, target: 15552 },
 ];
 const servers = [];
 const children = new Set();
@@ -77,7 +81,8 @@ function createWeb(socketPath, externalPort) {
       };
       if (out.location) out.location = out.location
         .replace('http://127.0.0.1:15600', 'http://127.0.0.1:4338')
-        .replace('http://127.0.0.1:15626', 'http://127.0.0.1:4339');
+        .replace('http://127.0.0.1:15626', 'http://127.0.0.1:4339')
+        .replace('http://127.0.0.1:15552', 'http://127.0.0.1:4348');
       res.writeHead(response.statusCode || 502, out);
       response.pipe(res);
     });

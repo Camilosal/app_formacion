@@ -100,7 +100,7 @@ start() {
   [[ "$(df -Pk /tmp | awk 'NR==2 {print $4}')" -ge 8388608 ]] || { printf '%s\n' 'Se requieren al menos 8 GiB libres en /tmp.' >&2; exit 1; }
   python3 - <<'PY'
 import socket
-for port in (4338, 4339):
+for port in (4338, 4339, 4348):
     with socket.socket() as sock:
         try: sock.bind(('127.0.0.1', port))
         except OSError as exc: raise SystemExit(f'Puerto local {port} no disponible: {exc}')
