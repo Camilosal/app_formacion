@@ -29,7 +29,7 @@
 
 ## 3. Acumulación declarada
 
-Una sola persona (Director) ejerce las once denominaciones. Por tanto:
+Una sola persona (Director) ejerce las doce denominaciones — once filas de tabla, doce códigos de rol en [README §3](README.md) (`:54-62`: DIR, ED, PED, JUR, DAT, COM, FIN, OP, COMU, SOP, TEC, QA). Por tanto:
 
 - La **independencia entre roles es nominal**, no estructural: quien redacta, quien aprueba por competencia y quien firma el gate son la misma persona. [README §3](README.md) («Aprobación por competencia separada de redacción») se cumple como **separación de actos** —cada firma declara en qué capacidad actúa y sobre qué evidencia—, no como separación de personas.
 - La **suplencia no existe**: ante ausencia de Dirección, ningún gate avanza. Eso es un límite operativo real, no una formalidad, y debe tratarse en KH-13.9 (consola y contingencia).
