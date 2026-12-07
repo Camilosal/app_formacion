@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { declaraIndice } from '../scripts/kh13-verify-gate-core.mjs';
 
 const appRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(join(appRoot, rel), 'utf8');
@@ -20,9 +21,13 @@ const cierreDdl = inicioDdl < 0 ? -1 : bootstrap.indexOf('\n    ];', inicioDdl);
 assert.ok(inicioDdl >= 0 && cierreDdl > inicioDdl, 'no se encontró el array ddlStatements en strapi/src/index.ts');
 const zonaDdl = bootstrap.slice(inicioDdl, cierreDdl);
 
-// Cada sentencia del array es una plantilla que termina en backtick.
+// Cada sentencia del array es una plantilla que termina en backtick. N8: el nombre se busca como
+// IDENTIFICADOR completo (declaraIndice), no por substring — con substring, renombrar el DDL a
+// `uq_revisiones_articulo_numero_v2` dejaba la guarda verde porque el nombre viejo sigue dentro
+// del nuevo (mutación M3 de la re-revisión de 17c3f8f). La misma función usa el verificador de
+// despliegue, para que las dos guardas no discrepen.
 const sentenciasDDL = (zonaDdl.match(/CREATE (?:UNIQUE )?INDEX[\s\S]*?`/g) ?? []).map((s) => s.replace(/`$/, ''));
-const sentenciaDe = (nombre) => sentenciasDDL.find((sql) => sql.includes(nombre));
+const sentenciaDe = (nombre) => sentenciasDDL.find((sql) => declaraIndice(sql, nombre));
 
 // Regla de nombre físico de Strapi v5: columna = snake_case del nombre de atributo
 // (@strapi/database/dist/metadata/attribute-naming.js:26-30, aplicado en schema/schema.js:91-93).
