@@ -45,3 +45,7 @@ export function buildAuditEntry(input: {
   estadoAnterior?: string | null; estadoNuevo?: string | null;
   motivo?: string | null; metadata?: Record<string, any>;
 }): Record<string, any>;
+
+export function proyeccionPermitida(input: {
+  publicEnabled: boolean; revision: Record<string, any> | null;
+}): { ok: true; revision: Record<string, any> } | { ok: false; status: 404; code: string };

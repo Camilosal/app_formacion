@@ -190,3 +190,13 @@ export function buildAuditEntry({ accion, actorUsername, actorRole, clave, estad
     ocurrido_at: ocurrido,
   };
 }
+
+// Gate de la proyección pública (spec §5.4): con el flag apagado o sin revisión
+// publicada+vigente se responde 404 sin revelar que el artículo existe.
+export function proyeccionPermitida({ publicEnabled, revision }) {
+  if (publicEnabled !== true) return { ok: false, status: 404, code: 'no_encontrado' };
+  if (!revision) return { ok: false, status: 404, code: 'no_encontrado' };
+  if (String(revision.estado || '').toLowerCase() !== 'publicada') return { ok: false, status: 404, code: 'no_encontrado' };
+  if (revision.es_vigente !== true) return { ok: false, status: 404, code: 'no_encontrado' };
+  return { ok: true, revision };
+}
