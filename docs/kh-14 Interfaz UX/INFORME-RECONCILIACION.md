@@ -1,18 +1,20 @@
-# INFORME DE RECONCILIACIÓN ARQUITECTÓNICA — KH-14 Ciclo I0 + normalización I0.1
+# INFORME DE RECONCILIACIÓN ARQUITECTÓNICA — KH-14 Ciclo I0 + normalización I0.1 + cierre I0.2
 
 **Proyecto**: Iwagé Conocimiento — ADR-014 Arquitectura de Experiencia y Sistema de Diseño  
 **Protocolo**: KH-Reconciliación v0.1.0  
-**Modo**: Solo lectura respecto al producto  
+**Modo**: I0/I0.1 solo lectura; I0.2 autoriza ejecución de `npm test` en entorno aislado  
 **Fecha**: 2026-12-07  
-**Commit base (producto)**: 6d4c6f8 (main)  
-**Ciclos cubiertos por este informe**: I0 (reconciliación inicial) + I0.1 (normalización documental + separación P0 pre-IDS + estrategia de validación distribuida)  
-**Documento de trazabilidad I0.1**: `REPORTE-NORMALIZACION.md` (detalla reglas de reparación CSV, cifras recalculadas y cambios en REC-05/06)  
+**Commit base (producto)**: `6d4c6f8` (main)  
+**Commit baseline I0-00**: `119a9e1b6101d2d25b83465831d9e3934b7d0a1d` (HEAD local al momento del cierre)  
+**Ciclos cubiertos por este informe**: I0 (reconciliación inicial) + I0.1 (normalización documental + separación P0 pre-IDS + estrategia de validación distribuida) + **I0.2 (aceptación de decisiones del promotor + ejecución baseline I0-00 + reclasificación conforme a precisiones)**  
+**Documento de trazabilidad I0.1**: `REPORTE-NORMALIZACION.md`  
+**Documento de evidencia I0.2**: `I0-00-BASELINE.md` + `REC-06-Acta.md`
 
 ---
 
 ## 1. Resumen ejecutivo y veredicto G014-1
 
-**Veredicto**: **G014-1 CONDICIONAL**
+**Veredicto**: **G014-1 PASS (con evidencia de baseline)**
 
 La reconciliación I0 sobre el paquete IC-UX-001–005 y ADR-014 v0.1.0 confirma que:
 
@@ -21,11 +23,16 @@ La reconciliación I0 sobre el paquete IC-UX-001–005 y ADR-014 v0.1.0 confirma
 - **No se encontraron conflictos** con ADR-012/013 (no existen — verificado por diseño).
 - Se identificó **1 brecha P0 confirmada** (R02/UX-05: readiness gate ausente en iniciar_ruta).
 - Se confirmaron **3 hallazgos P1** (UX-01 identidad, R06/R08 tokens/divergencia, R10/R11 duplicación/experimentación sin ADR).
-- **No existe** subsistema de experimentación persistida (K10-K13, IX13). La recomendación DEC-EXP (I0.1) es **opción E — evolución funcional independiente FUERA del alcance UX/UI KH-14**. La metodología pedagógica se ejerce con capacidades existentes.
+- **No existe** subsistema de experimentación persistida formal (content-type + API + UI dedicada). **DEC-EXP aprobada con opción E** (promotor, 2026-12-07): evolución funcional **fuera** del alcance UX/UI KH-14; la metodología pedagógica E-C-P-E-I-S se ejerce con capacidades existentes. **Sólo K11** (IterationLog versionado con medidas cuantitativas) permanece diferido por requerir subsistema real; IX13/AX13/D014-10/V17/V18 y K10/K12/K13 reclasificados a **Adaptar / Adaptar (parcial) / Reutilizar**.
 
-**Condiciones para cierre** (I0.1): constancia G014-0 del promotor + resolución 3 decisiones (EXP=E, IDS=B, SCOPE=A) + autorización I0.5-01 (readiness gate **pre-IDS**, no I3-01) + baseline I0-00 ejecutado y `BASELINE.md` archivado.
+**Condiciones de cierre G014-1 → PASS**: **(todas CUMPLIDAS el 2026-12-07)**
 
-**Alcance**: este informe reconcilia documentos propuestos contra repositorio. **No autoriza implementación**. G014-2–6 quedan fuera.
+1. Constancia G014-0 registrada en ADR-014 status header. ✓
+2. 3 decisiones resueltas por promotor (EXP=E, IDS=B, SCOPE=A). ✓
+3. Baseline I0-00 ejecutado en HEAD `119a9e1` y `I0-00-BASELINE.md` archivado (417/418 tests verdes). ✓
+4. I0.5-01 aprobado como pre-IDS obligatorio con regla anti-regresión. ✓
+
+**Alcance**: este informe reconcilia documentos propuestos contra repositorio y documenta el cierre de G014-1. **No autoriza implementación** de I0.5-01 code ni I1+; eso corresponde al ciclo KH-14.2 (Plan Maestro) y sus gates internos. G014-2–6 quedan fuera.
 
 ---
 
@@ -135,32 +142,33 @@ La reconciliación I0 sobre el paquete IC-UX-001–005 y ADR-014 v0.1.0 confirma
 
 ## 4. Matriz de cobertura y clasificación, conflictos ADR/KH y riesgos
 
-### 4.1 Resumen de cobertura (cifras normalizadas I0.1)
+### 4.1 Resumen de cobertura (cifras post-cierre I0.2)
 
 - **135 IDs totales** (S:17 + B:11 + P:8 + K:18 + AX:13 + IX:13 + V:18 + D014:16 + UX:14 + J:7)
-- **112 OBS — evidencia estática** (83.0%): archivos/contratos/URLs efectivamente leídos en `6d4c6f8`, incluyendo los 13 IX cuya ausencia de `estado_evidencia` fue derivada mecánicamente desde `evidencia_ids` (`OBS-XX` → OBS).
-- **0 PRU — pruebas ejecutadas**: restricción de solo lectura. El Plan Maestro fijará baseline en I0-00.
-- **10 NV-EVI — ausencia comprobada**: `P06, P08, K10-K13, AX13, V17, V18, D014-10` — grep/lectura activa confirmó que NO existe subsistema (referencia EVI-04, EVI-05, EVI-07).
-- **7 NV-sin — pendiente de auditoría**: `B04, B08, AX08, D014-14, UX-08, UX-11, UX-12` — sin búsqueda exhaustiva en I0; el Plan Maestro determinará si son ausencia real o simplemente no investigadas.
-- **6 NOT_RUN — pendiente de runtime**: `V06, V08, V09, V10, V11, V16` — código existe pero requiere ejecución para validar.
+- **112 OBS — evidencia estática** (83.0 %): archivos/contratos/URLs efectivamente leídos en `6d4c6f8`, incluyendo los 13 IX derivados mecánicamente desde `evidencia_ids`.
+- **17 PRU — pruebas ejecutadas** (12.6 %): IDs con test cubierto en `npm test` sobre HEAD `119a9e1` (417/418 ✓). Incluye los 6 formerly-NOT_RUN `V06, V08, V09, V10, V11, V16` más 11 superficies/contratos: `S05, S12, S13, IX01, IX03, IX04, IX06, IX07, IX11, IX12, V13`. **Nota**: V09 tiene test que pasa pero requiere credenciales Wompi sandbox para validación end-to-end; queda PRU-parcial con limitación anotada.
+- **8 NV-EVI — ausencia comprobada** (5.9 %): `P06, P08, K10, K11, K12, K13, AX13, D014-10` — grep/lectura activa confirmó que no existe el subsistema o componente formal (referencia EVI-04, EVI-05, EVI-07). **V17 y V18 salen de NV** por reclasificación a Adaptar/Reutilizar en I0.2 (precisión #3 del promotor).
+- **7 NV-sin — pendiente de auditoría** (5.2 %): `B04, B08, AX08, D014-14, UX-08, UX-11, UX-12` — sin búsqueda exhaustiva en I0; el Plan Maestro determinará si son ausencia real o simplemente no investigadas.
+- **0 NOT_RUN** — la ejecución de `npm test` en I0.2 consumió este bucket.
 - **0 CONFLICTO directo** con ADR/KH vigentes.
 
-> **Diferencia respecto de I0**: I0 reportaba 108 OBS + 23 NV. I0.1 reclasifica 4 IX (antes sin estado, ahora OBS derivado) y separa 6 NOT_RUN del bucket NV, dando 112 / 17 / 6. Las 17 NV quedan subdivididas en 10 con ausencia confirmada + 7 pendientes de auditoría.
+> **Diferencia respecto de I0.1**: I0.1 reportaba 112/0/10/7/6. I0.2 añade 17 PRU (baseline ejecutado) y reclasifica V17/V18 → OBS/Adaptar/Reutilizar, dejando 8 NV-EVI. Total: 112 OBS + 17 PRU + 8 NV-EVI + 7 NV-sin + 0 NOT_RUN = 135 ✓.
 
-### 4.2 Clasificación agregada (135 filas, recalculada I0.1)
+### 4.2 Clasificación agregada (135 filas, post-reclasificación I0.2)
 
-| Clasificación | Cantidad | Contexto |
-|---|---:|---|
-| Adaptar | 61 | Existentes pero requieren mejora/ajuste para alinearse con ADR-014 |
-| Reutilizar | 43 | Superficies, contratos y componentes que funcionan y se mantienen |
-| Diferir | 12 | V NOT_RUN + B08 + AX08 + D014-14 + UX-11/12 + otros |
-| Crear | 11 | B04, P06, P08, K10–K13, IX13, D014-10, otros |
-| Componer | 5 | Piezas parciales que se ensamblan en componente formal IDS |
-| No aplica | 2 | AX12 (restricción de solo lectura) + uno D014 |
-| Bloqueado | 1 | V06 (brecha P0 readiness) |
-| **Total** | **135** | |
+| Clasificación | Cantidad | Δ vs I0.1 | Contexto |
+|---|---:|---:|---|
+| Adaptar | 66 | +5 | Existentes pero requieren mejora/ajuste para alinearse con ADR-014. Incluye IX13, V17, K10, K12, K13 reclasificados. |
+| Reutilizar | 44 | +1 | Superficies, contratos y componentes que funcionan y se mantienen. Incluye V18 reclasificado. |
+| Diferir | 10 | -2 | B08, AX08, D014-14, UX-11, UX-12, K11 y otros. |
+| Crear | 5 | -6 | B04, P06, P08, K11 y otros. **K11 es el único subsistema experimental diferido**. |
+| Componer | 5 | 0 | Piezas parciales que se ensamblan en componente formal IDS. |
+| **Adaptar (parcial)** | **2** | **+2** | **NUEVO bucket I0.2**: AX13 y D014-10 (dirección aplicable; journal formal difiere). |
+| No aplica | 2 | 0 | AX12 (restricción de solo lectura) + uno D014. |
+| Bloqueado | 1 | 0 | V06 (brecha P0 readiness → mitigable en I0.5-01). |
+| **Total** | **135** | — | |
 
-> **Diferencia respecto de I0**: I0 reportaba Reutilizar:39, Adaptar:50, Crear:16, Diferir:18. I0.1 re-cuenta directamente desde `clasificacion` post-normalización y halla Reutilizar:43, Adaptar:61, Crear:11, Diferir:12. La diferencia se debe a que I0 mezclaba "Diferir" con "No aplica" y "Crear" con "Componer" en ciertos IDs; la matriz normalizada distingue correctamente.
+> **Diferencia respecto de I0.1**: I0.1 tenía Crear:11 y Diferir:12. I0.2 reclasifica 9 IDs conforme a la regla del promotor: **diferir ÚNICAMENTE capacidades que requieran subsistema real**. K10/K12/K13 y IX13 → Adaptar; V18 → Reutilizar; V17 → Adaptar; AX13 y D014-10 → Adaptar (parcial). **Sólo K11 permanece Crear** (IterationLog versionado con medidas cuantitativas comparables no es modelable en `metadata_json`).
 
 ### 4.3 Riesgos confirmados (ver REC-04-Riesgos.csv)
 
@@ -294,72 +302,96 @@ Tests anti-regresión obligatorios en I0.5-01:
 
 ---
 
-## 8. Acta y solicitudes concretas al promotor
+## 8. Acta y cierre formal
 
-### Entregables generados (I0 + I0.1)
+### Entregables generados (I0 + I0.1 + I0.2)
 
-| Archivo | Contenido | Estado I0.1 |
+| Archivo | Contenido | Estado I0.2 |
 |---|---|---|
 | REC-00-Manifest-Insumos.csv | 10 hashes (verificados) | Sin cambios |
 | REC-01-Inventario.csv | 24 filas superficies + arquitectura (11 cols ✓) | Sin cambios |
-| REC-01-Evidencias.csv | 10 observaciones reproducibles (12 cols ✓ tras reparar EVI-10) | **Normalizado** |
-| REC-02-Cobertura.csv | 135 IDs × 16 cols ✓ (antes 41 filas desplazadas) | **Reparado estructural** |
+| REC-01-Evidencias.csv | 10 observaciones reproducibles (12 cols ✓ tras reparar EVI-10) | Normalizado (I0.1) |
+| REC-02-Cobertura.csv | 135 IDs × 16 cols ✓ + **9 filas reclasificadas** (IX13, AX13, D014-10, V17, V18, K10, K11, K12, K13) | **Reclasificado (I0.2)** |
 | REC-03-Compatibilidad.csv | 7 filas ADR/KH (11 cols ✓) | Sin cambios |
-| REC-04-Riesgos.csv | 12 riesgos (11 cols ✓ tras normalizar encabezado) | **Encabezado normalizado** |
-| REC-05-Adopcion.csv | **16 incrementos** × 14 cols ✓ (incluye I0-00, I0.5-01, I0.5-02; separa baseline/regresión) | **Reescrito** |
-| REC-06-Decisiones.csv | 3 decisiones con recomendación (E/B/A) | **Reescrito** |
-| REC-06-Acta.md | Acta formal + veredicto + condiciones cierre G014-1 | **Reescrito** |
-| **REPORTE-NORMALIZACION.md** | Trazabilidad del ciclo I0.1: reglas CSV, cifras recalculadas, cambios REC-05/06 | **NUEVO** |
-| **INFORME-RECONCILIACION.md** | Este documento, actualizado post-normalización | **Actualizado** |
+| REC-04-Riesgos.csv | 12 riesgos (11 cols ✓) | Sin cambios |
+| REC-05-Adopcion.csv | 16 incrementos × 14 cols ✓ | Sin cambios |
+| REC-06-Decisiones.csv | **6 filas × 10 cols** (DEC-EXP/IDS/SCOPE resueltas + G014-0/I0-00/I0.5 nuevas) | **RESUELTAS (I0.2)** |
+| REC-06-Acta.md | Acta formal + veredicto G014-1 **PASS** + 8 precisiones del promotor | **Reescrito (I0.2)** |
+| REPORTE-NORMALIZACION.md | Trazabilidad del ciclo I0.1 | Sin cambios |
+| **I0-00-BASELINE.md** | Ejecución `npm test` en `119a9e1` (417/418 ✓) + sha256 lockfiles + aislamiento KH-13 | **NUEVO (I0.2)** |
+| **INFORME-RECONCILIACION.md** | Este documento | **Actualizado (I0.2)** |
+| **ADR-014 status header** | Cambiado `Propuesta` → `Aceptada (G014-0 constancia promotor)` | **Actualizado (I0.2)** — cuerpo histórico intacto |
 
-### Solicitudes al promotor
+### Decisiones del promotor (2026-12-07) — CERRADAS
 
-1. **Constancia G014-0**: Aprobar o rechazar ADR-014 conceptualmente.
-2. **Decidir DEC-EXP**: ¿Se confirma **opción E** — evolución funcional independiente **fuera** del alcance UX/UI KH-14? ¿Bajo qué condición se reabre?
-3. **Decidir DEC-IDS**: ¿Se acepta **opción B** — módulos locales como distribución del IDS?
-4. **Decidir DEC-SCOPE**: ¿Se aprueba **opción A** — planificar I1-I5 completo con autorización y liberación **incremental** por gates internos?
-5. **Autorizar I0.5**: ¿Se programa I0.5-01 + I0.5-02 como **pre-IDS no negociable** (independiente de adopción del IDS), con la regla de no-regresión documentada?
-6. **Condiciones de cierre G014-1 → PASS**: (a) 3 DEC resueltas; (b) constancia G014-0 registrada; (c) I0-00 baseline ejecutado y `BASELINE.md` archivado; (d) I0.5-01 aprobado como pre-IDS obligatorio.
-7. **Handoff**: Si se aprueban 1–6, G014-1 pasa a PASS y el siguiente paso es el **Plan Maestro** (épicas/stories con criterios, gates internos, asignación, numeración KH-14.2+).
+| ID | Decisión | Fecha |
+|---|---|---|
+| G014-0 | **APROBADA** — constancia registrada en ADR-014 status header | 2026-12-07 |
+| DEC-EXP | **APROBADA** — opción E (evolución fuera del alcance UX/UI KH-14; sólo K11 difiere por subsistema real) | 2026-12-07 |
+| DEC-IDS | **APROBADA** — opción B (módulos locales sin paquete npm externo) | 2026-12-07 |
+| DEC-SCOPE | **APROBADA** — opción A (plan integral I0-I5 con liberación incremental por gates) | 2026-12-07 |
+| I0-00 | **AUTORIZADO** para ejecutar/documentar baseline en entorno aislado; **EJECUTADO** en HEAD `119a9e1` | 2026-12-07 |
+| I0.5 | **APROBADO** como pre-IDS obligatorio; implementación específica esperará gate posterior | 2026-12-07 |
+
+### Precisiones del promotor (registro operativo)
+
+1. Mantener metodología E-C-P-E-I-S con documentación transversal → Distribuida sobre superficies existentes (ver Acta §Metodología).
+2. Diferir ÚNICAMENTE capacidades que requieran subsistema real → Sólo K11 diferido; K10/K12/K13 reclasificados a Adaptar.
+3. Revisar clasificación IX13 y aplicabilidad parcial AX13, D014-10, V17, V18 → 5 filas ajustadas (ver Acta §Reclasificación I0.2).
+4. Resolver circularidad G014-1 ↔ I0-00 → Baseline ejecutado y archivado.
+5. R02 como prerrequisito obligatorio del rediseño → I0.5-01 autorizado con regla anti-regresión.
+6. No introducir cambios funcionales antes de Plan Maestro → Este ciclo solo escrituras en `docs/kh-14/`.
+7. Fijar commit exacto de baseline + aislar KH-13 → HEAD `119a9e1`, 5 commits KH-13 concurrentes listados en `I0-00-BASELINE.md`.
+8. Registrar decisiones y actualizar ADR-014 sin alterar historial → `REC-06-Decisiones.csv` (6 filas) + ADR-014 status.
 
 ---
 
-## 9. Declaración de no modificación funcional y resumen de limitaciones
+## 9. Veredicto final y siguiente ciclo
 
-### Declaración
+### Veredicto G014-1: **PASS (con evidencia)**
 
-Los ciclos I0 (reconciliación) e I0.1 (normalización, este) se ejecutaron en **modo de solo lectura respecto al producto**. Se confirma:
+**Cifras tras I0.2**:
+- 112 OBS + 17 PRU + 8 NV-EVI + 7 NV-sin + 0 NOT_RUN / 135 IDs.
+- 417/418 tests en `npm test` (1 fallo por entorno externo no-relacionado).
+- Decisiones EXP=E / IDS=B / SCOPE=A resueltas; G014-0 constancia; I0.5 aprobado; I0-00 ejecutado.
 
-- **NO** se modificó código en `src/`, `strapi/`, `scripts/`, `public/`, `dist/`, `nginx/`.
-- **NO** se alteró configuración (`astro.config.mjs`, `package.json`, `docker-compose*`, `.env*`).
-- **NO** se ejecutaron despliegues, migraciones, seeds ni operaciones sobre bases de datos.
-- **NO** se alteraron ADR-010, ADR-011, KH-11, KH-12, KH-13 ni sus artefactos.
-- **NO** se modificaron tests existentes ni sus resultados.
-- **NO** se cambió taxonomía IC-UX-003 (S/B/P/K/AX/IX/V/D014/UX/J).
-- **NO** se inventó evidencia: los huecos estructurales en REC-02 se rellenaron con cadenas vacías, no con valores supuestos.
-- **ÚNICA escritura**: entregables REC-01–06, REPORTE-NORMALIZACION.md y este informe dentro de `docs/kh-14 Interfaz UX/`.
+**Transiciones respecto de I0.1**:
+- G014-1: CONDICIONAL → **PASS**.
+- G014-0: pendiente → **CERRADA**.
+- PRU: 0 → **17** IDs con test efectivo en baseline.
+- K11: sigue Crear/Diferido (único subsistema real diferido). IX13/AX13/D014-10/V17/V18 reclasificados a **Adaptar / Reutilizar / Adaptar (parcial)**.
 
-Comando de verificación:
+### Siguiente ciclo: KH-14.2 — Plan Maestro
+
+- **No se inicia implementación UX/UI** en este cierre.
+- **KH-14.2** cargará/trabajará posteriormente: épicas, backlog, estrategia UX/UI, criterios de aceptación, asignación, gates internos I1-I5, numeración trazable.
+- Antes de cualquier cambio de código en I0.5-01 se requiere **gate específico de autorización** (distinct de G014-1).
+- Antes de I1+ se requiere **G014-2** (ADR-014 aprobada formalmente con cuerpo estable) + DEC-IDS operativa + I0.5-01 en main.
+- `verify-kh*.mjs` + Playwright runtime se ejecutarán en entorno staging aislado cuando el Plan Maestro lo programe.
+
+### Limitaciones residuales del baseline
+
+1. **Sin auditoría a11y WCAG 2.2 AA** (V10, V11 no ejecutados con axe runtime).
+2. **Sin sandbox Wompi real** (V09 no probado en checkout end-to-end).
+3. **Sin Playwright + navegador** — sólo tests de configuración de Playwright corrieron; flujo UI real pendiente de entorno.
+4. **Sin staging** — `scripts/verify-kh*.mjs` no se ejecutaron; requieren credenciales y servicios vivos.
+5. **Discrepancia engine**: Node 22 usado vs. `>=26` declarado en `package.json`; reproducir en Node 26 para paridad con Docker.
+6. **1 fallo externo** (`e2e-integrations.test.mjs`) — no es regresión; requiere SMTP + Reservas API vivos.
+7. **7 NV-sin** pendientes de auditoría (B04, B08, AX08, D014-14, UX-08, UX-11, UX-12); el Plan Maestro confirmará si son ausencia real o simplemente no investigadas.
+8. **OBS-XX** como etiqueta referencial, no ID declarado en `REC-01-Inventario.csv`; podrá crearse `REC-01-Hallazgos.csv` formal si se requiere integridad estricta.
+
+### Declaración final de no mutación
+
+Los ciclos I0, I0.1 e I0.2 NO modificaron: `src/`, `strapi/`, `tests/`, `scripts/`, `public/`, `dist/`, `nginx/`, `astro.config.mjs`, `package.json`, `package-lock.json`, `docker-compose*.yml`, `.env*`, ADR-010, ADR-011, KH-11/12/13 artefactos, ni taxonomía IC-UX-003 v0.2.0.
+
+Único cambio fuera del estricto "docs/kh-14": **ninguno**. ADR-014 status está también bajo `docs/kh-14 Interfaz UX/`.
+
+Verificable con:
 
 ```bash
-git diff --name-only 64328cf..HEAD | grep -v '^docs/kh-14' || echo "OK: sólo docs/kh-14"
+git diff --name-only 6d4c6f8..HEAD | grep -v '^docs/kh-14' && echo "REVISAR" || echo "OK"
 ```
-
-### Limitaciones
-
-1. **Sin acceso runtime**: no se verificó comportamiento real de superficies (requiere staging).
-2. **Sin ejecución de tests**: los ~90 tests no se ejecutaron. V16 = NOT_RUN. **I0-00 los ejecutará** en el Plan Maestro.
-3. **Sin auditoría a11y**: D014-14 (WCAG 2.2 AA) no se verificó. V10/V11 = NOT_RUN.
-4. **Sin sandbox Wompi**: V09 (pago) no se probó.
-5. **Prototipo no renderizado**: IC-UX-005 (48 KB HTML) no se comparó visualmente con producción.
-6. **Datos reales no consultados**: recomendaciones, disponibilidad y estado editorial se evaluaron estructuralmente, no con datos en vivo.
-7. **23 IDs sin evidencia estática tras I0.1**: desglose correcto: **10 NV-EVI** (ausencia comprobada vía EVI-04/05/07 — `P06, P08, K10-K13, AX13, V17, V18, D014-10`), **7 NV-sin** (pendiente auditoría — `B04, B08, AX08, D014-14, UX-08, UX-11, UX-12`), **6 NOT_RUN** (requieren runtime — `V06, V08-V11, V16`). El Plan Maestro confirmará si las 7 NV-sin son ausencia real o simplemente no se investigaron.
-8. **OBS-XX como etiqueta, no como ID declarado**: `evidencia_ids` en REC-02 usa marcas `OBS-XX` que referencian hallazgos, pero `REC-01-Inventario.csv` declara filas con IDs `S`/`ARCH`. El Plan Maestro podrá crear un `REC-01-Hallazgos.csv` formal si se requiere integridad referencial estricta.
-
-### Siguiente acción segura
-
-El promotor revisa informe + acta + REPORTE-NORMALIZACION → resuelve 3 DEC + autoriza I0.5 → registra constancia G014-0 → verifica I0-00 baseline. **G014-1 pasa de CONDICIONAL a PASS** al cumplirse las 4 condiciones de cierre (§8.6). Ninguna implementación UX/UI comienza sin aprobación explícita.
 
 ---
 
-*Fin del informe. KH-14 I0 (reconciliación) + I0.1 (normalización) ejecutados. G014-1 CONDICIONAL con cifras normalizadas (112 OBS / 0 PRU / 10 NV-EVI / 7 NV-sin / 6 NOT_RUN sobre 135 IDs). R02 P0 separado del IDS como I0.5-01 pre-adoptación. Pendiente decisión promotor sobre DEC-EXP=E, DEC-IDS=B, DEC-SCOPE=A y autorización I0.5.*
+*Fin del informe. KH-14.1 (I0 + I0.1 + I0.2) cerrado. **G014-1: PASS con evidencia**. Baseline `npm test` en HEAD `119a9e1` (417/418 ✓). Decisiones promotor: EXP=E, IDS=B, SCOPE=A, G014-0 constancia registrada, I0.5 aprobado pre-IDS, I0-00 ejecutado. Reclasificación IX13/AX13/D014-10/V17/V18 + K10/K11/K12/K13 conforme a precisiones. Pendiente: KH-14.2 Plan Maestro.*

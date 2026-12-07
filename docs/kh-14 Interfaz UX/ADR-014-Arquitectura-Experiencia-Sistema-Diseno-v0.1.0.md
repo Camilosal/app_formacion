@@ -2,7 +2,7 @@
 id: ADR-014
 title: Arquitectura de experiencia y sistema de diseño de Iwagé Conocimiento
 version: 0.1.0
-status: Propuesta — pendiente de aprobación y reconciliación técnica
+status: Aceptada — G014-0 constancia promotor (2026-12-07); G014-1 en cierre documental (KH-14.1)
 date: 2026-12-07
 product: Iwagé Conocimiento
 scope: experiencia, presentación, componentes y continuidad del ecosistema
@@ -16,7 +16,7 @@ depends_on:
 
 # ADR-014 — Arquitectura de experiencia y sistema de diseño
 
-**Estado:** Propuesta. La elaboración documental no autoriza cambios de código, datos, infraestructura, despliegue, permisos ni contratos. Numeración indicada por el promotor; verificar ausencia de colisión con el repositorio. No reemplaza automáticamente ADR anteriores.
+**Estado:** Aceptada como marco de trabajo por el promotor el 2026-12-07 (constancia G014-0). La aceptación autoriza **documentar** la reconciliación KH-14 (I0 + I0.1) y **preparar** la adopción mediante Plan Maestro (KH-14.2). **No autoriza** todavía cambios de código, datos, infraestructura, despliegue, permisos ni contratos. Las decisiones DEC-EXP (opción E), DEC-IDS (opción B), DEC-SCOPE (opción A) y la autorización de I0.5 como pre-IDS quedaron registradas en `REC-06-Decisiones.csv` y `REC-06-Acta.md`. Numeración indicada por el promotor; sin colisión con ADR previas. No reemplaza automáticamente ADR anteriores.
 
 ## 0. Resumen de la decisión
 
