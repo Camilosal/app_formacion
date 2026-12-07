@@ -1,0 +1,31 @@
+# Regresión npm test (4 corridas completas)
+
+- Incremento: I0.5 — Estabilización P0 de viabilidad de rutas (KH-14.2)
+- Base autorizada: `ff20fecae4aaff4ebbe46b617a3501e28f16a2ab` · rama de trabajo `kh14.2-i05` (worktree `.kh1405-wt`)
+- Origen crudo: `/tmp/kh1405-npmtest-{1,2,3,4}.log`
+- Comando: `npm test`
+- Fecha de captura: 2026-12-07
+- Node del entorno de ejecución: v22.23.4 (host) · ver `entorno-node-2026-12-07.txt`
+
+| Corrida | tests | pass | fail | duración | nota |
+|---|---|---|---|---|---|
+| 1 | 444 | 444 | 0 | 107 s | toda la suite verde · primera corrida, antes del ajuste de la ficha |
+| 2 | 444 | 443 | 1 | 95 s | 1 FAIL = D-08 (test frágil bajo carga, preexistente; ver abajo) |
+| 3 | 444 | 444 | 0 | 91 s | toda la suite verde |
+| 4 | 446 | 446 | 0 | 97 s | toda la suite verde · corrida final con el diff completo de I0.5 |
+
+## D-08 — único FAIL de la corrida 2 (no es regresión de I0.5)
+not ok 37 - E2E navegador (Playwright): PDF muestras existentes, barra lateral, tabs, lightbox y portafolio
+  ---
+  duration_ms: 25990.441056
+  type: 'suite'
+  location: '/home/ubuntu/negocio/data/app_formacion/.kh1405-wt/tests/e2e-portal-ux-playwright.test.mjs:19:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+
+Causa raíz verificada: `tests/e2e-portal-ux-playwright.test.mjs:210` lee `textContent` del aviso
+inmediatamente después de `page.click`, pero el handler de `src/components/recurso/ResourceSharePanel.astro`
+es `async` y asigna el texto tras `await navigator.clipboard.writeText()`. Bajo la carga de la suite
+completa la lectura ocurre antes de la asignación. Corrida aislada: 2/2 PASS.
+Disposición: registrado como R-I05-04 / BH-I05-03 y **no endurecido** en I0.5 (el endurecimiento de
+pruebas se autoriza aparte, precedente D-07). Ningún archivo del diff de I0.5 toca `/p/[slug]`.

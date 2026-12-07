@@ -1,0 +1,41 @@
+# Contratos ADR-010 / KH-12 reutilizados y preservados (13/13 PASS)
+
+- Incremento: I0.5 · Base autorizada `ff20fecae4aaff4ebbe46b617a3501e28f16a2ab` · rama `kh14.2-i05`
+- Origen crudo: `/tmp/kh1405-contratos-kh12.log`
+- Comando: `node --test tests/kh12-routes-core.test.mjs tests/kh12-routes-endpoints.test.mjs tests/kh12-phase2b-commerce.test.mjs tests/kh12-phase2c-store-integration.test.mjs tests/portal-auth.test.mjs`
+- Fecha de captura: 2026-12-07 · Node v22.23.4
+
+## Resumen
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# duration_ms 7516.606056
+
+## Casos (I0.5 no cambió ninguno; se reutilizan como contrato vigente)
+  ok 1 - KH-12.6 quoteRouteAcquisition excluye derechos previos (cero doble cobro), tienda 2a/2b y firma snapshot con descuento
+  ok 2 - KH-12.6 /api/checkout/ruta GET, activación gratuita y POST pago multicomponente
+  ok 3 - KH-12.6 Strapi concesion-acceso acepta monto descontado con snapshotId + origenActivacion paquete y rechaza fraude
+  ok 4 - KH-12.7 hydrateRoutePersonalStatus hidrata precioReferenciaCop, disponibilidad y URL trazable UTM 2a/2b
+  ok 5 - KH-12.7 route-node-sync valida HMAC, deduplica por eventId, actualiza 2a/2b y preserva PED-01
+  ok 6 - KH-12.7 fetchReservasEcosystemCatalog degrada con staleFallback ante timeout o caída de app_reservas
+  ok 7 - esquemas Strapi KH-12 definen ruta-conocimiento, etapa-ruta, nodo-ruta y enlace en proyecto-usuario
+  ok 8 - validateRouteStructureAndReadiness bloquea anidamiento, Grupo 2c y recursos obligatorios en borrador
+  ok 9 - hydrateRoutePersonalStatus reconoce adquisiciones previas y aplica PED-01 sobre cierre_logro
+  ok 10 - buildFormacionEnumMigrationPlan cubre exactamente las 12 filas de programa_ruta y kit_tecnico sin pendientes
+  ok 11 - endpoints /api/mi-aprendizaje/rutas protegen sesión, inician idempotente, aíslan titularidad y aplican PED-01
+  ok 12 - endpoint /api/operacion/rutas/[slug] exige auth, bloquea Grupo 2c y valida readiness al publicar
+  ok 13 - Magic Link es de un solo uso y SSO HMAC rechaza replay
+
+## Lectura para el gate
+- `validateRouteStructureAndReadiness` (caso 8) y la hidratación de derechos/adquisiciones (casos 1, 4, 9)
+  son los contratos de ADR-010 que la nueva regla única **reutiliza**: I0.5 no creó un segundo modelo de
+  viabilidad ni un enum nuevo; añade la decisión de *inicio* (`iniciable`) sobre los mismos datos.
+- El caso 11 (`/api/mi-aprendizaje/rutas` protege sesión, inicia idempotente, aísla titularidad, aplica
+  PED-01) sigue verde **con** el gate: la autenticación precede al gate (401 antes que 409) y la
+  idempotencia no se rompió.
+- El caso 12 (`/api/operacion/rutas/[slug]` valida readiness al publicar) confirma que la evaluación
+  editorial del lado operación continúa intacta: I0.5 no la duplicó ni la reetiquetó.
+- El caso 13 (Magic Link de un solo uso) es el que habilitó la cuenta de estudiante del entorno aislado.
+- `tests/kh12-routes-playwright.test.mjs` (navegador, mismo harness) quedó incluido en la corrida
+  completa de regresión (ver `regresion-npmtest-2026-12-07.txt`, 446/446 PASS).

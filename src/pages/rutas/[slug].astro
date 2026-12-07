@@ -4,6 +4,7 @@ import Alert from '../../components/ui/Alert.astro';
 import Container from '../../components/ui/Container.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import {
+  evaluateRouteLaunchReadiness,
   EXTERNAL_SERVICE_NODE_STATES,
   EXTERNAL_STORE_NODE_STATES,
   hydrateRoutePersonalStatus,
@@ -65,6 +66,22 @@ const etapasConPasos = (hydrated?.etapas || []).map((etapa: any) => ({
   }),
 }));
 const loginRedirectHref = `/auth/login?volver=${encodeURIComponent(`/rutas/${slug}`)}`;
+// KH-14.2 I0.5 (HU-01-03): la UI consume la decisión del servidor (misma regla única); nunca
+// calcula un permiso propio distinto. Si el estado cambia entre render y clic, el 409 del API
+// prevalece: la acción queda deshabilitada y el bloqueo se comunica en #ruta-bloqueo-api (motivos y
+// salidas). Un proyecto ya iniciado no se re-gatea.
+const launchReadiness = ruta && !activeProject
+  ? evaluateRouteLaunchReadiness({
+      ruta,
+      etapas: detail.etapas,
+      reservasCatalogBySlug: detail.reservasMap,
+      reservasDegraded: Boolean(detail.reservasDegraded),
+    })
+  : null;
+const launchBlocked = Boolean(launchReadiness && !launchReadiness.iniciable);
+const launchAlternativas = launchBlocked
+  ? (hydrated?.resumenCuenta.pendientesAdquirir || []).filter((i: any) => i.href).slice(0, 3)
+  : [];
 const distinctDudaResources = Array.from(
   new Map(
     detail.clinicaDudas
@@ -177,23 +194,67 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                       <div class="h-full bg-[var(--color-brand)]" style={`width: ${hydrated.progreso.porcentaje}%`}></div>
                     </div>
                   </div>
+                ) : launchBlocked ? (
+                  <div id="ruta-bloqueo" role="alert" tabindex="-1" class="max-w-xl rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-3 space-y-1.5">
+                    <p class="text-xs font-bold text-[var(--color-text)]">Esta ruta no puede iniciarse por ahora</p>
+                    <ul class="text-xs text-[var(--color-text-muted)] space-y-0.5 list-disc pl-4">
+                      {(launchReadiness?.blockers || []).slice(0, 3).map((b: any) => (
+                        <li>{b.message}</li>
+                      ))}
+                    </ul>
+                    {launchAlternativas.length > 0 ? (
+                      <p class="text-xs text-[var(--color-text-muted)]">
+                        Mientras tanto puedes: {' '}
+                        {launchAlternativas.map((alt: any, i: number) => (
+                          <>
+                            {i > 0 && ' · '}
+                            <a href={alt.href} class="underline hover:opacity-80">ver {alt.titulo}</a>
+                          </>
+                        ))}
+                      </p>
+                    ) : (
+                      <p class="text-xs text-[var(--color-text-muted)]">
+                        Mientras tanto puedes <a href="/explorar" class="underline hover:opacity-80">explorar otros recursos</a> o <a href="/rutas" class="underline hover:opacity-80">ver otras rutas</a>.
+                      </p>
+                    )}
+                  </div>
                 ) : (
-                  <p class="text-xs text-[var(--color-text-muted)]">
-                    Inicia la ruta para crear tu proyecto personal y llevar trazabilidad unificada de avances, insumos e hitos.
-                  </p>
+                  <>
+                    <p class="text-xs text-[var(--color-text-muted)]">
+                      Inicia la ruta para crear tu proyecto personal y llevar trazabilidad unificada de avances, insumos e hitos.
+                    </p>
+                    {/* HU-01-03: si la viabilidad cambia entre el render y el clic, el 409 del API
+                        se comunica aquí (motivos + salidas) en lugar de dejar la acción habilitada. */}
+                    <div
+                      id="ruta-bloqueo-api"
+                      role="alert"
+                      tabindex="-1"
+                      class="hidden max-w-xl rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-3 space-y-1.5"
+                    >
+                      <p class="text-xs font-bold text-[var(--color-text)]">Esta ruta no puede iniciarse por ahora</p>
+                      <ul id="ruta-bloqueo-api-motivos" class="text-xs text-[var(--color-text-muted)] space-y-0.5 list-disc pl-4"></ul>
+                      <p class="text-xs text-[var(--color-text-muted)]">
+                        Mientras tanto puedes <a href="/explorar" class="underline hover:opacity-80">explorar otros recursos</a> o <a href="/rutas" class="underline hover:opacity-80">ver otras rutas</a>.
+                      </p>
+                    </div>
+                  </>
                 )
               ) : (
                 <p class="text-xs text-[var(--color-text-muted)]">
                   Ingresa con tu cuenta para ver qué cursos o guías ya tienes disponibles y guardar tu avance por etapas.
                 </p>
               )}
-              <p id="msg-iniciar-ruta" class="text-xs hidden"></p>
+              <p id="msg-iniciar-ruta" class="text-xs hidden" role="status" aria-live="polite"></p>
             </div>
 
             <div class="shrink-0">
               {session ? (
                 activeProject ? (
                   <a href="/mi-aprendizaje" class="ui-button-secondary text-xs">Ir a Mi aprendizaje →</a>
+                ) : launchBlocked ? (
+                  <button type="button" class="ui-button" disabled aria-disabled="true" aria-describedby="ruta-bloqueo">
+                    Ruta no iniciable ahora
+                  </button>
                 ) : (
                   <button type="button" id="btn-iniciar-ruta" data-ruta-slug={ruta.slug} class="ui-button">
                     Iniciar ruta y crear mi proyecto
@@ -667,10 +728,41 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'iniciar_ruta', rutaSlug }),
         });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error || 'No se pudo iniciar la ruta');
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(json?.error || 'No se pudo iniciar la ruta');
+          err.code = json?.code;
+          err.blockers = Array.isArray(json?.blockers) ? json.blockers : [];
+          throw err;
+        }
         window.location.reload();
       } catch (err) {
+        if (err?.code === 'ped01_readiness_required') {
+          // Bloqueo definitivo del servidor: la acción no se re-habilita (sería invitar a reintentar
+          // algo ya denegado). Se comunican los motivos y las salidas, y el foco va al aviso.
+          const panel = document.getElementById('ruta-bloqueo-api');
+          const motivos = document.getElementById('ruta-bloqueo-api-motivos');
+          if (motivos) {
+            motivos.textContent = '';
+            for (const b of (err.blockers || []).slice(0, 3)) {
+              const li = document.createElement('li');
+              li.textContent = b?.message || '';
+              motivos.appendChild(li);
+            }
+          }
+          if (panel) {
+            panel.classList.remove('hidden');
+            panel.focus();
+          } else if (msgEl) {
+            msgEl.textContent = err.message;
+            msgEl.className = 'text-xs text-red-600';
+            msgEl.classList.remove('hidden');
+          }
+          startBtn.setAttribute('disabled', 'true');
+          startBtn.setAttribute('aria-disabled', 'true');
+          startBtn.setAttribute('aria-describedby', 'ruta-bloqueo-api');
+          return;
+        }
         if (msgEl) {
           msgEl.textContent = err?.message || 'Error iniciando la ruta';
           msgEl.className = 'text-xs text-red-600';

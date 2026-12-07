@@ -8,7 +8,7 @@ Fuente: commit `81999ca6f8b6621761e9fe83327cd2e2f404df60` de Camilosal/app_forma
 
 1. PM-01 Plan Maestro; PM-00 acta propuesta.
 2. PM-02 épicas; PM-03 backlog (Markdown y CSV); PM-04 DAG; PM-05 trazabilidad.
-3. PM-06 pruebas; PM-07 ejecución y rollback; PM-08 riesgos; PM-09 gates; PM-10 instrucciones.
+3. PM-06 pruebas; PM-07 ejecución y rollback; PM-08 riesgos; PM-09 gates; PM-10 instrucciones; PM-11 registro de ejecución (capa fechada: estado real de historias y prerequisitos).
 4. VALIDACION.md y MANIFEST.sha256 para integridad.
 
 Datos: 16 épicas, 40 historias, 135 referencias originales únicas, 61 dependencias acíclicas. Clasificación y evidencia de REC-02 preservadas en PM-05; la lectura de IX13 se precisa sin alterar origen. Tamaños relativos sujetos a baseline. No se han ejecutado tests de producto ni modificado GitHub. Antes de I0, obtener autorización explícita y verificar entorno aislado; G014-1 continúa condicional. Recordar DEC-EXP al cerrar el frente UX.
@@ -20,3 +20,12 @@ Datos: 16 épicas, 40 historias, 135 referencias originales únicas, 61 dependen
 - Línea base I0-00 ejecutada: **BASELINE.md**. Acta con ajustes AJ-07…AJ-12 y propuesta de cierre G014-1: **ACTA-I0-KH14-2.md**.
 - MANIFEST.sha256 regenerado tras la firma (incluye BASELINE.md y el acta).
 - **I0-R Saneamiento (opción A del promotor, 2026-12-07):** D-01…D-06 resueltos con causa raíz documentada en **ACTA-I0-R.md**; suite e2e 98 PASS / 0 FAIL / 22 SKIP, contratos 418/418, axe limpio en `/operacion/recursos` y S05.
+
+## Estado 2026-12-07 (incremento I0.5 — estabilización P0)
+
+- Aceptado por el promotor: resultado de I0-00, I0-R (D-01…D-07 hasta `ff20fec`), **G014-1** como cierre de la reconciliación y **G014-2** sobre el Plan Maestro v0.1.0 con las precisiones de las actas y los addenda de BASELINE. Autorizado **exclusivamente** I0.5.
+- Ejecución registrada en capa fechada (no se reescribió el paquete v0.1.0, AJ-08): **PM-11-Registro-Ejecucion.md** — estado real de HU-00-01…03, documentación de I0-R y resultados de los prerequisitos P1…P6.
+- **HU-01-01 · HU-01-02 · HU-01-03** implementados en la rama `kh14.2-i05` (base `ff20fec`): regla única `evaluateRouteLaunchReadiness`, gate server-side 409 `ped01_readiness_required` antes de crear proyectos y comunicación mínima del bloqueo en la ficha.
+- Evidencias archivadas en el repo: **evidencias/** (`i0-00/`, `i0-r/`, `i0.5/`), con índice y SHA-256 en **evidencias/README.md**.
+- Acta y propuesta de cierre: **ACTA-I0.5.md** → GI05 **PASS con limitaciones**, pendiente de firma del promotor. Riesgos residuales en el addendum I0.5 de **PM-08-Riesgos-Decisiones.md** (R-I05-01…R-I05-04).
+- Producción no desplegada; I1 no iniciado. MANIFEST.sha256 regenerado con PM-11, ACTA-I0.5 y las evidencias.

@@ -1,0 +1,16 @@
+# Procedencia de la evidencia
+- Archivo: contratos-422-2026-12-07.txt
+- Origen crudo: /tmp/kh14r-nptest-full2.log
+- Comando: `npm test`
+- Commit de referencia: main post-I0-R
+- Fecha de captura: 2026-12-07
+- SHA-256 del origen: 1fd8264fe4a0a2fdf6b281a6ea54dafad204a55cb750bc5132a5b454a039271d
+
+# tests 422
+# suites 9
+# pass 422
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96875.253647

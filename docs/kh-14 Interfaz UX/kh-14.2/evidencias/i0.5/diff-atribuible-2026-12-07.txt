@@ -1,0 +1,65 @@
+# Diff atribuible a I0.5 vs la base autorizada ff20fecae4aaff4ebbe46b617a3501e28f16a2ab
+
+```
+ src/lib/kh12-routes-core.mjs           | 146 +++++++++++++++++++++++++++++++++
+ src/pages/api/mi-aprendizaje/rutas.ts  |  79 ++++++++++++++----
+ src/pages/rutas/[slug].astro           | 104 +++++++++++++++++++++--
+ tests/helpers/e2e-isolated-harness.mjs |  28 +++++++
+ 4 files changed, 333 insertions(+), 24 deletions(-)
+
+# Archivos nuevos (sin trackear al momento de la captura):
+?? tests/kh14-i05-route-readiness.test.mjs
+?? tests/kh14-i05-v06-runtime.test.mjs
+
+# Detalle por archivo:
+146	0	src/lib/kh12-routes-core.mjs
+61	18	src/pages/api/mi-aprendizaje/rutas.ts
+98	6	src/pages/rutas/[slug].astro
+28	0	tests/helpers/e2e-isolated-harness.mjs
+```
+
+## Archivos del incremento (modificados y nuevos)
+- `src/lib/kh12-routes-core.mjs` → función única `evaluateRouteLaunchReadiness` (modificado)
+- `src/pages/api/mi-aprendizaje/rutas.ts` → gate server-side 409 antes de escribir (modificado)
+- `src/pages/rutas/[slug].astro` → comunicación del bloqueo en SSR y post-clic (modificado)
+- `tests/helpers/e2e-isolated-harness.mjs` → Redis GETDEL/INCR/EXPIRE/TTL e hidratación de la relación `ruta_conocimiento` (modificado, infraestructura de prueba)
+- `tests/kh14-i05-route-readiness.test.mjs` (nuevo) · 15 casos
+- `tests/kh14-i05-v06-runtime.test.mjs` (nuevo) · 9 casos
+
+## Límites de alcance respetados
+- Sin cambios en `strapi/` (ningún content-type ni modelo de datos nuevo), sin tokens de diseño,
+  sin componentes del IDS, sin dependencias nuevas, sin cambios en lockfiles, `nginx/` ni
+  `docker-compose*`. No se desplegó producción ni se tocó `main`.
+
+## Addendum capturado tras el push (2026-12-07) — traslape con lo publicado en main
+Comando: `git fetch origin && git rev-list --count ff20fec..origin/main` y comparación de nombres
+de archivo entre `ff20fec..origin/main` y `ff20fec..kh14.2-i05`.
+# traslape diff I0.5 vs avance de origin/main (capturado tras el push, 2026-12-07)
+
+$ git rev-parse origin/main
+c5926c9267a5eb45e3dbfe17d435d00663285b8f
+
+$ git merge-base origin/main kh14.2-i05
+ff20fecae4aaff4ebbe46b617a3501e28f16a2ab
+
+$ git rev-list --count ff20fec..origin/main  (commits KH-13 publicados despues de la base)
+11
+
+$ git diff --name-only ff20fec..origin/main
+docs/kh-13/11-diseno-kh13-1-nucleo-editorial.md
+docs/kh-13/12-brief-decisiones-gate-pendientes.md
+docs/kh-13/14-runbook-despliegue-kh13-1.md
+docs/kh-13/15-acta-designacion-titulares-kh13.md
+docs/kh-13/GATE-ENTRADA-KH13.md
+docs/kh-13/GATE-KH-13-EVIDENCIAS.md
+docs/kh-13/README.md
+tests/kh13-evidence-table.test.mjs
+
+$ comm -12 <(git diff --name-only ff20fec..origin/main|sort) <(git diff --name-only ff20fec..kh14.2-i05|sort)
+(vacio = ningun archivo compartido)
+
+Lectura: al momento de publicar, `origin/main` ya habia avanzado 11 commits de KH-13 sobre la base
+`ff20fec` (todos en `docs/kh-13/` y `tests/kh13-evidence-table.test.mjs`). La interseccion de archivos
+con el diff de I0.5 es vacia, y `git merge-base origin/main kh14.2-i05` = `ff20fec`: la rama se integra
+sin conflicto de contenido con ese trabajo concurrente. P1 (aislar KH-13) queda verificado tambien
+contra el estado publicado, no solo contra el arbol local.
