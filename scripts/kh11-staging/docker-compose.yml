@@ -129,7 +129,7 @@ services:
     logging: *log
 
   formacion:
-    image: sha256:888f20cd920645c5a066bea440661037575b82251e82dc93ee2840cc187082e0
+    image: sha256:3535d56593fa6c8d6053df49cb477e5361364e3f3b4d7c48a7d3ac51a432409d
     network_mode: service:ancla
     depends_on: [ancla, formacion_db, formacion_redis, reservas]
     read_only: true

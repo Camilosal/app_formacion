@@ -6,8 +6,11 @@ form_root=$(cd -- "$script_dir/../.." && pwd)
 res_root="$(dirname "$form_root")/app_reservas"
 runtime="/tmp/kh11-staging-$(id -u)"
 project=kh11_staging
-form_image=sha256:888f20cd920645c5a066bea440661037575b82251e82dc93ee2840cc187082e0
-web_image=sha256:0fc2c5250b4c2608e814a1a8954332d5c7b9a016cd6c1bfe842240e66642a214
+# Candidatos KH-13.1, atribuibles por tag (kh13-candidato/*) además de por ID:
+# form_image = strapi construido en 17c3f8f (blob strapi/ idéntico al checkout; lockfile 4982f165… pasa la guarda :147)
+# web_image  = app/BFF construido en 840e2e7 (sirve como toolchain; el código ejecutado sale del snapshot)
+form_image=sha256:3535d56593fa6c8d6053df49cb477e5361364e3f3b4d7c48a7d3ac51a432409d
+web_image=sha256:5f4b8767d3575fd07ef320368c58bbd5ccf6ce7e17bdf065c6af6d5a82132858
 proxy_pid=''
 created_runtime=0
 project_started=0
