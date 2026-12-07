@@ -1,9 +1,9 @@
-# Índice de evidencias archivadas (KH-14.2 I0-00 · I0-R · I0.5)
+# Índice de evidencias archivadas (KH-14.2 I0-00 · I0-R · I0.5 · I0.6)
 
 Generado el 2026-12-07. Cada archivo .txt lleva su propio encabezado de procedencia (origen crudo,
 comando, commit de referencia y SHA-256 del origen). Los logs crudos completos quedan en
 `/tmp` y son reproducibles con los comandos de `BASELINE.md` §9, de este índice y de los scripts
-versionados en `i0.5/scripts/` (ver su README).
+versionados en `i0.5/scripts/` y `i0.6/scripts/` (ver sus README).
 
 | Archivo | Capa | Comando de origen | SHA-256 |
 |---|---|---|---|
@@ -27,3 +27,13 @@ versionados en `i0.5/scripts/` (ver su README).
 | `i0.5/scripts/diag-race-i05.mjs` | i0.5/scripts | `node diag-race-i05.mjs` desde el worktree (depende del harness aislado) | `092665c904dfe4d724d1030c56bbf99744f60deacb63a73e0d99e83d968d0c5d` |
 | `i0.5/scripts/gen-evidencias-i05.sh` | i0.5/scripts | `bash gen-evidencias-i05.sh` (redacta los .txt a partir de los logs de /tmp) | `e7d6fccf397fba9f5635fa604ced7221e96d5085298a9deef38f9988d7ef7b3f` |
 | `i0.5/v06-runtime-2026-12-07.txt` | i0.5 | `node --test tests/kh14-i05-v06-runtime.test.mjs` | `cec532d86991c38839b571f9e16b41ddfbb3d9baf67b57024df525da8b904019` |
+| `i0.6/node26-regresion-2026-12-07.txt` | i0.6 | `bash scripts/test-node26.sh` · `NODE26_IMAGE=negocio-formacion_app:latest bash scripts/test-node26.sh` | `e7d92fc461807ebca55699b77da9f712894962efd525173092c6866d07db20cf` |
+| `i0.6/d08-sonda-2026-12-07.txt` | i0.6 | `node --test tests/kh1406-d08-{pre,post}.mjs` (variantes generadas y borradas) · `npm test` ×4 | `3a80603d87a5b0aa77bab344e27bda9608ad87f2095cb064c7b48dc1c41b0e4b` |
+| `i0.6/staging-aislado-estudiante-2026-12-07.txt` | i0.6 | `bash scripts/kh11-staging/staging.sh up` · `node scripts/kh1406-lab-estudiante.mjs` · `E2E_BASE_URL=http://127.0.0.1:4338 E2E_STORAGE_STATE=… npx playwright test tests/e2e/learning-flows.spec.ts` | `e5ebf6f4cbf71066729a9849ce451fae62375d27a2aee1104b357cc5f72c0857` |
+| `i0.6/skips-y-verificadores-2026-12-07.txt` | i0.6 | `npx playwright test` (120) · `STAGING_ENV_FILE=/tmp/kh1406-staging-lab.env node scripts/verify-khNN-staging.mjs` | `c09145095c9208facc815391ce00691c53bd59eab2b95da9cf5f59bd7847e0ea` |
+| `i0.6/unicidad-proyecto-ruta-2026-12-07.txt` | i0.6 | `docker exec sostenibilidad_db psql … -d formacion` (producción, dry-run/aplicación/controles) · `bash` del SQL versionado en el laboratorio | `b45eb44f95b3c404d7a6ec535e5c645a9be27c9381927f30b89d69bcdcedf06a` |
+| `i0.6/regresion-final-2026-12-07.txt` | i0.6 | matriz de 5 capas: contenedor, anfitrión ×4, navegador y las tres puertas de viabilidad + 5.ª corrida tras el cierre documental | `d244c0e3679d030d249b7501a16b0c6ca20c50ec0fce992f0af20faf09016c26` |
+| `i0.6/scripts/gen-sonda-d08.py` | i0.6/scripts | `python3 gen-sonda-d08.py` (escribe las dos variantes de la sonda D-08) | `345bf5e8ec5122e4ad60981212142fe8fe271044ac99d17c7b8f38b48e54445b` |
+| `i0.6/scripts/kh1406-analisis-skips.cjs` | i0.6/scripts | `node kh1406-analisis-skips.cjs` (19 por viewport / 3 reales) | `2cf141e4d02e9cb3765b81060fe80771e2040fbda2e2cf8324a385f03f9a7ed5` |
+| `i0.6/scripts/kh1406-unicidad-lab.sh` | i0.6/scripts | `bash kh1406-unicidad-lab.sh` con el laboratorio arriba | `d818c8af8659fb8fc6887e02366872c4d5c6acbb67f93b2081750bdeb680f4fd` |
+| `i0.6/scripts/run-preview-4502.sh` | i0.6/scripts | `bash run-preview-4502.sh` (SSR del `dist` del worktree, solo lectura) | `55571f2476ead790cfa78ed9368a0c5b8e58c5ab99b25ce49d81fee31b64eb44` |

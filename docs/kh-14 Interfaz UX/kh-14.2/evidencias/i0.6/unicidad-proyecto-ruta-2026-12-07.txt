@@ -1,0 +1,116 @@
+# P6 · Duplicación de proyectos entre instancias: datos, unicidad, migración, rollback
+
+- Incremento: I0.6 — Estabilización técnica final (KH-14.2)
+- Rama de trabajo: `kh14.2-i06` · commits: `fcf2b55` (código derivado + índice + pruebas), artefacto versionado `scripts/kh1406-unicidad-proyecto-ruta.sql`
+- Origen crudo: `/tmp/kh1406-dryrun-out.txt`, `/tmp/kh1406-index-proof-out.txt`, `/tmp/kh1406-apply-b-out.txt`, `/tmp/kh1406-unicidad-lab.log` (script `evidencias/i0.6/scripts/kh1406-unicidad-lab.sh`)
+- Fecha de captura: 2026-12-07
+
+## 1. Estado de los datos ANTES de tocar nada (producción, solo lectura)
+
+```
+filas=0    duplicados=0    seq=19|is_called=true    indice=1
+```
+
+`proyectos_usuario` está vacía: el feature de rutas aún no tiene recorrido real, así que no hay
+duplicados que reconciliar ni relleno (`backfill`) que diseñar. El índice objetivo ya está aplicado
+(ver §4). La comprobación se repitió **al cierre de I0.6**, ya derribado el laboratorio, contra el
+mismo destino (`docker exec sostenibilidad_db psql -U <usuario> -d formacion`) y devolvió lo mismo
+(`/tmp/kh1406-prod-final-check.txt`):
+
+```
+filas=0 indice=1 seq=19|true duplicados=0
+```
+
+## 2. Regla de unicidad elegida (y por qué no una columna nueva)
+
+El dominio ya era «un proyecto por (estudiante, ruta)»: `iniciar_ruta` busca por
+`(subject_key, ruta_conocimiento)` antes de crear. Faltaba la garantía en la base, que es el único
+punto de acuerdo entre réplicas del SSR. En Strapi v5 la relación `ruta_conocimiento` vive en la
+tabla link `proyectos_usuario_ruta_conocimiento_lnk`, de modo que (sujeto, ruta) **no** puede
+expresarse como índice plano sin cambiar el modelo de datos. `metadata_json` sí es columna `jsonb`
+real de `proyectos_usuario` y `iniciar_ruta` escribe siempre `ruta_slug` en ella:
+
+```sql
+CREATE UNIQUE INDEX ux_proyectos_usuario_sujeto_ruta_activo
+  ON proyectos_usuario (subject_key, (metadata_json->>'ruta_slug'))
+  WHERE estado = 'activo' AND metadata_json ? 'ruta_slug';
+```
+
+Parcial por `estado='activo'`: un proyecto completado o cancelado no bloquea volver a iniciar la
+misma ruta, que es el comportamiento del producto.
+
+## 3. Código derivado en lugar de aleatorio (mitigación de la ventana)
+
+`src/lib/kh-projects-core.mjs` → `deriveRouteProjectCode(subjectKey, rutaSlug)`: clave determinista,
+independiente del reloj y distinguible. El endpoint `src/pages/api/mi-aprendizaje/rutas.ts` la
+escribe y **reutiliza el proyecto existente**; si la otra instancia perdió la carrera, responde
+idempotente en vez de reventar. Cuatro contratos nuevos, en `npm test`:
+
+```
+ok 1 - deriveRouteProjectCode es una clave determinista, independiente del reloj y distinguible
+ok 2 - iniciar_ruta escribe el codigo derivado y reutiliza el proyecto existente
+ok 3 - R-I05-02: la instancia que pierde la carrera responde idempotente, no 500, y no duplica
+ok 4 - guarda PM-07: iniciar_ruta no vuelve a un codigo aleatorio ni a un 500 en la carrera
+```
+
+La guarda 4 es anti-regresión: si alguien devuelve `codigo` aleatorio o un 500 en la carrera, la
+suite se pone en rojo.
+
+## 4. Migración ejecutada con controles (producción)
+
+1. **Dry-run** en transacción con `ROLLBACK`: `BEGIN → DO (precondiciones) → CREATE INDEX → DO
+   (comprobación) → ROLLBACK`, e índice resultante **idéntico** al previo (solo los 5 originales), y
+   secuencia sin moverse (`19|t`).
+2. **Aplicación** (`/tmp/kh1406-apply-b-out.txt`): `COMMIT` y estado final con
+   `ux_proyectos_usuario_sujeto_ruta_activo | CREATE UNIQUE INDEX … (subject_key, ((metadata_json ->>
+   'ruta_slug'::text))) WHERE ((estado)='activo' AND (metadata_json ? 'ruta_slug'))`.
+3. **Control negativo real** (después de aplicar): dos filas con el mismo par
+   → `ERROR: duplicate key value violates unique constraint
+   "ux_proyectos_usuario_sujeto_ruta_activo"` con
+   `DETAIL: Key (subject_key, (metadata_json ->> 'ruta_slug'))=(usr:i06-prueba, ruta-uno) already exists.`
+   y `exit_negativo=3`. Prueba insertada y retirada en transacción.
+4. **Control positivo**: dos rutas distintas del mismo sujeto → `pares_permitidos = 2`.
+5. **Secuencia**: los intentos fallidos y su `ROLLBACK` movieron
+   `proyectos_usuario_id_seq` de 19 a 23 (las secuencias no son transaccionales). Restaurada a
+   `19|t` con `setval(… , 19, true)`. Coste: seis ids sin usar, ninguna fila huérfana. Queda
+   registrado porque es el tipo de deriva que un cierre «sin avisos» esconde.
+
+## 5. Los mismos controles contra un esquema recién sincronizado (laboratorio)
+
+`/tmp/kh1406-unicidad-lab.log` ejecuta el **archivo versionado** contra la base del laboratorio,
+esquema creado por Strapi en ese momento (no la base de producción con años de deriva):
+
+| Paso | Resultado |
+|---|---|
+| 0. estado inicial | `filas proyectos_usuario = 0`; 5 índices, sin el de I0.6 |
+| 1. aplicar el script | `exit=0` |
+| 2. `pg_indexes` | `indexdef` idéntico al de producción |
+| 3. duplicar (SUB-lab, r1, activo) | `ERROR: duplicate key value violates unique constraint "ux_proyectos_usuario_sujeto_ruta_activo"` |
+| 4. exclusiones (r2 activo; dos r1 `completado`) | `filas admitidas en el intent = 3` → `filas tras el rollback = 0` |
+| 5. segunda aplicación | aborta: `El índice ya existe; esta migración no es idempotente a propósito (revisar antes de recrear)`, **exit 3** |
+| 6. rollback del script (`DROP INDEX`) | `indice restante = 0` |
+| 7. re-aplicar | `indice vivo = 1` |
+
+Es decir: el artefacto de migración corre sobre esquema limpio, discrimina como anuncia, se niega a
+aplicarse dos veces y su reversión es exactamente quitar la restricción.
+
+Nota de reproducibilidad: la base del laboratorio vive en **tmpfs** y se derribó al cerrar este
+incremento (`staging.sh down`), así que esas cinco filas de control ya no existen en ninguna parte. Lo
+que queda es el artefacto versionado y el script `evidencias/i0.6/scripts/kh1406-unicidad-lab.sh`, que
+repite los siete pasos contra un laboratorio recién subido. La restricción que **sí** persiste es la de
+producción (§4).
+
+## 6. Lo que queda pendiente de aprobación (no aplicado)
+
+`ux_proyectos_usuario_codigo` no vive solo en el SQL: lo crea el **bootstrap** de Strapi
+(`strapi/src/index.ts:28`, DDL crudo envuelto en `try/catch` que solo avisa). El índice nuevo de
+I0.6 **no** está en ese bootstrap: una instancia reconstruida desde cero quedaría sin la garantía,
+y con el `try/catch` del bootstrap el arranque seguiría «sano». Añadir la sentencia al bootstrap es
+una modificación del aprovisionamiento del modelo de datos y la autorización exige presentarla antes
+de aplicarla → **R-I06-01 / BH-I06-02**, con el texto exacto listo en
+`scripts/kh1406-unicidad-proyecto-ruta.sql`. Mientras no se apruebe, la garantía está en las bases
+existentes (producción y laboratorio), no en los entornos nuevos.
+
+Mientras tanto, la puerta `verify-kh13-staging.mjs` es el precedente de por qué esto importa: está
+escrita precisamente porque un `CREATE UNIQUE INDEX` que falla dentro del bootstrap deja el
+contenedor sano y la restricción ausente.

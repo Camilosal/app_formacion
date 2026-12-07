@@ -1,0 +1,92 @@
+# P4 · Staging aislado con cuenta de estudiante reproducible
+
+- Incremento: I0.6 — Estabilización técnica final (KH-14.2)
+- Rama de trabajo: `kh14.2-i06` · commits: `dbcc555` (seed + mint + config), `60e3691` (Documents API), `294f88d` (buscador rg/grep), `572d5d7` (anonimato explícito)
+- Origen crudo: `/tmp/kh1406-lab-up3.log`, `docker logs kh11_staging-formacion-1`, `/tmp/kh1406-playwright-lab.log`, corrida final de `learning-flows` (22:41 UTC)
+- Comandos: `bash scripts/kh11-staging/staging.sh up` · `node scripts/kh1406-lab-estudiante.mjs` · `E2E_BASE_URL=http://127.0.0.1:4338 E2E_STORAGE_STATE=/tmp/kh1406-storage-state.json npx playwright test tests/e2e/learning-flows.spec.ts`
+- Fecha de captura: 2026-12-07
+
+## Qué es el entorno
+
+La pila `scripts/kh11-staging/` (KH-11) es un staging **aislado por construcción**: ancla con
+`network_mode: none`, imágenes fijadas, Postgres en tmpfs (`kh11_formacion_test`:15432), Redis
+propio, puertos solo loopback (Formación 4338, Reservas 4339, Strapi 4348) y secretos en
+`/tmp/kh11-staging-<uid>/fixture.env` (0600). No toca `formacion_strapi` ni `formacion_web`.
+Verificado tras la última integración:
+
+```
+$ bash scripts/kh11-staging/staging.sh status     # desde el checkout dueño del runtime
+kh11_staging-ancla-1        Up 46 minutes
+kh11_staging-formacion-1    Up 46 minutes            (imagen sha256:3535d56593fa…, node /runner.cjs)
+kh11_staging-formacion_db-1 Up 46 minutes (healthy)  postgres:16-alpine
+kh11_staging-formacion_redis-1 Up 46 minutes         redis:7-alpine
+kh11_staging-reservas{,-db,-redis}-1  Up / healthy
+Línea base: Formación main: c3955b7d8d835c18414067d77712c2e3528f7246 · Reservas main: 10b181579f57…
+```
+
+La guarda de propiedad funciona: invocado desde el worktree, `status` responde
+`La marca del staging no coincide con este checkout.` y no actúa sobre el runtime ajeno. La línea
+base del laboratorio es `c3955b7`; el commit posterior de la rama (`572d5d7`) solo cambia una spec
+de Playwright, no el código servido, así que la evidencia de sesión sigue perteneciendo al artefacto
+en ejecución.
+
+## Fixture reproducible: viaje completo de estudiante
+
+Sembrado **dentro del arranque** del laboratorio (`scripts/kh11-staging/formacion.cjs`,
+`seedStudentJourney`), no en un script suelto: si el laboratorio arranca, el viaje existe. Es
+idempotente (`findMany` + crear si falta) y se ejecuta con `status: 'published'` donde el
+content-type tiene draft & publish.
+
+```
+KH1406-ESTUDIANTE {"email":"estudiante.i06@kh11.invalid","subjectKey":"SUB-6c4f14c5449d44ae",
+"programa":"kh1406-curso-estudiante","primeraLeccion":"kh1406-leccion-uno",
+"matricula":"MAT-KH1406-I06","concesion":"KHO-KH1406-I06"}
+READY-KH11-FORMACION
+```
+
+El seed afirma su propio contrato: `assert.match(estudiante.subject_key, /^SUB-[a-f0-9]+$/)` —la
+identidad la genera el lifecycle de `estudiante`, no la prueba.
+
+## Cuenta de prueba: la sesión solo se escribe si funciona
+
+`scripts/kh1406-lab-estudiante.mjs` firma el payload SSO con `KH11_LAB_SSO`, canjea
+`GET /auth/sso` (302 + cookie `kh11_staging_session`), **verifica** el destino y solo entonces
+escribe el estado de Playwright (0600):
+
+```
+KH1406-SESION cookie=kh11_staging_session dominio=127.0.0.1 verificado=/mi-aprendizaje:200+retomar estado=/tmp/kh1406-storage-state.json
+```
+
+Si el tablero no muestra la tarjeta «Retomar lección» apuntando a
+`/aula/kh1406-curso-estudiante/kh1406-leccion-uno`, el script muere **sin** producir el archivo: no
+hay forma de que una sesión inservible llegue a la suite.
+
+## Prueba en navegador (los 3 casos que nunca habían corrido)
+
+```
+✓ [desktop] learning-flows.spec.ts:4  › anonymous /mi-aprendizaje redirects to portal authentication
+✓ [desktop] learning-flows.spec.ts:15 › portal login page renders the SSO landing without external auto-redirect
+✓ [desktop] learning-flows.spec.ts:23 › student continue-learning card targets the last curso
+✓ [tablet] …   ✓ [mobile] …
+9 passed (29.6s)
+```
+
+## Dos defectos que el propio laboratorio delató (disciplina PM-09)
+
+1. `docs(...).find is not a function` — primer borrador del seed. La Documents API de Strapi v5
+   expone `findMany`; no `find`. El laboratorio tumbó el arranque completo y el fix va en commit
+   aparte (`60e3691`), no disfrazado dentro del seed.
+2. Al dar sesión al tablero, la prueba de **anonimato** empezó a responder 200: `storageState` en
+   `use` también alimenta el fixture `request` de Playwright. Corregido pidiendo un contexto
+   explícitamente anónimo (`572d5d7`). El verde dejó de ser ciego: sin sesión la prueba salto
+   declarado; con sesión, la tarjeta y el `href` se comprueban.
+
+## Cierre del entorno (posterior a las capturas de arriba)
+
+`bash scripts/kh11-staging/staging.sh down` desde el checkout dueño del runtime, ejecutado al emitir
+este incremento: los **7** contenedores quedaron retirados y el mensaje del script confirma
+«Staging detenido; sus datos sintéticos temporales fueron eliminados» (`/tmp/kh1406-lab-down.log`).
+El directorio de secretos `/tmp/kh11-staging-<uid>` desapareció con la pila. La base del estudiante
+vivía en tmpfs, así que su viaje entero se perdió al derribar: eso es correcto en un laboratorio y es
+la razón de sembrarlo **dentro del arranque**, porque `staging.sh up` lo devuelve tal cual. La pila de
+producción no fue tocada: `formacion_web` y `formacion_strapi` siguen `Up (healthy)`.

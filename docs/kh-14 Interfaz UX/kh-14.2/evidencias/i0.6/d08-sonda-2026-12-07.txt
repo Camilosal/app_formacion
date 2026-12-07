@@ -1,0 +1,63 @@
+# P3 · D-08 corregido por causa raíz y con verde que sabe fallar
+
+- Incremento: I0.6 — Estabilización técnica final (KH-14.2)
+- Rama de trabajo: `kh14.2-i06` · commit de la corrección: `4b84d63` (`tests/e2e-portal-ux-playwright.test.mjs`)
+- Origen crudo: `/tmp/kh1406-d08-sonda.log`, `/tmp/kh1406-npmtest-{1,2,3,4}.log`, `/tmp/kh1405-npmtest-2.log` (el fallo original)
+- Comandos: `node --test tests/kh1406-d08-{pre,post}.mjs` (sondas temporales) · `npm test` ×4
+- Fecha de captura: 2026-12-07
+
+## Causa raíz (no es un defecto del portapapeles)
+
+`ResourceSharePanel.astro` tiene gatillo `async`: escribe el aviso **después** de
+`await navigator.clipboard.writeText(...)` (o del respaldo con `execCommand`). La prueba hacía
+`page.click('#share-modal [data-share-copy]')` y leía `textContent` en la línea siguiente, de modo
+que la lectura competía con la escritura. Bajo la carga de `npm test` perdía la carrera; aislada,
+pasaba. En I0.5 se observó 1 vez en 4 corridas (registro `evidencias/i0.5/regresion-npmtest-…`,
+R-I05-04 / BH-I05-03). La corrección espera la condición real:
+
+```js
+await page.waitForFunction(
+  () => (/Enlace copiado|Copia manual:/).test((document.getElementById('share-copy-estado')?.textContent || '').trim()),
+  null, { timeout: 5000 },
+);
+```
+
+Misma familia que D-07: condición en lugar de tiempo fijo. El mensaje de aserción ahora dice qué
+rama faltó.
+
+## Sonda determinista (PM-09: el verde tiene que poder fallar)
+
+Cuatro corridas verdes no prueban la corrección: si el flakes aparecía 1 de cada 4, la probabilidad
+de no verlo en cuatro corridas con el código roto es ~32 %. Se reprodujo la condición **a
+propósito** sobre el mismo fixture: se inyectó un retardo de 600 ms a
+`navigator.clipboard.writeText` con `page.addInitScript` y se corrieron dos variantes generadas
+desde el repositorio (`evidencias/i0.6/scripts/gen-sonda-d08.py`; las variantes se borraron después
+y no forman parte del árbol):
+
+```
+## variante pre-fix (4b84d63^) — lectura inmediata
+        The input did not match the regular expression /Enlace copiado/. Input:
+      actual: ''
+not ok 1 - E2E navegador (Playwright): PDF muestras existentes, barra lateral, tabs, lightbox y portafolio
+# tests 1 / pass 0 / fail 1
+
+## variante post-fix (actual) — waitForFunction
+ok 1 - E2E navegador (Playwright): PDF muestras existentes, barra lateral, tabs, lightbox y portafolio
+# tests 1 / pass 1 / fail 0
+```
+
+Mismo servidor aislado, mismo PDF, mismo retardo: la variante anterior a la corrección cae con
+`actual: ''` —exactamente el síntoma de I0.5— y la actual pasa. La corrección ataca la causa, no el
+síntoma.
+
+## Regresión bajo carga, después del fix
+
+| Corrida `npm test` (anfitrión, Node 22.23.4) | tests | pass | fail | duración | suite de D-08 |
+|---|---|---|---|---|---|
+| 1 | 452 | 452 | 0 | 109 s | `ok 37 - E2E navegador (Playwright): PDF muestras…` |
+| 2 | 452 | 452 | 0 | 114 s | verde |
+| 3 | 452 | 452 | 0 | 96 s | verde |
+| 4 | 452 | 452 | 0 | 111 s | verde |
+
+`# skipped 0` en las cuatro: ninguna prueba se escondió detrás de un salto. 1 808 ejecuciones de
+prueba sin fallos. Cerrado **R-I05-04 / D-08**; BH-I05-03 queda resuelto.

@@ -29,3 +29,13 @@ Datos: 16 épicas, 40 historias, 135 referencias originales únicas, 61 dependen
 - Evidencias archivadas en el repo: **evidencias/** (`i0-00/`, `i0-r/`, `i0.5/`), con índice y SHA-256 en **evidencias/README.md**.
 - Acta y propuesta de cierre: **ACTA-I0.5.md** → GI05 **PASS con limitaciones**, pendiente de firma del promotor. Riesgos residuales en el addendum I0.5 de **PM-08-Riesgos-Decisiones.md** (R-I05-01…R-I05-04).
 - Producción no desplegada; I1 no iniciado. MANIFEST.sha256 regenerado con PM-11, ACTA-I0.5 y las evidencias.
+
+## Estado 2026-12-07 (incremento I0.6 — estabilización técnica final)
+
+- **I0.5 aceptado** por el promotor con sus limitaciones y autorizado **I0.6** como incremento acotado antes de abrir I1, con siete mandatos (integración, Node 26, D-08, staging aislado, pruebas omitidas y verificadores, duplicación entre instancias, regresión).
+- Ejecutado en la rama `kh14.2-i06` (worktree `.kh1406-wt`, base `69d4432`) e integrado en `main` **local**; `origin/main` no fue empujado. Registro en capa fechada: **PM-11-Registro-Ejecucion.md** §6–§7.
+- Resultados: regresión **447/447** dentro de la imagen que se despliega (Node v26.14.0) y **452/452** cuatro veces en el anfitrión; navegador **98/0/22** sin regresión; D-08 corregido con sonda que demuestra que la prueba puede fallar; las 3 SKIP que eran deuda real corrieron con cuenta de estudiante en el laboratorio kh11-staging; unicidad de proyectos cerrada en la base con índice único parcial aplicado y validado.
+- Correcciones al registro anterior: la puerta de viabilidad son **15** controles (no 20) y **19** de las 22 SKIP eran saltos por viewport ya verdes en otro proyecto (no deuda).
+- Evidencias en **evidencias/i0.6/** (6 archivos + 4 scripts versionados), índice actualizado en **evidencias/README.md**.
+- Acta y propuesta: **ACTA-I0.6.md** → GI06 **PASS con tres puntos abiertos** (correo de bienvenida como bloqueante de lanzamiento, BH-I06-01 verificadores de staging, BH-I06-02 **pendiente de aprobación**: aprovisionar el índice en el bootstrap de Strapi). Riesgos en el addendum I0.6 de **PM-08-Riesgos-Decisiones.md**.
+- Producción no desplegada, laboratorio derribado tras las capturas, I1 no iniciado. MANIFEST.sha256 regenerado con PM-08, PM-11, ACTA-I0.6 y las evidencias de I0.6.
