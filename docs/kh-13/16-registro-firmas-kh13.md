@@ -16,9 +16,9 @@
 
 | # | Acto | Evidencia requerida | Firmante | Estado |
 |---|---|---|---|---|
-| C-1 | Aceptar el **alcance inicial** de KH-13.1 y qué DA-02…08 le aplican | acta de alcance con qué incluye/excluye, dominios, contrato, riesgos y diferimientos | DIR (+TEC/JUR) | Ver §2.1 |
+| C-1 | Aceptar el **alcance inicial** de KH-13.1 y qué DA-02…08 le aplican | [17-acta §1–§6](17-acta-aceptacion-alcance-kh13-1.md) con qué incluye/excluye, dominios, contrato, riesgos y diferimientos | DIR (+TEC/JUR) | **Firmado 2026-12-07** |
 | C-2 | Designar **titulares y suplentes** de todos los roles | [15-acta §2/§8](15-acta-designacion-titulares-kh13.md) | DIR | **Firmado 2026-12-07** |
-| C-3 | Aprobar el **diseño técnico mínimo** (doc 09): autonomía de dominios, entradas, ACL, versiones, PQR, compatibilidad de autoridades | [09-diseno-tecnico-minimo.md](09-diseno-tecnico-minimo.md) | DIR (+TEC) | Ver §2.1 |
+| C-3 | Aprobar el **diseño técnico mínimo** (doc 09): autonomía de dominios, entradas, ACL, versiones, PQR, compatibilidad de autoridades | [17-acta §7](17-acta-aceptacion-alcance-kh13-1.md), sobre el blob `1782ac2…` del [09](09-diseno-tecnico-minimo.md) | DIR (+TEC) | **Firmado 2026-12-07**; contrapartida TEC vacía |
 | C-4 | Aceptar el **laboratorio y la línea base** con su defecto diferido (navegador, bilaterales) | E-13E-13, E-13E-16, E-13E-19 | DIR/QA/TEC | Diferido aceptado |
 | C-5 | Aceptar la **procedencia imagen↔commit** con el límite (i) | E-13E-18, E-13E-19 | DIR/TEC | Acreditada con límite |
 | C-6 | Decidir el **riesgo de checkout Wompi Sandbox** | decisión A, `wompi.ts:71-77` y `:93-95` leídos en producción | DIR | **Firmado 2026-12-07** (E-13E-24) |
@@ -29,8 +29,8 @@
 
 | Acto | Nombre | Firma | Fecha |
 |---|---|---|---|
-| C-1 Alcance inicial de KH-13.1 | ____________ | ____________ | ________ |
-| C-3 Diseño técnico mínimo (doc 09) | ____________ | ____________ | ________ |
+| C-1 Alcance inicial de KH-13.1 | Camilo Saldarriaga | firmado en [17-acta §9](17-acta-aceptacion-alcance-kh13-1.md) | 2026-12-07 |
+| C-3 Diseño técnico mínimo (doc 09) | Camilo Saldarriaga | firmado en [17-acta §9](17-acta-aceptacion-alcance-kh13-1.md), blob `1782ac2…` | 2026-12-07 |
 
 ## 3. Gates de lanzamiento
 
