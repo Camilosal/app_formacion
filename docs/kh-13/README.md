@@ -831,8 +831,8 @@ DA-01: nomenclatura KH-13 adoptada en la solicitud, queda incorporar y aprobar e
 |---|---|---|---|
 | G0 documental | Siete insumos, nomenclatura y diagnóstico coherentes | Plan y referencias versionadas | Elaborado; incorporación pendiente |
 | GN-0 | Operador, vendedor, régimen, tratamientos, naturaleza de oferta y alcance identificados | DN aprobadas por responsables, inventarios | Pendiente |
-| GN-1 | ADR-011, diseño físico, permisos, contratos y políticas/procedimientos del alcance aprobados | Actas, matrices, plan staging y rollback | Pendiente; no autoriza automáticamente producción |
-| GN-2 | Controles técnicos/operativos aplicables verificados | Resultados T/NC/TEC13 y MCN por alcance; KH-11/12 efectivos | Pendiente |
+| GN-1 | ADR-011, diseño físico, permisos, contratos y políticas/procedimientos del alcance aprobados | Actas, matrices, plan staging y rollback | **Aprobada con límite para el núcleo aditivo** ([18-acta](18-acta-go-produccion-kh13-1.md), 2026-12-07); el resto del epic y la producción siguen sujetos a sus actos |
+| GN-2 | Controles técnicos/operativos aplicables verificados | Resultados T/NC/TEC13 y MCN por alcance; KH-11/12 efectivos | **Aprobada con límite para el núcleo aditivo**; los 64 controles MCN/DN sin dictamen, diferidos a GN-3/GN-4 |
 | GN-3 | Publicación informativa: contenido, privacidad, accesibilidad, contacto y atención aplicables | Acta de divulgación, ventas desactivadas si no autorizadas | Pendiente |
 | GN-4 | Comercialización: oferta legal, aceptación, pago real autorizado, entrega, soporte, factura, devolución y conciliación | Pruebas completas y aprobación independiente de operación comercial | NO-GO hasta evidencia |
 | GN-5 | Nuevas rutas, actores, tratamientos e integraciones validados individualmente | Clasificación y contratos; aprobación de cada alcance | Pendiente según ampliación |

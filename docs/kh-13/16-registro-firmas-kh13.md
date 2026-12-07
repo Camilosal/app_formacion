@@ -39,8 +39,8 @@ Firmar un gate autoriza **ese** acto y ninguno siguiente.
 | Gate | Qué se autoriza al firmar | Evidencia mínima | Firmante | Estado |
 |---|---|---|---|---|
 | GN-0 | Que operador, vendedores, clasificación de oferta, tratamientos y responsables están identificados | DN-01/02/03/06 firmadas por responsable habilitado; inventarios | DIR (+JUR/DAT) | Sin firmar — **bloquea con competencia externa** |
-| GN-1 | ADR-011 aplicable, diseño físico, permisos, políticas y plan de pruebas/rollback | actas, matrices, plan staging y rollback | DIR/TEC/JUR | Sin firmar |
-| GN-2 | Controles técnicos y operativos aplicables verificados | resultados T/NC/TEC13, regresión KH-11/12, puerta en verde | DIR/QA/TEC | Sin firmar |
+| GN-1 | ADR-011 aplicable, diseño físico, permisos, políticas y plan de pruebas/rollback | actas, matrices, plan staging y rollback | DIR/TEC/JUR | **Firmada con límite 2026-12-07** ([18-acta](18-acta-go-produccion-kh13-1.md) casilla 1) |
+| GN-2 | Controles técnicos y operativos aplicables verificados | resultados T/NC/TEC13, regresión KH-11/12, puerta en verde | DIR/QA/TEC | **Firmada con límite 2026-12-07** ([18-acta](18-acta-go-produccion-kh13-1.md) casilla 2); 64 controles MCN/DN sin dictamen |
 | GN-3 | **Publicar el lector informativo** (abrir `KH13_EDITORIAL_PUBLIC_ENABLED`) | veracidad, privacidad, accesibilidad, contacto; prueba de flag | DIR/ED/JUR | Sin firmar — acto separado del GO de despliegue |
 | GN-4 | **Comercializar**: oferta, aceptación, pasarela real, PQR, factura, devoluciones | DN-01/02/04/05/08 firmadas; `WOMPI_ONLINE_ENABLED` decidido con respaldo previo | DIR/COM/FIN/JUR | Sin firmar |
 | GN-5 | Nuevas rutas, actores, tratamientos o integraciones | clasificación y contratos por alcance | DIR/DAT/PED | No aplica aún |
@@ -72,7 +72,7 @@ Cada uno es irreversible en sus efectos y **no** se desprende de ninguna firma a
 
 | Acto | Precondición | Nombre | Firma | Fecha |
 |---|---|---|---|---|
-| Desplegar KH-13.1 en producción (sync aditivo) | pre-vuelo medido; `pg_dump -Fc` previo verificado; rollback del §C-7 vigente | ________ | ________ | ________ |
+| Desplegar KH-13.1 en producción (sync aditivo) | pre-vuelo medido (E-13E-26); `pg_dump -Fc` previo **verificado**; rollback del §C-7 vigente | Camilo Saldarriaga | autorizado **con precondición de respaldo**, [18-acta](18-acta-go-produccion-kh13-1.md) casilla 3 | 2026-12-07 |
 | Aceptar el resultado del sync (4 tablas + 3 índices en `pg_indexes`) | re-medición post-arranque por pipeline, no por log | ________ | ________ | ________ |
 | Abrir el lector público (GN-3) | gate GN-3 firmado | ________ | ________ | ________ |
 | Fijar `WOMPI_ONLINE_ENABLED` o habilitar cobro (GN-4) | gate GN-4 firmado + respaldo previo | ________ | ________ | ________ |
@@ -82,18 +82,22 @@ Cada uno es irreversible en sus efectos y **no** se desprende de ninguna firma a
 
 | Riesgo | Estado hoy | Caduca en | Nombre | Fecha |
 |---|---|---|---|---|
-| RH-13-11 (`err?.message` en ramas 500) | aceptado diferido | KH-13.7.02 | ________ | ______ |
-| RH-13-12 (relación `revision_vigente` sin mantenimiento) | aceptado diferido | KH-13.8 o lector que la pueble | ________ | ______ |
-| RH-13-13 (puerta fail-fast: un rojo reporta una causa) | aceptado diferido | próximo endurecimiento de la puerta | ________ | ______ |
-| RH-13-14 (rama 409 no ejecutada en trayectoria real) | aceptado diferido | suite de concurrencia | ________ | ______ |
-| 5 pruebas de navegador canceladas (`ProcessSingleton`) | defecto ambiental aceptado | KH-13.7.02 / KH-13.8.02 | ________ | ______ |
-| Escenarios Strapi/PostgreSQL bilaterales | bloqueados/omitidos | GN-2 | ________ | ______ |
+| RH-13-11 (`err?.message` en ramas 500) | aceptado diferido | KH-13.7.02 | Camilo Saldarriaga (bloque, §6.1) | 2026-12-07 |
+| RH-13-12 (relación `revision_vigente` sin mantenimiento) | aceptado diferido | KH-13.8 o lector que la pueble | Camilo Saldarriaga (bloque, §6.1) | 2026-12-07 |
+| RH-13-13 (puerta fail-fast: un rojo reporta una causa) | aceptado diferido | próximo endurecimiento de la puerta | Camilo Saldarriaga (bloque, §6.1) | 2026-12-07 |
+| RH-13-14 (rama 409 no ejecutada en trayectoria real) | aceptado diferido | suite de concurrencia | Camilo Saldarriaga (bloque, §6.1) | 2026-12-07 |
+| 5 pruebas de navegador canceladas (`ProcessSingleton`) | defecto ambiental aceptado | KH-13.7.02 / KH-13.8.02 | Camilo Saldarriaga (bloque, §6.1) | 2026-12-07 |
+| Escenarios Strapi/PostgreSQL bilaterales | bloqueados/omitidos | GN-2 → queda en KH-13.7.02/13.8 por la casilla 1 del 18-acta | Camilo Saldarriaga (bloque, §6.1) | 2026-12-07 |
 
-## 7. Orden crítico sugerido
+### 6.1 Firma en bloque de los diferidos
 
-1. C-1 y C-3 (este instrumento, §2.1) → habilitan hablar de "alcance aprobado" en vez de asumirlo.
-2. GN-1 con permisos y políticas del alcance.
-3. Pre-vuelo + despliegue aditivo con flag off (§5, dos primeras filas) → núcleo instalado sin exponer publicación.
-4. GN-0 con las DN *externas* resueltas por profesional habilitado.
-5. GN-2 (incluye cerrar los diferidos de §6).
-6. GN-3 para publicar; GN-4 para cobrar. Ninguna de las dos se desprende de 3.
+Las seis filas se firman juntas y una sola vez: son el mismo acto de voluntad (Dirección acepta el riesgo con motivo, dueño y caducidad), ya consignado en [15-acta §6](15-acta-designacion-titulares-kh13.md) y reafirmado en la casilla 1 de la [18-acta](18-acta-go-produccion-kh13-1.md). Firmarlas fila por fila sería burocracia sin información nueva. Lo que **no** cubre esta firma: cerrarlas. Cada fila conserva su caducidad en la columna correspondiente, y dos de ellas (navegador y bilaterales) vuelven a ser bloqueantes en KH-13.7.02 y KH-13.8.
+
+## 7. Orden crítico — estado al 2026-12-07
+
+1. C-1 y C-3 → **hecho** ([17-acta](17-acta-aceptacion-alcance-kh13-1.md)).
+2. GN-1 → **hecho con límite** ([18-acta](18-acta-go-produccion-kh13-1.md) casilla 1).
+3. Pre-vuelo medido → **hecho** (E-13E-26). Despliegue aditivo con flag off → **autorizado con precondición de respaldo** (§5, casilla 3 del 18-acta); pendiente de ejecutar, no de firmar.
+4. GN-2 → **hecho con límite** (casilla 2); el dictamen de los 64 controles queda en GN-3/GN-4.
+5. GN-0 con las DN *externas* resueltas por profesional habilitado → **pendiente, y es el único frente que no depende de este repo**.
+6. GN-3 para publicar; GN-4 para cobrar. Ninguna se desprende de lo anterior.
