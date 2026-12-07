@@ -4,7 +4,7 @@ interface Props {
   titulo: string; cuerpo: string; clave?: string; familia?: string;
   estado?: string; vigente?: boolean; numero?: number;
 }
-const { titulo, cuerpo, clave, familia, estado = 'publicada', vigente = false, numero } = Astro.props;
+const { titulo, cuerpo, clave, familia, estado = 'borrador', vigente = false, numero } = Astro.props;
 ---
 <article class="prose max-w-none">
   <header class="mb-4">
