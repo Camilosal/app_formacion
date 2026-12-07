@@ -63,6 +63,28 @@ async function assertUnicaVigente(articuloDocumentId: string | null, currentDocI
   if (conflicto) throwValidation('Ya existe una revisión vigente para este artículo.');
 }
 
+/**
+ * Unicidad (articulo, numero) — spec §2.2. Mismo criterio del precedente `version-recurso`
+ * con `semver`: se compara por el documentId resuelto (relación o campo denormalizado), de
+ * modo que una creación por relación o por `articulo_document_id` cae en la misma serie.
+ * Falla cerrado si el artículo no se puede resolver y se pretende fijar un numero.
+ */
+async function assertNumeroUnico(articuloDocumentId: string | null, numero: unknown, currentDocId: string | null) {
+  const n = Number(numero);
+  if (!Number.isInteger(n)) return; // el schema exige el entero; aquí solo se protege la serie
+  if (!articuloDocumentId) {
+    throwValidation('No se puede fijar el numero de una revisión sin artículo asociado (unique (articulo, numero)).');
+  }
+  const repetidas = await strapi.db.query(UID).findMany({
+    where: { articulo_document_id: articuloDocumentId, numero: n },
+    select: ['id', 'documentId'],
+    limit: 2,
+  });
+  if (repetidas.some((row: any) => !currentDocId || row.documentId !== currentDocId)) {
+    throwValidation(`Ya existe la revisión ${n} para el artículo ${articuloDocumentId} (unique (articulo, numero)).`);
+  }
+}
+
 export default {
   async beforeCreate(event: any) {
     const data = event.params?.data || {};
@@ -71,6 +93,8 @@ export default {
     if (articuloDocumentId && !data.articulo_document_id) data.articulo_document_id = articuloDocumentId;
     // única vigente por artículo
     if (Boolean(data.es_vigente)) await assertUnicaVigente(articuloDocumentId, null);
+    // Unique por (articulo, numero) — spec §2.2: el numero es secuencial por artículo.
+    await assertNumeroUnico(articuloDocumentId, data.numero, null);
   },
   async beforeUpdate(event: any) {
     const data = event.params?.data || {};
@@ -87,6 +111,18 @@ export default {
     // Backfill del campo denormalizado solo en filas mutables (las inmutables no se tocan).
     if (!isInmutable(current) && articuloDocumentId && !data.articulo_document_id) {
       data.articulo_document_id = articuloDocumentId;
+    }
+  },
+  /**
+   * Spec §2.2: el lifecycle rechaza también el `delete` de revisiones publicadas
+   * (o aprobadas con digest). Corregir = crear la revisión siguiente, nunca borrar historia.
+   */
+  async beforeDelete(event: any) {
+    const current = await loadCurrent(event);
+    if (isInmutable(current)) {
+      throwValidation(
+        'No se puede eliminar una revisión publicada (o aprobada con digest): es inmutable. Cree una revisión nueva con el numero siguiente.',
+      );
     }
   },
 };

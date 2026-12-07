@@ -21,6 +21,13 @@ test('sanitize: elimina script, handlers y URLs peligrosas', () => {
   assert.ok(/Hola/.test(clean));
 });
 
+test('sanitize: elimina handlers escritos con barra (<svg/onload=…>)', () => {
+  const clean = sanitizeCuerpo('<svg/onload=alert(1)>ok');
+  assert.ok(!/onload\s*=/i.test(clean));
+  assert.ok(!/onload/i.test(clean));
+  assert.ok(/ok/.test(clean));
+});
+
 test('digest: canónico e idéntico para cuerpos semánticamente iguales', () => {
   const a = 'Sembrar   café\n\ncon sombra.';
   const b = 'Sembrar café con sombra.';

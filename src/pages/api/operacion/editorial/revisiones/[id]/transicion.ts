@@ -11,6 +11,11 @@ const AUDIT_POR_ACCION: Record<string, string> = {
   ARCHIVE: 'archivo_articulo',
 };
 
+/** Strapi señaliza el documento ausente con 404 en el error del helper REST (src/lib/strapi.ts). */
+function esNotFound(err: any): boolean {
+  return /HTTP 404/.test(String(err?.message || ''));
+}
+
 export const POST: APIRoute = async ({ request, params }) => {
   const auth = await requireOperator(request);
   if (!auth.ok) return auth.response;
@@ -22,8 +27,15 @@ export const POST: APIRoute = async ({ request, params }) => {
   const accion = String(body.accion || '').trim().toUpperCase();
   const motivo = body.motivo ? String(body.motivo) : '';
   const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+  let rev: any;
   try {
-    const rev: any = (await strapiFetchOne('revisiones-articulo', id)).data;
+    // Strapi 404 = revisión inexistente: se traduce a 404 propio del envelope, no a 500.
+    rev = (await strapiFetchOne('revisiones-articulo', id)).data;
+  } catch (err: any) {
+    if (esNotFound(err)) return opJson({ ok: false, error: 'Revisión no encontrada' }, 404);
+    return opJson({ ok: false, error: err?.message || 'Error cargando la revisión' }, 500);
+  }
+  try {
     const v = validateTransition({
       estado: rev.estado, accion,
       actorRoles: auth.session.editorialRoles || [], actorUsername: auth.session.username,
@@ -55,19 +67,50 @@ export const POST: APIRoute = async ({ request, params }) => {
       patch.aprobador = auth.session.username;
       patch.publicada_at = new Date().toISOString();
     }
+    // Archivar la vigente la retira en el mismo paso (spec §4 paso 7); es_vigente es mutable.
+    if (accion === 'ARCHIVE') patch.es_vigente = false;
     const updated = await strapiUpdate('revisiones-articulo', id, patch);
 
-    // Reversión completa del patch (estado, lock y metadatos de transición).
-    const revertir = async () => {
-      await strapiUpdate('revisiones-articulo', id, {
-        estado: rev.estado,
-        lock_version: Number(rev.lock_version),
-        motivo: rev.motivo ?? null,
-        aprobador: rev.aprobador ?? null,
-        publicada_at: rev.publicada_at ?? null,
-        ...(accion === 'APPROVE' ? { digest: rev.digest ?? null } : {}),
-      }).catch(() => {});
+    // Reversión en DOS escrituras. La fila ya transicionada puede estar inmutable
+    // (aprobada con digest) y su lifecycle solo admite claves de workflow, así que mezclar
+    // `digest` en el mismo patch provocaba un 400 que anulaba la reversión (R15):
+    // (a) workflow/estado al valor previo, (b) `digest` al valor previo solo si esta
+    // transición lo escribió, ya con la fila mutable. Nunca `digest` en (a).
+    const revertir = async (): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        await strapiUpdate('revisiones-articulo', id, {
+          estado: rev.estado,
+          lock_version: Number(rev.lock_version),
+          motivo: rev.motivo ?? null,
+          aprobador: rev.aprobador ?? null,
+          publicada_at: rev.publicada_at ?? null,
+          ...(accion === 'ARCHIVE' ? { es_vigente: rev.es_vigente ?? false } : {}),
+        });
+        if (patch.digest) await strapiUpdate('revisiones-articulo', id, { digest: rev.digest ?? null });
+        return { ok: true };
+      } catch (err: any) {
+        return { ok: false, error: err?.message || 'la reversión fue rechazada' };
+      }
     };
+
+    // La bitácora es append-only: se registra el retiro en vez de borrar la entrada previa.
+    const registrarRetiro = async (motivoRetiro: string) => {
+      await strapiCreate('registros-editoriales', buildAuditEntry({
+        accion: 'retiro_articulo',
+        actorUsername: auth.session.username, actorRole: auth.session.role,
+        clave,
+        estadoAnterior: v.nextEstado, estadoNuevo: rev.estado,
+        motivo: motivoRetiro,
+        metadata: { numero: rev.numero, lock_version: Number(rev.lock_version), revertida: true },
+      })).catch(() => {});
+    };
+
+    // Si la reversión misma falla, NO se afirma que la transición fue revertida.
+    const falloReversion = (error: string) => opJson({
+      ok: false,
+      code: 'reversion_fallida',
+      error: `Fallo la transición y no se pudo revertir (${error}); revise el estado de la revisión antes de reintentar`,
+    }, 500);
 
     // Auditoría estricta: si falla, se revierte la transición.
     try {
@@ -78,8 +121,15 @@ export const POST: APIRoute = async ({ request, params }) => {
         estadoAnterior: rev.estado, estadoNuevo: v.nextEstado, motivo,
         metadata: { numero: rev.numero, lock_version: patch.lock_version, digest: patch.digest || rev.digest || null },
       }));
-    } catch (auditErr) {
-      await revertir();
+    } catch (auditErr: any) {
+      const r = await revertir();
+      if (!r.ok) {
+        console.error('[kh13][transicion] reversión fallida tras fallo de auditoría', {
+          revision: id, accion, error: r.error, auditoria: auditErr?.message || 'error',
+        });
+        await registrarRetiro(`Auditoría fallida y reversión incompleta: ${r.error}`);
+        return falloReversion(r.error || 'error');
+      }
       return opJson({ ok: false, error: 'Fallo la auditoría; transición revertida' }, 500);
     }
 
@@ -92,16 +142,17 @@ export const POST: APIRoute = async ({ request, params }) => {
         });
         if (!promo?.ok) throw new Error(promo?.error || 'promoción rechazada');
       } catch (promoErr: any) {
-        await revertir();
-        // La bitácora es append-only: se registra el retiro en vez de borrar la entrada de publicación.
-        await strapiCreate('registros-editoriales', buildAuditEntry({
-          accion: 'retiro_articulo',
-          actorUsername: auth.session.username, actorRole: auth.session.role,
-          clave,
-          estadoAnterior: v.nextEstado, estadoNuevo: rev.estado,
-          motivo: `Promoción de vigente fallida: ${promoErr?.message || 'error'}`,
-          metadata: { numero: rev.numero, lock_version: Number(rev.lock_version), revertida: true },
-        })).catch(() => {});
+        const r = await revertir();
+        await registrarRetiro(
+          `Promoción de vigente fallida: ${promoErr?.message || 'error'}`
+          + (r.ok ? '' : ` (reversión incompleta: ${r.error})`),
+        );
+        if (!r.ok) {
+          console.error('[kh13][transicion] reversión fallida tras fallo de promoción', {
+            revision: id, accion, error: r.error, promocion: promoErr?.message || 'error',
+          });
+          return falloReversion(r.error || 'error');
+        }
         return opJson(
           { ok: false, error: `Fallo la promoción de vigente; publicación revertida (${promoErr?.message || 'error'})` },
           409,

@@ -38,8 +38,9 @@ export function sanitizeCuerpo(raw) {
   s = s.replace(/<\s*(script|style)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
   // Elimina cualquier etiqueta script/style huérfana.
   s = s.replace(/<\s*\/?\s*(script|style)\b[^>]*>/gi, '');
-  // Elimina atributos de evento on*="...".
-  s = s.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  // Elimina atributos de evento on*="...". El separador admite barra para cerrar el
+  // vector <svg/onload=…> y variantes (<a href=x/onerror=…>), donde no hay espacio.
+  s = s.replace(/[\s/]on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   // Neutraliza URLs peligrosas en href/src.
   s = s.replace(/(href|src)\s*=\s*("|')?\s*(javascript|data)\s*:[^"'>\s]*("|')?/gi, '$1="#"');
   return s.trim();
@@ -145,7 +146,7 @@ export function buildNuevaRevision({ articuloClave, numero, titulo, resumen, cue
     data: {
       numero: n,
       titulo: String(titulo || '').trim(),
-      resumen: resumen === undefined ? null : String(resumen),
+      resumen: (resumen === undefined || resumen === null) ? null : String(resumen),
       cuerpo: sanitizeCuerpo(cuerpo),
       estado: 'borrador',
       es_vigente: false,

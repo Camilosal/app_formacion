@@ -12,7 +12,15 @@ export const PUT: APIRoute = async ({ request, params }) => {
   let body: Record<string, any>;
   try { body = await request.json(); } catch { return opJson({ ok: false, error: 'JSON inválido' }, 400); }
   try {
-    const actual = (await strapiFetchOne('revisiones-articulo', id)).data as any;
+    let actual: any;
+    try {
+      // Strapi 404: documento inexistente, que debe salir como 404 del envelope y no
+      // burbujear como 500 (strapiFetchOne lanza antes de la rama nula del core).
+      actual = (await strapiFetchOne('revisiones-articulo', id)).data;
+    } catch (err: any) {
+      if (/HTTP 404/.test(String(err?.message || ''))) return opJson({ ok: false, error: 'Revisión no encontrada' }, 404);
+      throw err;
+    }
     const r = buildEdicionBorrador({ actual, campos: body, lockVersion: Number(body.lock_version) });
     if (!r.ok) return opJson({ ok: false, error: r.error, ...(r.code ? { code: r.code } : {}) }, r.status);
     const updated = await strapiUpdate('revisiones-articulo', id, r.data);

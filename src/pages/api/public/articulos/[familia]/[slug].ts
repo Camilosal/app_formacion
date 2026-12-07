@@ -37,8 +37,12 @@ export const GET: APIRoute = async ({ params }) => {
         canonical: canonicalUrl({ familia, slug }),
       },
     });
-  } catch {
-    // Nunca se filtra información de borradores/privados ante error.
+  } catch (err: any) {
+    // Nunca se filtra información de borradores/privados ante error: la respuesta sigue
+    // siendo 404 opaca, pero el fallo de consulta queda observable en el log del servidor.
+    console.warn('[kh13][publico] fallo de consulta Strapi en la proyección pública', {
+      familia, slug, error: err?.message || 'error',
+    });
     return json({ ok: false, error: 'no_encontrado' }, 404);
   }
 };

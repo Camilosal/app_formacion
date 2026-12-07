@@ -15,8 +15,14 @@ export const POST: APIRoute = async ({ request, params }) => {
     const arts = await strapiFetch('articulos-editoriales', { filters: { clave } });
     const art: any = arts.data?.[0];
     if (!art) return opJson({ ok: false, error: 'Artículo no encontrado' }, 404);
-    const existentes = await strapiFetch('revisiones-articulo', { filters: { articulo_document_id: art.documentId } });
-    const numero = (existentes.data?.length || 0) + 1;
+    // Secuencia por MÁXIMO, no por conteo: la lista trae página de 50 y el conteo
+    // reproduciría un numero ya usado (unique (articulo, numero), spec §2.2).
+    const ultimas = await strapiFetch('revisiones-articulo', {
+      filters: { articulo_document_id: art.documentId },
+      sort: 'numero:desc',
+      pagination: { page: 1, pageSize: 1 },
+    });
+    const numero = (Number(ultimas.data?.[0]?.numero) || 0) + 1;
     const built = buildNuevaRevision({
       articuloClave: clave, numero, titulo: body.titulo || art.titulo,
       resumen: body.resumen, cuerpo: body.cuerpo, autorUsername: auth.session.username,
