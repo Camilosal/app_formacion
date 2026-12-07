@@ -79,7 +79,12 @@ test.describe('explorar · filtros simplificados', () => {
       enGrupos += await group.locator('a.ui-card').count();
     }
     expect(enGrupos, 'cada grupo muestra sus tarjetas').toBeGreaterThan(0);
-    expect(await page.locator('main a.ui-card').count(), 'ninguna tarjeta queda fuera de un grupo').toBe(enGrupos);
+    // Las rutas destacadas viven en su propia sección editorial, no en un grupo por categoría.
+    const destacadas = await page.locator('main section[aria-labelledby="explorar-rutas-title"] a.ui-card').count();
+    expect(
+      await page.locator('main a.ui-card').count(),
+      'ninguna tarjeta queda fuera de un grupo o de rutas destacadas',
+    ).toBe(enGrupos + destacadas);
   });
 
   test('a retired filter still narrows the catalog through a deep link and stays removable', async ({ page }) => {
