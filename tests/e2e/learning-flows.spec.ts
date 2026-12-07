@@ -19,5 +19,16 @@ test('portal login page renders the SSO landing without external auto-redirect',
 test('student continue-learning card targets the last curso', async ({ page }) => {
   test.skip(!process.env.E2E_STORAGE_STATE, 'set E2E_STORAGE_STATE with a student session (staging role matrix)');
   await page.goto('/mi-aprendizaje');
-  await expect(page.locator('body')).toContainText(/Continuar|Aula/i);
+  // KH-14.2 I0.6 (P4): sin sesión el SSR redirige al portal de Reservas, y esa interfaz también dice
+  // «Continuar». Afirmar solo el texto habría dado verde con una cookie inválida; se comprueba primero
+  // que la sesión fue aceptada y que la tarjeta es la de retomar, no el estado vacío.
+  expect(new URL(page.url()).pathname, `sesión de estudiante no aceptada: ${page.url()}`).toBe('/mi-aprendizaje');
+  const card = page.locator('section[aria-labelledby="continue-learning-title"]');
+  await expect(
+    card,
+    'la cuenta de prueba necesita un curso vigente con lecciones (fixture kh1406-lab-estudiante)',
+  ).toBeVisible();
+  await expect(card.locator('#continue-learning-title')).not.toBeEmpty();
+  const href = await card.locator('a.ui-button').getAttribute('href');
+  expect(href, 'retomar debe llevar a una lección del aula').toMatch(/^\/aula\/[^/]+\/[^/]+$/);
 });
