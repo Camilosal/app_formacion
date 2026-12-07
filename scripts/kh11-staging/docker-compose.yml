@@ -33,6 +33,11 @@ services:
       POSTGRES_DB: kh11_formacion_test
       POSTGRES_HOST_AUTH_METHOD: trust
       HOME: /tmp
+      # El servidor arranca en 15432 (command:). Sin PGPORT, un `psql` dentro del contenedor busca el
+      # socket .s.PGSQL.5432 y falla; la puerta KH-13 consulta pg_isready/pg_indexes con
+      # `docker exec <db> psql -U ... -d ...` sin argumentos de puerto. El entrypoint oficial usa
+      # "${PGPORT:-5432}" también para el servidor temporal del initdb, así que init y consultas coinciden.
+      PGPORT: '15432'
     tmpfs:
       - /var/lib/postgresql/data:rw,nosuid,nodev,uid=70,gid=70,mode=0700,size=256m
       - /var/run/postgresql:rw,nosuid,nodev,uid=70,gid=70,size=8m
@@ -143,6 +148,11 @@ services:
     environment:
       HOME: /tmp
       KH11_LAB_DATABASE: kh11_formacion_test
+      # Lo que la puerta KH-13 lee con `docker exec printenv`: el destino que sirve este contenedor
+      # (APP_URL, origen 4338 publicado por el relay) y el estado EFECTIVO del flag de publicación.
+      # formacion.cjs los vuelve a fijar en el proceso del front con estos mismos valores.
+      APP_URL: http://127.0.0.1:4338
+      KH13_EDITORIAL_PUBLIC_ENABLED: 'false'
     tmpfs:
       - /tmp:rw,nosuid,nodev,uid=${KH11_STAGING_UID},gid=${KH11_STAGING_GID},size=192m
     volumes:

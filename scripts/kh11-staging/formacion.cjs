@@ -102,6 +102,11 @@ async function main() {
     front = childNode('/workspace/dist/server/entry.mjs', {
       ...process.env, NODE_ENV: 'production', APP_ENV: 'staging', HOST: '127.0.0.1', PORT: '15600',
       APP_URL: 'http://127.0.0.1:4338', STRAPI_URL: 'http://127.0.0.1:15552', STRAPI_TOKEN: token.accessKey,
+      // Estado EXPLÍCITO del flag de publicación del lector (runbook KH-13 §3.3: apagado por defecto,
+      // y el BFF solo lo considera activo si vale exactamente 'true'). Se hereda del entorno del
+      // contenedor si está declarado —así el `printenv` que lee la puerta y el valor con el que corre
+      // el proceso no pueden discrepar— y si falta se fija 'false', que es el default de `.env.example`.
+      KH13_EDITORIAL_PUBLIC_ENABLED: process.env.KH13_EDITORIAL_PUBLIC_ENABLED ?? 'false',
       REDIS_URL: 'redis://127.0.0.1:16379', REDIS_KEY_PREFIX: 'kh11_staging:', PRIVATE_FILES_DIR: '/tmp/kh11-private',
       RESERVAS_API_URL: 'http://127.0.0.1:15626', RESERVAS_PUBLIC_URL: 'http://127.0.0.1:4339',
       RESERVAS_SYNC_TOKEN: process.env.KH11_LAB_SYNC, ADMIN_USER: 'kh11-operador', ADMIN_PASS: process.env.KH11_LAB_ADMIN_PASS,
