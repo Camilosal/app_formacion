@@ -118,3 +118,20 @@ test('publicación exige flag activo', () => {
   assert.equal(on.ok, true);
   assert.equal(on.nextEstado, 'publicada');
 });
+
+test('assertArticleCapability: deniega por defecto y permite con rol correcto', async () => {
+  // Import dinámico porque el helper es .ts; se ejercita vía el build/registro del repo.
+  // Aquí validamos la lógica subyacente que el helper delega:
+  const { hasArticleCapability, ARTICLE_CAPABILITIES } = await import('../src/lib/kh13-editorial-core.mjs');
+  const { normalizeEditorialRoles } = await import('../src/lib/kh-governance-core.mjs');
+
+  const sessionAutor = { role: 'operador', editorialRoles: ['autor_productor'] };
+  const sessionRevisor = { role: 'revisor', editorialRoles: ['revisor'] };
+
+  const rolesAutor = normalizeEditorialRoles(sessionAutor);
+  const rolesRevisor = normalizeEditorialRoles(sessionRevisor);
+
+  assert.equal(hasArticleCapability(rolesAutor, ARTICLE_CAPABILITIES.CREATE_DRAFT), true);
+  assert.equal(hasArticleCapability(rolesAutor, ARTICLE_CAPABILITIES.APPROVE), false);
+  assert.equal(hasArticleCapability(rolesRevisor, ARTICLE_CAPABILITIES.APPROVE), true);
+});
