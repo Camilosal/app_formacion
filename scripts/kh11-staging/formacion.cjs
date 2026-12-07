@@ -91,13 +91,14 @@ const ESTUDIANTE_LAB = 'estudiante.i06@kh11.invalid';
 
 async function seedStudentJourney(app) {
   const docs = (name) => app.documents(`api::${name}.${name}`);
+  // La Documents API de Strapi v5 expone findMany (no find): devuelve el arreglo de documentos.
   const ensure = async (name, filters, data, publish) => {
-    const found = await docs(name).find({ filters });
+    const found = await docs(name).findMany({ filters });
     if (found.length) return found[0];
     return publish ? docs(name).create({ data, status: 'published' }) : docs(name).create({ data });
   };
 
-  const marca = (await docs('marca-origen').find({ filters: { slug: 'iwage_granja' } }))[0] || null;
+  const marca = (await docs('marca-origen').findMany({ filters: { slug: 'iwage_granja' } }))[0] || null;
   const estudiante = await ensure('estudiante', { email: ESTUDIANTE_LAB }, {
     nombre: 'Estudiante de Prueba I0.6', email: ESTUDIANTE_LAB,
   });
