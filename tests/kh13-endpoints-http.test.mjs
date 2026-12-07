@@ -273,8 +273,17 @@ describe(
     let strapiAuthRejected = 0;
     /** Llamadas a `/api/*` aceptadas con el bearer esperado: prueba de que la app sí autentica. */
     let strapiAuthAccepted = 0;
-    /** Inyección de fallos sobre el Strapi simulado (auditoría / promoción). */
-    const faults = { auditFailTimes: 0, promotionFailTimes: 0 };
+    /** Inyección de fallos sobre el Strapi simulado (auditoría / promoción / carrera de índice). */
+    const faults = {
+      auditFailTimes: 0,
+      promotionFailTimes: 0,
+      // `revisionDuplicateNumeroTimes`: la perdedora de la carrera choca contra el índice UNIQUE
+      //   uq_revisiones_articulo_numero (strapi/src/index.ts:72-74) → 500 con la firma de PG.
+      // `revisionCreateBoomTimes`: un 500 SIN firma (cualquier otro fallo del POST) → debe seguir
+      //   siendo 500; es la guarda de que F1 no degrada otros errores a 409.
+      revisionDuplicateNumeroTimes: 0,
+      revisionCreateBoomTimes: 0,
+    };
     /** Todas las respuestas observadas por la suite, para el invariante no-store. */
     let observedResponses = 0;
 
@@ -464,6 +473,30 @@ describe(
             if (!data.slug) data.slug = slugify(data.titulo);
           }
           if (col === 'revisiones-articulo') {
+            // Carrera perdida (RH-13-08): el POST llega tarde, el INSERT choca contra el índice
+            // UNIQUE por (articulo_document_id, numero) y Strapi lo devuelve dentro del 500. Se
+            // SIEMBRA el texto tal como lo emite PostgreSQL (`rh-lab-report.md` §5) y no se crea
+            // la fila: es exactamente el caso que antes del fix salía como 500 crudo.
+            if (faults.revisionDuplicateNumeroTimes > 0) {
+              faults.revisionDuplicateNumeroTimes -= 1;
+              return send(500, {
+                data: null,
+                error: {
+                  status: 500,
+                  name: 'InternalServerError',
+                  message: 'duplicate key value violates unique constraint "uq_revisiones_articulo_numero"',
+                },
+              });
+            }
+            // 500 genérico SIN firma: cualquier otro fallo del POST. La ruta debe seguir
+            // respondiéndolo 500 (F1 no degrada otros errores a 409).
+            if (faults.revisionCreateBoomTimes > 0) {
+              faults.revisionCreateBoomTimes -= 1;
+              return send(500, {
+                data: null,
+                error: { status: 500, name: 'InternalServerError', message: 'Internal Server Error' },
+              });
+            }
             if (!String(data.autor || '').trim()) return send(400, { error: { message: 'revision-articulo requiere autor.' } });
             // Espejo de la ruta de escritura: `buildNuevaRevision`/`buildEdicionBorrador` sanean
             // ANTES de persistir (src/lib/kh13-editorial-core.mjs:150 y :172). El falso aplica el
@@ -1281,6 +1314,63 @@ describe(
         assert.equal(revisionDe('rev-ay108-1').lock_version, 2, 'lock_version restaurado');
       } finally {
         faults.promotionFailTimes = 0;
+      }
+    });
+
+    test('E-16b carrera perdida contra uq_revisiones_articulo_numero → 409 conflicto_concurrencia (y un 500 sin firma sigue siendo 500)', async () => {
+      const article = store['articulos-editoriales'].find((a) => a.clave === 'AY-101');
+      assert.ok(article, 'semilla AY-101 presente');
+      const filasAntes = store['revisiones-articulo'].length;
+      const bitacoraAntes = store['registros-editoriales'].filter((r) => r.recurso_slug === 'AY-101').length;
+
+      // (1) La firma del duplicado: la ruta debe responder 409 con el code canónico del ciclo
+      // (src/lib/kh13-editorial-core.mjs:73-79), nunca el 500 crudo con el texto de PostgreSQL.
+      faults.revisionDuplicateNumeroTimes = 1;
+      try {
+        const r = await call('flag-off', OP.nuevaRevision('AY-101'), {
+          method: 'POST', user: 'autor_productor', body: { titulo: 'Carrera perdida', cuerpo: '<p>x</p>' },
+        });
+        assert.equal(r.status, 409, `la carrera perdida debe ser 409, llegó ${r.status}: ${JSON.stringify(r.data)}`);
+        assert.equal(r.data.ok, false);
+        assert.equal(r.data.code, 'conflicto_concurrencia');
+        assert.ok(!/duplicate key|uq_revisiones_articulo_numero/i.test(r.data.error), 'el texto crudo de PG no se filtra al cliente');
+        assert.equal(store['revisiones-articulo'].length, filasAntes, 'el perdedor de la carrera no crea fila');
+        assert.equal(
+          store['registros-editoriales'].filter((x) => x.recurso_slug === 'AY-101').length,
+          bitacoraAntes,
+          'sin fila no hay bitácora de creacion_revision',
+        );
+
+        // F1 exige también que la causa QUEDE ESCRITA: el 500 de Strapi no la registraba en ningún
+        // sitio consultable por el operador. La stderr del servidor Astro de la suite va a un
+        // fichero (before(): stdio ['ignore', fd, fd]), así que aquí se comprueba de verdad.
+        const logOff = baseFor('flag-off').log;
+        let registro = '';
+        for (let i = 0; i < 20 && !/uq_revisiones_articulo_numero/.test(registro); i += 1) {
+          registro = fs.readFileSync(logOff, 'utf8');
+          if (!/uq_revisiones_articulo_numero/.test(registro)) await new Promise((r) => setTimeout(r, 50));
+        }
+        assert.match(
+          registro,
+          /\[kh13\]\[revisiones\][\s\S]*uq_revisiones_articulo_numero/,
+          'la carrera perdida debe quedar registrada en el log del proceso con la causa',
+        );
+      } finally {
+        faults.revisionDuplicateNumeroTimes = 0;
+      }
+
+      // (2) Un 500 sin la firma NO se degrada a 409: se conserva el comportamiento previo.
+      faults.revisionCreateBoomTimes = 1;
+      try {
+        const otro = await call('flag-off', OP.nuevaRevision('AY-104'), {
+          method: 'POST', user: 'autor_productor', body: { titulo: 'Fallo ajeno', cuerpo: '<p>y</p>' },
+        });
+        assert.equal(otro.status, 500, `un 500 sin firma debe seguir siendo 500, llegó ${otro.status}`);
+        assert.equal(otro.data.ok, false);
+        assert.equal(otro.data.code, undefined, 'sin firma no hay code de conflicto');
+        assert.equal(store['revisiones-articulo'].length, filasAntes, 'el 500 tampoco crea fila');
+      } finally {
+        faults.revisionCreateBoomTimes = 0;
       }
     });
 
