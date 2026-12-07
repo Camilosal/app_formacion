@@ -69,6 +69,12 @@ export default {
       `CREATE UNIQUE INDEX IF NOT EXISTS ux_articulos_editoriales_clave
        ON articulos_editoriales (clave)
        WHERE clave IS NOT NULL`,
+      // VE-01 (KH-13.1-R1): unicidad por IDENTIDAD canónica (AY-01 y AY-001 son la
+      // misma fila lógica). La columna la mantiene el lifecycle del artículo.
+      // Producción tiene cero filas en estas tablas: no hace falta backfill.
+      `CREATE UNIQUE INDEX IF NOT EXISTS ux_articulos_editoriales_clave_canonica
+       ON articulos_editoriales (clave_canonica)
+       WHERE clave_canonica IS NOT NULL`,
       `CREATE UNIQUE INDEX IF NOT EXISTS uq_revisiones_articulo_numero
        ON revisiones_articulo (articulo_document_id, numero)
        WHERE articulo_document_id IS NOT NULL`,
@@ -85,10 +91,19 @@ export default {
        END $$`,
     ];
 
+    // VE-01: el índice de identidad canónica es crítico — sin él, `AY-01` y `AY-001`
+    // pueden coexistir como dos documentos y su fallo NO se degrada a un warn silencioso.
+    const ddlCriticas = [/ux_articulos_editoriales_clave_canonica(?!\w)/];
     for (const sql of ddlStatements) {
       try {
         await knex.raw(sql);
       } catch (err: any) {
+        if (ddlCriticas.some((re) => re.test(sql))) {
+          strapi.log.error(
+            `[kh-13 bootstrap] DDL CRÍTICO falló: la unicidad canónica de articulos_editoriales queda sin garantizar. ${err?.message || err}`,
+          );
+          throw err;
+        }
         strapi.log.warn(`[kh-02 bootstrap] DDL omitido o pendiente: ${err?.message || err}`);
       }
     }

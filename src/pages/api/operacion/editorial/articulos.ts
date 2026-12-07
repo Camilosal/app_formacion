@@ -35,7 +35,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!v.ok) return opJson({ ok: false, error: v.error }, 400);
   try {
     const created = await strapiCreate('articulos-editoriales', {
-      clave: v.clave, familia: v.familia, idioma: body.idioma || 'es',
+      clave: v.clave, clave_canonica: v.clave_canonica, familia: v.familia, idioma: body.idioma || 'es',
       titulo: String(body.titulo || '').trim(), slug: body.slug || undefined,
       alias_json: body.alias_json || null,
       audiencia: normalizarAudiencia(body.audiencia).join(', ') || null,

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { assertArticleCapability, opJson, requireOperator } from '../../../../../../lib/editorial-auth';
 import { ARTICLE_CAPABILITIES, buildNuevaRevision, buildAuditEntry } from '../../../../../../lib/kh13-editorial-core.mjs';
+import { canonizarClaveEditorial } from '../../../../../../lib/kh13-editorial-taxonomia.mjs';
 import { strapiCreate, strapiFetch } from '../../../../../../lib/strapi';
 
 /**
@@ -55,8 +56,15 @@ export const POST: APIRoute = async ({ request, params }) => {
   let body: Record<string, any>;
   try { body = await request.json(); } catch { return opJson({ ok: false, error: 'JSON inválido' }, 400); }
   try {
-    const arts = await strapiFetch('articulos-editoriales', { filters: { clave } });
-    const art: any = arts.data?.[0];
+    let arts = await strapiFetch('articulos-editoriales', { filters: { clave } });
+    let art: any = arts.data?.[0];
+    // VE-01: sin coincidencia exacta, buscar por identidad canónica (AY-001 encuentra
+    // a la fila guardada como AY-01 y al revés) para no desdoblar el documento.
+    const canon = canonizarClaveEditorial(clave);
+    if (!art && canon && canon !== clave) {
+      arts = await strapiFetch('articulos-editoriales', { filters: { clave_canonica: canon } });
+      art = arts.data?.[0];
+    }
     if (!art) return opJson({ ok: false, error: 'Artículo no encontrado' }, 404);
     // Secuencia por MÁXIMO, no por conteo: la lista trae página de 50 y el conteo
     // reproduciría un numero ya usado (unique (articulo, numero), spec §2.2).

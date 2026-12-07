@@ -166,6 +166,14 @@ const INDICES_KH13 = [
     predicados: ['clave IS NOT NULL'],
   },
   {
+    // VE-01 (KH-13.1-R1): identidad canónica — sin este índice, `AY-01` y `AY-001`
+    // pueden coexistir como dos documentos.
+    nombre: 'ux_articulos_editoriales_clave_canonica',
+    tabla: 'articulos_editoriales',
+    columnas: ['clave_canonica'],
+    predicados: ['clave_canonica IS NOT NULL'],
+  },
+  {
     nombre: 'uq_revisiones_articulo_numero',
     tabla: 'revisiones_articulo',
     columnas: ['articulo_document_id', 'numero'],

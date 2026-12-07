@@ -12,7 +12,16 @@ const FAMILIA_POR_PREFIJO = Object.fromEntries(
   Object.entries(PREFIJO_POR_FAMILIA).map(([fam, pref]) => [pref, fam]),
 );
 
-const CLAVE_RE = /^([A-Z]{2,3})-(\d{3})$/;
+// VE-01 (KH-13.1-R1): identificador editorial = dos representaciones, UNA identidad.
+//  - Forma externa: tal como la escribe la AMC (p. ej. `AY-01`); se conserva verbatim
+//    en `clave`. Prohibido renumerar documentos originales.
+//  - Identidad canónica: `PREFIJO-NNN` con el número relleno a tres dígitos
+//    (`AY-01` -> `AY-001`). Toda comparación de unicidad usa esta forma.
+// Acepta 2 o 3 dígitos y nada más: 1 dígito, 4 dígitos, sin guion o prefijo
+// desconocido siguen siendo inválidos (después de la normalización recortar+mayúsculas).
+// La AMC usa 2 dígitos en 162 de sus 170 identificadores; con la regla antigua
+// (`\d{3}`) el importador no podía ingerir el inventario real.
+const CLAVE_RE = /^([A-Z]{2,3})-(\d{2,3})$/;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function clean(v) {
@@ -25,16 +34,27 @@ export function familiaDeClave(clave) {
   return FAMILIA_POR_PREFIJO[m[1]] || null;
 }
 
+/**
+ * Forma canónica (`PREFIJO-NNN`) de un identificador válido, o null si no lo es.
+ * `AY-01` y `AY-001` canonizan a `AY-001`: son el mismo documento, nunca dos.
+ */
+export function canonizarClaveEditorial(clave) {
+  const m = CLAVE_RE.exec(clean(clave).toUpperCase());
+  if (!m) return null;
+  if (!FAMILIA_POR_PREFIJO[m[1]]) return null;
+  return `${m[1]}-${m[2].padStart(3, '0')}`;
+}
+
 export function validarClaveEditorial(clave, familia) {
   const c = clean(clave).toUpperCase();
   const m = CLAVE_RE.exec(c);
-  if (!m) return { ok: false, error: 'clave inválida; usa formato PREFIJO-NNN (ej. AY-042)' };
+  if (!m) return { ok: false, error: 'clave inválida; usa formato PREFIJO-NN o PREFIJO-NNN (ej. AY-042)' };
   const famDerivada = FAMILIA_POR_PREFIJO[m[1]];
   if (!famDerivada) return { ok: false, error: `prefijo desconocido en clave "${c}"` };
   if (familia && clean(familia).toLowerCase() !== famDerivada) {
     return { ok: false, error: `la clave "${c}" no corresponde a la familia "${familia}"` };
   }
-  return { ok: true, clave: c, familia: famDerivada };
+  return { ok: true, clave: c, clave_canonica: `${m[1]}-${m[2].padStart(3, '0')}`, familia: famDerivada };
 }
 
 export function validarSlugEditorial(slug) {

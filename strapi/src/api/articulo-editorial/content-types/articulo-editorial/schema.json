@@ -10,6 +10,7 @@
   "options": { "draftAndPublish": false },
   "attributes": {
     "clave": { "type": "string", "required": true, "unique": true },
+    "clave_canonica": { "type": "string", "unique": true },
     "familia": {
       "type": "enumeration",
       "enum": ["ayuda", "institucional", "glosario", "politica", "novedad"],

@@ -68,6 +68,15 @@ const INDICES_KH13 = [
     fuente: 'strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json:12',
   },
   {
+    // VE-01 (KH-13.1-R1): identidad canónica (AY-01 == AY-001). La columna la mantiene
+    // el lifecycle; el índice es su garantia en PG.
+    nombre: 'ux_articulos_editoriales_clave_canonica',
+    coleccion: 'articulos_editoriales',
+    atributos: ['clave_canonica'],
+    predicado: ['clave_canonica'],
+    fuente: 'beforeCreate en strapi/src/api/articulo-editorial/content-types/articulo-editorial/lifecycles.ts',
+  },
+  {
     nombre: 'uq_revisiones_articulo_numero',
     coleccion: 'revisiones_articulo',
     atributos: ['articulo_document_id', 'numero'],
@@ -124,7 +133,7 @@ test('RH-13-07: el Dockerfile copia los JSON y después afirma que dist/src/comp
   );
 });
 
-test('RH-13-08: los tres índices UNIQUE de KH-13 están en el array ddlStatements del bootstrap', () => {
+test('RH-13-08: los índices UNIQUE de KH-13 están en el array ddlStatements del bootstrap', () => {
   for (const { nombre, coleccion, atributos, predicado, atributoVigente } of INDICES_KH13) {
     const esquema = esquemaDe(coleccion);
     const sql = sentenciaDe(nombre);
@@ -203,4 +212,31 @@ test('RH-13-07: ningún unique declarado en KH-13 queda inerte sin su índice cr
       assert.ok(cubierto, `${coleccion}.${atributo} declara unique:true sin índice UNIQUE en ddlStatements (unique inerte)`);
     }
   }
+});
+
+// VE-01 (KH-13.1-R1): validador, lifecycle de Strapi y bootstrap forman UNA sola regla.
+// Strapi no puede importar el módulo de la app, así que la copia literal del lifecycle se
+// vigila estáticamente: si alguien cambia el regex en un árbol y no en el otro, esto se rompe.
+test('VE-01: la regla de clave del lifecycle de Strapi es idéntica a la del validador', () => {
+  const taxonomia = read('src/lib/kh13-editorial-taxonomia.mjs');
+  const lifecycles = read('strapi/src/api/articulo-editorial/content-types/articulo-editorial/lifecycles.ts');
+  const regexDe = (fuente) => (fuente.match(/const CLAVE_RE = (\/[^\n]*?\/);/) || [])[1];
+  assert.ok(regexDe(taxonomia), 'el validador debe declarar CLAVE_RE como literal');
+  assert.ok(regexDe(lifecycles), 'el lifecycle debe declarar CLAVE_RE como literal (misma forma)');
+  assert.equal(regexDe(lifecycles), regexDe(taxonomia), 'la regex de clave del lifecycle divergió del validador');
+  assert.match(taxonomia, /canonizarClaveEditorial/, 'el validador debe exponer la forma canónica');
+  assert.match(lifecycles, /data\.clave_canonica\s*=\s*canon/, 'beforeCreate debe mantener la columna canónica');
+});
+
+test('VE-01: el índice canónico es crítico en el bootstrap (su fallo no se degrada a warn)', () => {
+  assert.match(
+    bootstrap,
+    /ddlCriticas[\s\S]{0,200}ux_articulos_editoriales_clave_canonica/,
+    'ux_articulos_editoriales_clave_canonica debe estar marcado como DDL crítica',
+  );
+  assert.match(
+    bootstrap,
+    /ddlCriticas\.some[\s\S]{0,400}?strapi\.log\.error[\s\S]{0,200}?throw err;/,
+    'la rama crítica debe registrar el error y abortar el bootstrap (nunca degradar a warn)',
+  );
 });
