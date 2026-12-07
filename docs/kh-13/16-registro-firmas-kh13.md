@@ -75,7 +75,8 @@ Cada uno es irreversible en sus efectos y **no** se desprende de ninguna firma a
 | Desplegar KH-13.1 en producción (sync aditivo) | pre-vuelo medido (E-13E-26); `pg_dump -Fc` previo **verificado**; rollback del §C-7 vigente | Camilo Saldarriaga | autorizado **con precondición de respaldo**, [18-acta](18-acta-go-produccion-kh13-1.md) casilla 3 | 2026-12-07 |
 | Aceptar el resultado del sync (4 tablas + 3 índices en `pg_indexes`) | re-medición post-arranque por lectura de la base, no por log — **hecha**: 154→158 tablas, 0 perdidas, 654→674 índices, huella `f734ec42…`, 0 filas | Camilo Saldarriaga | aceptado con la medición del §5.1 en la mano | 2026-12-07 |
 | Abrir el lector público (GN-3) | gate GN-3 firmado | ________ | ________ | ________ |
-| Fijar `WOMPI_ONLINE_ENABLED` o habilitar cobro (GN-4) | gate GN-4 firmado + respaldo previo | ________ | ________ | ________ |
+| Fijar `WOMPI_ONLINE_ENABLED=false` en Reservas (apagar, no encender) | orden expresa de Dirección, ensayo sandbox previo (E-13E-29) y línea 399 del `.env` registrada como única reversión | Camilo Saldarriaga | **ejecutado y medido** — E-13E-30 | 2026-12-07 |
+| Habilitar cobro real (`true` con credencial `prod`) = GN-4 | gate GN-4 firmado + respaldo previo + endpoint de notificaciones del ambiente productivo registrado | ________ | ________ | ________ |
 | Ejecutar rollback | motivo registrado; ninguna colección ajena tocada | ________ | ________ | ________ |
 
 ### 5.1 Constancia de ejecución del despliegue (2026-12-07, UTC)
