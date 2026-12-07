@@ -1,0 +1,99 @@
+# REGISTRO-FIRMAS-13 · KH-13 — Instrumento de firma de los actos pendientes
+
+- **Fecha de apertura:** 2026-12-07 · **Base:** `c5926c9` (main)
+- **Propósito:** dejar listos, en un solo lugar y con la misma forma del [15-acta](15-acta-designacion-titulares-kh13.md), **todos** los actos que requieren firma para llegar al GO de producción y para los gates de lanzamiento. Nada de lo de abajo está firmado salvo que la casilla tenga nombre y fecha.
+- **Autoridad para firmar:** el titular de gate designado en el §2 del acta (DIR), o el rol que se indica cuando la competencia es otra. Los agentes y herramientas **no** firman ([README §3](README.md)).
+
+## 1. Protocolo de firma
+
+1. Firmar en la casilla, con nombre y fecha ISO. Si el acto cambia de alcance, se firma acta nueva; no se edita la firma anterior.
+2. Cada firma exige su **evidencia previa**: si la columna de evidencia está vacía o dice *pendiente*, firmar sería declarar algo no observado.
+3. Después de firmar, el ciclo abre una fila en [GATE-KH-13-EVIDENCIAS.md](GATE-KH-13-EVIDENCIAS.md) que cita el commit del acto y reproduce los límites. La firma sin fila de evidencia no aparece en el registro.
+4. El registro de evidencias **no contiene secretos, datos personales ni transacciones** ([`:3`](GATE-KH-13-EVIDENCIAS.md)), así que el nombre de quien firma vive aquí y en el acta, nunca en la fila `E-13E-NN`.
+5. **Diferir también se firma**: una fila en *diferido con motivo y responsable* es un acto válido; el silencio no lo es.
+
+## 2. Condiciones de entrada del gate (KH-13.1)
+
+| # | Acto | Evidencia requerida | Firmante | Estado |
+|---|---|---|---|---|
+| C-1 | Aceptar el **alcance inicial** de KH-13.1 y qué DA-02…08 le aplican | acta de alcance con qué incluye/excluye, dominios, contrato, riesgos y diferimientos | DIR (+TEC/JUR) | Ver §2.1 |
+| C-2 | Designar **titulares y suplentes** de todos los roles | [15-acta §2/§8](15-acta-designacion-titulares-kh13.md) | DIR | **Firmado 2026-12-07** |
+| C-3 | Aprobar el **diseño técnico mínimo** (doc 09): autonomía de dominios, entradas, ACL, versiones, PQR, compatibilidad de autoridades | [09-diseno-tecnico-minimo.md](09-diseno-tecnico-minimo.md) | DIR (+TEC) | Ver §2.1 |
+| C-4 | Aceptar el **laboratorio y la línea base** con su defecto diferido (navegador, bilaterales) | E-13E-13, E-13E-16, E-13E-19 | DIR/QA/TEC | Diferido aceptado |
+| C-5 | Aceptar la **procedencia imagen↔commit** con el límite (i) | E-13E-18, E-13E-19 | DIR/TEC | Acreditada con límite |
+| C-6 | Decidir el **riesgo de checkout Wompi Sandbox** | decisión A, `wompi.ts:71-77` y `:93-95` leídos en producción | DIR | **Firmado 2026-12-07** (E-13E-24) |
+| C-7 | Decidir **respaldo, restauración y rollback** del núcleo aditivo | decisión A; runbook §5 | DIR/TEC | **Firmado 2026-12-07** (E-13E-24) |
+| C-8 | Decidir **controles normativos por fase** y el diferimiento MCN/DN | decisión A; 64 controles sin dictamen ([08](08-reconciliacion-controles-normativos.md)) | DIR (+JUR/DAT/FIN/PED) | **Firmado 2026-12-07** (E-13E-24) |
+
+### 2.1 Casillas de firma de las condiciones abiertas
+
+| Acto | Nombre | Firma | Fecha |
+|---|---|---|---|
+| C-1 Alcance inicial de KH-13.1 | ____________ | ____________ | ________ |
+| C-3 Diseño técnico mínimo (doc 09) | ____________ | ____________ | ________ |
+
+## 3. Gates de lanzamiento
+
+Firmar un gate autoriza **ese** acto y ninguno siguiente.
+
+| Gate | Qué se autoriza al firmar | Evidencia mínima | Firmante | Estado |
+|---|---|---|---|---|
+| GN-0 | Que operador, vendedores, clasificación de oferta, tratamientos y responsables están identificados | DN-01/02/03/06 firmadas por responsable habilitado; inventarios | DIR (+JUR/DAT) | Sin firmar — **bloquea con competencia externa** |
+| GN-1 | ADR-011 aplicable, diseño físico, permisos, políticas y plan de pruebas/rollback | actas, matrices, plan staging y rollback | DIR/TEC/JUR | Sin firmar |
+| GN-2 | Controles técnicos y operativos aplicables verificados | resultados T/NC/TEC13, regresión KH-11/12, puerta en verde | DIR/QA/TEC | Sin firmar |
+| GN-3 | **Publicar el lector informativo** (abrir `KH13_EDITORIAL_PUBLIC_ENABLED`) | veracidad, privacidad, accesibilidad, contacto; prueba de flag | DIR/ED/JUR | Sin firmar — acto separado del GO de despliegue |
+| GN-4 | **Comercializar**: oferta, aceptación, pasarela real, PQR, factura, devoluciones | DN-01/02/04/05/08 firmadas; `WOMPI_ONLINE_ENABLED` decidido con respaldo previo | DIR/COM/FIN/JUR | Sin firmar |
+| GN-5 | Nuevas rutas, actores, tratamientos o integraciones | clasificación y contratos por alcance | DIR/DAT/PED | No aplica aún |
+
+## 4. Decisiones normativas (DN) — una casilla por decisión
+
+El acta de designación deja constancia de que **la competencia de JUR/DAT/FIN es nominal** ([15-acta §5](15-acta-designacion-titulares-kh13.md)): las DN marcadas *externa* no se cierran con la firma de una sola persona; requieren revisión de profesional habilitado, que se firma en la segunda columna.
+
+| DN | Materia | Gate | Roll firmante | Requiere externo | Nombre | Fecha |
+|---|---|---|---|---|---|---|
+| DN-01 | Identidad jurídica de operador y vendedores por SKU; contratos de intermediación | GN-0 | DIR/JUR | **sí** | ________ | ______ |
+| DN-02 | Régimen tributario, factura, IVA, retenciones, ICA, flujo de fondos | GN-0/4 | FIN/JUR | **sí** | ________ | ______ |
+| DN-03 | Clasificación educativa de cursos y rutas, intensidad, constancias | GN-0/5 | PED/JUR | parcial | ________ | ______ |
+| DN-04 | Retracto por modalidad/paquete y consentimiento de inicio | GN-1/4 | JUR/COM | **sí** | ________ | ______ |
+| DN-05 | Reversión y devolución total/parcial, calendario, conciliación | GN-2/4 | FIN/JUR | **sí** | ________ | ______ |
+| DN-06 | Inventario de datos, responsables/encargados, países, RNBD | GN-0/2 | DAT/JUR/FIN | **sí** | ________ | ______ |
+| DN-07 | Edad mínima, menores y datos sensibles | GN-2 | DAT/JUR/PED | **sí** | ________ | ______ |
+| DN-08 | Retención por clase documental, legal hold | GN-2 | DAT/FIN/JUR | **sí** | ________ | ______ |
+| DN-09 | Roles de especialista y profesiones, seguridad en campo | oferta afectada | PED/JUR/COM | **sí** | ________ | ______ |
+| DN-10 | Derechos de autor y licencias de productores | publicación afectada | ED/JUR | **sí** | ________ | ______ |
+| DN-11 | Alcance de IA, proveedores, cookies, notificaciones comerciales | función afectada | DAT/TEC/JUR | parcial | ________ | ______ |
+| DN-12 | Canales de PQR, SLA, responsables, contingencia | GN-3/4 | SOP/DIR | no | ________ | ______ |
+| DN-13 | Accesibilidad aplicable y objetivo WCAG | GN-3/4 | ED/TEC/JUR | parcial | ________ | ______ |
+| DN-14 | Integración Conecta y rutas | GN-5 | DIR/DAT/PED | no | ________ | ______ |
+
+## 5. Actos operacionales de producción
+
+Cada uno es irreversible en sus efectos y **no** se desprende de ninguna firma anterior.
+
+| Acto | Precondición | Nombre | Firma | Fecha |
+|---|---|---|---|---|
+| Desplegar KH-13.1 en producción (sync aditivo) | pre-vuelo medido; `pg_dump -Fc` previo verificado; rollback del §C-7 vigente | ________ | ________ | ________ |
+| Aceptar el resultado del sync (4 tablas + 3 índices en `pg_indexes`) | re-medición post-arranque por pipeline, no por log | ________ | ________ | ________ |
+| Abrir el lector público (GN-3) | gate GN-3 firmado | ________ | ________ | ________ |
+| Fijar `WOMPI_ONLINE_ENABLED` o habilitar cobro (GN-4) | gate GN-4 firmado + respaldo previo | ________ | ________ | ________ |
+| Ejecutar rollback | motivo registrado; ninguna colección ajena tocada | ________ | ________ | ________ |
+
+## 6. Aceptaciones técnicas diferidas
+
+| Riesgo | Estado hoy | Caduca en | Nombre | Fecha |
+|---|---|---|---|---|
+| RH-13-11 (`err?.message` en ramas 500) | aceptado diferido | KH-13.7.02 | ________ | ______ |
+| RH-13-12 (relación `revision_vigente` sin mantenimiento) | aceptado diferido | KH-13.8 o lector que la pueble | ________ | ______ |
+| RH-13-13 (puerta fail-fast: un rojo reporta una causa) | aceptado diferido | próximo endurecimiento de la puerta | ________ | ______ |
+| RH-13-14 (rama 409 no ejecutada en trayectoria real) | aceptado diferido | suite de concurrencia | ________ | ______ |
+| 5 pruebas de navegador canceladas (`ProcessSingleton`) | defecto ambiental aceptado | KH-13.7.02 / KH-13.8.02 | ________ | ______ |
+| Escenarios Strapi/PostgreSQL bilaterales | bloqueados/omitidos | GN-2 | ________ | ______ |
+
+## 7. Orden crítico sugerido
+
+1. C-1 y C-3 (este instrumento, §2.1) → habilitan hablar de "alcance aprobado" en vez de asumirlo.
+2. GN-1 con permisos y políticas del alcance.
+3. Pre-vuelo + despliegue aditivo con flag off (§5, dos primeras filas) → núcleo instalado sin exponer publicación.
+4. GN-0 con las DN *externas* resueltas por profesional habilitado.
+5. GN-2 (incluye cerrar los diferidos de §6).
+6. GN-3 para publicar; GN-4 para cobrar. Ninguna de las dos se desprende de 3.

@@ -61,7 +61,7 @@ Principios: separar contenido editorial de recurso pedagógico; política public
 | SOP | Atención, radicación, plazos y escalamiento |
 | TEC / QA | Diseño, implementación, seguridad, pruebas, migración y evidencia |
 
-Roles lógicos propuestos, no personas asignadas ni permisos existentes. DIR designará titulares y suplentes; la designación vigente está en [15-acta](15-acta-designacion-titulares-kh13.md), que cierra DA-08 con denominaciones funcionales y acumulación declarada en Dirección. Aprobación por competencia separada de redacción; acceso de soporte limitado a caso; financiero no accede al expediente pedagógico. QA verifica evidencia independiente de autoría. Si una persona acumula roles, documentar segregación o revisión compensatoria. Ningún agente se autoautoriza a publicar políticas o desplegar.
+Roles lógicos propuestos, no personas asignadas ni permisos existentes. DIR designará titulares y suplentes; la designación vigente está en [15-acta](15-acta-designacion-titulares-kh13.md), que cierra DA-08 con denominaciones funcionales y acumulación declarada en Dirección. Aprobación por competencia separada de redacción; acceso de soporte limitado a caso; financiero no accede al expediente pedagógico. QA verifica evidencia independiente de autoría. Si una persona acumula roles, documentar segregación o revisión compensatoria. Ningún agente se autoautoriza a publicar políticas o desplegar. La aceptación del alcance inicial de KH-13.1 y la firma del diseño mínimo (doc 09) quedaron en [17-acta](17-acta-aceptacion-alcance-kh13-1.md) (2026-12-07); los actos que aún esperan firma —condiciones de entrada, gates GN-0…GN-5, DN-01…14 y autorizaciones operacionales— están habilitados para firmar en [16-registro-firmas](16-registro-firmas-kh13.md).
 
 ## 4. Epicas y dependencias
 
@@ -815,7 +815,7 @@ Registrar por prueba ID, SHA de ambos sistemas, imagen y entorno, actor, precond
 | ID | Propuesta | Estado |
 |---|---|---|
 | DA-01 | KH-13 editorial, ADR-011; aprobar alias y rutas documentales | Colisión comprobada, aprobación pendiente |
-| DA-02 | CMS mínimo, política/version separada y auditoría editorial por sujeto | Diseño físico y permisos pendientes |
+| DA-02 | CMS mínimo, política/version separada y auditoría editorial por sujeto | **Resuelta para KH-13.1 como Opción A** (dos colecciones aditivas + extensión de `registro-editorial`): diseño físico y permisos de ese alcance aceptados en [17-acta](17-acta-aceptacion-alcance-kh13-1.md); sigue pendiente el diseño físico del resto del epic |
 | DA-03 | Reusar subjectKey y autoridad existente, separar finalidad y evidencia | Ubicación definitiva de registros pendiente |
 | DA-04 | Registro de caso único, Chatwoot como canal si satisface requisitos | Verificación operacional pendiente |
 | DA-05 | Extender snapshot compatible con referencias de versiones y aceptaciones | Contrato bilateral pendiente |
