@@ -97,3 +97,18 @@
 | 8 — Controles/DN | Subconjunto técnico ahora; dictamen completo diferido a GN-3/GN-4 | No |
 
 **Conclusión de soporte:** ninguna de las cinco condiciones abiertas **bloquea el desarrollo aditivo** de KH-13.1, siempre que se **registren los diferimientos** con responsable (tú) y motivo. Sí son bloqueantes para **desplegar/publicar/comerciar** (GN-2/3/4), que están explícitamente fuera de este ciclo.
+
+---
+
+## Decisiones de Dirección (2026-12-07)
+
+Firmadas por el titular de gate ([15-acta §8](15-acta-designacion-titulares-kh13.md), DA-08 cerrado). Sustituyen el estado abierto de las tres condiciones; las recomendaciones de arriba quedan como fundamento, no como pendiente.
+
+| Condición | Decisión | Fundamento | Límite que queda escrito |
+|---|---|---|---|
+| 6 — Wompi Sandbox | **Se conserva el interruptor** (opción A, sin apagar producción) | Con credencial `pub_test_` el enrutamiento es a `sandbox.wompi.co` (`app_reservas/src/lib/wompi.ts:71-77`) y `isWompiOnlineEnabled()` sigue activo por defecto (`:93-95`): probar el flujo no mueve dinero real, que es la naturaleza del sandbox | Si se publica una clave `pub_prod_` sin fijar `WOMPI_ONLINE_ENABLED=false`, el cobro real queda habilitado **por omisión**. Por eso el encendido comercial es autorización expresa de GN-4 con respaldo previo, no una consecuencia de este ciclo |
+| 7 — Rollback | **Opción A, tema cerrado** | KH-13.1 es aditivo: flag off o revert de commit; las colecciones nuevas quedan vacías sin tocar datos ajenos; el drop de esquema exige autorización aparte | RPO/RTO laxos solo para borradores. El procedimiento bilateral con prueba de restauración que preserve compras, casos, evidencias y ledger se exige en GN-4 |
+| 8 — Controles/DN | **Opción A, tema cerrado** | Aplica el subconjunto técnico del diseño (ACL default-deny, `no-store`, saneamiento, auditoría append-only, minimización, no-indexar borradores); el entorno de pruebas debe operar como el real | Diferir el dictamen de los 64 controles y las DN a GN-3/GN-4 **no** es conformidad. Mientras el flag público esté off no hay publicación ni cobro; la competencia habilitada de JUR/DAT/FIN sigue pendiente y por eso GN-0 y GN-4 no se cierran con esta decisión |
+
+**Efecto:** Cond.4 sigue siendo un **diferimiento justificado, no un cierre** (§15 del diseño: línea base proporcional en PASS, con 5 pruebas de navegador y los escenarios Strapi/PG bilaterales como defecto aceptado); Cond.5 quedó **acreditada con el límite (i)** (E-13E-18); Cond.6/7/8 quedan decididas por esta tabla. Lo que sigue abierto ya no es una decisión de desarrollo sino de lanzamiento: GN-0 (identidad jurídica y tratamientos reales), GN-2 duro, GN-3 (contenido y divulgación) y GN-4 (comercio), cada uno con su autorización expresa.
+
