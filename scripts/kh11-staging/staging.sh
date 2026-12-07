@@ -11,6 +11,18 @@ project=kh11_staging
 # web_image  = app/BFF construido en 840e2e7 (sirve como toolchain; el código ejecutado sale del snapshot)
 form_image=sha256:3535d56593fa6c8d6053df49cb477e5361364e3f3b4d7c48a7d3ac51a432409d
 web_image=sha256:5f4b8767d3575fd07ef320368c58bbd5ccf6ce7e17bdf065c6af6d5a82132858
+# KH-14.2 I0.6: el laboratorio decidía con `rg`, y no todo anfitrión lo tiene instalado (este no).
+# Los tres modos usados — `-Fxq` (línea exacta), `-Fq` (subcadena literal) y un BRE anclado al inicio —
+# tienen la misma semántica en grep GNU, así que se resuelve un único buscador y el arranque ya no
+# depende de una herramienta opcional. Con rg presente, el comportamiento es el de siempre.
+if command -v rg >/dev/null 2>&1; then
+  textmatch() { rg "$@"; }
+else
+  # Se-bufferiza la entrada antes de buscar: `grep -q` termina al primer match y, bajo `pipefail`,
+  # un SIGPIPE sobre `docker logs` devolvería no-encontrado a wait_ready — el mismo modo de fallo que
+  # la nota de abajo documenta para rg ausente, pero silencioso.
+  textmatch() { local data; data=$(cat); grep "$@" <<<"$data"; }
+fi
 proxy_pid=''
 created_runtime=0
 project_started=0
@@ -28,10 +40,10 @@ stop_proxy() {
   local pid=''
   [[ -f "$runtime/proxy.pid" ]] && read -r pid < "$runtime/proxy.pid"
   if [[ "$pid" =~ ^[0-9]+$ && -r "/proc/$pid/cmdline" ]] && \
-    tr '\0' '\n' < "/proc/$pid/cmdline" | rg -Fxq "$script_dir/proxy.cjs"; then
+    tr '\0' '\n' < "/proc/$pid/cmdline" | textmatch -Fxq "$script_dir/proxy.cjs"; then
     kill "$pid" 2>/dev/null || true
     for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
-    if [[ -r "/proc/$pid/cmdline" ]] && tr '\0' '\n' < "/proc/$pid/cmdline" | rg -Fxq "$script_dir/proxy.cjs"; then
+    if [[ -r "/proc/$pid/cmdline" ]] && tr '\0' '\n' < "/proc/$pid/cmdline" | textmatch -Fxq "$script_dir/proxy.cjs"; then
       kill -KILL "$pid" 2>/dev/null || true
     fi
   fi
@@ -71,12 +83,12 @@ wait_ready() {
   id=$(compose ps -q "$service")
   [[ -n "$id" ]] || return 1
   for _ in $(seq 1 120); do
-    if docker logs "$id" 2>&1 | rg -Fq "$marker"; then return 0; fi
+    if docker logs "$id" 2>&1 | textmatch -Fq "$marker"; then return 0; fi
     [[ "$(docker inspect --format '{{.State.Running}}' "$id" 2>/dev/null || true)" == true ]] || break
     sleep 1
   done
   printf 'ERROR: %s no alcanzó el estado listo.\n' "$service" >&2
-  docker logs "$id" 2>&1 | rg '^ERROR de staging:' | tail -3 >&2 || true
+  docker logs "$id" 2>&1 | textmatch '^ERROR de staging:' | tail -3 >&2 || true
   return 1
 }
 
@@ -94,10 +106,11 @@ start() {
   for repo in "$form_root" "$res_root"; do
     [[ "$(git -C "$repo" branch --show-current)" == main ]] || { printf '%s\n' 'Los checkouts deben estar en main.' >&2; exit 1; }
   done
-  # wait_ready y stop_proxy deciden con rg. Sin rg en el PATH, `docker logs | rg -Fq` devuelve no-encontrado
+  # wait_ready y stop_proxy decidían con rg. Sin rg en el PATH, `docker logs | rg -Fq` devuelve no-encontrado
   # siempre: la corrida espera los 120 s, declara "no alcanzó el estado listo" a un laboratorio que sí
-  # arrancó bien y se lo lleva el trap de limpieza. Se exige antes de tocar nada, como las imágenes.
-  command -v rg >/dev/null 2>&1 || { printf '%s\n' 'Falta rg (ripgrep) en el PATH; sin él wait_ready no puede leer el marcador de listo.' >&2; exit 1; }
+  # arrancó bien y se lo lleva el trap de limpieza. KH-14.2 I0.6 resuelve el buscador arriba (rg o grep),
+  # así que la guarda deja de exigir una herramienta opcional y comprueba que el elegido exista.
+  printf '%s\n' 'x' | textmatch -Fxq x >/dev/null 2>&1 || { printf '%s\n' 'Ni rg ni grep disponibles: wait_ready no puede leer el marcador de listo.' >&2; exit 1; }
   for image in "$form_image" "$web_image" node:22-alpine postgres:16-alpine redis:7-alpine; do
     docker image inspect "$image" --format '{{.Id}}' >/dev/null 2>&1 || { printf 'Falta una imagen local requerida: %s\n' "$image" >&2; exit 1; }
   done
