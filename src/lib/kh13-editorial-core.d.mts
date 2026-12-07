@@ -27,3 +27,21 @@ export function validateTransition(input: {
 }):
   | { ok: true; transition: ArticleTransition; nextEstado: string }
   | { ok: false; status: number; code?: string; error: string };
+
+export const ESTADOS_REVISION: string[];
+export const ACCIONES_AUDIT_ARTICULO: string[];
+export function esRevisionInmutable(revision: Record<string, any> | null | undefined): boolean;
+export function buildNuevaRevision(input: {
+  articuloClave: string; numero: number; titulo?: string; resumen?: string | null;
+  cuerpo?: string; autorUsername: string;
+}): { ok: true; data: Record<string, any> } | { ok: false; status: number; error: string };
+export function buildEdicionBorrador(input: {
+  actual: Record<string, any> | null; campos: Record<string, any>; lockVersion: number;
+}):
+  | { ok: true; data: Record<string, any>; nextLockVersion: number }
+  | { ok: false; status: number; code?: string; error: string };
+export function buildAuditEntry(input: {
+  accion: string; actorUsername: string; actorRole?: string; clave: string;
+  estadoAnterior?: string | null; estadoNuevo?: string | null;
+  motivo?: string | null; metadata?: Record<string, any>;
+}): Record<string, any>;

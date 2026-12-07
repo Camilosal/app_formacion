@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 export const ARTICLE_CAPABILITIES = {
   CREATE_DRAFT: 'create_draft',
@@ -115,4 +115,78 @@ export function validateTransition({
   const conc = checkConcurrency(lockVersion, persistedLockVersion);
   if (!conc.ok) return conc;
   return { ok: true, transition, nextEstado: transition.to };
+}
+
+export const ESTADOS_REVISION = [
+  'borrador', 'en_revision', 'aprobada', 'publicada', 'archivada',
+];
+
+export const ACCIONES_AUDIT_ARTICULO = [
+  'transicion_articulo', 'creacion_articulo', 'creacion_revision',
+  'aprobacion_articulo', 'publicacion_articulo',
+  'retiro_articulo', 'archivo_articulo',
+];
+
+export function esRevisionInmutable(revision) {
+  if (!revision) return false;
+  const estado = String(revision.estado || '').toLowerCase();
+  if (estado === 'publicada') return true;
+  if (estado === 'aprobada' && String(revision.digest || '').trim()) return true;
+  return false;
+}
+
+export function buildNuevaRevision({ articuloClave, numero, titulo, resumen, cuerpo, autorUsername }) {
+  if (!String(articuloClave || '').trim()) return { ok: false, status: 400, error: 'articuloClave requerido' };
+  if (!String(autorUsername || '').trim()) return { ok: false, status: 400, error: 'autorUsername requerido' };
+  const n = Number(numero);
+  if (!Number.isInteger(n) || n < 1) return { ok: false, status: 400, error: 'numero debe ser entero >= 1' };
+  return {
+    ok: true,
+    data: {
+      numero: n,
+      titulo: String(titulo || '').trim(),
+      resumen: resumen === undefined ? null : String(resumen),
+      cuerpo: sanitizeCuerpo(cuerpo),
+      estado: 'borrador',
+      es_vigente: false,
+      autor: String(autorUsername).trim().toLowerCase(),
+      lock_version: 0,
+    },
+  };
+}
+
+export function buildEdicionBorrador({ actual, campos, lockVersion }) {
+  if (!actual) return { ok: false, status: 404, error: 'Revisión no encontrada' };
+  if (esRevisionInmutable(actual)) {
+    return { ok: false, status: 409, code: 'revision_inmutable', error: 'Las revisiones publicadas/aprobadas con digest son inmutables. Crea una revisión nueva.' };
+  }
+  if (String(actual.estado || '').toLowerCase() !== 'borrador') {
+    return { ok: false, status: 409, code: 'solo_borrador_editable', error: 'Solo se editan revisiones en estado borrador.' };
+  }
+  const conc = checkConcurrency(lockVersion, actual.lock_version);
+  if (!conc.ok) return conc;
+  const data = {};
+  if (campos.titulo !== undefined) data.titulo = String(campos.titulo || '').trim();
+  if (campos.resumen !== undefined) data.resumen = campos.resumen === null ? null : String(campos.resumen);
+  if (campos.cuerpo !== undefined) data.cuerpo = sanitizeCuerpo(campos.cuerpo);
+  if (campos.motivo !== undefined) data.motivo = String(campos.motivo || '');
+  data.lock_version = Number(actual.lock_version) + 1;
+  return { ok: true, data, nextLockVersion: data.lock_version };
+}
+
+export function buildAuditEntry({ accion, actorUsername, actorRole, clave, estadoAnterior, estadoNuevo, motivo, metadata }) {
+  const ocurrido = new Date().toISOString();
+  return {
+    event_key: `kh13:${clave}:${accion}:${ocurrido}:${randomUUID()}`,
+    recurso_slug: String(clave || ''),
+    accion: String(accion || ''),
+    actor_username: String(actorUsername || ''),
+    actor_role: String(actorRole || actorUsername || ''),
+    editorial_role: String(actorRole || ''),
+    estado_editorial_anterior: estadoAnterior === undefined ? null : estadoAnterior,
+    estado_editorial_nuevo: estadoNuevo === undefined ? null : estadoNuevo,
+    observaciones: motivo ? String(motivo) : null,
+    metadata_json: metadata && typeof metadata === 'object' ? metadata : {},
+    ocurrido_at: ocurrido,
+  };
 }
