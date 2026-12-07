@@ -3,6 +3,21 @@ import { extractRelationDocumentId, throwValidation } from '../../../../utils/kh
 const UID = 'api::revision-articulo.revision-articulo';
 const ARTICULO_UID = 'api::articulo-editorial.articulo-editorial';
 
+/**
+ * Claves que una revisión inmutable (publicada, o aprobada con digest) sí puede mutar:
+ * estado de workflow y metadatos de transición. El contenido (numero, titulo, resumen,
+ * cuerpo, fuentes_json, digest, autor, articulo) permanece inmutable; cualquier clave
+ * desconocida se rechaza (falla cerrado).
+ */
+const CLAVES_MUTABLES_EN_INMUTABLE = [
+  'es_vigente',
+  'estado',
+  'lock_version',
+  'motivo',
+  'aprobador',
+  'publicada_at',
+];
+
 async function loadCurrent(event: any) {
   if (!event.params?.where) return null;
   return strapi.db.query(UID).findOne({ where: event.params.where, populate: ['articulo'] });
@@ -62,7 +77,7 @@ export default {
     const current = await loadCurrent(event);
     // Inmutabilidad estricta: no se editan publicadas ni aprobadas con digest.
     if (isInmutable(current)) {
-      const mut = Object.keys(data).some((k) => !['es_vigente', 'estado', 'lock_version'].includes(k));
+      const mut = Object.keys(data).some((k) => !CLAVES_MUTABLES_EN_INMUTABLE.includes(k));
       if (mut) throwValidation('Las revisiones publicadas/aprobadas con digest son inmutables.');
     }
     const articuloDocumentId = await resolveArticuloDocumentId(data, current);
