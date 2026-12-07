@@ -4,3 +4,6 @@ export const ARTICLE_CAPABILITIES: {
 };
 export const ARTICLE_ROLE_CAPABILITIES: Record<string, string[]>;
 export function hasArticleCapability(roles: string[], capability: string): boolean;
+export function sanitizeCuerpo(raw: string): string;
+export function canonicalBody(cuerpo: string): string;
+export function computeDigest(cuerpo: string): string;

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export const ARTICLE_CAPABILITIES = {
   CREATE_DRAFT: 'create_draft',
   EDIT_DRAFT: 'edit_draft',
@@ -28,4 +30,26 @@ export function hasArticleCapability(roles, capability) {
   if (list.length === 0) return false;
   // Denegación por defecto: solo si algún rol tiene la capability explícita.
   return list.some((r) => (ARTICLE_ROLE_CAPABILITIES[r] || []).includes(capability));
+}
+
+export function sanitizeCuerpo(raw) {
+  let s = typeof raw === 'string' ? raw : '';
+  // Elimina elementos <script>...</script> y <style>...</style> con contenido.
+  s = s.replace(/<\s*(script|style)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+  // Elimina cualquier etiqueta script/style huérfana.
+  s = s.replace(/<\s*\/?\s*(script|style)\b[^>]*>/gi, '');
+  // Elimina atributos de evento on*="...".
+  s = s.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  // Neutraliza URLs peligrosas en href/src.
+  s = s.replace(/(href|src)\s*=\s*("|')?\s*(javascript|data)\s*:[^"'>\s]*("|')?/gi, '$1="#"');
+  return s.trim();
+}
+
+export function canonicalBody(cuerpo) {
+  const s = typeof cuerpo === 'string' ? cuerpo : '';
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+export function computeDigest(cuerpo) {
+  return createHash('sha256').update(canonicalBody(cuerpo), 'utf8').digest('hex');
 }
