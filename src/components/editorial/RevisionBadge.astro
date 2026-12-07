@@ -1,0 +1,15 @@
+---
+interface Props { estado: string; vigente?: boolean; }
+const ESTILOS: Record<string, string> = {
+  borrador: 'bg-neutral-100 text-neutral-700',
+  en_revision: 'bg-amber-100 text-amber-800',
+  aprobada: 'bg-emerald-100 text-emerald-800',
+  publicada: 'bg-sky-100 text-sky-800',
+  archivada: 'bg-neutral-200 text-neutral-600',
+};
+const { estado, vigente = false } = Astro.props;
+const etiqueta = String(estado || '').replace(/_/g, ' ');
+---
+<span class={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs ${ESTILOS[estado] || 'bg-neutral-100 text-neutral-700'}`}>
+  {vigente ? `vigente · ${etiqueta}` : etiqueta}
+</span>

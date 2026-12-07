@@ -1,0 +1,11 @@
+---
+import { canonicalUrl } from '../../lib/kh13-editorial-taxonomia.mjs';
+interface Props { clave: string; familia: string; slug: string; titulo: string; resumen?: string | null; }
+const { clave, familia, slug, titulo, resumen } = Astro.props;
+const href = canonicalUrl({ familia, slug });
+---
+<article class="rounded-lg border border-neutral-200 p-4">
+  <h3 class="font-semibold"><a href={href} class="hover:underline">{titulo}</a></h3>
+  <p class="text-xs text-neutral-500">{clave} · {familia}</p>
+  {resumen && <p class="mt-2 text-sm text-neutral-700">{resumen}</p>}
+</article>
