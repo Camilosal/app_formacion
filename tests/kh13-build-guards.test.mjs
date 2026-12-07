@@ -12,82 +12,164 @@ const readJson = (rel) => JSON.parse(read(rel));
 const bootstrap = read('strapi/src/index.ts');
 const dockerfile = read('strapi/Dockerfile');
 
-// Cada sentencia del array ddlStatements es una plantilla que termina en backtick.
-const sentenciasDDL = (bootstrap.match(/CREATE (?:UNIQUE )?INDEX[\s\S]*?`/g) ?? []).map((s) => s.replace(/`$/, ''));
+// El array ddlStatements es la única fuente de DDL. Se recorta el fichero hasta él antes de
+// cosechar, para que un `CREATE … INDEX` escrito fuera del array (en un comentario, en otro
+// bucle, en código muerto) no pueda dejar la suite verde sin ejecutar nada.
+const inicioDdl = bootstrap.indexOf('const ddlStatements');
+const cierreDdl = inicioDdl < 0 ? -1 : bootstrap.indexOf('\n    ];', inicioDdl);
+assert.ok(inicioDdl >= 0 && cierreDdl > inicioDdl, 'no se encontró el array ddlStatements en strapi/src/index.ts');
+const zonaDdl = bootstrap.slice(inicioDdl, cierreDdl);
+
+// Cada sentencia del array es una plantilla que termina en backtick.
+const sentenciasDDL = (zonaDdl.match(/CREATE (?:UNIQUE )?INDEX[\s\S]*?`/g) ?? []).map((s) => s.replace(/`$/, ''));
 const sentenciaDe = (nombre) => sentenciasDDL.find((sql) => sql.includes(nombre));
 
+// Regla de nombre físico de Strapi v5: columna = snake_case del nombre de atributo
+// (@strapi/database/dist/metadata/attribute-naming.js:26-30, aplicado en schema/schema.js:91-93).
+// Las columnas del DDL se DERIVAN del esquema, nunca se pinean: si alguien renombra `numero` o
+// `es_vigente`, la columna física cambia, el `CREATE INDEX` queda apuntando a una columna
+// inexistente y el try/catch del bootstrap lo traga en un warn (strapi/src/index.ts:88-94) —
+// exactamente la clase de no-op silencioso que RH-13-07 abrió. Esta función vuelve ese caso rojo.
+function columnaFisica(esquema, atributo) {
+  assert.ok(
+    esquema?.attributes?.[atributo],
+    `el esquema de ${esquema?.collectionName || '?'} ya no declara el atributo "${atributo}": `
+      + 'las columnas de los índices KH-13 se derivan de él, actualiza la deriva (no pinees la columna)',
+  );
+  return atributo.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+}
+
+// Colecciones KH-13 y su esquema. Un solo sitio para las dos guardas que leen atributos.
+const ESQUEMAS_KH13 = {
+  articulos_editoriales: 'strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json',
+  revisiones_articulo: 'strapi/src/api/revision-articulo/content-types/revision-articulo/schema.json',
+};
+const esquemaDe = (coleccion) => {
+  const ruta = ESQUEMAS_KH13[coleccion];
+  assert.ok(ruta, `la colección ${coleccion} no está registrada en ESQUEMAS_KH13`);
+  return readJson(ruta);
+};
+
 // Índices que RH-13-08 añade para que PG sostenga lo que hoy solo garantizan los lifecycles.
+// `atributos` son NOMBRES DE ATRIBUTO del esquema (no columnas): la columna se deriva arriba.
+// `predicado` son los atributos que el `WHERE … IS NOT NULL` debe nombrar (los mismos que
+// consultan assertNumeroUnico/assertUnicaVigente: los nullable cuya ausencia el índice excluye).
 const INDICES_KH13 = [
   {
     nombre: 'ux_articulos_editoriales_clave',
     coleccion: 'articulos_editoriales',
-    columnas: ['clave'],
+    atributos: ['clave'],
+    predicado: ['clave'],
     fuente: 'strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json:12',
   },
   {
     nombre: 'uq_revisiones_articulo_numero',
     coleccion: 'revisiones_articulo',
-    columnas: ['articulo_document_id', 'numero'],
+    atributos: ['articulo_document_id', 'numero'],
+    predicado: ['articulo_document_id'],
     fuente: 'assertNumeroUnico en strapi/src/api/revision-articulo/content-types/revision-articulo/lifecycles.ts',
   },
   {
     nombre: 'uq_revisiones_articulo_unica_vigente',
     coleccion: 'revisiones_articulo',
-    columnas: ['articulo_document_id'],
+    atributos: ['articulo_document_id'],
+    predicado: ['articulo_document_id'],
     fuente: 'assertUnicaVigente en strapi/src/api/revision-articulo/content-types/revision-articulo/lifecycles.ts',
+    // El predicado de vigencia se deriva del atributo booleano, no de la literal
+    // `es_vigente = true`: un rename dejaría el DDL en no-op y la guarda debe verlo.
+    atributoVigente: 'es_vigente',
   },
 ];
 
 // Colecciones de KH-13 vigiladas por la guarda de unique inerte. Los content-types antiguos también
 // declaran unique sin DDL (p. ej. activo-conocimiento.asset_key); corregirlos es otro ciclo, así que
 // el chequeo se limita deliberadamente a las dos colecciones de KH-13.
-const COLECCIONES_KH13 = [
-  ['articulos_editoriales', 'strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json'],
-  ['revisiones_articulo', 'strapi/src/api/revision-articulo/content-types/revision-articulo/schema.json'],
-];
+const COLECCIONES_KH13 = Object.entries(ESQUEMAS_KH13);
 
 test('RH-13-07: el Dockerfile copia los JSON y después afirma que dist/src/components quedó completo', () => {
   assert.match(dockerfile, /find \. -name "schema\.json"/, 'falta el cp de schema.json (línea 15)');
   assert.match(dockerfile, /find components -type f -name "\*\.json"/, 'falta el cp de components (línea 16)');
 
   const ordenCpComponents = dockerfile.indexOf('find components -type f');
-  const ordenGuarda = dockerfile.search(/^RUN src_count=/m);
-  assert.ok(ordenGuarda > ordenCpComponents, 'la aserción de componentes debe ir después de los cp');
-  assert.match(dockerfile, /find src\/components -type f -name "\*\.json"/);
-  assert.match(dockerfile, /find dist\/src\/components -type f -name "\*\.json"/);
-  assert.match(dockerfile, /\[ "\$src_count" -gt 0 \]/, 'la guarda debe rechazar un src/components vacío');
-  assert.match(dockerfile, /\[ "\$src_count" -eq "\$dist_count" \]/, 'la guarda debe exigir conteos iguales');
+  const ordenGuarda = dockerfile.search(/^RUN src_list=/m);
+  assert.ok(ordenGuarda > ordenCpComponents && ordenGuarda > 0, 'la aserción de componentes debe ir después de los cp');
+  // Comparación por IDENTIFICADORES (listas relativas ordenadas), no por conteo: un fichero
+  // renombrado conserva el conteo y cambia el UID del componente (@strapi/core/dist/loaders/
+  // components.js:26), que es el caso que la guarda vieja dejaba pasar (laboratorio §6.2).
+  assert.match(
+    dockerfile,
+    /src_list=\$\(cd src\/components && find \. -name '\*\.json' \| sort\)/,
+    'la guarda debe derivar la lista ordenada de src/components',
+  );
+  assert.match(
+    dockerfile,
+    /dist_list=\$\(cd dist\/src\/components 2>\/dev\/null && find \. -name '\*\.json' \| sort\)/,
+    'la guarda debe derivar la lista ordenada de dist/src/components sin abortar si falta',
+  );
+  assert.match(dockerfile, /\[ -n "\$src_list" \]/, 'la guarda debe rechazar un src/components vacío');
+  assert.match(
+    dockerfile,
+    /\[ "\$src_list" = "\$dist_list" \]/,
+    'la guarda debe exigir que las dos listas coincidan elemento a elemento',
+  );
+  assert.doesNotMatch(
+    dockerfile,
+    /\[ "\$src_count" -eq "\$dist_count" \]/,
+    'la guarda no puede volver a ser una comparación de conteos',
+  );
 });
 
 test('RH-13-08: los tres índices UNIQUE de KH-13 están en el array ddlStatements del bootstrap', () => {
-  for (const { nombre, coleccion, columnas } of INDICES_KH13) {
+  for (const { nombre, coleccion, atributos, predicado, atributoVigente } of INDICES_KH13) {
+    const esquema = esquemaDe(coleccion);
     const sql = sentenciaDe(nombre);
     assert.ok(sql, `${nombre} no aparece en ddlStatements (${coleccion})`);
     assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS/, `${nombre} debe ser UNIQUE e idempotente`);
     assert.match(sql, new RegExp(`ON\\s+${coleccion}\\s*\\(`), `${nombre} no apunta a ${coleccion}`);
 
+    // Columnas derivadas del esquema (no pineadas): si el atributo cambió de nombre, la columna
+    // física cambió con él y el DDL tiene que nombrarla o esto falla.
+    const columnas = atributos.map((atributo) => columnaFisica(esquema, atributo));
     const lista = sql.slice(sql.indexOf('(') + 1, sql.indexOf(')'));
     for (const columna of columnas) {
-      assert.match(lista, new RegExp(`\\b${columna}\\b`), `${nombre} no indexa ${columna}`);
+      assert.match(lista, new RegExp(`\\b${columna}\\b`), `${nombre} no indexa ${columna} (atributo derivado de ${coleccion})`);
     }
-    // Parcial sobre las columnas nullable: replica el WHERE ... IS NOT NULL de los vecinos KH-02.
+    // Parcial sobre las columnas nullable: replica el WHERE ... IS NOT NULL de los vecinos KH-02,
+    // con las columnas igualmente derivadas del esquema.
     assert.match(sql, /WHERE[\s\S]*IS NOT NULL/, `${nombre} debe ser parcial (WHERE ... IS NOT NULL)`);
+    const zonaWhere = sql.slice(sql.indexOf('WHERE'));
+    for (const atributo of predicado) {
+      const columna = columnaFisica(esquema, atributo);
+      assert.match(
+        zonaWhere,
+        new RegExp(`\\(?\\b${columna}\\b IS NOT NULL`),
+        `${nombre} no hace el índice parcial sobre ${columna} (atributo ${atributo} de ${coleccion})`,
+      );
+    }
+    if (atributoVigente) {
+      assert.equal(esquema.attributes[atributoVigente].type, 'boolean', `${coleccion}.${atributoVigente} dejó de ser booleano`);
+      const columnaVigente = columnaFisica(esquema, atributoVigente);
+      assert.match(
+        zonaWhere,
+        new RegExp(`${columnaVigente}\\s*=\\s*true`),
+        `la vigente debe restringirse a ${columnaVigente} = true, como uq_versiones_recurso_unica_vigente`,
+      );
+    }
   }
-
-  const vigente = sentenciaDe('uq_revisiones_articulo_unica_vigente') ?? '';
-  assert.match(vigente, /es_vigente = true/, 'la vigente debe restringirse a es_vigente = true, como uq_versiones_recurso_unica_vigente');
 });
 
 test('RH-13-08: la columna indexada en revisiones_articulo es la que consultan lifecycles y controlador', () => {
-  const schema = readJson('strapi/src/api/revision-articulo/content-types/revision-articulo/schema.json');
+  const esquema = esquemaDe('revisiones_articulo');
   // articulo_document_id es un atributo string denormalizado; la relación `articulo` vive en su link
   // table, no en una columna _document_id de revisiones_articulo. El índice debe nombrar la columna real.
-  assert.equal(schema.attributes.articulo_document_id.type, 'string');
+  assert.equal(columnaFisica(esquema, 'articulo_document_id'), 'articulo_document_id');
+  assert.equal(esquema.attributes.articulo_document_id.type, 'string');
+  const columnaArticulo = columnaFisica(esquema, 'articulo_document_id');
   const lifecycles = read('strapi/src/api/revision-articulo/content-types/revision-articulo/lifecycles.ts');
-  assert.match(lifecycles, /where:\s*\{\s*articulo_document_id:/);
+  assert.match(lifecycles, new RegExp(`where:\\s*\\{\\s*${columnaArticulo}:`));
   const controller = read('strapi/src/api/revision-articulo/controllers/revision-articulo.ts');
   assert.match(controller, /trx\('revisiones_articulo'\)/);
-  assert.match(controller, /articulo_document_id/);
+  assert.match(controller, new RegExp(`\\b${columnaArticulo}\\b`));
 });
 
 test('RH-13-10: el bootstrap concede promoverVigenteArticulo a los tokens custom con la acción base', () => {
@@ -107,8 +189,9 @@ test('RH-13-07: ningún unique declarado en KH-13 queda inerte sin su índice cr
 
     for (const [atributo, definicion] of Object.entries(schema.attributes)) {
       if (definicion?.unique !== true) continue;
-      // Regla de Strapi v5: columna = snake_case del nombre de atributo (attribute-naming.js).
-      const columna = atributo.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+      // Regla de Strapi v5: columna = snake_case del nombre de atributo (attribute-naming.js),
+      // en el único helper de la suite para que las dos guardas no discrepen.
+      const columna = columnaFisica(schema, atributo);
       const cubierto = sentenciasDDL.some(
         (sql) => new RegExp(`ON\\s+${coleccion}\\s*\\([^)]*\\b${columna}\\b`).test(sql),
       );
