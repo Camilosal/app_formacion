@@ -1,10 +1,12 @@
-# INFORME DE RECONCILIACIÓN ARQUITECTÓNICA — KH-14 Ciclo I0
+# INFORME DE RECONCILIACIÓN ARQUITECTÓNICA — KH-14 Ciclo I0 + normalización I0.1
 
 **Proyecto**: Iwagé Conocimiento — ADR-014 Arquitectura de Experiencia y Sistema de Diseño  
 **Protocolo**: KH-Reconciliación v0.1.0  
-**Modo**: Solo lectura  
+**Modo**: Solo lectura respecto al producto  
 **Fecha**: 2026-12-07  
-**Commit base**: 6d4c6f8 (main)  
+**Commit base (producto)**: 6d4c6f8 (main)  
+**Ciclos cubiertos por este informe**: I0 (reconciliación inicial) + I0.1 (normalización documental + separación P0 pre-IDS + estrategia de validación distribuida)  
+**Documento de trazabilidad I0.1**: `REPORTE-NORMALIZACION.md` (detalla reglas de reparación CSV, cifras recalculadas y cambios en REC-05/06)  
 
 ---
 
@@ -19,9 +21,9 @@ La reconciliación I0 sobre el paquete IC-UX-001–005 y ADR-014 v0.1.0 confirma
 - **No se encontraron conflictos** con ADR-012/013 (no existen — verificado por diseño).
 - Se identificó **1 brecha P0 confirmada** (R02/UX-05: readiness gate ausente en iniciar_ruta).
 - Se confirmaron **3 hallazgos P1** (UX-01 identidad, R06/R08 tokens/divergencia, R10/R11 duplicación/experimentación sin ADR).
-- **No existe** subsistema de experimentación persistida (K10-K13, IX13). La recomendación DEC-EXP es **diferir** con ADR propia si se confirma necesidad.
+- **No existe** subsistema de experimentación persistida (K10-K13, IX13). La recomendación DEC-EXP (I0.1) es **opción E — evolución funcional independiente FUERA del alcance UX/UI KH-14**. La metodología pedagógica se ejerce con capacidades existentes.
 
-**Condiciones para cierre**: constancia G014-0 del promotor + resolución 3 decisiones + programación R02 como I3-01.
+**Condiciones para cierre** (I0.1): constancia G014-0 del promotor + resolución 3 decisiones (EXP=E, IDS=B, SCOPE=A) + autorización I0.5-01 (readiness gate **pre-IDS**, no I3-01) + baseline I0-00 ejecutado y `BASELINE.md` archivado.
 
 **Alcance**: este informe reconcilia documentos propuestos contra repositorio. **No autoriza implementación**. G014-2–6 quedan fuera.
 
@@ -133,24 +135,32 @@ La reconciliación I0 sobre el paquete IC-UX-001–005 y ADR-014 v0.1.0 confirma
 
 ## 4. Matriz de cobertura y clasificación, conflictos ADR/KH y riesgos
 
-### 4.1 Resumen de cobertura (ver REC-02-Cobertura.csv completo)
+### 4.1 Resumen de cobertura (cifras normalizadas I0.1)
 
 - **135 IDs totales** (S:17 + B:11 + P:8 + K:18 + AX:13 + IX:13 + V:18 + D014:16 + UX:14 + J:7)
-- **108 OBS** (evidencia en código fuente)
-- **0 PRU** (no se ejecutaron tests)
-- **23 NV** (8 NOT_RUN escenarios V + 4 K10-K13 + 2 B sin componente + 3 P + 2 D014 + 3 UX sin prueba + 1 AX + 2 IX)
-- **0 CONFLICTO directo** con ADR/KH vigentes
+- **112 OBS — evidencia estática** (83.0%): archivos/contratos/URLs efectivamente leídos en `6d4c6f8`, incluyendo los 13 IX cuya ausencia de `estado_evidencia` fue derivada mecánicamente desde `evidencia_ids` (`OBS-XX` → OBS).
+- **0 PRU — pruebas ejecutadas**: restricción de solo lectura. El Plan Maestro fijará baseline en I0-00.
+- **10 NV-EVI — ausencia comprobada**: `P06, P08, K10-K13, AX13, V17, V18, D014-10` — grep/lectura activa confirmó que NO existe subsistema (referencia EVI-04, EVI-05, EVI-07).
+- **7 NV-sin — pendiente de auditoría**: `B04, B08, AX08, D014-14, UX-08, UX-11, UX-12` — sin búsqueda exhaustiva en I0; el Plan Maestro determinará si son ausencia real o simplemente no investigadas.
+- **6 NOT_RUN — pendiente de runtime**: `V06, V08, V09, V10, V11, V16` — código existe pero requiere ejecución para validar.
+- **0 CONFLICTO directo** con ADR/KH vigentes.
 
-### 4.2 Clasificación agregada (135 filas)
+> **Diferencia respecto de I0**: I0 reportaba 108 OBS + 23 NV. I0.1 reclasifica 4 IX (antes sin estado, ahora OBS derivado) y separa 6 NOT_RUN del bucket NV, dando 112 / 17 / 6. Las 17 NV quedan subdivididas en 10 con ausencia confirmada + 7 pendientes de auditoría.
+
+### 4.2 Clasificación agregada (135 filas, recalculada I0.1)
 
 | Clasificación | Cantidad | Contexto |
-|---|---|---|
-| Reutilizar | 39 | Superficies, contratos y componentes que funcionan y se mantienen |
-| Adaptar | 50 | Existentes pero requieren mejora/ajuste para alinearse con ADR-014 |
+|---|---:|---|
+| Adaptar | 61 | Existentes pero requieren mejora/ajuste para alinearse con ADR-014 |
+| Reutilizar | 43 | Superficies, contratos y componentes que funcionan y se mantienen |
+| Diferir | 12 | V NOT_RUN + B08 + AX08 + D014-14 + UX-11/12 + otros |
+| Crear | 11 | B04, P06, P08, K10–K13, IX13, D014-10, otros |
 | Componer | 5 | Piezas parciales que se ensamblan en componente formal IDS |
-| Crear | 16 | B04, P06, P08, K10-K13, IX13, V17-V18, etc. |
-| Diferir | 18 | V NOT_RUN + K10-K13 + B08 + AX08 + R09/R11 |
-| No aplica | 7 | AX12 (solo lectura) + ADR-012/013 + D014-15 prototipo |
+| No aplica | 2 | AX12 (restricción de solo lectura) + uno D014 |
+| Bloqueado | 1 | V06 (brecha P0 readiness) |
+| **Total** | **135** | |
+
+> **Diferencia respecto de I0**: I0 reportaba Reutilizar:39, Adaptar:50, Crear:16, Diferir:18. I0.1 re-cuenta directamente desde `clasificacion` post-normalización y halla Reutilizar:43, Adaptar:61, Crear:11, Diferir:12. La diferencia se debe a que I0 mezclaba "Diferir" con "No aplica" y "Crear" con "Componer" en ciertos IDs; la matriz normalizada distingue correctamente.
 
 ### 4.3 Riesgos confirmados (ver REC-04-Riesgos.csv)
 
@@ -167,18 +177,20 @@ La reconciliación I0 sobre el paquete IC-UX-001–005 y ADR-014 v0.1.0 confirma
 
 ## 5. Contratos críticos y pruebas
 
-| Contrato | Esperado (IC-UX-003) | Observado (código) | Resultado |
-|---|---|---|---|
-| IX04 iniciar ruta | Verificar viabilidad global | No gate. Solo ruta existe + sesión | **FALLO P0** |
-| IX03 adquisición | Derecho ≠ pago | readiness check en checkout | PASS (estático) |
-| IX12 consentimiento | Revocación visible | API sin UI | PARCIAL |
-| IX07 transición | P06 handoff | SSO + volver + redirect | Funcional sin UI |
-| IX13 experimentación | Ciclo persistido | No existe | NV |
-| V13 PED-01 | Lección ≠ hito | canCloseLogro + 422 | PASS (estático) |
-| V16 regresión | Tests pasan | ~90 tests. No ejecutados | NOT_RUN |
-| V06 meliponario | Bloqueo si inviable | Botón siempre activo | **FALLO P0** |
-| V08 interportal | Sin cuenta duplicada | SSO. No probó expiración | NOT_RUN |
-| V09 pago | Estado fuente verdad | Wompi + entitlements | NOT_RUN |
+| Contrato | Esperado (IC-UX-003) | Observado (código) | Resultado | Cierre propuesto |
+|---|---|---|---|---|
+| IX04 iniciar ruta | Verificar viabilidad global | No gate. Solo ruta existe + sesión | **FALLO P0** | **I0.5-01** (pre-IDS) — no I3-01 como en I0 |
+| IX03 adquisición | Derecho ≠ pago | readiness check en checkout | PASS (estático) | Regresión en I0-00 + I5-01 |
+| IX12 consentimiento | Revocación visible | API sin UI | PARCIAL | I4-02 (UI revocación) |
+| IX07 transición | P06 handoff | SSO + volver + redirect | Funcional sin UI | I4-03 (P06) |
+| IX13 experimentación | Ciclo persistido | No existe | NV | **Fuera de alcance KH-14** (ver DEC-EXP=E) |
+| V13 PED-01 | Lección ≠ hito | canCloseLogro + 422 | PASS (estático) | Baseline I0-00 |
+| V16 regresión | Tests pasan | ~90 tests. No ejecutados | NOT_RUN | **I0-00** ejecuta baseline completo |
+| V06 meliponario | Bloqueo si inviable | Botón siempre activo | **FALLO P0** | **I0.5-01** gate + I0.5-02 badge |
+| V08 interportal | Sin cuenta duplicada | SSO. No probó expiración | NOT_RUN | I4-03 + I5-01 |
+| V09 pago | Estado fuente verdad | Wompi + entitlements | NOT_RUN | I5-01 con staging |
+
+**Cambio I0.1**: la brecha P0 sobre IX04/V06 se cerrará mediante un **incremento de estabilización I0.5-01 independiente del IDS**, no dentro de I3-01 como proponía I0. El rediseño visual (K06 RouteMap en I3-01) queda desacoplado: consume el gate ya operativo, no lo introduce.
 
 ---
 
@@ -188,89 +200,127 @@ La reconciliación I0 sobre el paquete IC-UX-001–005 y ADR-014 v0.1.0 confirma
 
 **Evidencia**: Cero. 170 lib modules, 36 Strapi content types, 90 tests — ninguno modela hipótesis, variables, tratamientos, iteraciones o criterios de validación experimental. `hitos-proyecto` + `metadata_json` son genéricos pero no un ciclo experimental. `madurez_tecnica: experimental` es una etiqueta editorial de contenido, no un modelo de datos de investigación.
 
-**Recomendación**: **Diferir (opción D)**. NO introducir vía rediseño UX. Si necesidad pedagógica se confirma con caso concreto, abrir discovery + ADR propia como frente independiente.
+**Recomendación I0.1**: **E — evolución funcional independiente FUERA del alcance UX/UI KH-14** (refinamiento de D). La **METODOLOGÍA** pedagógica de experimentación ya puede ejercerse con las capacidades existentes: `hitos-proyecto` para momentos verificables, `entregas-practicas` para artefactos, `metadata_json` para protocolo, `progreso-leccion` para iteración. No se requiere subsistema nuevo para la práctica educativa. Si en el futuro aparece un caso concreto no cubierto, se abre discovery + ADR propia como ciclo KH independiente (KH-15 o posterior).
 
-**Consecuencia en la adopción**: K10-K13, IX13, V17-V18, AX13, D014-10 → todos Diferidos hasta DEC-EXP. I4-04 (componente experimental) condicionado a resolución.
+**Consecuencia en la adopción**: K10-K13, IX13, V17-V18, AX13, D014-10 quedan **explícitamente excluidos** del alcance UX/UI KH-14. I4-04 se reduce a **K07 Milestone visual** (sin content-types, sin endpoints experimentales).
 
 ### DEC-IDS (Distribución del IDS)
 
-**Recomendación**: **B — módulos locales** en `src/components/ui/`, `src/components/patrones/`, `src/components/conocimiento/`. Sin paquete npm. Tokens generados desde JSON (patrón existente). Gobernanza por convención + tests de contrato.
+**Recomendación**: **B — módulos locales** en `src/components/ui/`, `src/components/patrones/`, `src/components/conocimiento/`. Sin paquete npm. Tokens generados desde JSON (patrón existente). Gobernanza por convención + tests de contrato. **Conservada sin cambios respecto de I0.**
 
 **Justificación**: Un solo consumidor (app Astro). React 19 disponible pero no se usa como librería de componentes. Tailwind v4 + CSS custom properties es la base. Crear paquete externo añade complejidad sin beneficio actual.
 
-### DEC-SCOPE (Alcance autorizado)
+**Anotación I0.1**: Fraunces/Manrope (tipografía propuesta IC-UX-004) sólo se adopta si D014-14 (presupuesto de rendimiento / LCP) lo permite en campo medido; en caso contrario se queda la pila actual sin bloquear el IDS.
 
-**Recomendación**: **I1-I3 como alcance inicial** post-aprobación ADR-014. I4-I5 condicional a: (1) G014-2, (2) DEC-EXP, (3) pruebas I1-I3.
+### DEC-SCOPE (Alcance planificado y liberado)
+
+**Recomendación I0.1**: **A — Planificar I1-I5 COMPLETO con autorización y liberación INCREMENTAL por gates internos**.
+
+- **Plan integral de una vez**: épicas/stories trazables, presupuesto de diseño completo, mapa de superficies/components y contratos para I1-I5 documentados antes de escribir código.
+- **Ejecución por franjas**: cada franja (I0-00 → I0.5 → I1 → I2 → I3 → I4 → I5) requiere gate anterior cerrado + evidencia de regresión verde + aprobación explícita del promotor antes de iniciar.
+- **Gates internos**:
+  - I0-00 + I0.5-01 + I0.5-02 → autorizados al cerrar G014-1 (esta acta).
+  - I1+ → requiere G014-2 (ADR-014 aprobada) + DEC-IDS resuelta + I0.5-01 operativo en main.
+  - I4-04 → requiere DEC-EXP resuelta; si se acepta E, queda sólo K07 visual.
+  - I5 → requiere I1-I4 completos + auditoría WCAG 2.2 AA externa.
+- **Diferencia con I0**: la recomendación anterior ("I1-I3 inicial; I4-I5 condicional") recortaba la planificación. Ahora se planifica todo; se **libera** por gates.
 
 ### Decisiones pendientes del promotor
 
 | ID | Pregunta | Acción requerida |
 |---|---|---|
 | G014-0 | ¿Aprueba conceptualmente ADR-014? | Constancia formal |
-| DEC-EXP | ¿Confirma diferir experimentación? | Sí/No + condición reapertura |
-| DEC-IDS | ¿Aprueba módulos locales como distribución? | Sí/No/Alternativa |
-| DEC-SCOPE | ¿Autoriza I1-I3 inicial? | Sí/No/Modificación |
+| DEC-EXP | ¿Confirma **opción E** — evolución funcional independiente fuera de KH-14? | Sí/No + condición reapertura |
+| DEC-IDS | ¿Aprueba **opción B** — módulos locales como distribución? | Sí/No/Alternativa |
+| DEC-SCOPE | ¿Aprueba **opción A** — plan integral I1-I5 con liberación incremental? | Sí/No/Modificación |
+| I0.5 | ¿Autoriza I0.5-01 + I0.5-02 como pre-IDS (no negociable)? | Sí/No |
 
 ---
 
 ## 7. Propuesta de adopción e incrementos
 
-### 7.1 Mapa de incrementos
+### 7.1 Mapa de incrementos (reestructurado en I0.1)
 
 ```
-I0 (este) → I1 (IDS fundación) → I2 (descubrimiento/fichas) → I3 (rutas/aula/continuidad) → I4 (espacio personal/privacidad) → I5 (calidad/staging/release)
+I0 (reconciliación) → I0.1 (normalización, este ciclo) → I0-00 (baseline calidad) → I0.5 (estabilización P0 pre-IDS) → I1 (IDS fundación) → I2 (descubrimiento/fichas) → I3 (rutas/aula/continuidad) → I4 (espacio personal/privacidad) → I5 (calidad/release)
 ```
 
-### 7.2 Detalle (ver REC-05-Adopcion.csv completo)
+**Cambio clave I0.1**: se intercalan **I0-00** y **I0.5** antes de I1. I0-00 fija la línea base de calidad que toda regresión posterior compara. I0.5 ejecuta el P0 R02/UX-05 **independiente del IDS** para que la corrección no quede bloqueada por la adopción del sistema de diseño.
+
+### 7.2 Detalle (ver REC-05-Adopcion.csv completo — 16 filas × 14 cols)
 
 | Incremento | Contenido | Esfuerzo | Riesgo | Dependencia |
 |---|---|---|---|---|
-| **I1** | Tokens + identidad + B01-B05/B11 + P02-P03 | Medio-Alto | Bajo | G014-2 + DEC-IDS |
+| **I0-00** | Baseline: `npm test`, Playwright config, `scripts/verify-kh*.mjs`, sha256 lockfile → `BASELINE.md` | Bajo | Ninguno | Ninguna |
+| **I0.5-01** | **Readiness gate server-side** en `iniciar_ruta` (R02 P0). 409 si nodo requerido no disponible. UI deshabilita + mensaje. | Medio | Medio | I0-00 |
+| **I0.5-02** | Badge "No iniciable" + dependencia faltante en `rutas/[slug]`. UI mínimo, sin IDS. | Bajo | Bajo | I0.5-01 |
+| **I1** | Tokens + identidad + B01-B05/B11 + P02-P03 | Medio-Alto | Bajo | G014-2 + DEC-IDS + I0.5 |
 | **I2** | K01-K04 + ficha + ayuda + vacío | Alto | Medio (R06) | I1 |
-| **I3** | **Readiness gate P0** + K05-K06 + aula + rutas | Alto | **Alto sin prueba (R02)** | I1 + I2 |
-| **I4** | K17 + S08 + P06/P08 + K14/K15 + interportal | Medio-Alto | Medio | I3 + DEC-EXP |
-| **I5** | WCAG + Playwright + tests + performance | Alto | Ninguno | I1-I4 |
+| **I3** | K05 + K06 RouteMap **visual** + aula + rutas. **No incluye el gate** (ya operativo desde I0.5). | Alto | Medio | I2 + I0.5 |
+| **I4** | K17 + S08 + P06/P08 + K14/K15 + K07 visual (sin subsistema experimental) | Medio-Alto | Medio | I3 + DEC-EXP |
+| **I5** | WCAG + Playwright runtime + performance + snapshots acumulados | Alto | Ninguno | I1-I4 |
 
-### 7.3 Reversibilidad
+### 7.3 Estrategia de validación distribuida (cambio I0.1)
 
-Cada incremento es revertible:
+Cada incremento declara en REC-05 dos columnas nuevas:
+
+- **`prueba_linea_base`**: qué se mide **antes** de tocar código en este incremento. Normal: re-ejecutar I0-00 (npm test, verify-kh*) para confirmar que la base sigue verde.
+- **`prueba_regresion`**: qué se ejecuta **después** para confirmar que la línea base sigue verde **y** que lo nuevo funciona. Específico por incremento (tests nuevos unitarios/integración + regresión kh12/kh13/kh05 + Playwright según corresponda).
+
+**Ruptura con I0**: antes se postergaba toda validación runtime para I5. Ahora cada franja trae su propia verificación; I5 conserva sólo auditoría WCAG externa + runtime integral + performance.
+
+### 7.4 Reversibilidad y no-regresión
+
+Cada incremento es revertible; con una **excepción crítica**:
+
+- **I0-00**: no se revierte (es registro).
+- **I0.5-01**: rollback **NO** puede reintroducir "iniciable sin gate". Dos modos admitidos:
+  - **(a)** quitar la UI (badge/mensaje) pero **mantener el gate server-side** devolviendo 409.
+  - **(b)** si por fuerza mayor debe retirarse el gate, **bloquear el endpoint** con `410 Gone` mientras se reintroduce. Nunca dejar `iniciar_ruta` sin validación.
+- **I0.5-02**: reversible libremente (sólo UI).
 - **I1**: un archivo tokens.css + cambios textuales en PortalLayout/ShellFrame.
-- **I2-I3**: componentes nuevos (aditivos). No eliminan APIs. Test como guardia.
-- **I3-01 (P0)**: readiness check en API → revertir = quitar condición del if. Comportamiento pre-existente.
-- **I4**: páginas/componentes nuevos. APIs preexistentes intactas.
-- **I5**: solo pruebas. No mutación.
+- **I2-I4**: componentes nuevos (aditivos). No eliminan APIs. Test como guardia.
+- **I5**: sólo pruebas. No mutación.
 
-### 7.4 Condición P0 no negociable
+Tests anti-regresión obligatorios en I0.5-01:
+1. Unitarios readiness gate (casos: viable / nodo retirado / nodo en revisión / sin nodos).
+2. Regresión kh12-routes-core.test.mjs + kh12-commerce.test.mjs.
+3. Regresión kh13-editorial + kh05-studio.
+4. Runtime V06 (meliponario) bloqueado si inviable.
 
-**I3-01 (readiness gate) es prérequis para cualquier despliegue en producción.** El riesgo R02 (usuario inicia ruta sin dependencias) está CONFIRMADO como P0. No puede postergarse más allá de I3.
+### 7.5 Condición P0 no negociable
+
+**I0.5-01 (readiness gate) es prérequis para cualquier despliegue en producción** y **prerequisito para autorizar I1+**. El riesgo R02 (usuario inicia ruta sin dependencias viables) está CONFIRMADO como P0. No puede postergarse hasta I3 ni acoplarse al IDS.
 
 ---
 
 ## 8. Acta y solicitudes concretas al promotor
 
-### Entregables generados
+### Entregables generados (I0 + I0.1)
 
-| Archivo | Contenido |
-|---|---|
-| REC-00-Manifest-Insumos.csv | 10 hashes (verificados) |
-| REC-01-Inventario.csv | 24 filas superficies + arquitectura |
-| REC-01-Evidencias.csv | 10 observaciones reproducibles |
-| REC-02-Cobertura.csv | 135 IDs con clasificación + evidencia |
-| REC-03-Compatibilidad.csv | 7 filas ADR/KH |
-| REC-04-Riesgos.csv | 12 riesgos con severidad confirmada |
-| REC-05-Adopcion.csv | 13 incrementos con rollback |
-| REC-06-Decisiones.csv | 3 decisiones con recomendación |
-| REC-06-Acta.md | Acta formal + veredicto + recordatorio |
-| **INFORME-RECONCILIACION.md** | Este documento |
+| Archivo | Contenido | Estado I0.1 |
+|---|---|---|
+| REC-00-Manifest-Insumos.csv | 10 hashes (verificados) | Sin cambios |
+| REC-01-Inventario.csv | 24 filas superficies + arquitectura (11 cols ✓) | Sin cambios |
+| REC-01-Evidencias.csv | 10 observaciones reproducibles (12 cols ✓ tras reparar EVI-10) | **Normalizado** |
+| REC-02-Cobertura.csv | 135 IDs × 16 cols ✓ (antes 41 filas desplazadas) | **Reparado estructural** |
+| REC-03-Compatibilidad.csv | 7 filas ADR/KH (11 cols ✓) | Sin cambios |
+| REC-04-Riesgos.csv | 12 riesgos (11 cols ✓ tras normalizar encabezado) | **Encabezado normalizado** |
+| REC-05-Adopcion.csv | **16 incrementos** × 14 cols ✓ (incluye I0-00, I0.5-01, I0.5-02; separa baseline/regresión) | **Reescrito** |
+| REC-06-Decisiones.csv | 3 decisiones con recomendación (E/B/A) | **Reescrito** |
+| REC-06-Acta.md | Acta formal + veredicto + condiciones cierre G014-1 | **Reescrito** |
+| **REPORTE-NORMALIZACION.md** | Trazabilidad del ciclo I0.1: reglas CSV, cifras recalculadas, cambios REC-05/06 | **NUEVO** |
+| **INFORME-RECONCILIACION.md** | Este documento, actualizado post-normalización | **Actualizado** |
 
 ### Solicitudes al promotor
 
 1. **Constancia G014-0**: Aprobar o rechazar ADR-014 conceptualmente.
-2. **Decidir DEC-EXP**: ¿Se difiere la experimentación? ¿Bajo qué condición se reabre?
-3. **Decidir DEC-IDS**: ¿Se aceptan módulos locales como distribución del IDS?
-4. **Decidir DEC-SCOPE**: ¿Se autoriza I1-I3 como alcance inicial?
-5. **Priorizar R02**: El readiness gate (I3-01) es P0. ¿Se programa como corrective urgente o dentro de I3?
-6. **Handoff**: Si se aprueba G014-1 CONDICIONAL, el siguiente paso es el **Plan Maestro** (épicas, stories, criterios, gates internos, asignación, numeración KH-14.1+).
+2. **Decidir DEC-EXP**: ¿Se confirma **opción E** — evolución funcional independiente **fuera** del alcance UX/UI KH-14? ¿Bajo qué condición se reabre?
+3. **Decidir DEC-IDS**: ¿Se acepta **opción B** — módulos locales como distribución del IDS?
+4. **Decidir DEC-SCOPE**: ¿Se aprueba **opción A** — planificar I1-I5 completo con autorización y liberación **incremental** por gates internos?
+5. **Autorizar I0.5**: ¿Se programa I0.5-01 + I0.5-02 como **pre-IDS no negociable** (independiente de adopción del IDS), con la regla de no-regresión documentada?
+6. **Condiciones de cierre G014-1 → PASS**: (a) 3 DEC resueltas; (b) constancia G014-0 registrada; (c) I0-00 baseline ejecutado y `BASELINE.md` archivado; (d) I0.5-01 aprobado como pre-IDS obligatorio.
+7. **Handoff**: Si se aprueban 1–6, G014-1 pasa a PASS y el siguiente paso es el **Plan Maestro** (épicas/stories con criterios, gates internos, asignación, numeración KH-14.2+).
 
 ---
 
@@ -278,29 +328,38 @@ Cada incremento es revertible:
 
 ### Declaración
 
-Este ciclo I0 de reconciliación se ejecutó en **modo de solo lectura respecto al producto**. Se confirma:
+Los ciclos I0 (reconciliación) e I0.1 (normalización, este) se ejecutaron en **modo de solo lectura respecto al producto**. Se confirma:
 
 - **NO** se modificó código en `src/`, `strapi/`, `scripts/`, `public/`, `dist/`, `nginx/`.
 - **NO** se alteró configuración (`astro.config.mjs`, `package.json`, `docker-compose*`, `.env*`).
 - **NO** se ejecutaron despliegues, migraciones, seeds ni operaciones sobre bases de datos.
 - **NO** se alteraron ADR-010, ADR-011, KH-11, KH-12, KH-13 ni sus artefactos.
 - **NO** se modificaron tests existentes ni sus resultados.
-- **ÚNICA escritura**: entregables REC-01–06 y este informe dentro de `docs/kh-14 Interfaz UX/`.
+- **NO** se cambió taxonomía IC-UX-003 (S/B/P/K/AX/IX/V/D014/UX/J).
+- **NO** se inventó evidencia: los huecos estructurales en REC-02 se rellenaron con cadenas vacías, no con valores supuestos.
+- **ÚNICA escritura**: entregables REC-01–06, REPORTE-NORMALIZACION.md y este informe dentro de `docs/kh-14 Interfaz UX/`.
+
+Comando de verificación:
+
+```bash
+git diff --name-only 64328cf..HEAD | grep -v '^docs/kh-14' || echo "OK: sólo docs/kh-14"
+```
 
 ### Limitaciones
 
 1. **Sin acceso runtime**: no se verificó comportamiento real de superficies (requiere staging).
-2. **Sin ejecución de tests**: los ~90 tests no se ejecutaron. V16 = NOT_RUN.
+2. **Sin ejecución de tests**: los ~90 tests no se ejecutaron. V16 = NOT_RUN. **I0-00 los ejecutará** en el Plan Maestro.
 3. **Sin auditoría a11y**: D014-14 (WCAG 2.2 AA) no se verificó. V10/V11 = NOT_RUN.
 4. **Sin sandbox Wompi**: V09 (pago) no se probó.
 5. **Prototipo no renderizado**: IC-UX-005 (48 KB HTML) no se comparó visualmente con producción.
 6. **Datos reales no consultados**: recomendaciones, disponibilidad y estado editorial se evaluaron estructuralmente, no con datos en vivo.
-7. **23/135 IDs sin evidencia**: mayoritariamente escenarios NOT_RUN + componentes inexistentes (K10-K13). Cobertura 80% = límite de este método.
+7. **23 IDs sin evidencia estática tras I0.1**: desglose correcto: **10 NV-EVI** (ausencia comprobada vía EVI-04/05/07 — `P06, P08, K10-K13, AX13, V17, V18, D014-10`), **7 NV-sin** (pendiente auditoría — `B04, B08, AX08, D014-14, UX-08, UX-11, UX-12`), **6 NOT_RUN** (requieren runtime — `V06, V08-V11, V16`). El Plan Maestro confirmará si las 7 NV-sin son ausencia real o simplemente no se investigaron.
+8. **OBS-XX como etiqueta, no como ID declarado**: `evidencia_ids` en REC-02 usa marcas `OBS-XX` que referencian hallazgos, pero `REC-01-Inventario.csv` declara filas con IDs `S`/`ARCH`. El Plan Maestro podrá crear un `REC-01-Hallazgos.csv` formal si se requiere integridad referencial estricta.
 
 ### Siguiente acción segura
 
-El promotor revisa este informe → resuelve 3 decisiones → registra constancia G014-0/G014-1 → autoriza o condiciona inicio del Plan Maestro. Ninguna implementación comienza sin aprobación explícita.
+El promotor revisa informe + acta + REPORTE-NORMALIZACION → resuelve 3 DEC + autoriza I0.5 → registra constancia G014-0 → verifica I0-00 baseline. **G014-1 pasa de CONDICIONAL a PASS** al cumplirse las 4 condiciones de cierre (§8.6). Ninguna implementación UX/UI comienza sin aprobación explícita.
 
 ---
 
-*Fin del informe. KH-14 I0 ejecutado. G014-1 CONDICIONAL recomendado. Pendiente decisión promotor.*
+*Fin del informe. KH-14 I0 (reconciliación) + I0.1 (normalización) ejecutados. G014-1 CONDICIONAL con cifras normalizadas (112 OBS / 0 PRU / 10 NV-EVI / 7 NV-sin / 6 NOT_RUN sobre 135 IDs). R02 P0 separado del IDS como I0.5-01 pre-adoptación. Pendiente decisión promotor sobre DEC-EXP=E, DEC-IDS=B, DEC-SCOPE=A y autorización I0.5.*
