@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { proyeccionPermitida } from '../../../../../lib/kh13-editorial-core.mjs';
+import { proyeccionPermitida, verificarSelloRevision } from '../../../../../lib/kh13-editorial-core.mjs';
 import { validarSlugEditorial, canonicalUrl } from '../../../../../lib/kh13-editorial-taxonomia.mjs';
 import { strapiFetch } from '../../../../../lib/strapi';
 
@@ -28,6 +28,26 @@ export const GET: APIRoute = async ({ params }) => {
     const gate = proyeccionPermitida({ publicEnabled, revision });
     if (!gate.ok) return json({ ok: false, error: 'no_encontrado' }, 404);
     const art = revision.articulo || {};
+    // VE-03 · verificación en lectura. Una fila publicada+vigente AFIRMA estar sellada: se
+    // recalcula `kh13.digest.v1` sobre su contenido y se compara. Un desenlace distinto de
+    // `ok` es un fallo duro: NO se sirve la fila y NO se re-sella en silencio.
+    //   - `digest_inconsistente` / `digest_invalido` / `digest_ausente`: el contenido no
+    //     corresponde al sello (edición fuera de flujo, fila cruzada, columna vacía).
+    //   - `digest_legacy_v0`: sello de la regla antigua (solo el cuerpo). Se reconoce como
+    //     legado, se reporta así en el log y se rechaza: un v0 nunca se equipara a un v1.
+    // Códigos: 503 (no 404, no 500). 404 ocultaría la alteración al operador y la haría
+    // indistinguible de «no existe»; 500 acusaría un bug de código cuando el fallo es de
+    // integridad de datos. No se rompe la opacidad del borrador: la fila ya es pública por
+    // diseño (la gate de arriba exigió publicada+vigente), así que no se revela contenido
+    // privado — solo que LO PÚBLICO no se puede verificar. Envelope `{ ok:false, error }`
+    // y `Cache-Control: no-store` como en el resto de la proyección.
+    const sello = verificarSelloRevision(revision, art.clave);
+    if (!sello.ok) {
+      console.error('[kh13][publico] sello no verificado: se retira la pieza del lector', {
+        familia, slug, code: sello.code, digest_esquema: sello.esquema,
+      });
+      return json({ ok: false, error: 'integridad_no_verificable', code: 'sello_no_verificable' }, 503);
+    }
     return json({
       ok: true,
       data: {

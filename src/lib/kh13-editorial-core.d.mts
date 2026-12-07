@@ -5,8 +5,49 @@ export const ARTICLE_CAPABILITIES: {
 export const ARTICLE_ROLE_CAPABILITIES: Record<string, string[]>;
 export function hasArticleCapability(roles: string[], capability: string): boolean;
 export function sanitizeCuerpo(raw: string): string;
+
+/**
+ * Sello íntegro de la revisión — contrato `kh13.digest.v1` (VE-03).
+ * El contrato completo (campos sellados, regla de whitespace, regla null/ausente,
+ * formato del valor y compatibilidad con v0) está documentado en kh13-editorial-core.mjs.
+ */
+export const DIGEST_SCHEME: 'kh13.digest.v1';
+export const DIGEST_SCHEME_LEGACY: 'kh13.digest.v0';
+export const VERSION_CANONICALIZACION: 1;
+export type EsquemaDigest = 'ausente' | 'v1' | 'v0' | 'invalido';
+export type SelloErrorCode =
+  | 'identidad_no_canonica' | 'numero_invalido' | 'fuentes_inestables'
+  | 'digest_ausente' | 'digest_legacy_v0' | 'digest_invalido'
+  | 'digest_inconsistente' | 'sello_no_calculable' | 'sin_sello' | 'v1_verificado';
+export interface SelloRevisionFields {
+  clave?: string | null; numero?: number | string | null; titulo?: string | null;
+  resumen?: string | null; cuerpo?: string | null; fuentes?: unknown; fuentes_json?: unknown;
+  digest?: string | null; estado?: string | null;
+  articulo?: { clave?: string | null; attributes?: { clave?: string | null } } | string | null;
+}
+export class SelloRevisionError extends Error { code: SelloErrorCode }
+export function esquemaDigest(valor: unknown): EsquemaDigest;
+export function esDigestLegacyV0(valor: unknown): boolean;
+export function normalizarTextoEditorial(valor: unknown): string;
+/** Regla v1 del texto de `cuerpo` (line-oriented; NO colapsa el flujo completo). */
 export function canonicalBody(cuerpo: string): string;
-export function computeDigest(cuerpo: string): string;
+/** Regla antigua (v0): colapso total de whitespace. Solo para reconocer legado. */
+export function canonicalBodyV0(cuerpo: unknown): string;
+/** Digest v0 (hex puro, cuerpo-only). Trazabilidad; nunca verifica un v1. */
+export function computeDigestV0(cuerpo: unknown): string;
+export function canonizarJsonSeguro(valor: unknown, camino?: string, vistos?: Set<object>): string;
+export function construirObjetoCanonicoSello(
+  fila: SelloRevisionFields | null | undefined, claveArticulo?: string | null,
+): Record<string, unknown>;
+/** `kh13.digest.v1:<64 hex>`. Lanza SelloRevisionError si el sello no sería íntegro. */
+export function sellarRevision(fila: SelloRevisionFields | null | undefined, claveArticulo?: string | null): string;
+export function revisionAfirmaSellada(fila: SelloRevisionFields | null | undefined): boolean;
+export function verificarSelloRevision(
+  fila: SelloRevisionFields | null | undefined, claveArticulo?: string | null,
+): { ok: boolean; esquema: EsquemaDigest; code: SelloErrorCode; error: string | null };
+export function auditarSelloRevision(
+  fila: SelloRevisionFields | null | undefined, claveArticulo?: string | null,
+): { esquema: EsquemaDigest; verificado: boolean | null; code: SelloErrorCode };
 
 export interface ArticleTransition {
   from: string; to: string; accion: string; capability: string;

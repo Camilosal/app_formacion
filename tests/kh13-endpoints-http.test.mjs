@@ -12,9 +12,10 @@ import bcrypt from 'bcryptjs';
 import {
   ARTICLE_CAPABILITIES,
   ARTICLE_ROLE_CAPABILITIES,
-  computeDigest,
+  computeDigestV0,
   hasArticleCapability,
   sanitizeCuerpo,
+  sellarRevision,
 } from '../src/lib/kh13-editorial-core.mjs';
 import { normalizeEditorialRoles } from '../src/lib/kh-governance-core.mjs';
 import { appRoot, entryPath } from './helpers/e2e-isolated-harness.mjs';
@@ -220,6 +221,12 @@ function revArticuloDocId(rev) {
 function buildSeedStore() {
   const cuerpoVigente = '<p>Un corral de cosecha de agua. Imagen <img src="/img/a.png" alt="a"/>.</p>';
   const cuerpoAprobada = '<p>Aprobada con digest fijo.</p>';
+  // VE-03: cada fila semilla que afirma estar sellada lleva su sello v1 REAL (identidad
+  // canónica + numero + titulo + resumen + cuerpo + fuentes). Con un literal inventado la
+  // verificación en lectura rechazaría la pieza y la suite probaría otra cosa.
+  const sello = (clave, numero, titulo, resumen, cuerpo) => sellarRevision({
+    clave, numero, titulo, resumen, cuerpo, fuentes: null,
+  });
   return {
     'articulos-editoriales': [
       { id: 1, documentId: 'art-ay101', clave: 'AY-101', familia: 'ayuda', slug: 'articulo-vigente', titulo: 'Artículo vigente', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
@@ -234,16 +241,16 @@ function buildSeedStore() {
       { id: 10, documentId: 'art-ins001', clave: 'INS-001', familia: 'institucional', slug: 'manifiesto', titulo: 'Manifiesto', idioma: 'es', propietario: 'superadmin', estado_documento: 'activo' },
     ],
     'revisiones-articulo': [
-      { id: 101, documentId: 'rev-ay101-1', articulo_document_id: 'art-ay101', numero: 1, titulo: 'Artículo vigente', resumen: 'Resumen público', cuerpo: cuerpoVigente, estado: 'publicada', es_vigente: true, digest: computeDigest(cuerpoVigente), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: 'Publicación inicial', lock_version: 4 },
+      { id: 101, documentId: 'rev-ay101-1', articulo_document_id: 'art-ay101', numero: 1, titulo: 'Artículo vigente', resumen: 'Resumen público', cuerpo: cuerpoVigente, estado: 'publicada', es_vigente: true, digest: sello('AY-101', 1, 'Artículo vigente', 'Resumen público', cuerpoVigente), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: 'Publicación inicial', lock_version: 4 },
       { id: 102, documentId: 'rev-ay102-1', articulo_document_id: 'art-ay102', numero: 1, titulo: 'Artículo en borrador', resumen: null, cuerpo: '<p>Borrador sin publicar.</p>', estado: 'borrador', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
-      { id: 103, documentId: 'rev-ay103-1', articulo_document_id: 'art-ay103', numero: 1, titulo: 'Artículo publicado sin vigencia', resumen: null, cuerpo: '<p>Publicada pero ya no vigente.</p>', estado: 'publicada', es_vigente: false, digest: 'd-no-vigente', autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-11-01T00:00:00.000Z', motivo: 'Reemplazada', lock_version: 3 },
+      { id: 103, documentId: 'rev-ay103-1', articulo_document_id: 'art-ay103', numero: 1, titulo: 'Artículo publicado sin vigencia', resumen: null, cuerpo: '<p>Publicada pero ya no vigente.</p>', estado: 'publicada', es_vigente: false, digest: sello('AY-103', 1, 'Artículo publicado sin vigencia', null, '<p>Publicada pero ya no vigente.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-11-01T00:00:00.000Z', motivo: 'Reemplazada', lock_version: 3 },
       { id: 104, documentId: 'rev-ay104-1', articulo_document_id: 'art-ay104', numero: 1, titulo: 'Artículo en revisión', resumen: null, cuerpo: '<p>Listo para aprobar.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
-      { id: 105, documentId: 'rev-ay105-1', articulo_document_id: 'art-ay105', numero: 1, titulo: 'Artículo aprobado', resumen: null, cuerpo: cuerpoAprobada, estado: 'aprobada', es_vigente: false, digest: computeDigest(cuerpoAprobada), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobado con atestados', lock_version: 2 },
-      { id: 106, documentId: 'rev-ay106-1', articulo_document_id: 'art-ay106', numero: 1, titulo: 'Artículo con vigente previa (v1)', resumen: null, cuerpo: '<p>Vigente anterior.</p>', estado: 'publicada', es_vigente: true, digest: 'd-v1', autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 5 },
-      { id: 107, documentId: 'rev-ay106-2', articulo_document_id: 'art-ay106', numero: 2, titulo: 'Artículo con vigente previa (v2)', resumen: null, cuerpo: '<p>Versión que será promovida.</p>', estado: 'aprobada', es_vigente: false, digest: computeDigest('<p>Versión que será promovida.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
+      { id: 105, documentId: 'rev-ay105-1', articulo_document_id: 'art-ay105', numero: 1, titulo: 'Artículo aprobado', resumen: null, cuerpo: cuerpoAprobada, estado: 'aprobada', es_vigente: false, digest: sello('AY-105', 1, 'Artículo aprobado', null, cuerpoAprobada), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobado con atestados', lock_version: 2 },
+      { id: 106, documentId: 'rev-ay106-1', articulo_document_id: 'art-ay106', numero: 1, titulo: 'Artículo con vigente previa (v1)', resumen: null, cuerpo: '<p>Vigente anterior.</p>', estado: 'publicada', es_vigente: true, digest: sello('AY-106', 1, 'Artículo con vigente previa (v1)', null, '<p>Vigente anterior.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 5 },
+      { id: 107, documentId: 'rev-ay106-2', articulo_document_id: 'art-ay106', numero: 2, titulo: 'Artículo con vigente previa (v2)', resumen: null, cuerpo: '<p>Versión que será promovida.</p>', estado: 'aprobada', es_vigente: false, digest: sello('AY-106', 2, 'Artículo con vigente previa (v2)', null, '<p>Versión que será promovida.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
       { id: 108, documentId: 'rev-ay107-1', articulo_document_id: 'art-ay107', numero: 1, titulo: 'Artículo para rollback de auditoría', resumen: null, cuerpo: '<p>Rollback por auditoría.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
-      { id: 109, documentId: 'rev-ay108-1', articulo_document_id: 'art-ay108', numero: 2, titulo: 'Artículo para rollback de promoción', resumen: null, cuerpo: '<p>Rollback por promoción.</p>', estado: 'aprobada', es_vigente: false, digest: computeDigest('<p>Rollback por promoción.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
-      { id: 110, documentId: 'rev-ay108-0', articulo_document_id: 'art-ay108', numero: 1, titulo: 'Vigente previa de AY-108', resumen: null, cuerpo: '<p>Anterior vigente.</p>', estado: 'publicada', es_vigente: true, digest: 'd-ay108-v1', autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 4 },
+      { id: 109, documentId: 'rev-ay108-1', articulo_document_id: 'art-ay108', numero: 2, titulo: 'Artículo para rollback de promoción', resumen: null, cuerpo: '<p>Rollback por promoción.</p>', estado: 'aprobada', es_vigente: false, digest: sello('AY-108', 2, 'Artículo para rollback de promoción', null, '<p>Rollback por promoción.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
+      { id: 110, documentId: 'rev-ay108-0', articulo_document_id: 'art-ay108', numero: 1, titulo: 'Vigente previa de AY-108', resumen: null, cuerpo: '<p>Anterior vigente.</p>', estado: 'publicada', es_vigente: true, digest: sello('AY-108', 1, 'Vigente previa de AY-108', null, '<p>Anterior vigente.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 4 },
       { id: 111, documentId: 'rev-ay109-1', articulo_document_id: 'art-ay109', numero: 1, titulo: 'Artículo autoría del revisor', resumen: null, cuerpo: '<p>El propio revisor es el autor.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'revisor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
       { id: 112, documentId: 'rev-lock-1', articulo_document_id: 'art-ay102', numero: 2, titulo: 'Borrador con lock adelantado', resumen: null, cuerpo: '<p>Lock 3 en base.</p>', estado: 'borrador', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 3 },
       { id: 113, documentId: 'rev-ay102-0', articulo_document_id: 'art-ay102', numero: 0, titulo: 'Semilla fuera de serie para prueba de max+1', resumen: null, cuerpo: '<p>numero 0 no es válido en serie real.</p>', estado: 'archivada', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 1 },
@@ -300,6 +307,22 @@ describe(
       if (!rev) return null;
       const docId = revArticuloDocId(rev);
       return store['articulos-editoriales'].find((a) => a.documentId === docId) || null;
+    }
+    /**
+     * Sello v1 que la RUTA debe producir para una fila del store (VE-03): identidad canónica
+     * del artículo + numero + titulo + resumen + cuerpo + fuentes. Se deriva de la fila, nunca
+     * se pinea, para que la aserción compruebe el contrato y no un literal de la prueba.
+     */
+    function selloDeFila(fila) {
+      const art = articuloDeRevision(fila);
+      return sellarRevision({
+        clave: art?.clave ?? null,
+        numero: fila?.numero,
+        titulo: fila?.titulo ?? null,
+        resumen: fila?.resumen ?? null,
+        cuerpo: fila?.cuerpo ?? null,
+        fuentes: fila?.fuentes_json ?? null,
+      });
     }
     function hydrate(col, rec) {
       if (!rec) return rec;
@@ -1127,7 +1150,8 @@ describe(
       });
       assert.equal(aprobada.status, 200);
       assert.equal(aprobada.data.data.estado, 'aprobada');
-      assert.equal(aprobada.data.data.digest, computeDigest(revisionDe(nueva.documentId).cuerpo), 'el digest se fija sobre el cuerpo canónico');
+      assert.equal(aprobada.data.data.digest, selloDeFila(revisionDe(nueva.documentId)), 'APPROVE sella la revisión entera en kh13.digest.v1 (VE-03)');
+      assert.match(aprobada.data.data.digest, /^kh13\.digest\.v1:[0-9a-f]{64}$/, 'el valor publicado es auto-descriptivo');
 
       const acciones = store['registros-editoriales'].map((r) => r.accion);
       assert.ok(acciones.includes('creacion_revision'), 'la creación de revisión se auditora');
@@ -1177,7 +1201,7 @@ describe(
       assert.equal(d.familia, 'ayuda');
       assert.equal(d.slug, 'articulo-vigente');
       assert.equal(d.numero, 1);
-      assert.equal(d.digest, computeDigest(store['revisiones-articulo'].find((x) => x.documentId === 'rev-ay101-1').cuerpo));
+      assert.equal(d.digest, selloDeFila(revisionDe('rev-ay101-1')), 'el lector sirve el sello íntegro de la fila');
       assert.equal(d.canonical, '/articulos/ayuda/articulo-vigente');
       // Solo una comprobación de forma sobre un cuerpo SEMILLA benigno: la prueba real de que el
       // markup hostil no llega al público está en E-13b, donde el cuerpo entra por la escritura.
@@ -1255,7 +1279,7 @@ describe(
       assert.ok(servido.includes('<p>Agua'), 'conserva el markup legítimo (no es un borrado total)');
       assert.ok(servido.includes('<img src="x"/>'), 'conserva la etiqueta img sin el manejador on*');
       assert.notEqual(servido, CUERPO_HOSTIL, 'el público no recibe el insumo hostil');
-      assert.equal(lector.data.data.digest, computeDigest(servido), 'el digest publicado firma lo servido');
+      assert.equal(lector.data.data.digest, selloDeFila(revisionDe(id)), 'el digest publicado firma la revisión entera, no solo el cuerpo servido');
       // El contador solo debe haberse movido por la sonda anónima de H-00: ninguna escritura de
       // esta prueba pudo llegar al falso sin credencial (>=1 y no ==1 para no acoplar el orden).
       assert.ok(strapiAuthRejected <= 1, `escrituras sin credencial en el camino: ${strapiAuthRejected}`);
@@ -1422,7 +1446,7 @@ describe(
       const lector = await call('flag-on', '/api/public/articulos/ayuda/ruta-verificacion', {});
       assert.equal(lector.status, 200);
       assert.equal(lector.data.data.clave, 'AY-207');
-      assert.equal(lector.data.data.digest, computeDigest('<p>Cuerpo final de la ruta.</p>'));
+      assert.equal(lector.data.data.digest, selloDeFila(revisionDe(id)), 'el sello de la ruta completa verifica en lectura');
 
       // ARCHIVE de la vigente la retira en el mismo paso (spec §4 paso 7).
       const archive = await call('flag-on', OP.transicionar(id), {
@@ -1453,6 +1477,110 @@ describe(
 
       const auditoria = store['registros-editoriales'].filter((r) => r.recurso_slug === 'AY-106');
       assert.ok(auditoria.some((r) => r.accion === 'publicacion_articulo'));
+    });
+
+    test('VE-03 el lector RECHAZA una fila publicada cuyo contenido no verifica el sello (503, no 404, no re-sello)', async () => {
+      // Pieza limpia: se recorre la ruta real hasta publicada+vigente, así que su sello v1 es
+      // el que escribió APPROVE y no un fixture.
+      const crear = await call('flag-on', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-208', familia: 'ayuda', titulo: 'Sello en lectura', slug: 'sello-en-lectura' },
+      });
+      assert.equal(crear.status, 201);
+      const rev = await call('flag-on', OP.nuevaRevision('AY-208'), {
+        method: 'POST', user: 'autor_productor',
+        body: { titulo: 'Sello en lectura', cuerpo: '<p>Contenido sellado.</p>', fuentes_json: [{ url: 'https://example.org/fuente' }] },
+      });
+      assert.equal(rev.status, 201);
+      const id = rev.data.data.documentId;
+      for (const [accion, user, lock] of [
+        ['SUBMIT_REVISION', 'autor_productor', 0], ['APPROVE', 'revisor', 1], ['PUBLISH', 'revisor', 2],
+      ]) {
+        const paso = await call('flag-on', OP.transicionar(id), {
+          method: 'POST', user, body: { accion, motivo: 'recorrido de sello', lock_version: lock },
+        });
+        assert.equal(paso.status, 200, `${accion} debía pasar la verificación del propio sello`);
+      }
+      const fila = revisionDe(id);
+      assert.match(fila.digest, /^kh13\.digest\.v1:[0-9a-f]{64}$/, 'APPROVE fijó el esquema v1');
+      const limpio = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(limpio.status, 200, 'con el sello íntegro la pieza se sirve');
+
+      // MANUMISIÓN: el contenido de una fila publicada cambia sin pasar por la transición.
+      // Se escribe DERECHO en el store (es exactamente el camino que hoy no tiene guard:
+      // knex directo / script). La verificación en lectura es la que lo ve.
+      const cuerpoOriginal = fila.cuerpo;
+      fila.cuerpo = '<p>Contenido alterado después del sello.</p>';
+      const alterada = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(alterada.status, 503, 'una fila sellada que no verifica no se sirve');
+      assert.equal(alterada.data.ok, false);
+      assert.equal(alterada.data.error, 'integridad_no_verificable');
+      assert.equal(alterada.data.code, 'sello_no_verificable');
+      assert.equal(alterada.res.headers.get('cache-control'), 'no-store');
+      assert.equal(alterada.data.data, undefined, 'no se filtra contenido bajo ningún formato');
+      // El fallo se registra con la causa (el log del proceso Astro es el sitio consultable).
+      assert.match(
+        fs.readFileSync(baseFor('flag-on').log, 'utf8'),
+        /\[kh13\]\[publico\][\s\S]{0,400}?digest_inconsistente/,
+        'la retirada por sello debe quedar en el log con su código',
+      );
+
+      // Y el legado NO se equipara: un digest v0 (regla antigua, cuerpo-only) sobre la misma
+      // fila se reporta como legacy y la pieza tampoco se sirve.
+      fila.cuerpo = cuerpoOriginal;
+      const selloV1 = fila.digest;
+      fila.digest = computeDigestV0(cuerpoOriginal);
+      const legacy = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(legacy.status, 503, 'un sello kh13.digest.v0 nunca se acepta como verificación v1');
+      assert.equal(legacy.data.code, 'sello_no_verificable');
+      assert.match(
+        fs.readFileSync(baseFor('flag-on').log, 'utf8'),
+        /\[kh13\]\[publico\][\s\S]{0,400}?digest_legacy_v0/,
+        'el caso legado debe quedar registrado como tal',
+      );
+      assert.notEqual(fila.digest, selloV1, 'trazabilidad: v0 y v1 de la misma fila son hashes distintos');
+
+      // Reposición del sello: la reparación es re-sellar (APPROVE), no confiar en el formato viejo.
+      fila.digest = selloV1;
+      const restaurada = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(restaurada.status, 200, 'verificado el sello, la pieza vuelve a servirse');
+    });
+
+    test('VE-03 la transición RECHAZA una fila cuyo sello no verifica y no muta nada (409)', async () => {
+      const fila = revisionDe('rev-ay105-1');
+      assert.equal(fila.estado, 'aprobada');
+      const antes = { ...fila };
+      assert.equal(antes.digest, selloDeFila(antes), 'semilla con sello íntegro antes del ataque');
+
+      // Contenido cambiado bajo un sello que sigue afirmando lo contrario: PUBLISH debe
+      // negarse ANTES de mutar (la verificación va después de validateTransition y antes
+      // del primer write, así que no hay nada que revertir).
+      fila.cuerpo = '<p>Cuerpo cambiado sin transición.</p>';
+      const intento = await call('flag-on', OP.transicionar('rev-ay105-1'), {
+        method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar con sello roto', lock_version: antes.lock_version },
+      });
+      assert.equal(intento.status, 409, `esperaba 409, llegó ${intento.status}: ${JSON.stringify(intento.data)}`);
+      assert.equal(intento.data.ok, false);
+      assert.equal(intento.data.code, 'sello_no_verificable');
+      assert.match(intento.data.error, /digest almacenado/i);
+      const despues = revisionDe('rev-ay105-1');
+      assert.equal(despues.estado, 'aprobada', 'ni estado cambió');
+      assert.equal(despues.lock_version, antes.lock_version, 'ni lock_version subió');
+      assert.equal(despues.digest, antes.digest, 'ni el digest se tocó (no se re-sella en silencio)');
+      assert.equal(despues.publicada_at, antes.publicada_at);
+      assert.equal(
+        store['registros-editoriales'].filter((r) => r.recurso_slug === 'AY-105' && r.accion === 'publicacion_articulo').length,
+        0,
+        'una transición rechazada no deja bitácora de publicación',
+      );
+
+      // El camino de reparación es APPROVE, que re-sella: con el contenido alterado de vuelta
+      // la fila vuelve a poder publicarse.
+      fila.cuerpo = antes.cuerpo;
+      const reSello = await call('flag-on', OP.transicionar('rev-ay105-1'), {
+        method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar tras restaurar', lock_version: antes.lock_version },
+      });
+      assert.equal(reSello.status, 200, 'restaurado el contenido, la verificación pasa');
     });
 
     test('E-18 invariante transversal: toda respuesta observada llevó Cache-Control: no-store', () => {

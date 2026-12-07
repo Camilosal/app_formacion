@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { assertArticleCapability, opJson, requireOperator } from '../../../../../../lib/editorial-auth';
 import {
-  ARTICLE_CAPABILITIES, validateTransition, computeDigest, buildAuditEntry,
+  ARTICLE_CAPABILITIES, validateTransition, sellarRevision, verificarSelloRevision,
+  revisionAfirmaSellada, esquemaDigest, buildAuditEntry,
 } from '../../../../../../lib/kh13-editorial-core.mjs';
 import { strapiFetchOne, strapiUpdate, strapiCreate, strapiAction } from '../../../../../../lib/strapi';
 
@@ -56,13 +57,54 @@ export const POST: APIRoute = async ({ request, params }) => {
       return opJson({ ok: false, error: 'No se pudo resolver la clave editorial del artículo de la revisión' }, 409);
     }
 
+    // VE-03 · verificación en lectura, camino operativo (Studio). Una fila que afirma estar
+    // sellada (trae digest de cualquier esquema, o está publicada) debe VERIFICAR contra el
+    // contenido actual antes de cualquier mutación. `APPROVE` es la única acción que re-sella,
+    // así que es también la vía de reparación de una fila heredada: verificarla antes sería
+    // impedir que se ponga al día. Un fallo aquí NO se revierte: no se mutó nada.
+    if (accion !== 'APPROVE' && revisionAfirmaSellada(rev)) {
+      const sello = verificarSelloRevision(rev, clave);
+      if (!sello.ok) {
+        console.error('[kh13][transicion] sello no verificado: se rechaza la transición', {
+          revision: id, accion, code: sello.code, digest_esquema: sello.esquema,
+        });
+        return opJson({
+          ok: false,
+          code: 'sello_no_verificable',
+          error: `El digest almacenado no verifica el contenido íntegro de la revisión (${sello.code}). `
+            + 'Nada fue modificado; revise la fila antes de reintentar.',
+        }, 409);
+      }
+    }
+
     const patch: Record<string, any> = {
       estado: v.nextEstado,
       motivo,
       lock_version: Number(rev.lock_version) + 1,
     };
     // Al aprobar se fija el digest; al publicar se marca aprobador/fecha.
-    if (accion === 'APPROVE') patch.digest = computeDigest(rev.cuerpo);
+    // VE-03: el sello `kh13.digest.v1` cubre la revisión ENTERA (identidad canónica, numero,
+    // titulo, resumen, cuerpo, fuentes), no solo el cuerpo. Si la canonicalización falla,
+    // la aprobación FALLA CERRADO: un sello parcial sería peor que ninguno.
+    if (accion === 'APPROVE') {
+      if (String(rev.digest || '').trim()) {
+        console.warn('[kh13][transicion] se re-sella una revisión que ya traía digest', {
+          revision: id, esquema_previo: esquemaDigest(rev.digest),
+        });
+      }
+      try {
+        patch.digest = sellarRevision(rev, clave);
+      } catch (err: any) {
+        console.error('[kh13][transicion] no se pudo calcular el sello de la revisión', {
+          revision: id, error: err?.message || 'error', code: err?.code || 'sello_no_calculable',
+        });
+        return opJson({
+          ok: false,
+          code: err?.code === 'identidad_no_canonica' ? 'identidad_no_canonica' : 'sello_no_calculable',
+          error: `No se puede aprobar sin sello íntegro: ${err?.message || 'canonicalización rechazada'}`,
+        }, 409);
+      }
+    }
     if (accion === 'PUBLISH') {
       patch.aprobador = auth.session.username;
       patch.publicada_at = new Date().toISOString();

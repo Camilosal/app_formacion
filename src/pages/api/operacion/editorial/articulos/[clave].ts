@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { assertArticleCapability, opJson, requireOperator } from '../../../../../lib/editorial-auth';
-import { ARTICLE_CAPABILITIES } from '../../../../../lib/kh13-editorial-core.mjs';
+import { ARTICLE_CAPABILITIES, auditarSelloRevision } from '../../../../../lib/kh13-editorial-core.mjs';
 import { canonizarClaveEditorial } from '../../../../../lib/kh13-editorial-taxonomia.mjs';
 import { strapiFetch } from '../../../../../lib/strapi';
 
@@ -27,7 +27,16 @@ export const GET: APIRoute = async ({ request, params }) => {
     const revs = await strapiFetch('revisiones-articulo', {
       filters: { articulo_document_id: art.documentId }, sort: 'numero:desc',
     });
-    return opJson({ ok: true, data: { ...art, revisiones: revs.data } });
+    // VE-03 · el sello se REPORTA en Studio, no se re-sella: `digest_esquema` dice si la fila
+    // lleva `kh13.digest.v1`, un `kh13.digest.v0` heredado o un valor ilegible, y
+    // `digest_verificado` es el resultado de recalcular y comparar (null = la fila todavía no
+    // afirma estar sellada, p. ej. un borrador). Es informativo y aditivo: la puerta de
+    // mutación sigue siendo la ruta de transición, que sí falla cerrado.
+    const revisiones = (revs.data || []).map((rev: any) => {
+      const sello = auditarSelloRevision(rev, art.clave);
+      return { ...rev, digest_esquema: sello.esquema, digest_verificado: sello.verificado };
+    });
+    return opJson({ ok: true, data: { ...art, revisiones } });
   } catch (err: any) {
     return opJson({ ok: false, error: err?.message || 'Error cargando artículo' }, 500);
   }

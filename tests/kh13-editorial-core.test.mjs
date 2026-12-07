@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {
   sanitizeCuerpo,
   canonicalBody,
-  computeDigest,
+  computeDigestV0,
+  esDigestLegacyV0,
+  esquemaDigest,
+  sellarRevision,
   ESTADOS_REVISION,
   esRevisionInmutable,
   buildNuevaRevision,
@@ -28,16 +31,41 @@ test('sanitize: elimina handlers escritos con barra (<svg/onload=…>)', () => {
   assert.ok(/ok/.test(clean));
 });
 
-test('digest: canónico e idéntico para cuerpos semánticamente iguales', () => {
-  const a = 'Sembrar   café\n\ncon sombra.';
-  const b = 'Sembrar café con sombra.';
-  assert.equal(computeDigest(a), computeDigest(b));
-  assert.equal(computeDigest(a).length, 64);
-  assert.notEqual(computeDigest(a), computeDigest('Otra cosa.'));
+// VE-03 (KH-13.1-R1) — la prueba antigua (`computeDigest('Sembrar   café\n\ncon sombra.')`
+// igual a `computeDigest('Sembrar café con sombra.')`) codificaba el DEFECTO: colapsaba el
+// flujo completo, así que un `<pre>`, una cerca de código o una tabla sellaban igual que su
+// versión mutilada. El contrato `kh13.digest.v1` solo borra diferencias sin significado.
+const REV_BASE = {
+  clave: 'AY-042', numero: 1, titulo: 'Sembrar café', resumen: 'guía',
+  cuerpo: 'Sembrar café\ncon sombra.', fuentes: null,
+};
+
+test('digest v1: normaliza líneas sin tocar el flujo (VE-03)', () => {
+  const conCrlfYColas = 'Sembrar café\r\ncon sombra.   \r\n\r\n\r\n\r\nfin';
+  const minimo = 'Sembrar café\ncon sombra.\n\n\nfin';
+  assert.equal(sellarRevision({ ...REV_BASE, cuerpo: conCrlfYColas }), sellarRevision({ ...REV_BASE, cuerpo: minimo }));
+  // El espacio interior SÍ es significado: antes se colapsaba y dos cuerpos distintos
+  // (p. ej. una tabla alineada frente a otra comprimida) firmaban igual.
+  assert.notEqual(
+    sellarRevision({ ...REV_BASE, cuerpo: 'Sembrar   café' }),
+    sellarRevision({ ...REV_BASE, cuerpo: 'Sembrar café' }),
+  );
 });
 
-test('canonicalBody: colapsa whitespace y recorta', () => {
-  assert.equal(canonicalBody('  a   b \n\n c '), 'a b c');
+test('canonicalBody: normaliza saltos y colas, conserva el resto verbatim', () => {
+  assert.equal(canonicalBody('  a   b \n\n c '), 'a   b\n\n c');
+  assert.equal(canonicalBody('a  \r\nb'), 'a\nb');
+  assert.equal(canonicalBody('a\n\n\n\n\nb'), 'a\n\n\nb');
+});
+
+test('digest v0: la regla antigua queda trazable y nunca se equipara a v1', () => {
+  const v0 = computeDigestV0('Sembrar   café\n\ncon sombra.');
+  assert.equal(v0.length, 64, 'v0 es hex puro de 64, sin etiqueta de esquema');
+  assert.equal(esquemaDigest(v0), 'v0');
+  assert.equal(esDigestLegacyV0(v0), true);
+  assert.equal(esDigestLegacyV0(sellarRevision(REV_BASE)), false);
+  assert.equal(esquemaDigest(sellarRevision(REV_BASE)), 'v1');
+  assert.ok(sellarRevision(REV_BASE).startsWith('kh13.digest.v1:'), 'el valor es autodescriptivo');
 });
 
 test('inmutabilidad: publicada y aprobada+digest no se editan', () => {
