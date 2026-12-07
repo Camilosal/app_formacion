@@ -821,7 +821,7 @@ Registrar por prueba ID, SHA de ambos sistemas, imagen y entorno, actor, precond
 | DA-05 | Extender snapshot compatible con referencias de versiones y aceptaciones | Contrato bilateral pendiente |
 | DA-06 | Búsqueda simple de publicados, índices y fallback | Diseñar y medir en staging |
 | DA-07 | TAX residual en código; R1 y rutas con actas pero entorno no verificado | Reconciliación de servidor pendiente |
-| DA-08 | Nombrar ED/JUR/PED/DAT/SOP/FIN/TEC y titular de gate | Designado por [15-acta](15-acta-designacion-titulares-kh13.md) (2026-12-07): denominaciones funcionales acumuladas en Dirección; la competencia habilitada de JUR/DAT/FIN sigue pendiente |
+| DA-08 | Nombrar ED/JUR/PED/DAT/SOP/FIN/TEC y titular de gate | Designado y firmado en [15-acta](15-acta-designacion-titulares-kh13.md) §8 (2026-12-07): denominaciones funcionales acumuladas en Dirección; la competencia habilitada de JUR/DAT/FIN sigue pendiente |
 
 DA-01: nomenclatura KH-13 adoptada en la solicitud, queda incorporar y aprobar el mapa de referencias en el repositorio; no significa aprobación integral del ADR. Las demás DA y DN se resuelven por alcance y fase. No se firma política ni diseño físico en este documento.
 

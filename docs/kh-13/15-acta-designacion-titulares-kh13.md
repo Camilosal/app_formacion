@@ -75,7 +75,10 @@ Documento inmutable tras su firma. Cambiar una designación exige una acta nueva
 
 | Capacidad | Denominación | Firma | Fecha |
 |---|---|---|---|
-| Titular de gate (DIR) | Director | ____________________ | ________ |
-| Verificación de evidencia (QA) | Calidad | ____________________ | ________ |
+| Titular de gate (DIR) | Director | Camilo Saldarriaga | 2026-12-07 |
+| Verificación de evidencia (QA) | Calidad | Camilo Saldarriaga (acumulación declarada en §3; la verificación efectiva es la de §4) | 2026-12-07 |
 
-Sin la primera firma, esta acta es **propuesta**: DA-08 vuelve a *Pendiente* y ningún gate se declara firmable.
+Aceptada por Dirección el 2026-12-07: **DA-08 queda designado y firmado**, y con ello los actos del §6 son
+firmables. La alternativa hubiera sido dejar la acta en propuesta, con los gates sin dueño nominal y Cond.6,
+7 y 8 sin soporte de autoridad. Sigue en pie el §5: la firma habilita la decisión de Dirección, no un dictamen
+jurídico, contable o de datos personales.
