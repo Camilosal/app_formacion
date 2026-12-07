@@ -1326,6 +1326,12 @@ describe(
       // (1) La firma del duplicado: la ruta debe responder 409 con el code canónico del ciclo
       // (src/lib/kh13-editorial-core.mjs:73-79), nunca el 500 crudo con el texto de PostgreSQL.
       faults.revisionDuplicateNumeroTimes = 1;
+      // N9: el desplazamiento se fija ANTES de la llamada y se afirma solo sobre lo añadido después.
+      // Leer el fichero acumulado satisfacía la comprobación con cualquier aparición previa del
+      // nombre del índice (p. ej. el 409 de otra prueba), y dejaba la aserción decorativa.
+      const logOff = baseFor('flag-off').log;
+      const desde = fs.statSync(logOff).size;
+      const patronCarrera = /\[kh13\]\[revisiones\][\s\S]{0,400}?uq_revisiones_articulo_numero/;
       try {
         const r = await call('flag-off', OP.nuevaRevision('AY-101'), {
           method: 'POST', user: 'autor_productor', body: { titulo: 'Carrera perdida', cuerpo: '<p>x</p>' },
@@ -1344,16 +1350,16 @@ describe(
         // F1 exige también que la causa QUEDE ESCRITA: el 500 de Strapi no la registraba en ningún
         // sitio consultable por el operador. La stderr del servidor Astro de la suite va a un
         // fichero (before(): stdio ['ignore', fd, fd]), así que aquí se comprueba de verdad.
-        const logOff = baseFor('flag-off').log;
-        let registro = '';
-        for (let i = 0; i < 20 && !/uq_revisiones_articulo_numero/.test(registro); i += 1) {
-          registro = fs.readFileSync(logOff, 'utf8');
-          if (!/uq_revisiones_articulo_numero/.test(registro)) await new Promise((r) => setTimeout(r, 50));
+        let cola = '';
+        for (let i = 0; i < 60 && !patronCarrera.test(cola); i += 1) {
+          cola = fs.readFileSync(logOff, 'utf8').slice(desde);
+          if (!patronCarrera.test(cola)) await new Promise((r) => setTimeout(r, 50));
         }
         assert.match(
-          registro,
-          /\[kh13\]\[revisiones\][\s\S]*uq_revisiones_articulo_numero/,
-          'la carrera perdida debe quedar registrada en el log del proceso con la causa',
+          cola,
+          patronCarrera,
+          'la carrera perdida debe quedar registrada en el log del proceso con la causa '
+            + `(solo los bytes añadidos tras el desplazamiento ${desde}; cola: ${cola.slice(0, 300)})`,
         );
       } finally {
         faults.revisionDuplicateNumeroTimes = 0;
