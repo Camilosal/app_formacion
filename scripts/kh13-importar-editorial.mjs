@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // KH-13.1.05 — importador de semillas editoriales.
-// --dry-run: solo imprime el informe. Sin flag: persiste SIEMPRE en `borrador`
-// (nunca publica, spec §9).
+// --dry-run: solo imprime el informe. Sin flag: persiste solo la identidad
+// (`estado_documento: 'activo'`), sin crear ni promover revisiones; nunca
+// publica (spec §9, R20).
 import fs from 'node:fs';
 import { planImport } from '../src/lib/kh13-importar-core.mjs';
 import { strapiCreate, strapiFetch } from '../src/lib/strapi.ts';
@@ -25,7 +26,7 @@ if (dryRun) {
   process.exit(0);
 }
 for (const a of plan.crear) {
-  // Siempre en borrador; nunca publica automáticamente (spec §9).
+  // Solo siembra identidad; no crea revisiones ni publica (spec §9).
   await strapiCreate('articulos-editoriales', a).catch((e) => console.error(`  error ${a.clave}: ${e.message}`));
 }
 console.log('[kh13-importar] listo.');
