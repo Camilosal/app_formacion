@@ -61,7 +61,7 @@ Principios: separar contenido editorial de recurso pedagógico; política public
 | SOP | Atención, radicación, plazos y escalamiento |
 | TEC / QA | Diseño, implementación, seguridad, pruebas, migración y evidencia |
 
-Roles lógicos propuestos, no personas asignadas ni permisos existentes. DIR designará titulares y suplentes. Aprobación por competencia separada de redacción; acceso de soporte limitado a caso; financiero no accede al expediente pedagógico. QA verifica evidencia independiente de autoría. Si una persona acumula roles, documentar segregación o revisión compensatoria. Ningún agente se autoautoriza a publicar políticas o desplegar.
+Roles lógicos propuestos, no personas asignadas ni permisos existentes. DIR designará titulares y suplentes; la designación vigente está en [15-acta](15-acta-designacion-titulares-kh13.md), que cierra DA-08 con denominaciones funcionales y acumulación declarada en Dirección. Aprobación por competencia separada de redacción; acceso de soporte limitado a caso; financiero no accede al expediente pedagógico. QA verifica evidencia independiente de autoría. Si una persona acumula roles, documentar segregación o revisión compensatoria. Ningún agente se autoautoriza a publicar políticas o desplegar.
 
 ## 4. Epicas y dependencias
 
@@ -821,7 +821,7 @@ Registrar por prueba ID, SHA de ambos sistemas, imagen y entorno, actor, precond
 | DA-05 | Extender snapshot compatible con referencias de versiones y aceptaciones | Contrato bilateral pendiente |
 | DA-06 | Búsqueda simple de publicados, índices y fallback | Diseñar y medir en staging |
 | DA-07 | TAX residual en código; R1 y rutas con actas pero entorno no verificado | Reconciliación de servidor pendiente |
-| DA-08 | Nombrar ED/JUR/PED/DAT/SOP/FIN/TEC y titular de gate | Pendiente |
+| DA-08 | Nombrar ED/JUR/PED/DAT/SOP/FIN/TEC y titular de gate | Designado por [15-acta](15-acta-designacion-titulares-kh13.md) (2026-12-07): denominaciones funcionales acumuladas en Dirección; la competencia habilitada de JUR/DAT/FIN sigue pendiente |
 
 DA-01: nomenclatura KH-13 adoptada en la solicitud, queda incorporar y aprobar el mapa de referencias en el repositorio; no significa aprobación integral del ADR. Las demás DA y DN se resuelven por alcance y fase. No se firma política ni diseño físico en este documento.
 
