@@ -1,0 +1,23 @@
+[
+  {
+    "clave": "AY-901",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Cómo revisar un documento editorial (semilla sintética)",
+    "slug": "como-revisar-un-documento-editorial-semilla"
+  },
+  {
+    "clave": "GLO-901",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Glosario de prueba: revisión vigente",
+    "slug": "glosario-de-prueba-revision-vigente"
+  },
+  {
+    "clave": "NV-901",
+    "familia": "novedad",
+    "idioma": "es",
+    "titulo": "Novedad sintética para el importador",
+    "slug": "novedad-sintetica-importador"
+  }
+]
