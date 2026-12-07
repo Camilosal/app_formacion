@@ -14,10 +14,20 @@ describe(
     let store;
     let reservasRequests;
     let smtpMessages;
+    let serverLogs;
     let qdrant;
     let stopServer;
     let cookieHeader;
     let authHeaders;
+
+    // Sondeo a condición con fecha límite: evita carreras de tiempo bajo carga concurrente.
+    async function waitFor(cond, ms, step = 50) {
+      const deadline = Date.now() + ms;
+      while (Date.now() + step <= deadline) {
+        if (cond()) return;
+        await new Promise((r) => setTimeout(r, step));
+      }
+    }
 
     const allGateCriteria = Object.fromEntries(PEDAGOGICAL_GATE_CRITERIA.map((c) => [c.key, true]));
 
@@ -27,6 +37,7 @@ describe(
       store = started.store;
       reservasRequests = started.reservasRequests;
       smtpMessages = started.smtpMessages;
+      serverLogs = started.serverLogs;
       qdrant = started.qdrant;
       stopServer = started.stop;
 
@@ -225,14 +236,20 @@ describe(
       assert.ok(goodGrantJson.grantCodigo, 'debe retornar grantCodigo');
       assert.equal(store['concesiones-acceso'].length, 1, 'debe persistir concesión de acceso');
 
-      // Esperar brevemente el despacho async secundario de notificarEventoFormacion si ocurre
-      await new Promise((r) => setTimeout(r, 150));
-      const newEmails = smtpMessages.slice(smtpBeforeGrant);
-      assert.ok(newEmails.length >= 1, 'debe enviar correo real por SMTP al conceder acceso');
-      const welcomeMail = newEmails.find(
-        (m) => m.to.some((addr) => addr.includes(buyerEmail)) && m.raw.includes('Tu acceso'),
+      // El despacho del correo es asíncrono: se sondea hasta 5 s en vez de un timeout fijo.
+      const buscarBienvenida = () =>
+        smtpMessages.slice(smtpBeforeGrant).find(
+          (m) => m.to.some((addr) => addr.includes(buyerEmail)) && m.raw.includes('Tu acceso'),
+        );
+      await waitFor(buscarBienvenida, 5000);
+      // El handler degrada en silencio (console.warn y devuelve 200): si ocurrió, fallar con la causa real.
+      const logTexto = serverLogs.join('');
+      assert.ok(
+        !logTexto.includes('falló correo de bienvenida'),
+        `el servidor registró fallo de correo: ${logTexto.split('\n').filter((l) => l.includes('[access-grant]')).slice(-3).join(' | ') || logTexto.slice(-400)}`,
       );
-      assert.ok(welcomeMail, 'debe entregar el correo real de bienvenida al comprador');
+      const welcomeMail = buscarBienvenida();
+      assert.ok(welcomeMail, 'debe entregar el correo real de bienvenida al comprador (hasta 5 s de sondeo)');
       assert.doesNotMatch(welcomeMail.raw, /\b(KH-08|KH-09\.2|LTEM|D-PED-04|AccessGrant)\b/);
 
       // Reenvío idempotente del mismo eventId -> duplicate: true y cero correos nuevos
@@ -255,7 +272,7 @@ describe(
       const replayJson = await replayRes.json();
       assert.equal(replayRes.status, 200);
       assert.equal(replayJson.duplicate, true, 'reenvío del mismo eventId debe marcarse duplicate');
-      await new Promise((r) => setTimeout(r, 80));
+      await new Promise((r) => setTimeout(r, 500));
       assert.equal(smtpMessages.length, countBeforeReplay, 'no debe reenviar correo cuando es duplicado');
     });
 

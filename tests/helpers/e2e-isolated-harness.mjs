@@ -868,6 +868,12 @@ export async function startIsolatedFormacionServer(options = {}) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
+  // Se recoge la salida del servidor para exponer degradados silenciosos (p. ej. warn de
+  // correo fallido) y evitar que el buffer del pipe se sature bajo corridas completas.
+  const serverLogs = [];
+  astroProc.stdout.on('data', (c) => serverLogs.push(String(c)));
+  astroProc.stderr.on('data', (c) => serverLogs.push(String(c)));
+
   const baseUrl = `http://127.0.0.1:${astroPort}`;
   await waitForServer(`${baseUrl}/api/health`);
 
@@ -888,6 +894,7 @@ export async function startIsolatedFormacionServer(options = {}) {
     adminPass,
     reservasRequests,
     smtpMessages: smtp ? smtp.messages : [],
+    serverLogs,
     qdrant,
     stop,
   };
