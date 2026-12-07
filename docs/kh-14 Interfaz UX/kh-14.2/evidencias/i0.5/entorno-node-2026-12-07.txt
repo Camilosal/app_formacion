@@ -1,0 +1,21 @@
+# P4 — Discrepancia entre la versión Node ejecutada y la declarada
+
+- Fecha: 2026-12-07 · worktree `.kh1405-wt` · rama `kh14.2-i05`
+
+| Elemento | Valor |
+|---|---|
+| Node del host (donde se ejecutó todo el runtime de I0.5) | v22.23.4 |
+| npm del host | 10.9.9 |
+| `engines.node` declarado en package.json | >=26.0.0 |
+| Node del contenedor desplegado `formacion_web` | v26.14.0 |
+| npm del contenedor | 11.21.3 |
+| Imagen base del Dockerfile | FROM node:26-alpine AS build |
+| SHA-256 package-lock.json | 7855f86dbe1205058b442686be4de8d6fb3f6da7c7622f5ba266aa4fc04048bd |
+| SHA-256 strapi/package-lock.json | 4982f16583d3cd51f227308b17fee675358ae3b793bbd48e89667aae91b70a52 |
+
+## Conclusión
+La discrepancia es real y queda registrada como riesgo **R-I05-03** (PM-08 addendum I0.5): los
+verdes de I0.5 son verdes en Node 22.23.4, mientras que la declaración `engines` y la imagen de
+producción apuntan a Node 26. No se modificó el runtime ni las dependencias dentro de I0.5
+(fuera de alcance); se propone BH-I05-04 para alinear el entorno de pruebas o la declaración.
+Los lockfiles no cambiaron respecto de la línea base (mismos SHA-256 que `BASELINE.md` §0).

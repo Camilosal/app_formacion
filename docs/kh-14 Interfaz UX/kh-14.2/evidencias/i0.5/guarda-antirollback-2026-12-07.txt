@@ -1,0 +1,44 @@
+# Rollback no regresivo: el gate no puede desaparecer sin que la suite lo detecte
+
+- Incremento: I0.5 — Estabilización P0 de viabilidad de rutas (KH-14.2)
+- Base autorizada: `ff20fecae4aaff4ebbe46b617a3501e28f16a2ab` · rama de trabajo `kh14.2-i05` (worktree `.kh1405-wt`)
+- Origen crudo: `/tmp/kh1405-guarda-rollback.log + /tmp/kh1405-rollback-experiment.log`
+- Comando: `revertir src a ff20fec → node --test (unidades) y → npm run build + node --test (runtime)`
+- Fecha de captura: 2026-12-07
+- Node del entorno de ejecución: v22.23.4 (host) · ver `entorno-node-2026-12-07.txt`
+
+## Nivel 1 — fuentes revertidas a ff20fec, suite de unidades/contratos
+not ok 9 - HU-01-02: petición directa API sobre ruta inviable devuelve 409 ped01_readiness_required sin escrituras
+not ok 11 - HU-01-02: carrera — si otro request creó el proyecto en la ventana, no se duplica (re-chequeo server-side)
+not ok 13 - guarda: el gate de viabilidad precede textualmente a la creación de proyectos-usuario
+not ok 14 - guarda: la ficha consume evaluateRouteLaunchReadiness y no calcula viabilidad propia
+not ok 15 - guarda: un bloqueo del API deja la acción de inicio inhabilitada y comunicada
+# tests 15
+# pass 10
+# fail 5
+
+## Nivel 2 — fuentes revertidas a ff20fec, dist reconstruido, escenario V06 en runtime
+### Fuentes revertidas a ff20fec (simulación de rollback)
+build EXIT=0
+### V06 runtime contra el build revertido
+not ok 3 - HU-01-02 runtime: petición directa API a ruta inviable devuelve 409 ped01_readiness_required sin escrituras
+not ok 4 - HU-01-02 runtime: externo obligatorio no confirmable bloquea fail-closed con dimension desconocido
+not ok 6 - HU-01-03 runtime: ficha SSR de ruta bloqueada comunica el bloqueo con foco y alternativas
+not ok 7 - HU-01-02 runtime: ruta viable inicia 201 y reintento es idempotente 200 sin duplicados
+not ok 8 - HU-01-02/03 runtime: cambio de disponibilidad — al reparar el hijo retirado la ruta vuelve a ser iniciable
+# tests 9
+# pass 4
+# fail 5
+### Restaurando fuentes de I0.5
+api=OK ficha=OK
+
+## Lectura
+Con el código anterior a I0.5, la petición directa a `/api/mi-aprendizaje/rutas` volvía a crear el
+proyecto sin validar (los tests 3 y 4 del runtime fallan por recibir 201/200 en lugar de 409) y la
+ficha no comunicaba el bloqueo (test 6). Es exactamente el defecto P0 que I0.5 cierra.
+Las guardas `guarda: el gate de viabilidad precede textualmente a la creación de proyectos-usuario`,
+`guarda: la ficha consume evaluateRouteLaunchReadiness...` y
+`guarda: un bloqueo del API deja la acción de inicio inhabilitada y comunicada` están en `npm test`,
+que es el comando de regresión del repo: cualquier rollback que quite el gate deja la suite en rojo.
+Después del experimento las fuentes quedaron restauradas y verificadas por SHA-256 (api=OK ficha=OK),
+y el `dist` se reconstruyó con el código de I0.5 (`ruta-bloqueo-api` presente en el chunk del server).

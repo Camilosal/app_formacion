@@ -1,0 +1,14 @@
+# Procedencia de la evidencia
+- Archivo: d07-redis-muerto-2026-12-07.txt
+- Origen crudo: /tmp/kh14r-d07-injected.log
+- Comando: `REDIS_URL=redis://127.0.0.1:1 node --test tests/e2e-integrations.test.mjs`
+- Commit de referencia: ff20fec
+- Fecha de captura: 2026-12-07
+- SHA-256 del origen: dd95d770566ab3f3d7c8d8747cdfe55b4092b875c9a9f4645597442f79d03d8b
+
+not ok 1 - E2E integraciones externas (GAP 4): Reservas HMAC, SMTP real, cron recordatorios + Redis y Qdrant
+    500 !== 200
+  actual: 500
+# tests 3
+# pass 0
+# fail 0

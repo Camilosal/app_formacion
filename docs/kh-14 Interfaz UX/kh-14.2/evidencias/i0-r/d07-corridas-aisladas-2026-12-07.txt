@@ -1,0 +1,23 @@
+# Procedencia de la evidencia
+- Archivo: d07-corridas-aisladas-2026-12-07.txt
+- Origen crudo: /tmp/kh14r-d07-ind-{1,2,3}.log
+- Comando: `node --test tests/e2e-integrations.test.mjs (x3)`
+- Commit de referencia: ff20fec
+- Fecha de captura: 2026-12-07
+- SHA-256 del origen: varios origenes (ver índice de evidencias)
+
+## Corrida aislada 1
+ok 1 - E2E integraciones externas (GAP 4): Reservas HMAC, SMTP real, cron recordatorios + Redis y Qdrant
+# tests 3
+# pass 3
+# fail 0
+## Corrida aislada 2
+ok 1 - E2E integraciones externas (GAP 4): Reservas HMAC, SMTP real, cron recordatorios + Redis y Qdrant
+# tests 3
+# pass 3
+# fail 0
+## Corrida aislada 3
+ok 1 - E2E integraciones externas (GAP 4): Reservas HMAC, SMTP real, cron recordatorios + Redis y Qdrant
+# tests 3
+# pass 3
+# fail 0

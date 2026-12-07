@@ -1,0 +1,83 @@
+# HU-01-03: interfaz de bloqueo en navegador y axe (4 anchos)
+
+- Incremento: I0.5 — Estabilización P0 de viabilidad de rutas (KH-14.2)
+- Base autorizada: `ff20fecae4aaff4ebbe46b617a3501e28f16a2ab` · rama de trabajo `kh14.2-i05` (worktree `.kh1405-wt`)
+- Origen crudo: `/tmp/kh1405-a11y.log`
+- Comando: `node .tmp-kh14-2/a11y-i05.mjs (chromium + axe-core 4.14.1 sobre el SSR aislado)`
+- Fecha de captura: 2026-12-07
+- Node del entorno de ejecución: v22.23.4 (host) · ver `entorno-node-2026-12-07.txt`
+
+## Resultado global
+RESULTADO NAVEGADOR/A11Y: PASS (0 aserciones fallidas)
+EXIT=0
+
+## axe por superficie y ancho (región `main`)
+
+- 320px `/rutas/ruta-a11y-bloqueada` → 0 violaciones (ninguna)
+- 320px `/rutas/ruta-a11y-viable` → 0 violaciones (ninguna)
+- 320px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+- 320px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+- 390px `/rutas/ruta-a11y-bloqueada` → 0 violaciones (ninguna)
+- 390px `/rutas/ruta-a11y-viable` → 0 violaciones (ninguna)
+- 390px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+- 390px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+- 768px `/rutas/ruta-a11y-bloqueada` → 0 violaciones (ninguna)
+- 768px `/rutas/ruta-a11y-viable` → 0 violaciones (ninguna)
+- 768px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+- 768px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+- 1280px `/rutas/ruta-a11y-bloqueada` → 0 violaciones (ninguna)
+- 1280px `/rutas/ruta-a11y-viable` → 0 violaciones (ninguna)
+- 1280px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+- 1280px `/rutas/ruta-a11y-desconocida` → 0 violaciones (ninguna)
+
+## Aserciones de comportamiento (4 repeticiones, una por ancho)
+      4 PASS sin panel de bloqueo
+      4 PASS panel role=alert visible
+      4 PASS no se creó proyecto pese al clic (sin escrituras parciales)
+      4 PASS no queda botón iniciable
+      4 PASS motivos concretos listados
+      4 PASS mensaje de bloqueo legible
+      4 PASS la acción queda deshabilitada cuando el API denegó por viabilidad
+      4 PASS la UI muestra el bloqueo con alternativas tras el 409
+      4 PASS expresa que la disponibilidad no se pudo confirmar (no afirma que no existe)
+      4 PASS el panel de bloqueo admite foco programático (tabindex="-1")
+      4 PASS el foco se mueve al aviso del bloqueo
+      4 PASS el bloqueo se comunica en pantalla
+      4 PASS el bloqueo lista el motivo devuelto por el API
+      4 PASS botón de inicio disponible
+      4 PASS alternativas ofrecidas
+      4 PASS acción principal deshabilitada y descrita por el panel
+      4 PASS Tab nunca enfoca el botón deshabilitado
+      1 PASS a11y viable 768px
+      1 PASS a11y viable 390px
+      1 PASS a11y viable 320px
+      1 PASS a11y viable 1280px
+      1 PASS a11y desconocida 768px
+      1 PASS a11y desconocida 390px
+      1 PASS a11y desconocida 320px
+      1 PASS a11y desconocida 1280px
+      1 PASS a11y bloqueo post-clic 768px
+      1 PASS a11y bloqueo post-clic 390px
+      1 PASS a11y bloqueo post-clic 320px
+      1 PASS a11y bloqueo post-clic 1280px
+      1 PASS a11y bloqueada 768px
+      1 PASS a11y bloqueada 390px
+      1 PASS a11y bloqueada 320px
+      1 PASS a11y bloqueada 1280px
+
+## Capturas (no versionadas por peso; datos de prueba, no de producción)
+Directorio local: `.tmp-kh14-2/evidencia/i05/` → `bloqueada-<ancho>.png`, `viable-<ancho>.png`,
+`desconocida-<ancho>.png`, `race-<ancho>.png` para 320/390/768/1280. SHA-256 de cada captura impreso
+en el log crudo de origen.
+
+## Nota de honestidad (causa raíz encontrada durante esta evidencia)
+La primera corrida de este script marcó 3 FAIL en el escenario post-clic. Dos cosas distintas:
+1. Defecto del script: el sondeo `waitFor` no esperaba condiciones asíncronas (siempre devolvía la
+   promesa, siempre "verdad"). Corregido — la espera es ahora a condición real, sin sleeps fijos.
+2. Defecto real de la interfaz, confirmado con diagnóstico separado
+   (`.tmp-kh14-2/diag-race-i05.mjs`): cuando el API responde 409 por viabilidad **después** del render,
+   el handler genérico re-habilitaba el botón, no ofrecía alternativas y no movía el foco
+   (`activo: 'BODY'`), aunque el servidor no escribía nada (`proyectos en mock: []`).
+   Se corrigió mínimo en `src/pages/rutas/[slug].astro`: el bloqueo de viabilidad mantiene la acción
+   deshabilitada, lista los motivos devueltos por el API, ofrece salidas y mueve el foco al aviso.
+   Con la corrección: PASS en los 4 anchos y axe 0 violaciones con el panel revelado.

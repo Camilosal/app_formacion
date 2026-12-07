@@ -1,0 +1,16 @@
+# Suite Playwright contra preview del dist de I0.5 (:4501)
+
+- Incremento: I0.5 — Estabilización P0 de viabilidad de rutas (KH-14.2)
+- Base autorizada: `ff20fecae4aaff4ebbe46b617a3501e28f16a2ab` · rama de trabajo `kh14.2-i05` (worktree `.kh1405-wt`)
+- Origen crudo: `/tmp/kh1405-playwright.log`
+- Comando: `E2E_BASE_URL=http://127.0.0.1:4501 npx playwright test`
+- Fecha de captura: 2026-12-07
+- Node del entorno de ejecución: v22.23.4 (host) · ver `entorno-node-2026-12-07.txt`
+
+  22 skipped
+  98 passed (5.2m)
+
+Mismo resultado que el estado aceptado de I0-R (98 PASS / 0 FAIL / 22 SKIP) → el diff de I0.5 no
+introduce regresión en navegador. Las 22 SKIP siguen siendo flujos de estudiante que requieren la
+pila docker-compose.staging.yml con cuenta de prueba (BH-I05-01); ver `i0-00/skips-cuenta-estudiante-2026-12-07.txt`.
+Preview detenido tras la corrida; Strapi solo fue consultado con GET.

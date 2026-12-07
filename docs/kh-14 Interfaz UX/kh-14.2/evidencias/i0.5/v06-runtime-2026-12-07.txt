@@ -1,0 +1,42 @@
+# Escenario V06 (PM-06) en runtime SSR aislado (9/9 PASS)
+
+- Incremento: I0.5 — Estabilización P0 de viabilidad de rutas (KH-14.2)
+- Base autorizada: `ff20fecae4aaff4ebbe46b617a3501e28f16a2ab` · rama de trabajo `kh14.2-i05` (worktree `.kh1405-wt`)
+- Origen crudo: `/tmp/kh1405-v06-runtime.log`
+- Comando: `node --test tests/kh14-i05-v06-runtime.test.mjs`
+- Fecha de captura: 2026-12-07
+- Node del entorno de ejecución: v22.23.4 (host) · ver `entorno-node-2026-12-07.txt`
+
+## Resumen
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 3869.637492
+
+## Casos (cada uno ejercita el SSR real contra Strapi/Redis/SMTP simulados)
+  ok 1 - P3/V06: la sesión de estudiante quedó activa (GET rutas activa retorna 200)
+  ok 2 - HU-01-03 runtime: ficha SSR de ruta viable ofrece el botón de inicio sin panel de bloqueo
+  ok 3 - HU-01-02 runtime: petición directa API a ruta inviable devuelve 409 ped01_readiness_required sin escrituras
+  ok 4 - HU-01-02 runtime: externo obligatorio no confirmable bloquea fail-closed con dimension desconocido
+  ok 5 - HU-01-02 runtime: sin sesión el API sigue respondiendo 401 antes del gate
+  ok 6 - HU-01-03 runtime: ficha SSR de ruta bloqueada comunica el bloqueo con foco y alternativas
+  ok 7 - HU-01-02 runtime: ruta viable inicia 201 y reintento es idempotente 200 sin duplicados
+  ok 8 - HU-01-02/03 runtime: cambio de disponibilidad — al reparar el hijo retirado la ruta vuelve a ser iniciable
+  ok 9 - HU-01-02 runtime: proyecto ya iniciado no se re-gatea si la ruta se degrada después
+
+## Cobertura del enunciado V06 de PM-06
+| Exigencia V06 | Prueba que la cubre |
+|---|---|
+| Meliponario viable | `ruta viable inicia 201 y reintento es idempotente 200` + ficha SSR con `#btn-iniciar-ruta` |
+| Nodo requerido faltante / inviable | `petición directa API a ruta inviable devuelve 409 ... sin escrituras` |
+| Retirado / en revisión no autorizado | unidad 2 (`hijo_no_publicado`, dimensión `estado_editorial`) |
+| Sin nodos | unidad 3 (dimensión `estructura`) |
+| Estado desconocido | unidad 5 y runtime 4 (`disponibilidad_desconocida`, `externo_fuente_ausente`, `unknownState:true`) |
+| Petición directa al API | runtime 3 (POST sin pasar por la UI) y unidad 9/10 |
+| Sesión expirada / sin sesión | runtime 5 (`401 auth_required` antes del gate) |
+| Carrera / reintento | runtime 7 (idempotencia) + unidad 11 (re-chequeo server-side) |
+| No crear proyecto al bloquear | runtime 3 y 4 verifican `proyectos-usuario` y `hitos-proyecto` en cero tras el 409 |
+| Cambio de disponibilidad | runtime 8 (reparar el hijo retirado → la ruta vuelve a ser iniciable) |

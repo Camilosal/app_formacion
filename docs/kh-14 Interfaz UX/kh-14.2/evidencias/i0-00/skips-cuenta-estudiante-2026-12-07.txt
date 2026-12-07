@@ -1,0 +1,38 @@
+# Procedencia de la evidencia
+- Archivo: skips-cuenta-estudiante-2026-12-07.txt
+- Origen crudo: /tmp/kh142-playwright.log
+- Comando: `npx playwright test (listado de 22 SKIP = prerequisito AJ-09a)`
+- Commit de referencia: ce872ee
+- Fecha de captura: 2026-12-07
+- SHA-256 del origen: c9c8de9e0801d55951790043bf5abc78bbd10748d5836425e935340287481c2b
+
+  -   24 [desktop] › tests/e2e/learning-flows.spec.ts:19:1 › student continue-learning card targets the last curso
+  -   33 [desktop] › tests/e2e/public-flows.spec.ts:28:1 › mobile navigation drawer opens, traps backdrop and closes
+  -   34 [desktop] › tests/e2e/public-flows.spec.ts:42:1 › catalog filter drawer works on small viewports
+  -   37 [tablet] › tests/e2e/explorar-filters.spec.ts:9:3 › explorar · filtros simplificados › the sidebar exposes only tipo, necesidad and contexto
+  -   38 [tablet] › tests/e2e/explorar-filters.spec.ts:20:3 › explorar · filtros simplificados › the contexto tooltip opens on pointer hover and on keyboard focus
+  -   44 [desktop] › tests/e2e/responsive-a11y.spec.ts:88:1 › touch targets in public navigation are at least 44px on mobile
+  -   54 [tablet] › tests/e2e/hero-contrast.spec.ts:65:1 › every public hero keeps its title at 4.5:1 over the background image
+  -   55 [tablet] › tests/e2e/hero-contrast.spec.ts:84:1 › the home hero is full-bleed and its image layer is decorative
+  -   63 [tablet] › tests/e2e/learning-flows.spec.ts:19:1 › student continue-learning card targets the last curso
+  -   67 [tablet] › tests/e2e/ficha-verificacion.spec.ts:129:3 › ficha · verificación de cierre › el texto de la ficha se lee sobre su propia tarjeta
+  -   73 [tablet] › tests/e2e/public-flows.spec.ts:28:1 › mobile navigation drawer opens, traps backdrop and closes
+  -   76 [tablet] › tests/e2e/responsive-a11y.spec.ts:13:1 › every page frame matches the home page width at desktop
+  -   77 [tablet] › tests/e2e/responsive-a11y.spec.ts:44:1 › page headings share one scale and the hero stays editorial, not giant
+  -   81 [tablet] › tests/e2e/responsive-a11y.spec.ts:88:1 › touch targets in public navigation are at least 44px on mobile
+  -   80 [mobile] › tests/e2e/explorar-filters.spec.ts:9:3 › explorar · filtros simplificados › the sidebar exposes only tipo, necesidad and contexto
+  -   82 [mobile] › tests/e2e/explorar-filters.spec.ts:20:3 › explorar · filtros simplificados › the contexto tooltip opens on pointer hover and on keyboard focus
+  -   95 [mobile] › tests/e2e/hero-contrast.spec.ts:65:1 › every public hero keeps its title at 4.5:1 over the background image
+  -   96 [mobile] › tests/e2e/hero-contrast.spec.ts:84:1 › the home hero is full-bleed and its image layer is decorative
+  -  104 [mobile] › tests/e2e/learning-flows.spec.ts:19:1 › student continue-learning card targets the last curso
+  -  107 [mobile] › tests/e2e/ficha-verificacion.spec.ts:129:3 › ficha · verificación de cierre › el texto de la ficha se lee sobre su propia tarjeta
+  -  116 [mobile] › tests/e2e/responsive-a11y.spec.ts:13:1 › every page frame matches the home page width at desktop
+  -  117 [mobile] › tests/e2e/responsive-a11y.spec.ts:44:1 › page headings share one scale and the hero stays editorial, not giant
+    - Expected  -   1
+    - Array []
+    - Expected  -   1
+    - Array []
+    - Expected  -   1
+    - Array []
+
+  22 skipped
