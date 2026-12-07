@@ -52,7 +52,14 @@
         "edicion_evento",
         "cambio_confianza_aliado",
         "cambio_curaduria_marca",
-        "moderacion_comunidad"
+        "moderacion_comunidad",
+        "transicion_articulo",
+        "creacion_articulo",
+        "creacion_revision",
+        "aprobacion_articulo",
+        "publicacion_articulo",
+        "retiro_articulo",
+        "archivo_articulo"
       ],
       "required": true
     },
