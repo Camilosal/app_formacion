@@ -810,6 +810,8 @@ Registrar por prueba ID, SHA de ambos sistemas, imagen y entorno, actor, precond
 | DN-13 | Accesibilidad aplicable y objetivo WCAG, alternativas | ED/TEC/JUR | GN-3/4 |
 | DN-14 | Integración Conecta y rutas: fines, roles, visibilidad y contratos | DIR/DAT/PED | GN-5 |
 
+DN-01, DN-02, DN-04 y DN-05 quedaron cerradas el 2026-12-07 **por acotación** en [19-acta §2](19-acta-cierre-da05-y-dn-01-02-04-05.md): fija la regla de operación, el bloqueo técnico y el trabajo pendiente, y nombra sin disolver el dictamen de profesional habilitado que sigue haciendo falta. La firma se consigna en [16-registro §4](16-registro-firmas-kh13.md), donde la columna *Requiere externo* sigue diciendo **sí**.
+
 ### 10.2. Decisiones arquitectónicas
 
 | ID | Propuesta | Estado |
@@ -818,7 +820,7 @@ Registrar por prueba ID, SHA de ambos sistemas, imagen y entorno, actor, precond
 | DA-02 | CMS mínimo, política/version separada y auditoría editorial por sujeto | **Resuelta para KH-13.1 como Opción A** (dos colecciones aditivas + extensión de `registro-editorial`): diseño físico y permisos de ese alcance aceptados en [17-acta](17-acta-aceptacion-alcance-kh13-1.md); sigue pendiente el diseño físico del resto del epic |
 | DA-03 | Reusar subjectKey y autoridad existente, separar finalidad y evidencia | Ubicación definitiva de registros pendiente |
 | DA-04 | Registro de caso único, Chatwoot como canal si satisface requisitos | Verificación operacional pendiente |
-| DA-05 | Extender snapshot compatible con referencias de versiones y aceptaciones | Contrato bilateral pendiente |
+| DA-05 | Extender snapshot compatible con referencias de versiones y aceptaciones | **Cerrada como contrato 2026-12-07** en [19-acta §1](19-acta-cierre-da05-y-dn-01-02-04-05.md): se extiende dentro de `kh11.quote.v1` por `politicas_ref.normativo`, con referencia a la revisión editorial vigente y sus tres defectos asignados. **No está implementada** — U-09 sigue abierto como trabajo |
 | DA-06 | Búsqueda simple de publicados, índices y fallback | Diseñar y medir en staging |
 | DA-07 | TAX residual en código; R1 y rutas con actas pero entorno no verificado | Reconciliación de servidor pendiente |
 | DA-08 | Nombrar ED/JUR/PED/DAT/SOP/FIN/TEC y titular de gate | Designado y firmado en [15-acta](15-acta-designacion-titulares-kh13.md) §8 (2026-12-07): denominaciones funcionales acumuladas en Dirección; la competencia habilitada de JUR/DAT/FIN sigue pendiente |
