@@ -1,0 +1,57 @@
+export const FAMILIAS_EDITORIALES = ['ayuda', 'institucional', 'glosario', 'politica', 'novedad'];
+
+export const PREFIJO_POR_FAMILIA = {
+  ayuda: 'AY',
+  institucional: 'INS',
+  glosario: 'GLO',
+  politica: 'CF',
+  novedad: 'NV',
+};
+
+const FAMILIA_POR_PREFIJO = Object.fromEntries(
+  Object.entries(PREFIJO_POR_FAMILIA).map(([fam, pref]) => [pref, fam]),
+);
+
+const CLAVE_RE = /^([A-Z]{2,3})-(\d{3})$/;
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function clean(v) {
+  return typeof v === 'string' ? v.trim() : '';
+}
+
+export function familiaDeClave(clave) {
+  const m = CLAVE_RE.exec(clean(clave).toUpperCase());
+  if (!m) return null;
+  return FAMILIA_POR_PREFIJO[m[1]] || null;
+}
+
+export function validarClaveEditorial(clave, familia) {
+  const c = clean(clave).toUpperCase();
+  const m = CLAVE_RE.exec(c);
+  if (!m) return { ok: false, error: 'clave inválida; usa formato PREFIJO-NNN (ej. AY-042)' };
+  const famDerivada = FAMILIA_POR_PREFIJO[m[1]];
+  if (!famDerivada) return { ok: false, error: `prefijo desconocido en clave "${c}"` };
+  if (familia && clean(familia).toLowerCase() !== famDerivada) {
+    return { ok: false, error: `la clave "${c}" no corresponde a la familia "${familia}"` };
+  }
+  return { ok: true, clave: c, familia: famDerivada };
+}
+
+export function validarSlugEditorial(slug) {
+  const s = clean(slug).toLowerCase();
+  if (!SLUG_RE.test(s)) return { ok: false, error: 'slug inválido; usa minúsculas, dígitos y guiones simples' };
+  return { ok: true, slug: s };
+}
+
+export function canonicalUrl({ familia, slug }) {
+  return `/articulos/${encodeURIComponent(clean(familia).toLowerCase())}/${encodeURIComponent(clean(slug).toLowerCase())}`;
+}
+
+export function normalizarAudiencia(raw) {
+  if (Array.isArray(raw)) {
+    return Array.from(new Set(raw.map((x) => clean(x).toLowerCase()).filter(Boolean))).sort();
+  }
+  const s = clean(raw).toLowerCase();
+  if (!s) return [];
+  return Array.from(new Set(s.split(',').map((x) => x.trim()).filter(Boolean))).sort();
+}
