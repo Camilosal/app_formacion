@@ -17,12 +17,19 @@ import { strapiCreate, strapiFetch } from '../../../../../../lib/strapi';
  * operador. Ningún otro error se degrada: sin firma, la ruta sigue respondiendo 500 igual
  * que antes. Sin reintentos: un 409 honesto es preferible a reescribir.
  *
- * LÍMITE MEDIDO (rh-fix-report.md): con `NODE_ENV=production`, el middleware `strapi::errors`
- * redacta el 500 (`@strapi/core/dist/services/errors.js:66-75` → `http-errors/index.js:94`,
- * `expose = status < 500`) y el cuerpo que ve el BFF es `{…"message":"Internal Server Error"}`,
- * sin la firma. En esa configuración la carrera sigue saliendo como 500 y lo que queda del fix es
- * el mapeo para los casos donde la firma sí viaja (desarrollo, o si el controlador pasa a
- * señalar el 23505). El texto no se inventa: ver docs/kh-13/14-runbook §3.5.
+ * LÍMITE MEDIDO (f1-lab-report.md §3-§8, imagen candidata + PostgreSQL 16): por el handler real
+ * compilado del BFF, 0 de 5 carreras produjeron 409; la perdedora llega como 500 con el cuerpo
+ * exacto {"data":null,"error":{"status":500,"name":"InternalServerError","message":"Internal Server Error"}}
+ * — sin la firma de PostgreSQL ni el nombre del índice. La redacción NO depende de `NODE_ENV`:
+ * `@strapi/core/dist/services/errors.js:66-75` → `http-errors/index.js:94` fija
+ * `expose = status < 500` y una sonda dentro de la imagen redacta igual en `development`. La causa
+ * vive en el log del contenedor de Strapi: 5 líneas `error:` nombrando `uq_revisiones_articulo_numero`,
+ * por la rama `@strapi/core/dist/middlewares/errors.js:35-36` (`strapi.log.error` +
+ * `formatInternalError`) y no por la de `isDatabaseInputError` (`:29`). Quién garantiza la integridad
+ * es el índice UNIQUE — 1 fila por `(articulo, numero)` y 0 duplicados en la base —, no este bloque:
+ * aquí se traduce best-effort una firma que hoy nunca llega, y se conserva como defensa en profundidad
+ * por si algún día Strapi señala el 23505 con un 4xx que la lleve. El texto no se inventa: ver
+ * docs/kh-13/14-runbook §3.5.
  */
 const FIRMA_DUPLICADO = /duplicate key value violates unique constraint|uq_revisiones_articulo_numero/i;
 
