@@ -37,7 +37,33 @@ WHERE t.name = '<token que alimenta STRAPI_TOKEN>' AND p.action LIKE 'api::revis
 ORDER BY l.api_token_permission_ord;
 ```
 
-El log del arranque deja la línea `[kh-02 bootstrap] Granted api::revision-articulo.revision-articulo.promoverVigenteArticulo to custom API token id=<n>`; si no aparece y la consulta devuelve solo las 5 CRUD, la concesión no se aplicó. Comprobar entonces, en orden: que el token sea `type=custom` (el bucle filtra por ese tipo), que tenga la acción base `…revision-articulo.update` y que `strapi_api_token_permissions` exista (las tablas de admin se crean en el primer arranque).
+> Nota sobre `api_token_permission_ord`: no es un typo ni una columna de negocio. Existe porque la
+> relación `api_token → permissions` es many-to-one con columna inversa, y Strapi materializa el
+> orden de esa colección en la tabla de enlace (`@strapi/database/dist/metadata/relations.js:365-366`
+> y `utils/identifiers/index.js:129-133`, vía `strapi_api_token_permissions_token_lnk`). El propio
+> bootstrap la respeta al insertar: calcula `max(api_token_permission_ord)+1` dentro de la
+> transacción (`strapi/src/index.ts:154-158`) para no reordenar los permisos que el panel ya muestra.
+
+Alcance del bucle, para no prometer más de lo que hace: la concesión se aplica **solo** a tokens
+`type='custom'` que **ya** tengan la acción base, y **solo en el arranque**. Los dos tokens por
+defecto (`Read Only`, `Full Access`) no entran porque no son `custom`, y un token `custom` creado
+después del arranque no recibe el UID hasta el siguiente reinicio (laboratorio §4.3).
+
+El log del arranque deja la línea de éxito `info: [kh-02 bootstrap] Granted api::revision-articulo.revision-articulo.promoverVigenteArticulo to custom API token id=<n>` (`strapi/src/index.ts:177`). Las dos cadenas que hay que saber leer, literalmente:
+
+| Cadena en el log | Fuente | Qué significa |
+|---|---|---|
+| `[kh-02 bootstrap] Granted …promoverVigenteArticulo to custom API token id=<n>` | `strapi/src/index.ts:177` | La concesión se aplicó en ESTE arranque (es la única vez que se aplica). |
+| `[kh-02 bootstrap] No se pudo sincronizar permiso api::revision-articulo.revision-articulo.promoverVigenteArticulo: <causa>` | `strapi/src/index.ts:180` | El bucle falló y **siguió de largo**: el contenedor arranca "sano" y la promoción devuelve 403. Con este aviso presente, la afirmación «no hay que editar `STRAPI_TOKEN` a mano» **deja de ser cierta**: hay que intervenir el token. |
+
+Si aparece el segundo aviso, confirmar en este orden y dejar constancia en el acta:
+
+1. Que el fallo es del bucle y no de la existencia del token: `SELECT id, name, type FROM strapi_api_tokens;` — el bucle solo procesa `type='custom'` (`strapi/src/index.ts:135`).
+2. Que la causa no es de esquema: en 5.63.0 verificado en laboratorio contra una base sincronizada desde cero, `strapi_api_token_permissions` **sí** tiene `document_id` y `published_at` (`\d` en `rh-lab-report.md` §4.1), luego el `insert` de `strapi/src/index.ts:159-167` no puede fallar por columna inexistente. Un fallo real apunta a permisos sobre las tablas de admin, a la transacción, o a que el esquema de esas tablas cambió de versión.
+3. Que la fila no quedó a medias: la concesión se hace en una transacción por token (`:153-176`), así que o hay fila en `strapi_api_token_permissions` enlazada por `strapi_api_token_permissions_token_lnk`, o no hay nada. La consulta de la sección 2 resuelve la duda; `node scripts/verify-kh13-staging.mjs` la automatiza.
+4. Solo si tras estos tres pasos sigue sin haber fila: añadir el UID desde Admin → API Tokens (solución transitoria y trazada) o recrear el token como `custom` y reiniciar.
+
+Verificado también en laboratorio (no es teoría): la concesión es **idempotente entre arranques** — el tercer arranque sobre el mismo estado no duplicó la fila ni emitió `Granted` ni `warn` (el `whereNotExists` de `:143-149`), y `GET /admin/api-tokens/:id` refleja la acción (9 acciones visibles para un humano en el panel). El par causal **403 → reinicio → 200** con el mismo token está documentado en `rh-lab-report.md` §4.2-4.3.
 
 Si el token **no** es `type=custom`:
 
@@ -46,16 +72,26 @@ Si el token **no** es `type=custom`:
 
 ## 3. Verificación post-arranque (obligatoria, en este orden)
 
-### 3.1 Los tres índices UNIQUE existen en PG
+### 3.1 Los tres índices UNIQUE existen en PG (automatizado)
+
+```bash
+node scripts/verify-kh13-staging.mjs
+```
+
+El verificador afirma, sobre la base de staging, las cuatro puertas del ciclo: las 4 tablas KH-13, los 3 índices **por nombre y con su predicado parcial** leído en `pg_indexes.indexdef`, la concesión del token en `strapi_api_token_permissions` + enlaces (no en el log), y que con el flag apagado la ruta pública no expone una publicada+vigente mientras las rutas de operación sirven `Cache-Control: no-store`. Sale en rojo si algo falta (`VERIFY_KH13_FAILED`, exit 1). Las variables que espera están en la cabecera del propio fichero.
+
+La consulta manual equivalente, para un repaso puntual o para el acta:
 
 ```sql
-SELECT tablename, indexname FROM pg_indexes
+SELECT indexname, indexdef FROM pg_indexes
 WHERE indexname IN ('ux_articulos_editoriales_clave',
                     'uq_revisiones_articulo_numero',
                     'uq_revisiones_articulo_unica_vigente');
 ```
 
-**Esperado: 3 filas.** Cada DDL va envuelto en `try/catch` y un fallo solo emite `strapi.log.warn('[kh-02 bootstrap] DDL omitido o pendiente: …')` (`strapi/src/index.ts:88-93`), así que la ausencia de avisos no prueba nada: hay que consultar `pg_indexes`. Antes de desplegar, comprobar que no hay datos que impidan crear el índice (un `CREATE UNIQUE INDEX` sobre filas duplicadas falla en silencio):
+**Esperado: 3 filas, y cada `indexdef` con su `WHERE`** (laboratorio §2 las capturó literalmente: `… USING btree (articulo_document_id, numero) WHERE (articulo_document_id IS NOT NULL)` y `… USING btree (articulo_document_id) WHERE ((es_vigente = true) AND (articulo_document_id IS NOT NULL))`). Cada DDL va envuelto en `try/catch` y un fallo solo emite `strapi.log.warn('[kh-02 bootstrap] DDL omitido o pendiente: …')` (`strapi/src/index.ts:88-94`), así que la ausencia de avisos no prueba nada: hay que consultar `pg_indexes`.
+
+**Y la comprobación post-arranque no es opcional.** La validación empírica de este ciclo (`rh-lab-report.md`) se hizo contra una base **virgen** creada por el propio schema sync: allí el `try/catch` no tuvo nada que tragarse (0 avisos en tres arranques). Contra una base **poblada** con filas duplicadas, `CREATE UNIQUE INDEX` falla y el fallo se convierte en un `warn`: el contenedor queda "sano" sin índice. Por eso antes de desplegar hay que comprobar que no hay datos que impidan crearlo:
 
 ```sql
 SELECT clave, count(*) FROM articulos_editoriales GROUP BY clave HAVING count(*) > 1;
@@ -66,7 +102,9 @@ SELECT articulo_document_id, count(*) FROM revisiones_articulo
 SELECT count(*) FROM revisiones_articulo WHERE articulo_document_id IS NULL;
 ```
 
-Los tres primeros deben dar `0` filas y el cuarto `0`: los índices son parciales sobre `… IS NOT NULL` porque replican exactamente lo que `assertNumeroUnico`/`assertUnicaVigente` comparan (`revision-articulo/…/lifecycles.ts:53-86`), y la columna es el atributo string denormalizado `articulo_document_id`, no una columna de la relación. Si la última consulta no da 0, la serie `(articulo, numero)` de esas filas queda fuera del índice: resolverlas antes de fiarse de la guarda de PG. Si falta un índice, corregir los duplicados y relanzar el contenedor (el DDL es idempotente).
+Los tres primeros deben dar `0` filas y el cuarto `0`: los índices son parciales sobre `… IS NOT NULL` porque replican exactamente lo que `assertNumeroUnico`/`assertUnicaVigente` comparan (`revision-articulo/…/lifecycles.ts:53-86`), y la columna es el atributo string denormalizado `articulo_document_id`, no una columna de la relación. Si falta un índice, corregir los duplicados y relanzar el contenedor (el DDL es idempotente).
+
+**Limitación real del índice de vigencia** (medida en laboratorio, §3): las filas con `articulo_document_id IS NULL` quedan **fuera** del índice parcial, y PostgreSQL admite allí dos (o n) filas `es_vigente = true` a la vez —el experimento lo mostró explícitamente: dos revisiones sin artículo, ambas vigentes, insertadas con éxito—. En el flujo normal eso no ocurre porque `assertUnicaVigente` falla cerrado cuando el artículo no se puede resolver (`lifecycles.ts:53-64`), pero la unicidad de vigente en esas filas la sostiene **solo el lifecycle, no la base de datos**. La cuarta consulta de la lista es la auditoría: si devuelve algo distinto de `0`, ese subconjunto no está protegido por PG y hay que resolverlo (rellenar `articulo_document_id` o archivar la duplicidad) antes de fiarse de la guarda.
 
 ### 3.2 `dist/src/components` no quedó vacío
 
@@ -74,7 +112,14 @@ Los tres primeros deben dar `0` filas y el cuarto `0`: los índices son parciale
 docker exec formacion_strapi sh -c 'ls /app/dist/src/components && find /app/dist/src/components -type f -name "*.json" | wc -l'
 ```
 
-**Esperado: `leccion` y `7`.** La imagen ya no puede construirse con ese directorio incompleto: `strapi/Dockerfile:18-23` compara los conteos de `src/components` y `dist/src/components` y falla el build. Un contenedor construido **antes** de `0c6e120` no tiene esa guarda, así que la comprobación se hace igualmente en el despliegue. Si el conteo difiere, no arrancar el sync con ese código: las tablas `components_leccion_*` desaparecerían del esquema (E-13E-17 documentó que sin el `cp` de la línea 16 el arranque no falla pero no crea ni una de las 7 tablas).
+**Esperado: `leccion` y `7`.** La imagen ya no puede construirse con ese directorio incompleto: `strapi/Dockerfile:18-28` compara las **listas relativas ordenadas** de `src/components` y `dist/src/components` (no los conteos) y falla el build si difieren en algo, incluido un fichero renombrado. Un contenedor construido **antes** de `0c6e120` no tiene esa guarda, así que la comprobación se hace igualmente en el despliegue. Si el contenido difiere, no arrancar el sync con ese código: las tablas `components_leccion_*` desaparecerían del esquema (E-13E-17 documentó que sin el `cp` de la línea 16 el arranque no falla pero no crea ni una de las 7 tablas).
+
+> Por qué la comparación es por identificadores y no por conteo: el laboratorio (§6.2) ejecutó la
+> guarda original con `video-externo.json` renombrado a `ZIDEO-renombrado.json` y devolvió
+> `GUARD_EXIT=0` con `src=7 dist=7`. El renglón no es decorativo: el UID del componente se construye
+> con el **nombre de fichero** (`@strapi/core/dist/loaders/components.js:26`), de modo que un rename
+> conserva las 7 tablas (las nombra `collectionName`) pero cambia el UID que referencia el
+> dynamiczone de `leccion` en `lecciones_cmps.component_type`. La guarda actual lo detecta.
 
 ### 3.3 Estado del flag
 
@@ -83,6 +128,16 @@ docker exec formacion_strapi sh -c 'ls /app/dist/src/components && find /app/dis
 ### 3.4 Humo no destructivo de la ruta propia
 
 Con el token del BFF, `POST /api/revisiones-articulo/promover-vigente` con cuerpo JSON `{articuloDocumentId, revisionDocumentId}` sobre datos de laboratorio: **200** con la promoción aplicada (la vigente anterior queda `archivada`/`f`), **409** si la revisión no está publicada, **404** si el documentId no existe, **403** si la concesión de la sección 2 no se aplicó. Sin token: **403**. Un JWT de admin no aplica en `/api/*` (**401**).
+
+### 3.5 Carrera de creación de revisión: qué ve el operador
+
+Con el índice `uq_revisiones_articulo_numero` activo, dos `POST /api/operacion/editorial/articulos/<clave>/revisiones` concurrentes dejan de poder producir dos filas con el mismo `(articulo, numero)`: la derivación es `max(numero)+1` (`src/pages/api/operacion/editorial/articulos/[clave]/revisiones.ts:46-51`) y la perdedora choca contra PG.
+
+- **Con esta ronda de fix**, la ruta reconoce la firma del duplicado en el `catch` y responde **409 con `code: 'conflicto_concurrencia'`** (el mismo código que produce `checkConcurrency`, `src/lib/kh13-editorial-core.mjs:73-79`), además de escribir la causa con `console.error` en el log del proceso Astro. Antes era un **500 mudo**: el laboratorio lo confirmó y lo atribuyó por el log de PostgreSQL (`rh-lab-report.md` §5), porque el cuerpo del 500 no traía el texto y no había línea de error que lo acompañara.
+- **Límite medido, para no vender más de lo que hay**: con `NODE_ENV=production`, el middleware `strapi::errors` **redacta** el 500 — `@strapi/core/dist/services/errors.js:66-75` pasa por `http-errors` con `expose = status < 500` (`http-errors/index.js:94`), y el cuerpo que ve el BFF es `{"data":null,"error":{"status":500,"name":"InternalServerError","message":"Internal Server Error"}}`. Reproducido en host con el middleware instalado (ver `rh-fix-report.md`): el texto de PostgreSQL **viaja en el log de Strapi, no en la respuesta**. Por tanto, en producción la carrera puede seguir saliendo como 500 cuando la firma no llega al BFF; el mapeo a 409 es seguro pero best-effort. Lo que sí queda cerrado es la integridad (no hay dos filas duplicadas) y que el fallo siga siendo visible en el log de Strapi.
+- Cómo distinguirlo en un incidente: `grep` del log de Strapi por `duplicate key value violates unique constraint "uq_revisiones_articulo_numero"` en la ventana del `POST`, y del log de Astro por `[kh13][revisiones] carrera perdida`. Si solo aparece el primero, la redacción de Strapi fue la causa del 500 visto por el cliente.
+- Cerrar del todo este camino requiere señalar el `23505` en el side de Strapi (el controlador/lifecycle de `revision-articulo`), no en el BFF: queda como trabajo aparte, deliberadamente fuera de esta ronda (rieles: no tocar el flujo de transición ni `promover-vigente`).
+- **No hay reintentos automáticos** en ninguna ruta: un 409 se reenvía desde el cliente con el estado recargado.
 
 ## 4. Rollback aditivo
 
