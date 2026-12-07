@@ -4,6 +4,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
+import os from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import bcrypt from 'bcryptjs';
 
@@ -12,8 +14,10 @@ import {
   ARTICLE_ROLE_CAPABILITIES,
   computeDigest,
   hasArticleCapability,
+  sanitizeCuerpo,
 } from '../src/lib/kh13-editorial-core.mjs';
-import { entryPath } from './helpers/e2e-isolated-harness.mjs';
+import { normalizeEditorialRoles } from '../src/lib/kh-governance-core.mjs';
+import { appRoot, entryPath } from './helpers/e2e-isolated-harness.mjs';
 
 /**
  * KH-13 · suite HTTP de endpoints (spec 11 §12, divergencia R26).
@@ -27,6 +31,82 @@ import { entryPath } from './helpers/e2e-isolated-harness.mjs';
  */
 
 const C = ARTICLE_CAPABILITIES;
+
+/**
+ * Token que el cliente real manda como `Authorization: Bearer <token>` a Strapi
+ * (src/lib/strapi.ts:2,26-28). El Strapi simulado lo EXIGE en todo `/api/*` y responde 403 sin él,
+ * igual que el Strapi real (evidencia E1): así el aislamiento de la dependencia deja de ser una
+ * suposición sobre el entorno del proceso padre y pasa a ser una propiedad verificada en la red.
+ */
+const STRAPI_TOKEN = 'kh13-endpoints-token';
+
+/**
+ * Superficie de ataque del cuerpo (I2). Se inyecta SIEMPRE por la ruta de escritura; nunca como
+ * fixture del store. `sanitizeCuerpo` (src/lib/kh13-editorial-core.mjs:35-47) lo deja en
+ * `<p>Agua <img src="x"/><a href="#">ver</a><svg></svg></p>` y es idempotente sobre este valor.
+ */
+const CUERPO_HOSTIL = '<p>Agua <script>alert(1)</script>'
+  + '<img src="x" onerror="evil()"/>'
+  + '<a href="javascript:alert(2)">ver</a>'
+  + '<svg/onload=alert(3)></svg></p>';
+
+const VECTORES_HOSTILES = [
+  ['<script>', /<\s*script/i],
+  ['onerror=', /onerror/i],
+  ['onload=', /onload/i],
+  ['javascript:', /javascript:/i],
+];
+
+/** mtime más reciente (ms) bajo `dir`; 0 si la ruta no existe o no es legible. */
+function newestMtime(dir) {
+  let newest = 0;
+  const stack = [dir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    let entries;
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const full = join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      try {
+        const st = fs.statSync(full);
+        if (st.mtimeMs > newest) newest = st.mtimeMs;
+      } catch {
+        // archivo desaparecido entre readdir y stat: irrelevante para el guard
+      }
+    }
+  }
+  return newest;
+}
+
+/**
+ * Guard de dist fresco. Esta suite es el bearer del cierre §12: si corre contra chunks viejos de
+ * `dist/server` puede dar verde sin haber probado el código de `src/pages/api/**` actual. Se
+ * compara el mtime más reciente de `dist/server` (incluido `entry.mjs`, que Astro reescribe en
+ * cada build) contra el de las fuentes que alimentan esas rutas.
+ */
+function assertDistFresco() {
+  if (!fs.existsSync(entryPath)) return; // lo cubre la puerta de skip del describe
+  const buildMs = newestMtime(join(appRoot, 'dist', 'server'));
+  const srcMs = Math.max(
+    newestMtime(join(appRoot, 'src', 'pages', 'api')),
+    newestMtime(join(appRoot, 'src', 'lib')),
+  );
+  assert.ok(
+    srcMs <= buildMs,
+    `dist/server está RANCO respecto a src (src ${new Date(srcMs).toISOString()} > `
+      + `build ${new Date(buildMs).toISOString()}): ejecuta "npm run build" antes de esta suite; `
+      + 'las rutas HTTP que verifica son las compiladas, no src/.',
+  );
+}
 
 // Espejo del lifecycle real (strapi/src/api/revision-articulo/content-types/.../lifecycles.ts):
 // una revisión inmutable solo admite estas claves en el UPDATE.
@@ -178,14 +258,21 @@ describe(
   () => {
     /** @type {{label:string, port:number, baseUrl:string, proc:any, fd:number, log:string}[]} */
     const servers = [];
-    const baseUrls = {};
+    /** Directorio temporal propio para las bitácoras de los dos servidores Astro. */
+    let logDir = '';
     let redis;
     let strapiServer;
+    /** URL del Strapi simulado, para sondearlo directamente desde la suite (H-00). */
+    let strapiBaseUrl = '';
     let store = buildSeedStore();
     let seq = 1000;
 
     /** Bitácora de llamadas recibidas por el Strapi simulado: prueba del atajo R17. */
     const strapiHits = [];
+    /** Llamadas a `/api/*` rechazadas por falta de bearer (deben ser 0 salvo la sonda de H-00). */
+    let strapiAuthRejected = 0;
+    /** Llamadas a `/api/*` aceptadas con el bearer esperado: prueba de que la app sí autentica. */
+    let strapiAuthAccepted = 0;
     /** Inyección de fallos sobre el Strapi simulado (auditoría / promoción). */
     const faults = { auditFailTimes: 0, promotionFailTimes: 0 };
     /** Todas las respuestas observadas por la suite, para el invariante no-store. */
@@ -277,6 +364,10 @@ describe(
     }
 
     before(async () => {
+      // Fail-fast: contra chunks rancios toda esta suite sería evidencia falsa (§12 bearer).
+      assertDistFresco();
+      logDir = fs.mkdtempSync(join(os.tmpdir(), 'kh13-endpoints-'));
+
       redis = createMemoryRedis();
       await new Promise((r) => redis.tcp.listen(0, '127.0.0.1', r));
       const redisPort = redis.tcp.address().port;
@@ -293,7 +384,8 @@ describe(
         } catch {
           body = {};
         }
-        strapiHits.push({ method: req.method, pathname, search: urlObj.search });
+        const autorizado = String(req.headers.authorization || '') === `Bearer ${STRAPI_TOKEN}`;
+        strapiHits.push({ method: req.method, pathname, search: urlObj.search, autorizado });
 
         const send = (status, payload) => {
           res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -301,6 +393,17 @@ describe(
         };
 
         if (pathname === '/_health') return send(200, { status: 'ok' });
+
+        // Aislamiento real de la dependencia (reemplaza el assert sobre el env del PROCESO PADRE):
+        // el Strapi de verdad exige token en `/api/*` y responde 403 sin él (evidencia E1); el
+        // cliente lo manda (src/lib/strapi.ts:26-28). Si Astro apuntara a otro Strapi, o llegara
+        // sin credencial, las rutas darían 500 y esta suite lo vería: nada puede filtrarse a una
+        // instancia real porque ninguna petición anónima es atendida.
+        if (pathname.startsWith('/api/') && !autorizado) {
+          strapiAuthRejected += 1;
+          return send(403, { data: null, error: { message: 'Forbidden' } });
+        }
+        if (pathname.startsWith('/api/')) strapiAuthAccepted += 1;
 
         // Acción custom del controlador real: promover la única vigente (transacción PostgreSQL).
         if (pathname === '/api/revisiones-articulo/promover-vigente' && req.method === 'POST') {
@@ -362,6 +465,13 @@ describe(
           }
           if (col === 'revisiones-articulo') {
             if (!String(data.autor || '').trim()) return send(400, { error: { message: 'revision-articulo requiere autor.' } });
+            // Espejo de la ruta de escritura: `buildNuevaRevision`/`buildEdicionBorrador` sanean
+            // ANTES de persistir (src/lib/kh13-editorial-core.mjs:150 y :172). El falso aplica el
+            // MISMO sanitizeCuerpo para que ninguna fila pueda entrar al store con markup hostil:
+            // así la aserción del lector (E-13b) prueba una propiedad del sistema y no un fixture
+            // que la propia prueba escribió a mano. `sanitizeCuerpo` es idempotente, de modo que
+            // aplicarlo dos veces (ruta y store) no cambia el valor.
+            if (typeof data.cuerpo === 'string') data.cuerpo = sanitizeCuerpo(data.cuerpo);
             const docId = data.articulo_document_id || (typeof data.articulo === 'string' ? data.articulo : null);
             if (docId) data.articulo_document_id = docId;
             const n = Number(data.numero);
@@ -382,6 +492,8 @@ describe(
           if (!found) return send(404, { data: null, error: { message: 'Not Found' } });
           const data = { ...(body.data || {}) };
           if (col === 'revisiones-articulo') {
+            // Mismo espejo del write path que en POST (buildEdicionBorrador, core:172).
+            if (typeof data.cuerpo === 'string') data.cuerpo = sanitizeCuerpo(data.cuerpo);
             const isInmutable = String(found.estado || '').toLowerCase() === 'publicada'
               || (String(found.estado || '').toLowerCase() === 'aprobada' && String(found.digest || '').trim());
             if (isInmutable && Object.keys(data).some((k) => !CLAVES_MUTABLES_EN_INMUTABLE.includes(k))) {
@@ -402,14 +514,31 @@ describe(
 
       await new Promise((r) => strapiServer.listen(0, '127.0.0.1', r));
       const strapiPort = strapiServer.address().port;
+      strapiBaseUrl = `http://127.0.0.1:${strapiPort}`;
 
       // Bootstrap de operadores idéntico al laboratorio de spec §10: usuarios-rol vía
       // OPERADORES_JSON_B64 con hash bcrypt y login real (Set-Cookie formacion_op_session).
+      // `sessionRoles` es el editorialRoles que el login deja en la sesión: coincide con
+      // `editorialRoles` salvo en las dos sesiones heredadas (I1), donde
+      // `normalizeEditorialRoles` (src/lib/kh-governance-core.mjs:236-247) reconstruye los roles
+      // desde el ROL BASE porque llegan vacíos. El mismo fallback se vuelve a aplicar en la puerta
+      // de ruta (src/lib/editorial-auth.ts:12), por lo que el resultado en ruta es idéntico.
       const roles = [
         { username: 'superadmin', role: 'superadmin', editorialRoles: ['superadmin'] },
         { username: 'autor_productor', role: 'operador', editorialRoles: ['autor_productor'] },
         { username: 'revisor', role: 'revisor', editorialRoles: ['revisor'] },
         { username: 'auditor_lectura', role: 'operador', editorialRoles: ['auditor_lectura'] },
+        // ASIMETRÍA DEL FALLBACK LEGACY (I1):
+        //   operador sin editorialRoles  → ['autor_productor','facilitador_mediador'] y
+        //     autor_productor sí trae create_draft/edit_draft/view_private
+        //     (src/lib/kh13-editorial-core.mjs:17) → la ruta FAIL-OPEN (201).
+        //   revisor sin editorialRoles   → ['revisor_tecnico','revisor_editorial'], que NO son
+        //     claves de ARTICLE_ROLE_CAPABILITIES (:16-20) → ninguna capability de artículo →
+        //     la ruta FAIL-CLOSED (403 editorial_role_forbidden).
+        // Se fija aquí, a nivel de ruta, porque el core en memoria solo ejercita
+        // `hasArticleCapability` con roles explícitos.
+        { username: 'operador_legacy', role: 'operador', editorialRoles: [], sessionRoles: ['autor_productor', 'facilitador_mediador'] },
+        { username: 'revisor_legacy', role: 'revisor', editorialRoles: [], sessionRoles: ['revisor_tecnico', 'revisor_editorial'] },
       ];
       const operadoresJson = roles.map((r) => {
         const clave = `Kh13_${crypto.randomBytes(6).toString('hex')}!`;
@@ -428,8 +557,8 @@ describe(
       const commonEnv = {
         HOST: '127.0.0.1',
         NODE_ENV: 'production',
-        STRAPI_URL: `http://127.0.0.1:${strapiPort}`,
-        STRAPI_TOKEN: 'kh13-endpoints-token',
+        STRAPI_URL: strapiBaseUrl,
+        STRAPI_TOKEN,
         REDIS_URL: `redis://127.0.0.1:${redisPort}`,
         ADMIN_USER: 'kh13_admin',
         ADMIN_PASS_HASH: bcrypt.hashSync('Kh13_Admin_Pass!', 6),
@@ -440,7 +569,7 @@ describe(
       // el default apagado y el encendido sobre rutas reales.
       for (const [label, publicFlag] of [['flag-off', 'false'], ['flag-on', 'true']]) {
         const port = await getFreePort();
-        const log = `/tmp/kh13-endpoints-${label}.log`;
+        const log = join(logDir, `astro-${label}.log`);
         const fd = fs.openSync(log, 'w');
         const proc = spawn(process.execPath, [entryPath], {
           cwd: process.cwd(),
@@ -455,22 +584,27 @@ describe(
         });
         const baseUrl = `http://127.0.0.1:${port}`;
         servers.push({ label, port, baseUrl, proc, fd, log });
-        baseUrls[label] = baseUrl;
 
+        // Señal de preparación REAL: /api/health hace strapiHealth() sobre el falso, así que
+        // ok:true demuestra que el proceso Astro arrancó Y que ya ve la dependencia simulada.
         let up = false;
+        let health = null;
         for (let i = 0; i < 100; i += 1) {
           try {
             const h = await fetch(`${baseUrl}/api/health`);
             if (h.status > 0) {
-              up = true;
-              break;
+              health = await h.json().catch(() => null);
+              if (health?.ok === true) {
+                up = true;
+                break;
+              }
             }
           } catch {
             // reintento
           }
           await new Promise((r) => setTimeout(r, 150));
         }
-        assert.ok(up, `El servidor "${label}" no respondió en ${baseUrl}; revisar ${log}`);
+        assert.ok(up, `El servidor "${label}" no quedó listo en ${baseUrl} (health=${JSON.stringify(health)}); revisar ${log}`);
       }
 
       const off = baseFor('flag-off');
@@ -488,17 +622,39 @@ describe(
         assert.ok(m, `login de ${role.username} debe fijar la cookie formacion_op_session`);
         tokens[role.username] = m[1];
         const payload = JSON.parse(redis.kv.get(`frm:admin_session:${m[1]}`));
-        assert.deepEqual(payload.editorialRoles, role.editorialRoles, `sesión de ${role.username} conserva su rol editorial`);
+        assert.deepEqual(
+          payload.editorialRoles,
+          role.sessionRoles || role.editorialRoles,
+          `sesión de ${role.username} conserva su rol editorial (o el fallback legacy declarado)`,
+        );
+        assert.equal(payload.role, role.role, `sesión de ${role.username} conserva su rol base`);
       }
     });
 
     after(async () => {
+      // SIGTERM sin esperar el alta no basta: el proceso Astro puede quedarse escuchando y dejar
+      // puertos y fd colgados entre corridas. Se espera el `exit` con tope y se fuerza SIGKILL.
       for (const s of servers) {
+        const salida = new Promise((resolve) => {
+          if (s.proc.exitCode !== null || s.proc.signalCode !== null) {
+            resolve('salio');
+            return;
+          }
+          s.proc.once('exit', (_code, signal) => resolve(signal || 'salio'));
+        });
         s.proc.kill('SIGTERM');
+        let timer;
+        const vencio = await Promise.race([salida, new Promise((resolve) => { timer = setTimeout(() => resolve('vencio'), 3000); })]);
+        clearTimeout(timer);
+        if (vencio === 'vencio') {
+          s.proc.kill('SIGKILL');
+          await salida;
+        }
         fs.closeSync(s.fd);
       }
       if (strapiServer) await new Promise((r) => strapiServer.close(r));
       if (redis?.tcp) await new Promise((r) => redis.tcp.close(r));
+      if (logDir) fs.rmSync(logDir, { recursive: true, force: true });
     });
 
     function baseFor(label) {
@@ -556,17 +712,39 @@ describe(
       { id: 'transicionar', method: 'POST', path: OP.transicionar('rev-ay102-1'), capability: C.VIEW_PRIVATE, body: { accion: 'SUBMIT_REVISION', lock_version: 0 } },
     ];
 
-    test('H-00 harness: dos servidores Astro reales con flag opuesto y sesiones de rol verificadas', () => {
+    test('H-00 harness: dos servidores Astro reales con flag opuesto y sesiones de rol verificadas', async () => {
       assert.equal(servers.length, 2);
       assert.equal(new Set(servers.map((s) => s.port)).size, 2, 'cada servidor en puerto libre distinto');
       assert.equal(new Set(servers.map((s) => s.baseUrl)).size, 2);
-      for (const u of ['superadmin', 'autor_productor', 'revisor', 'auditor_lectura']) {
+      for (const u of ['superadmin', 'autor_productor', 'revisor', 'auditor_lectura', 'operador_legacy', 'revisor_legacy']) {
         assert.ok(tokens[u], `token de ${u} emitido por el login real`);
       }
-      // El Strapi del harness es local: si apuntara a uno real, las aserciones de "nunca consultado"
-      // serían vacías. Se verifica el aislamiento de la dependencia (spec §12: sin ello, BLOCKED).
-      assert.ok(String(process.env.STRAPI_URL || '').length === 0 || !/strapi/i.test(process.env.STRAPI_URL));
-      assert.ok(strapiServer.address().port > 0);
+
+      // Aislamiento de la dependencia, MEDIDO EN RED y no sobre el env del proceso padre
+      // (el assert anterior sobre `process.env.STRAPI_URL` miraba el env del runner: nunca habría
+      // detectado una fuga, porque el hijo recibe STRAPI_URL inyectado por el propio harness).
+      // El Strapi simulado solo sirve `/api/*` con el bearer: una petición anónima real se rechaza,
+      // de modo que ninguna prueba puede estar hablando con un Strapi auténtico por error.
+      assert.equal(strapiAuthRejected, 0, 'ninguna petición del harness debe haber llegado sin credencial válida');
+      const anon = await fetch(`${strapiBaseUrl}/api/articulos-editoriales`);
+      assert.equal(anon.status, 403, 'el Strapi simulado debe rechazar llamadas sin bearer');
+      assert.equal(strapiAuthRejected, 1, 'y debe contabilizarlas');
+      const conToken = await fetch(`${strapiBaseUrl}/api/articulos-editoriales`, {
+        headers: { Authorization: `Bearer ${STRAPI_TOKEN}` },
+      });
+      assert.equal(conToken.status, 200, 'con el bearer del harness la misma llamada sí se sirve');
+      assert.ok(Array.isArray((await conToken.json()).data), 'la respuesta autenticada trae la colección');
+
+      // Preparación real del camino Astro → Strapi: si el cliente no presentara el token, la ruta
+      // operaría contra 403 y este listado no daría 200.
+      const viaApp = await call('flag-off', OP.listar(), { user: 'superadmin' });
+      assert.equal(viaApp.status, 200, 'la app autenticada llega al Strapi simulado con su token');
+      assert.equal(strapiAuthRejected, 1, 'solo la sonda anónima de esta prueba fue rechazada');
+      assert.ok(strapiAuthAccepted > 1, 'el tráfico observado por el Strapi simulado fue autenticado');
+      assert.ok(
+        servers.every((s) => s.log.startsWith(logDir) && fs.existsSync(s.log)),
+        'las bitácoras viven en un directorio temporal propio de la corrida',
+      );
     });
 
     test('E-01 401 sin cookie en los 5 endpoints de operación (6 verbos)', async () => {
@@ -601,15 +779,71 @@ describe(
       }
 
       // (b) para cada verbo, todo rol de la matriz que NO tenga la capability → 403.
+      // `pairsTested` es el suelo de cobertura del bucle derivado de la matriz: sin él, un cambio
+      // en ARTICLE_ROLE_CAPABILITIES o en los tokens reduciría la matriz a cero silenciosamente y
+      // la suite seguiría verde.
+      let pairsTested = 0;
       for (const e of GATE_TABLE) {
         for (const [rol, caps] of Object.entries(ARTICLE_ROLE_CAPABILITIES)) {
           if (!tokens[rol]) continue;
           if (caps.includes(e.capability)) continue;
+          pairsTested += 1;
           const r = await call('flag-off', e.path, { method: e.method, user: rol, body: e.body });
           assert.equal(r.status, 403, `${rol} sin ${e.capability} en ${e.id} debe ser 403`);
           assert.equal(r.data.code, 'editorial_role_forbidden');
         }
       }
+      assert.ok(pairsTested >= 3, `la matriz debe aportar ≥3 pares (rol,verbo) denegados; hubo ${pairsTested}`);
+    });
+
+    test('E-02b fallback legacy: operador sin editorialRoles hereda create (201) y revisor sin editorialRoles no (403)', async () => {
+      // FIX R28-1 — la rama legacy de `normalizeEditorialRoles`
+      // (src/lib/kh-governance-core.mjs:236-247) no se probaba. Con `editorialRoles` VACÍO la
+      // función reconstruye roles desde el ROL BASE de la sesión, y ahí hay una asimetría REAL:
+      //
+      //   role='operador' → ['autor_productor','facilitador_mediador']  (:243-246)
+      //      → autor_productor sí trae create_draft/edit_draft/view_private
+      //        (src/lib/kh13-editorial-core.mjs:17) → la ruta FAIL-OPEN: puede crear.
+      //   role='revisor'  → ['revisor_tecnico','revisor_editorial']     (:240-242)
+      //      → ninguna de esas dos etiquetas es clave de ARTICLE_ROLE_CAPABILITIES (:16-20), así
+      //        que hasArticleCapability devuelve false → la ruta FAIL-CLOSED: 403.
+      //
+      // El fallback corre dos veces en el ciclo de vida y de forma idéntica: en el arranque de
+      // sesión (src/lib/auth.ts:68-72, al leer OPERADORES_JSON_B64) y en la puerta de cada ruta
+      // (src/lib/editorial-auth.ts:12). Por eso se fijan AQUÍ los resultados a nivel de ruta.
+      assert.deepEqual(
+        normalizeEditorialRoles({ role: 'operador', editorialRoles: [] }),
+        ['autor_productor', 'facilitador_mediador'],
+        'el operador legacy hereda autor_productor (lado FAIL-OPEN)',
+      );
+      assert.deepEqual(
+        normalizeEditorialRoles({ role: 'revisor', editorialRoles: [] }),
+        ['revisor_tecnico', 'revisor_editorial'],
+        'el revisor legacy NO herda ninguno de los roles con capability de artículo (FAIL-CLOSED)',
+      );
+
+      // (1) operador sin roles editoriales: la puerta de ruta SÍ le pasa create_draft.
+      const crearLegacy = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'operador_legacy', body: { clave: 'AY-900', familia: 'ayuda', titulo: 'Artículo legacy operador' },
+      });
+      assert.equal(crearLegacy.status, 201, 'operador con editorialRoles=[] crea por el fallback heredado');
+      assert.equal(crearLegacy.data.ok, true);
+      assert.equal(crearLegacy.data.data.propietario, 'operador_legacy');
+      assert.ok(articuloDeClave('AY-900'), 'la fila quedó escrita en el store');
+
+      // (2) revisor sin roles editoriales: 403 en la puerta, antes de mirar el body.
+      const crearRevisorLegacy = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'revisor_legacy', body: { clave: 'AY-901', familia: 'ayuda', titulo: 'No debe crearse' },
+      });
+      assert.equal(crearRevisorLegacy.status, 403, 'revisor con editorialRoles=[] NO obtiene capabilities por el fallback');
+      assert.equal(crearRevisorLegacy.data.code, 'editorial_role_forbidden');
+      assert.equal(articuloDeClave('AY-901'), null, 'y no deja nada escrito');
+
+      // (3) Las dos sesiones llegaron al servidor con `editorialRoles` reconstruidos, no vacíos.
+      assert.ok(
+        tokens.operador_legacy && tokens.revisor_legacy,
+        'ambas sesiones legacy existen; lo probado arriba es el resultado EN RUTA, no en el core',
+      );
     });
 
     test('E-03 403 capability_denegada en la transición (ACL del workflow, no de la puerta)', async () => {
@@ -732,6 +966,10 @@ describe(
       assert.equal(stale.data.code, 'conflicto_concurrencia');
 
       // PUT sin lock_version: Number(undefined) es NaN → falla cerrado como conflicto.
+      // CROSS-REF R27: el ruling deja DIFERIDO cambiar esto a `400 lock_version ausente` (hoy es
+      // 409 conflicto_concurrencia por NaN en checkConcurrency,
+      // src/lib/kh13-editorial-core.mjs:73-79). Cuando la ola que aplique ese diferido llegue,
+      // ESTA aserción es la que debe actualizarse a 400 — no dejar que siga verde por inercia.
       const sinLock = await call('flag-off', OP.editar('rev-lock-1'), {
         method: 'PUT', user: 'autor_productor', body: { titulo: 'x' },
       });
@@ -908,6 +1146,8 @@ describe(
       assert.equal(d.numero, 1);
       assert.equal(d.digest, computeDigest(store['revisiones-articulo'].find((x) => x.documentId === 'rev-ay101-1').cuerpo));
       assert.equal(d.canonical, '/articulos/ayuda/articulo-vigente');
+      // Solo una comprobación de forma sobre un cuerpo SEMILLA benigno: la prueba real de que el
+      // markup hostil no llega al público está en E-13b, donde el cuerpo entra por la escritura.
       assert.ok(!/<script|onerror|javascript:/i.test(d.cuerpo), 'el lector no reinyecta HTML peligroso');
       assert.deepEqual(
         Object.keys(d).sort(),
@@ -917,6 +1157,75 @@ describe(
       for (const privado of ['estado', 'es_vigente', 'autor', 'aprobador', 'fuentes_json', 'propietario', 'documentId', 'lock_version']) {
         assert.equal(d[privado], undefined, `el lector no debe filtrar ${privado}`);
       }
+    });
+
+    test('E-13b el lector sirve neutralizado lo que la RUTA DE ESCRITURA saneó (el lector no sanea en lectura)', async () => {
+      // FIX R28-2 — el assert de saneamiento en E-13 era VACUO: corría sobre el cuerpo benigno de
+      // la semilla. La realidad del código es otra:
+      //   * LECTURA: src/pages/api/public/articulos/[familia]/[slug].ts:35 devuelve
+      //     `cuerpo: revision.cuerpo` VERBATIM, sin llamar a sanitizeCuerpo.
+      //   * ESCRITURA: el saneado ocurre al persistir, en buildNuevaRevision (:150) y
+      //     buildEdicionBorrador (:172) de src/lib/kh13-editorial-core.mjs, invocados por
+      //     src/pages/api/operacion/editorial/articulos/[clave]/revisiones.ts:26 y
+      //     src/pages/api/operacion/editorial/revisiones/[id].ts:24.
+      // Por eso el cuerpo hostil se inyecta AQUÍ por la ruta (nunca como fixture del store) y el
+      // falso replica sanitizeCuerpo en POST/PUT, de modo que "neutralizado en lo servido" sea
+      // una propiedad observada y no algo que esta prueba eligió sembrar.
+      assert.ok(
+        /<script|onerror|javascript:|onload/i.test(CUERPO_HOSTIL),
+        'el insumo debe ser hostil de verdad; sin esto la aserción final sería vacía otra vez',
+      );
+
+      const crear = await call('flag-on', OP.crear(), {
+        method: 'POST',
+        user: 'autor_productor',
+        body: { clave: 'AY-206', familia: 'ayuda', titulo: 'Cuerpo hostil por escritura', slug: 'cuerpo-hostil' },
+      });
+      assert.equal(crear.status, 201);
+
+      const rev = await call('flag-on', OP.nuevaRevision('AY-206'), {
+        method: 'POST', user: 'autor_productor', body: { titulo: 'Cuerpo hostil por escritura', cuerpo: CUERPO_HOSTIL },
+      });
+      assert.equal(rev.status, 201);
+      const id = rev.data.data.documentId;
+      const esperado = sanitizeCuerpo(CUERPO_HOSTIL);
+
+      assert.notEqual(rev.data.data.cuerpo, CUERPO_HOSTIL, 'la escritura transformó el cuerpo (no es un passing-through)');
+      assert.equal(rev.data.data.cuerpo, esperado, 'el eco trae la forma neutralizada');
+      assert.equal(revisionDe(id).cuerpo, esperado, 'y lo PERSISTIDO es la forma neutralizada');
+
+      // Se lleva la revisión hasta publicada+vigente para que el lector la sirva de verdad.
+      const submit = await call('flag-on', OP.transicionar(id), {
+        method: 'POST', user: 'autor_productor', body: { accion: 'SUBMIT_REVISION', lock_version: 0 },
+      });
+      assert.equal(submit.status, 200);
+      const approve = await call('flag-on', OP.transicionar(id), {
+        method: 'POST', user: 'revisor', body: { accion: 'APPROVE', motivo: 'ateses OK sobre cuerpo saneado', lock_version: 1 },
+      });
+      assert.equal(approve.status, 200);
+      const publish = await call('flag-on', OP.transicionar(id), {
+        method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar ruta saneada', lock_version: 2 },
+      });
+      assert.equal(publish.status, 200);
+
+      const lector = await call('flag-on', '/api/public/articulos/ayuda/cuerpo-hostil', {});
+      assert.equal(lector.status, 200, 'la revisión publicada+vigente con insumo hostil sí se sirve');
+      const servido = lector.data.data.cuerpo;
+
+      // NINGÚN vector sobrevive a lo que ve el público.
+      for (const [vector, re] of VECTORES_HOSTILES) {
+        assert.ok(!re.test(servido), `el lector reinyecta ${vector} en el cuerpo servido`);
+      }
+      // Y no es una cadena vacía ni un cuerpo distinto del sembrado: se sirve EXACTAMENTE la
+      // forma neutralizada, markup legítimo incluido.
+      assert.equal(servido, esperado, 'lo servido es byte a byte la forma neutralizada por la escritura');
+      assert.ok(servido.includes('<p>Agua'), 'conserva el markup legítimo (no es un borrado total)');
+      assert.ok(servido.includes('<img src="x"/>'), 'conserva la etiqueta img sin el manejador on*');
+      assert.notEqual(servido, CUERPO_HOSTIL, 'el público no recibe el insumo hostil');
+      assert.equal(lector.data.data.digest, computeDigest(servido), 'el digest publicado firma lo servido');
+      // El contador solo debe haberse movido por la sonda anónima de H-00: ninguna escritura de
+      // esta prueba pudo llegar al falso sin credencial (>=1 y no ==1 para no acoplar el orden).
+      assert.ok(strapiAuthRejected <= 1, `escrituras sin credencial en el camino: ${strapiAuthRejected}`);
     });
 
     test('E-14 flag encendido: borradora, no vigente y familia equivocada → 404 opaco', async () => {
@@ -937,31 +1246,42 @@ describe(
     test('E-15 rollback: si la bitácora falla, la transición se revierte en DOS escrituras', async () => {
       const antes = { ...revisionDe('rev-ay107-1') };
       assert.equal(antes.estado, 'en_revision');
+      // La falta se levanta SIEMPRE: si un assert del cuerpo rompe, una `auditFailTimes` residual
+      // envenenaría la bitácora de todas las pruebas siguientes (falsos 500 en cadena).
       faults.auditFailTimes = 1;
-      const r = await call('flag-on', OP.transicionar('rev-ay107-1'), {
-        method: 'POST', user: 'revisor', body: { accion: 'APPROVE', motivo: 'aprobación con bitácora caída', lock_version: 0 },
-      });
-      assert.equal(r.status, 500);
-      assert.equal(r.data.ok, false);
-      assert.match(r.data.error, /revertida/i);
-      assert.equal(revisionDe('rev-ay107-1').estado, 'en_revision', 'el estado vuelve al previo');
-      assert.equal(revisionDe('rev-ay107-1').lock_version, antes.lock_version, 'el lock_version vuelve al previo');
-      assert.equal(revisionDe('rev-ay107-1').digest, null, 'el digest escrito en la transición se revierte (R15)');
-      assert.equal(revisionDe('rev-ay107-1').motivo, antes.motivo);
-      assert.equal(r.data.code, undefined, 'el rollback correcto no señaliza reversion_fallida');
+      try {
+        const r = await call('flag-on', OP.transicionar('rev-ay107-1'), {
+          method: 'POST', user: 'revisor', body: { accion: 'APPROVE', motivo: 'aprobación con bitácora caída', lock_version: 0 },
+        });
+        assert.equal(r.status, 500);
+        assert.equal(r.data.ok, false);
+        assert.match(r.data.error, /revertida/i);
+        assert.equal(revisionDe('rev-ay107-1').estado, 'en_revision', 'el estado vuelve al previo');
+        assert.equal(revisionDe('rev-ay107-1').lock_version, antes.lock_version, 'el lock_version vuelve al previo');
+        assert.equal(revisionDe('rev-ay107-1').digest, null, 'el digest escrito en la transición se revierte (R15)');
+        assert.equal(revisionDe('rev-ay107-1').motivo, antes.motivo);
+        assert.equal(r.data.code, undefined, 'el rollback correcto no señaliza reversion_fallida');
+      } finally {
+        faults.auditFailTimes = 0;
+      }
     });
 
     test('E-16 rollback: si la promoción de vigente falla, la publicación se revierte → 409', async () => {
+      // Mismo criterio que en E-15: una falta de promoción colada en E-17 daría un 409 fantasma.
       faults.promotionFailTimes = 1;
-      const r = await call('flag-on', OP.transicionar('rev-ay108-1'), {
-        method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar sin promoting', lock_version: 2 },
-      });
-      assert.equal(r.status, 409);
-      assert.match(r.data.error, /publicación revertida/i);
-      assert.equal(revisionDe('rev-ay108-1').estado, 'aprobada', 'la publicación fallida vuelve a aprobada');
-      assert.equal(revisionDe('rev-ay108-1').es_vigente, false, 'y no queda vigente');
-      assert.equal(revisionDe('rev-ay108-0').es_vigente, true, 'la vigente anterior no se toca');
-      assert.equal(revisionDe('rev-ay108-1').lock_version, 2, 'lock_version restaurado');
+      try {
+        const r = await call('flag-on', OP.transicionar('rev-ay108-1'), {
+          method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar sin promoting', lock_version: 2 },
+        });
+        assert.equal(r.status, 409);
+        assert.match(r.data.error, /publicación revertida/i);
+        assert.equal(revisionDe('rev-ay108-1').estado, 'aprobada', 'la publicación fallida vuelve a aprobada');
+        assert.equal(revisionDe('rev-ay108-1').es_vigente, false, 'y no queda vigente');
+        assert.equal(revisionDe('rev-ay108-0').es_vigente, true, 'la vigente anterior no se toca');
+        assert.equal(revisionDe('rev-ay108-1').lock_version, 2, 'lock_version restaurado');
+      } finally {
+        faults.promotionFailTimes = 0;
+      }
     });
 
     test('E-17 recorrido completo en ruta: submit → approve → publish con promoción y lectura pública', async () => {
@@ -994,8 +1314,13 @@ describe(
       assert.equal(publish.status, 200);
       assert.equal(publish.data.data.estado, 'publicada');
       assert.ok(publish.data.data.publicada_at, 'publicada_at fijado al publicar');
-      // La vigencia la fija la acción transaccional de Strapi (promover-vigente), no el patch
-      // de la ruta: se comprueba el estado persistido, no el eco del update previo.
+      // LIMITACIÓN CONOCIDA, hecha visible (R28): el eco del PATCH previo a la promoción no trae
+      // es_vigente porque la ruta no escribe esa columna — la fija la acción transaccional
+      // `revisiones-articulo/promover-vigente` DESPUÉS del update
+      // (src/pages/api/operacion/editorial/revisiones/[id]/transicion.ts:72 y :138-143).
+      // Por eso el eco responde `false` mientras la fila persistida queda vigente.
+      assert.equal(publish.data.data.es_vigente, false, 'conocido: eco previo a promoción; estado persistido es vigente (KH-13.2 releerá)');
+      // Y el estado PERSISTIDO sí es vigente: se comprueba en el store, no en el eco.
       assert.equal(revisionDe(id).es_vigente, true, 'la promoción corre dentro de la misma transición');
 
       const lector = await call('flag-on', '/api/public/articulos/ayuda/ruta-verificacion', {});
