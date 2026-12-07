@@ -1,8 +1,9 @@
 # Índice de evidencias archivadas (KH-14.2 I0-00 · I0-R · I0.5)
 
-Generado el 2026-12-07. Cada archivo lleva su propio encabezado de procedencia (origen crudo,
+Generado el 2026-12-07. Cada archivo .txt lleva su propio encabezado de procedencia (origen crudo,
 comando, commit de referencia y SHA-256 del origen). Los logs crudos completos quedan en
-`/tmp` y son reproducibles con los comandos de `BASELINE.md` §9 y de este índice.
+`/tmp` y son reproducibles con los comandos de `BASELINE.md` §9, de este índice y de los scripts
+versionados en `i0.5/scripts/` (ver su README).
 
 | Archivo | Capa | Comando de origen | SHA-256 |
 |---|---|---|---|
@@ -22,4 +23,7 @@ comando, commit de referencia y SHA-256 del origen). Los logs crudos completos q
 | `i0.5/hu03-navegador-axe-2026-12-07.txt` | i0.5 | `node .tmp-kh14-2/a11y-i05.mjs (chromium + axe-core 4.14.1 sobre el SSR aislado)` | `303705382f2007bd94a585126e44df688d9778b30eb3fe86d9f67968cc46dbe5` |
 | `i0.5/playwright-preview-2026-12-07.txt` | i0.5 | `E2E_BASE_URL=http://127.0.0.1:4501 npx playwright test` | `c8bdc50d78d04fe8861a84c27e562044395d3651601c9db46682ab44293ae2d9` |
 | `i0.5/regresion-npmtest-2026-12-07.txt` | i0.5 | `npm test` | `3e4d466338ccb002ab8cf20ea09e9a201a347471c1143e2633a74c84cd0a91dc` |
+| `i0.5/scripts/a11y-i05.mjs` | i0.5/scripts | `node a11y-i05.mjs` desde el worktree (depende del harness aislado) | `7ea40bfff4d1ecc53bd95983223410721f48bac505cac1fb3040480d34e4325b` |
+| `i0.5/scripts/diag-race-i05.mjs` | i0.5/scripts | `node diag-race-i05.mjs` desde el worktree (depende del harness aislado) | `092665c904dfe4d724d1030c56bbf99744f60deacb63a73e0d99e83d968d0c5d` |
+| `i0.5/scripts/gen-evidencias-i05.sh` | i0.5/scripts | `bash gen-evidencias-i05.sh` (redacta los .txt a partir de los logs de /tmp) | `e7d6fccf397fba9f5635fa604ced7221e96d5085298a9deef38f9988d7ef7b3f` |
 | `i0.5/v06-runtime-2026-12-07.txt` | i0.5 | `node --test tests/kh14-i05-v06-runtime.test.mjs` | `cec532d86991c38839b571f9e16b41ddfbb3d9baf67b57024df525da8b904019` |
