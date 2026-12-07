@@ -1,0 +1,37 @@
+{
+  "kind": "collectionType",
+  "collectionName": "revisiones_articulo",
+  "info": {
+    "singularName": "revision-articulo",
+    "pluralName": "revisiones-articulo",
+    "displayName": "Revisión de Artículo",
+    "description": "Revisión inmutable de un artículo editorial con única vigente (KH-13.1). Refleja version-recurso."
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "articulo": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::articulo-editorial.articulo-editorial",
+      "inversedBy": "revisiones"
+    },
+    "articulo_document_id": { "type": "string" },
+    "numero": { "type": "integer", "required": true },
+    "titulo": { "type": "string" },
+    "resumen": { "type": "text" },
+    "cuerpo": { "type": "richtext", "required": true },
+    "fuentes_json": { "type": "json" },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["borrador", "en_revision", "aprobada", "publicada", "archivada"],
+      "default": "borrador"
+    },
+    "es_vigente": { "type": "boolean", "default": false },
+    "digest": { "type": "string" },
+    "aprobador": { "type": "string" },
+    "autor": { "type": "string", "required": true },
+    "publicada_at": { "type": "datetime" },
+    "motivo": { "type": "text" },
+    "lock_version": { "type": "integer", "default": 0 }
+  }
+}

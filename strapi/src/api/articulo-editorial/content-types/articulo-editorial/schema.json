@@ -1,0 +1,42 @@
+{
+  "kind": "collectionType",
+  "collectionName": "articulos_editoriales",
+  "info": {
+    "singularName": "articulo-editorial",
+    "pluralName": "articulos-editoriales",
+    "displayName": "Artículo Editorial",
+    "description": "Identidad y taxonomía de un documento editorial (KH-13.1). Versionado en revision-articulo."
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "clave": { "type": "string", "required": true, "unique": true },
+    "familia": {
+      "type": "enumeration",
+      "enum": ["ayuda", "institucional", "glosario", "politica", "novedad"],
+      "required": true
+    },
+    "idioma": { "type": "string", "default": "es" },
+    "slug": { "type": "uid", "targetField": "titulo", "required": true },
+    "titulo": { "type": "string", "required": true },
+    "alias_json": { "type": "json" },
+    "audiencia": { "type": "string" },
+    "contexto_json": { "type": "json" },
+    "propietario": { "type": "string" },
+    "estado_documento": {
+      "type": "enumeration",
+      "enum": ["activo", "archivado"],
+      "default": "activo"
+    },
+    "revisiones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::revision-articulo.revision-articulo",
+      "mappedBy": "articulo"
+    },
+    "revision_vigente": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::revision-articulo.revision-articulo"
+    }
+  }
+}
