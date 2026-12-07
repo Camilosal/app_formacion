@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,12 @@ import { renderPdfPreviewPages } from '../src/lib/pdf-preview-generator.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
+
+// KH-14.2 I0.6 (P2): `renderPdfPreviewPages` delega en el binario del sistema `pdftoppm` (Poppler) y
+// degrada a { ok:false } cuando no está, tal como documenta su cabecera. La imagen de producción lo
+// instala (Dockerfile:20 `apk add --no-cache nginx libcap curl su-exec poppler-utils`); una imagen
+// Node base limpia no. El salto es SOLO por binario ausente: un fallo real de renderizado sigue fallando.
+const POPPLER_OK = !spawnSync('pdftoppm', ['-v'], { encoding: 'utf8' }).error;
 
 test('validateAndNormalizeShowcaseMedia normaliza fotos, capturas, muestras PDF y videos seguros', () => {
   const input = [
@@ -112,7 +119,10 @@ test('resolveResourceShowcaseMedia y projectPublicResource proyectan showcaseMed
   assert.equal(projected.showcaseMedia[0].url, '/uploads/p1.png');
 });
 
-test('Fase B: renderPdfPreviewPages genera imágenes PNG reales desde un PDF multipágina', async () => {
+test('Fase B: renderPdfPreviewPages genera imágenes PNG reales desde un PDF multipágina', {
+  skip: POPPLER_OK ? false
+    : 'Requiere el binario pdftoppm (Poppler): presente en la imagen de producción (Dockerfile:20), ausente en node:26-alpine. Ejecutar con NODE26_IMAGE=negocio-formacion_app:latest para cubrirlo.',
+}, async () => {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
 
