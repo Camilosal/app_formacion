@@ -94,6 +94,10 @@ start() {
   for repo in "$form_root" "$res_root"; do
     [[ "$(git -C "$repo" branch --show-current)" == main ]] || { printf '%s\n' 'Los checkouts deben estar en main.' >&2; exit 1; }
   done
+  # wait_ready y stop_proxy deciden con rg. Sin rg en el PATH, `docker logs | rg -Fq` devuelve no-encontrado
+  # siempre: la corrida espera los 120 s, declara "no alcanzó el estado listo" a un laboratorio que sí
+  # arrancó bien y se lo lleva el trap de limpieza. Se exige antes de tocar nada, como las imágenes.
+  command -v rg >/dev/null 2>&1 || { printf '%s\n' 'Falta rg (ripgrep) en el PATH; sin él wait_ready no puede leer el marcador de listo.' >&2; exit 1; }
   for image in "$form_image" "$web_image" node:22-alpine postgres:16-alpine redis:7-alpine; do
     docker image inspect "$image" --format '{{.Id}}' >/dev/null 2>&1 || { printf 'Falta una imagen local requerida: %s\n' "$image" >&2; exit 1; }
   done
