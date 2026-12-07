@@ -14,7 +14,7 @@ export const PRODUCTION_STATES = [
 ];
 
 /**
- * 9 roles editoriales y operativos por marca (Plan Maestro v0.2.1 sec. 12 + KH-07 + KH-PED-01).
+ * 10 roles editoriales y operativos por marca (Plan Maestro v0.2.1 sec. 12 + KH-07 + KH-PED-01).
  */
 export const EDITORIAL_ROLES = [
   'superadmin',
@@ -27,6 +27,7 @@ export const EDITORIAL_ROLES = [
   'facilitador_mediador',
   'especialista_acompanamiento',
   'auditor_lectura',
+  'revisor',
 ];
 
 export const EDITORIAL_ROLE_LABELS = {
@@ -40,6 +41,7 @@ export const EDITORIAL_ROLE_LABELS = {
   facilitador_mediador: 'Facilitador / Mediador de Cohortes',
   especialista_acompanamiento: 'Especialista de Acompañamiento',
   auditor_lectura: 'Auditor de Solo Lectura',
+  revisor: 'Revisor Editorial Integral',
 };
 
 export const GOVERNANCE_CAPABILITIES = {

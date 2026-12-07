@@ -23,9 +23,10 @@ function makeAllCriteria(overrides = {}) {
   return { ...res, ...overrides };
 }
 
-test('1. KH-07 define los 10 roles editoriales (incluyendo especialista_acompanamiento) con retrocompatibilidad y alcance estricto por marca', () => {
-  assert.equal(EDITORIAL_ROLES.length, 10);
+test('1. KH-07 define los 11 roles editoriales (incluyendo especialista_acompanamiento y revisor) con retrocompatibilidad y alcance estricto por marca', () => {
+  assert.equal(EDITORIAL_ROLES.length, 11);
   assert.ok(EDITORIAL_ROLES.includes('especialista_acompanamiento'));
+  assert.ok(EDITORIAL_ROLES.includes('revisor'));
   assert.deepEqual(normalizeEditorialRoles({ role: 'superadmin' }), ['superadmin']);
   assert.deepEqual(normalizeEditorialRoles({ role: 'revisor' }), ['revisor_tecnico', 'revisor_editorial']);
   assert.deepEqual(normalizeEditorialRoles({ role: 'operador' }), ['autor_productor', 'facilitador_mediador']);
