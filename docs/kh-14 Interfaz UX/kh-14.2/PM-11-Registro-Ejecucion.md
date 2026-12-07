@@ -39,16 +39,73 @@ Cada fila cita commit, evidencia y limitación. Ninguna historia se marca como e
 
 ## 4. Delta de backlog propuesto (no se editó el CSV v0.1.0)
 
-| ID | Propuesta | Origen | Franja sugerida | Rol |
-|---|---|---|---|---|
-| BH-I05-01 | Levantar la pila `docker-compose.staging.yml` con datos congelados y cuenta de estudiante; reejecutar los 22 SKIP y los verificadores `verify-kh*` + Wompi sandbox | AJ-09a/b, límite de P3 | GI2 | QA + Operación |
-| BH-I05-02 | Restricción única `(subject_key, ruta_conocimiento)` en `proyectos-usuario` para cerrar la ventana de carrera entre instancias del gate | Riesgo R-I05-02; requiere decisión de modelo de datos **no autorizada en I0.5** | I1 o franja propia | Dominio + Técnica |
-| BH-I05-03 | Endurecer `e2e-portal-ux-playwright.test.mjs:210`: leer el aviso de portapapeles con sondeo a condición en lugar de lectura inmediata tras handler `async` | **D-08 (R-I05-04)** observado en la 2.ª regresión de I0.5 (443/444; 2/2 PASS aislado). Misma clase que D-07 | I1 | QA |
-| BH-I05-04 | Alinear el runtime de pruebas con `engines` (Node >=26) o ajustar la declaración | P4 / R-I05-03 | I1 | Operación + Técnica |
-| BH-I05-05 | Decidir política de reintento/persistencia del correo de bienvenida bajo indisponibilidad de Redis | P6 / R-I05-01 | Por definir | Dominio + Operación |
+| ID | Propuesta | Origen | Franja sugerida | Rol | Estado tras I0.6 |
+|---|---|---|---|---|---|
+| BH-I05-01 | Levantar la pila `docker-compose.staging.yml` con datos congelados y cuenta de estudiante; reejecutar los 22 SKIP y los verificadores `verify-kh*` + Wompi sandbox | AJ-09a/b, límite de P3 | GI2 | QA + Operación | **Parcial**: las 3 SKIP que eran deuda real corrieron en el laboratorio kh11-staging (§6, P5); los verificadores siguen sin prerequisitos → BH-I06-01. Corrección factual: 19 de las 22 eran saltos por viewport ya verdes en otro proyecto |
+| BH-I05-02 | Restricción única `(subject_key, ruta_conocimiento)` en `proyectos-usuario` para cerrar la ventana de carrera entre instancias del gate | Riesgo R-I05-02; requiere decisión de modelo de datos **no autorizada en I0.5** | I1 o franja propia | Dominio + Técnica | **Cerrada con aprobación expresa** («A + B aplicada ahora»): código derivado + índice único parcial aplicado en producción y validado en laboratorio (§6, P6). Aprovisionamiento en entornos nuevos queda en BH-I06-02 |
+| BH-I05-03 | Endurecer `e2e-portal-ux-playwright.test.mjs:210`: leer el aviso de portapapeles con sondeo a condición en lugar de lectura inmediata tras handler `async` | **D-08 (R-I05-04)** observado en la 2.ª regresión de I0.5 (443/444; 2/2 PASS aislado). Misma clase que D-07 | I1 | QA | **Cerrada** en `4b84d63` con sonda determinista que prueba que el verde puede fallar (§6, P3) |
+| BH-I05-04 | Alinear el runtime de pruebas con `engines` (Node >=26) o ajustar la declaración | P4 / R-I05-03 | I1 | Operación + Técnica | **Cerrada** vía `scripts/test-node26.sh`: la regresión corre en Node 26 sin tocar el runtime del anfitrión (§6, P2) |
+| BH-I05-05 | Decidir política de reintento/persistencia del correo de bienvenida bajo indisponibilidad de Redis | P6 / R-I05-01 | Por definir | Dominio + Operación | **Sigue abierta y bloqueante de lanzamiento comercial.** I0.6 no la tocó: la autorización ordena mantenerla como pendiente obligatorio |
+| BH-I06-01 | Aprovisionar en el laboratorio kh11-staging los prerequisitos que exigen los verificadores `verify-kh*` (`STAGING_STRAPI_TOKEN`, `OPERATOR_USERS`, sink n8n) o declarar que esos verificadores pertenecen al ciclo de staging real | §6, P5 — medido, no supuesto: 18 ✓ / 33 ✘ por tiempo de espera y `401` en `loginOperator` | I1 o despliegue de staging | Operación + QA | **Abierta.** Crearla dentro de I0.6 habría sido un frente nuevo y con colisión sobre el laboratorio compartido con KH-13 |
+| BH-I06-02 | Añadir `ux_proyectos_usuario_sujeto_ruta_activo` al bootstrap de Strapi (`strapi/src/index.ts`) para que un entorno reconstruido nazca con la garantía | Riesgo **R-I06-01**; es modificación del aprovisionamiento del modelo de datos | I1 | Dominio + Técnica | **Pendiente de aprobación del promotor** — no aplicada, por mandato de la autorización (§6, P6) |
 
 ## 5. Gate y publicación
 
 - **GI05:** propuesta **PASS con limitaciones** en `ACTA-I0.5.md` §9. Requiere firma del promotor (Técnica + QA + promotor, PM-09).
 - **Publicación:** empujado a la rama `kh14.2-i05` (`origin`) en commits sobre la base autorizada: `5c080e3` código+pruebas, `2367390` documento+evidencias, `e71f5cb` precisión de publicación, `3d51239` scripts de evidencia y este ajuste. **No** se fusionó ni empujó `main`: al publicar tenía 3 commits de KH-13 sin emitir (`43a3b53`, `0678b7a`, `a81a3da`) y la sesión concurrente lo dejó en **5** (`a124e66`, `1675439`) mientras se ejecutaba este incremento; empujarlos publicaría trabajo ajeno al ciclo. `origin/main` avanzó a `c5926c9` durante la ejecución, sin traslape de archivos con este diff (§3, P1); integrar queda a decisión del promotor. Ver ACTA-I0.5 §8.
 - **Producción:** no desplegada ni tocada.
+
+## 6. Prerequisitos P1…P7 de la autorización I0.6
+
+I0.6 no abre historias nuevas: es estabilización. Cada fila enlaza su evidencia; nada se da por hecho sin medición.
+
+| # | Mandato del promotor | Resultado | Evidencia |
+|---|---|---|---|
+| P1 | Integrar I0.5 de forma controlada preservando KH-13 | **Integrado en `main` local.** I0.5 por `69d4432` (`Merge branch 'kh14.2-i05'`); I0.6 por tres merges progresivos (`e3e0d46`, `c3955b7`, `ba64f42`) porque `scripts/kh11-staging/formacion.cjs` se monta `:ro` desde el checkout principal como `/runner.cjs` y el laboratorio necesita leer el seed corregido donde realmente se ejecuta. KH-13 intacto: `main` siguió avanzando solo por su ciclo (`a5e0822`, `ba96547`, `4844a9d`) y su `scripts/kh11-staging/README.md` sucio nunca se stagió ni commiteó aquí | `git log --graph`, §4 de `evidencias/i0.6/regresion-final-2026-12-07.txt` |
+| P2 | Alinear el entorno de pruebas con Node 26 | **Cerrado** con `scripts/test-node26.sh`: contenedor fijo `node:26-alpine`, `--network none`, uid/gid del anfitrión, `NODE26_IMAGE` para correr contra la imagen que sí se despliega. Referencia de I0.6: **447 tests / 447 PASS / 0 FAIL / 0 SKIP / 0 CANCEL** dentro de `negocio-formacion_app:latest` (Node v26.14.0). El único skip bajo `node:26-alpine` (`recurso-showcase-media`, falta `pdftoppm`) está documentado con causa y remedio | `evidencias/i0.6/node26-regresion-2026-12-07.txt` |
+| P3 | Corregir la inestabilidad D-08 | **Corregido** en `4b84d63` (espera a condición en lugar de lectura inmediata) y **demostrado** con sonda determinista: inyectar 600 ms a `navigator.clipboard.writeText` pone en rojo el código pre-fix (`actual: ''`) y deja en verde el post-fix sobre el mismo fixture. Cuatro corridas completas del anfitrión: 452/452, `# skipped 0` | `evidencias/i0.6/d08-sonda-2026-12-07.txt`, `regresion-final-…` §1 |
+| P4 | Staging aislado + fixtures reproducibles + cuenta de estudiante | **Operativo** sobre la pila kh11-staging (`network_mode: none`, Postgres en tmpfs, puertos loopback 4338/4339/4348). El viaje del estudiante se siembra **dentro del arranque** (`seedStudentJourney`, idempotente con `findMany` + `status:'published'`), y `scripts/kh1406-lab-estudiante.mjs` solo escribe el estado de Playwright **después** de verificar `/mi-aprendizaje:200+retomar`. Dos defectos reales delatados por el entorno y corregidos en commits aparte (`60e3691`, `572d5d7`) | `evidencias/i0.6/staging-aislado-estudiante-2026-12-07.txt` |
+| P5 | Ejecutar las 22 pruebas de navegador omitidas y los verificadores de staging aplicables | **Ejecutadas las 3 que eran deuda real** (flujo de estudiante del tablero) en desktop/tablet/móvil: **9 passed (29.6 s)**. Suite completa contra el `dist` de I0.6: **98 PASS / 0 FAIL / 22 SKIP**, idéntica al baseline aceptado. Verificadores `verify-kh*`: **NO APLICA** con causa medida por cada uno (sin `STAGING_STRAPI_TOKEN`, sin `OPERATOR_USERS` → `401`, sin sink n8n, `verify-kh13` exige `STAGING_APP_CONTAINER` declarado y pertenece al gate de KH-13). Corrección factual: 19 de las 22 eran saltos por viewport ya verdes en otro proyecto | `evidencias/i0.6/skips-y-verificadores-2026-12-07.txt` |
+| P6 | Resolver la duplicación de proyectos entre instancias, verificando antes datos, unicidad, migración y rollback | **Resuelto sobre las bases existentes** con la aprobación expresa «A + B aplicada ahora»: `deriveRouteProjectCode` (clave determinista) + endpoint idempotente + índice único parcial `ux_proyectos_usuario_sujeto_ruta_activo` aplicado en producción. Datos previos: `proyectos_usuario` **vacía** (0 filas, 0 duplicados). Controles: dry-run con `ROLLBACK`, positivo, negativo real (`duplicate key …`), no-idempotencia deliberada, rollback = quitar la restricción, y todo repetido contra esquema recién sincronizado por Strapi en el laboratorio. Deriva medida y reparada: `proyectos_usuario_id_seq` 19→23→**19** | `evidencias/i0.6/unicidad-proyecto-ruta-2026-12-07.txt`, `scripts/kh1406-unicidad-proyecto-ruta.sql` |
+| P7 | Regresión completa y protección de viabilidad de rutas intacta | **Medida sobre el árbol final**: contenedor 447/447, anfitrión 452/452 ×4 (más una 5.ª corrida con este cierre documental ya en el árbol, exit 0), navegador 98/0/22, y las puertas una por una — `kh14-i05-route-readiness` **15/15**, `kh14-i05-v06-runtime` **9/9**, `kh14-i06-project-uniqueness` **4/4**. Diff propio de I0.6: 12 archivos, +731/−42, con dos archivos de código servido (por eso exigir `npm run build` antes de la corrida) | `evidencias/i0.6/regresion-final-2026-12-07.txt` |
+
+**Diferencia de criterio con I0.5, registrada:** I0.5 decidió no versionar el lanzador del preview
+porque lee variables vivas del contenedor de producción (§3, P5). I0.6 sí lo versiona
+(`evidencias/i0.6/scripts/run-preview-4502.sh`): el archivo no contiene credenciales —las lee en tiempo
+de ejecución— y sin él la corrida de navegador no es reproducible desde la rama. El coste conocido es
+que apunta a rutas de este host.
+
+**Lo que I0.6 deja abierto, dicho sin adornos:**
+
+1. **R-I06-01 / BH-I06-02** — el índice nuevo no está en el bootstrap de Strapi, así que un entorno
+   reconstruido nacería sin la garantía y arrancaría «sano» igual (el bootstrap envuelve su DDL en
+   `try/catch` que solo avisa). Añadirlo es modificación del aprovisionamiento y la autorización pedía
+   presentarla antes de aplicarla: **no aplicada**.
+2. **BH-I06-01** — los verificadores de staging requieren prerequisitos que este host no tiene.
+3. **R-I05-01 / BH-I05-05** — la recuperación del correo de bienvenida sin Redis sigue **pendiente
+   obligatorio antes del lanzamiento comercial**. I0.6 no la tocó por mandato explícito.
+4. El laboratorio kh11-staging se **derribó al cerrar** (`staging.sh down`, 7 contenedores retirados y
+   datos sintéticos eliminados): no queda estado de prueba residente en el host. Reponerlo es un
+   comando (`staging.sh up`) y el viaje del estudiante se re-siembra solo, pero mientras esté abajo la
+   sesión de estudiante no es repetible.
+
+## 7. Gate I0.6 y publicación
+
+- **GI06:** propuesta **PASS con los tres puntos abiertos de §6** en `ACTA-I0.6.md`. Requiere la firma
+  del promotor (Técnica + QA + promotor, PM-09) antes de abrir I1.
+- **Publicación:** se empuja **solo la rama** `kh14.2-i06` (`kh14.2-i05` ya está en `origin`). `main`
+  **no** se empujó: al cierre va **27** commits por delante de `origin/main`, en su mayoría
+  documentación de KH-13 que su propio ciclo aún no emite; empujar `main` publicaría trabajo ajeno a
+  esta autorización. La integración local ya está hecha (§6, P1) y queda a decisión del promotor emitir
+  `main`.
+- **Aviso que este cierre no puede omitir:** `kh14.2-i06` arranca sobre `69d4432`, que ya estaba sobre
+  `main`. Al empujar la rama, `git rev-list --count origin/main..kh14.2-i06` = **20** commits llegan al
+  remoto, y **7** de ellos son documentación de KH-13 (`43a3b53`, `0678b7a`, `a81a3da`, `a124e66`,
+  `1675439`, `545e132`, `97f7450`) que su ciclo aún no había emitido. Publicar una rama no los fusiona
+  a `main`, pero los hace visibles en el remoto. Es consecuencia de la decisión del promotor («integrar
+  a `main` local, empujar solo las ramas»), no una extralimitación de este incremento: se registra aquí
+  y en el acta para que la aceptación de I0.6 sea informada sobre ese efecto. Si no resulta aceptable,
+  las alternativas son reescribir la base de la rama sobre `origin/kh14.2-i05` o retirar el ref remoto;
+  ambas requieren instrucción expresa porque reescriben o borran trabajo publicado.
+- **Producción:** no desplegada. Strapi de producción solo recibió `GET`; la única escritura es el
+  índice de P6, controlada y reversible, con su evidencia.

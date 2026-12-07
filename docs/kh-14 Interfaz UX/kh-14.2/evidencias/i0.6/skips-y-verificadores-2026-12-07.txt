@@ -1,0 +1,83 @@
+# P5 · Las 22 pruebas omitidas y los verificadores de staging aplicables
+
+- Incremento: I0.6 — Estabilización técnica final (KH-14.2)
+- Rama de trabajo: `kh14.2-i06`
+- Origen crudo: `/tmp/kh1406-playwright-preview.log`, `/tmp/kh1406-playwright-lab.log`, `/tmp/kh1406-unicidad-lab.log`, salida de `node /tmp/kh1406-analisis-skips.cjs`, salidas de `scripts/verify-kh*-staging.mjs`
+- Comandos: `PLAYWRIGHT_CHROMIUM_PATH=/snap/bin/chromium E2E_BASE_URL=http://127.0.0.1:4502 npx playwright test` · `STAGING_ENV_FILE=/tmp/kh1406-staging-lab.env node scripts/verify-khNN-staging.mjs`
+- Fecha de captura: 2026-12-07
+
+## Corrección factual sobre «22 pruebas omitidas»
+
+Las 22 SKIP de I0-R/I0.5 **no** eran 22 pruebas nunca ejecutadas. Contado sobre la evidencia
+archivada (`evidencias/i0-00/playwright-2026-12-07.txt` + `skips-cuenta-estudiante-…`), emparejando
+`spec:línea › título` entre proyectos:
+
+```
+tests con resultado en el log: 39
+SKIP listadas: 22
+  · condicionadas por diseno (el test si corro en otro proyecto): 19
+  · nunca ejecutadas en ningun proyecto: 3
+     - [desktop] learning-flows.spec.ts:19:1 › student continue-learning card targets the last curso
+     - [tablet]  …   - [mobile] …
+```
+
+Las 19 son saltos por viewport: `public-flows` y `responsive-a11y:88` solo corren en móvil,
+`explorar-filters:9/20` o `hero-contrast` solo en desktop, etc. Estaban en verde **en el proyecto
+que les corresponde**. El registro anterior las contaba como deuda y eso era inexacto.
+
+Las 3 restantes sí eran deuda real: el flujo de estudiante del tablero, bloqueado por falta de
+cuenta. Esas 3 son las que I0.6 desbloquea.
+
+## Ejecución en el staging aislado (las 3, en los 3 proyectos)
+
+`E2E_BASE_URL=http://127.0.0.1:4338 E2E_STORAGE_STATE=/tmp/kh1406-storage-state.json npx playwright
+test tests/e2e/learning-flows.spec.ts` → **9 passed (29.6s)**: los tres casos de `learning-flows`
+(anónimo, landing SSO y tarjeta de continuo) en desktop, tablet y móvil. Detalle en
+`staging-aislado-estudiante-2026-12-07.txt`.
+
+## Suite completa contra el `dist` de I0.6 (sin sesión, como el baseline aceptado)
+
+```
+$ PLAYWRIGHT_CHROMIUM_PATH=/snap/bin/chromium E2E_BASE_URL=http://127.0.0.1:4502 npx playwright test
+Running 120 tests using 2 workers
+  22 skipped
+  98 passed (5.7m)
+```
+
+Idéntico al estado aceptado de I0-R e I0.5 (98 PASS / 0 FAIL / 22 SKIP): el diff de I0.6
+(`src/lib/kh-projects-core.mjs`, `src/pages/api/mi-aprendizaje/rutas.ts`) no introduce regresión en
+navegador. Preview detenido tras la corrida; Strapi de producción solo fue consultado con GET.
+
+## Límite del laboratorio para la suite completa (medido, no supuesto)
+
+Se intentó correr la suite de 120 contra el laboratorio: **18 ✓ / 33 ✘ antes de interrumpirla**,
+todas por tiempo de espera de 30 s. Causa verificada: el laboratorio siembra 2 registros sintéticos
+más el viaje del estudiante, y las specs de catálogo (`ficha-*`, `explorar-filters`,
+`home-necesidades`) buscan fichas reales (`ep-guia-acabados-barnizado`, etc.) que allí no existen.
+El laboratorio es el destino correcto para la sesión de estudiante; el preview contra el Strapi vivo
+(solo lectura) lo es para el catálogo. La corrida interrumpida queda en
+`/tmp/kh1406-playwright-lab.log` como evidencia del límite, no como resultado.
+
+## Verificadores de staging: qué es aplicable y por qué
+
+No existe despliegue de staging accesible (`/tmp/formacion-staging.env` no está en el anfitrión) y
+los verificadores escriben datos reales (crean recursos, publican, cobran). Ejecutarlos contra
+`formacion_web`/`formacion_strapi` escribiría en producción, fuera de la autorización. Se probó
+entonces contra el laboratorio con un env sintético (`/tmp/kh1406-staging-lab.env`, secretos
+`KH11_LAB_*`), y cada resultado se registró con su causa:
+
+| Verificador | Resultado | Causa medida |
+|---|---|---|
+| `verify-kh01-staging.mjs` | **NO APLICA** | `AssertionError: STAGING_STRAPI_TOKEN requerido…` — el laboratorio no aprovisiona token REST: su bootstrap usa la Documents API en proceso |
+| `verify-kh02-staging.mjs` | **NO APLICA** | mismo requisito de token; además exige slugs del catálogo de producción |
+| `verify-kh03-staging.mjs` | **NO APLICA** | `AssertionError: Falta STAGING_STRAPI_TOKEN`; requiere además el sink n8n (`STAGING_SINK_URL`, `scripts/staging-sink.mjs`), que el laboratorio no levanta |
+| `verify-kh04-staging.mjs` | **NO APLICA** | llegó más lejos y falló en `loginOperator`: `401 !== 200`. El contenedor del laboratorio no tiene `OPERATOR_USERS` (env verificado) ni la cookie `formacion_staging_op_session` |
+| `verify-kh05…kh09` | **NO APLICA** | misma familia de prerequisitos (token, operadores, sink, contenido sembrado). `kh09`: `Falta STAGING_STRAPI_TOKEN` |
+| `verify-kh13-staging.mjs` | **NO EJECUTADO — ajeno a I0.6** | se niega a adivinar el destino: `STAGING_APP_CONTAINER no está configurado… cualquier default es una conjetura`. Es la puerta de despliegue de KH-13, que vive su propio ciclo concurrente; invocarla desde este incremento mezclaría responsabilidades de gate |
+| `verify-live-reservas-wompi-staging.mjs` | **NO APLICA** | requiere pasarela Wompi en sandbox y la pila `docker-compose.staging.yml`; el laboratorio no tiene credenciales de pasarela (por diseño) |
+
+Lo aplicable al dominio que I0.6 tocó (unicidad de proyectos por ruta) se verificó con los
+controles de `unicidad-proyecto-ruta-2026-12-07.txt`, que sí corren contra esquema real recién
+sincronizado por Strapi. Crear los prerequisitos que faltan (token de API, operadores, sink) habría
+sido un frente nuevo y un riesgo de colisión con KH-13 sobre el laboratorio compartido; queda como
+**BH-I06-01** con su condición de salida explícita.

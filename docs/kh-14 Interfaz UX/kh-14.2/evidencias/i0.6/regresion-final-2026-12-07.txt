@@ -1,0 +1,121 @@
+# P7 · Regresión completa y protección de viabilidad de rutas intacta
+
+- Incremento: I0.6 — Estabilización técnica final (KH-14.2)
+- Rama de trabajo: `kh14.2-i06` @ `572d5d7` · integrado en `main` local (ver §4)
+- Origen crudo: `/tmp/kh1406-regresion-imgapp-2.log`, `/tmp/kh1406-regresion-node26.log`,
+  `/tmp/kh1406-npmtest-{1,2,3,4}.log`, `/tmp/kh1406-playwright-preview.log`,
+  `/tmp/kh1406-protecciones-final.log`
+- Comandos: `bash scripts/test-node26.sh -- npm run build` · `NODE26_IMAGE=negocio-formacion_app:latest
+  bash scripts/test-node26.sh` · `npm test` (anfitrión) · `PLAYWRIGHT_CHROMIUM_PATH=/snap/bin/chromium
+  E2E_BASE_URL=http://127.0.0.1:4502 npx playwright test`
+- Fecha de captura: 2026-12-07
+
+## 1. La matriz, con el artefacto que sirvió en cada corrida
+
+| # | Entorno | Pruebas | Pass | Fail | Skip | Cancel | Nota |
+|---|---|---|---|---|---|---|---|
+| 1 | `node:26-alpine` (imagen genérica) | 447 | 446 | 0 | **1** | 0 | El skip es `recurso-showcase-media`: pide `pdftoppm`, ausente en alpine. Autodocumentado con causa y remedio |
+| 2 | `negocio-formacion_app:latest` (la que despliega), `dist` rancio | 447 | 425 | 0 | 0 | **22** | `assertDistFresco` abortó `kh13-endpoints-http`. Incidente narrado en `node26-regresion-2026-12-07.txt` |
+| 3 | `negocio-formacion_app:latest`, `dist` reconstruido | 447 | **447** | **0** | **0** | **0** | Node v26.14.0 + Poppler. **Estado de referencia de I0.6** |
+| 4 | Anfitrión (Node v22.23.4), 4 corridas | 452 | 452 | 0 | 0 | 0 | 109 s / 114 s / 96 s / 111 s |
+| 5 | Navegador (Playwright, 120) | 120 | 98 | 0 | 22 | 0 | Sobre preview 4502 alimentado por el `dist` de I0.6 (5.7 m) |
+
+El desglose de la diferencia 452 − 447 = **5** está medido, no inferido: las cuatro suites que el
+runner de Node 26 excluye —no hay Chromium bajo musl— aportan exactamente 5 pruebas, y las cinco
+pasan en el anfitrión (re-ejecutadas una por una al cierre):
+
+```
+e2e-portal-ux-playwright  -> tests 1  fail 0     ← contiene el sitio de D-08
+e2e-studio-playwright     -> tests 2  fail 0
+kh11-r1-adenda-playwright -> tests 1  fail 0
+kh12-routes-playwright    -> tests 1  fail 0
+                            ----
+                             5
+```
+
+Las cuatro corridas del anfitrión van al grano sobre D-08: ninguna volvió a fallar y **ninguna
+reportó pruebas omitidas**, así que el verde no depende de saltarse nada. La 3 es la que cuenta como
+regresión de I0.6: se ejecuta dentro de la misma imagen que se despliega.
+
+**Quinta corrida del anfitrión, ya con el cierre documental dentro del árbol** (la que autoriza el
+commit): 452 tests · 452 pass · 0 fail · 0 skipped · exit 0, con el laboratorio kh11-staging **abajo**
+(`/tmp/kh1406-npmtest-final.log`). Que las pruebas sigan pasando sin el laboratorio es parte del
+resultado: ninguna suite depende de él; el laboratorio es un entorno de verificación manual, no un
+prerequisito de `npm test`.
+
+## 2. Qué cubre el diff y por qué exigía reconstruir
+
+Diff propio de I0.6 (`git diff --stat 69d4432..572d5d7`): **12 archivos, +731 / −42**. De ellos, dos
+son código servido:
+
+```
+src/lib/kh-projects-core.mjs          |  22 +-
+src/pages/api/mi-aprendizaje/rutas.ts |  79 ++++--
+```
+
+Con `output: 'server'`, esas dos rutas solo se ejercen desde `dist/server/entry.mjs`, y las suites
+`kh13-endpoints-http` / `kh11-10-acceptance-security` consultan el `dist` construido. Por eso la
+regresión se corrió **después** de `npm run build` y no antes: el intento precipitado es justo lo que
+produjo la fila 2 de la matriz. El guardatiempo funcionó —abortar en vez de dar verde sobre binarios
+viejos es el comportamiento correcto.
+
+## 3. Protecciones de viabilidad de rutas: medidas una por una, al cierre
+
+No basta con que la suma de la suite esté en verde; lo que hay que conservar son puertas concretas.
+Medidas sobre el árbol final (`/tmp/kh1406-protecciones-final.log`, re-ejecutadas individualmente):
+
+```
+kh14-i05-route-readiness.test.mjs   tests 15  pass 15  fail 0     ← gate server-side de I0.5 (V-01..V-15)
+kh14-i05-v06-runtime.test.mjs       tests  9  pass  9  fail 0     ← V-06 en runtime, no solo en fuente
+kh14-i06-project-uniqueness.test.mjs tests 4  pass  4  fail 0     ← los cuatro contratos de P6
+                                    ----  ----
+                                     28   28   0
+```
+
+Las cuatro pruebas de unicidad aparecen también dentro de la corrida 3 del contenedor:
+
+```
+348 ✔ deriveRouteProjectCode es una clave determinista, independiente del reloj y distinguible
+349 ✔ iniciar_ruta escribe el codigo derivado y reutiliza el proyecto existente
+350 ✔ R-I05-02: la instancia que pierde la carrera responde idempotente, no 500, y no duplica
+351 ✔ guarda PM-07: iniciar_ruta no vuelve a un codigo aleatorio ni a un 500 en la carrera
+```
+
+La corrección de una afirmación del registro anterior: la puerta de viabilidad son **15** controles,
+no 20. Lo medido manda.
+
+## 4. Integración: qué quedó dónde
+
+- **I0.5** entró a `main` por `69d4432` (`Merge branch 'kh14.2-i05'`), con `origin/main` intacto y los
+  commits de KH-13 conservados.
+- **I0.6** entró en tres merges progresivos —`e3e0d46`, `c3955b7`, `ba64f42`—, no en uno solo, por una
+  razón operativa verificada: `scripts/kh11-staging/formacion.cjs` está montado `:ro` desde el checkout
+  principal (`/runner.cjs`). Un laboratorio que prueba el seed del estudiante necesita leer el seed
+  corregido del sitio que realmente monta, no del worktree. Cada merge llevaba solo lo que el
+  laboratorio requería en ese momento.
+- **KH-13 concurrente intacto**: `git merge-base --is-ancestor` confirma que `1c5cf6a` (I0.5) y
+  `572d5d7` (I0.6) son ancestros de `main`, y `main` siguió avanzando solo por KH-13 (`4844a9d`).
+  Ningún commit de esta sesión toca archivos de KH-13. Su `scripts/kh11-staging/README.md` modificado
+  nunca se stagió ni se commiteó por este incremento.
+- **No se empujó `main`**. `origin/main..main` va en **27** commits, todos de KH-13 menos los de
+  KH-14.2; empujar `main` publicarían trabajo ajeno aún no emitido por su propio ciclo. Queda
+  decisión del promotor; las ramas sí se empujan.
+
+## 5. Límites de esta regresión (lo que NO afirma)
+
+- No hubo despliegue en producción ni en staging: la app desplegada (`formacion_web`) sigue con su
+  imagen previa. `dist` se reconstruyó solo dentro de los worktrees y del laboratorio.
+- Strapi de producción solo recibió **GET**. Las escrituras del índice viven en
+  `proyectos_usuario` de la base de producción, controladas y documentadas en
+  `unicidad-proyecto-ruta-2026-12-07.txt`.
+- La corrida 5 usó Chromium del sistema (`/snap/bin/chromium`) porque el anfitrión no tiene navegadores
+  de Playwright descargados (`~/.cache/ms-playwright` vacío). Equivale al baseline aceptado de I0.5,
+  pero no es el mismo binario que usaría CI con navegadores oficiales.
+- El laboratorio kh11-staging se mantuvo arriba durante la ejecución y **se derribó al cerrar**
+  (`staging.sh down` → 7 contenedores retirados, «Staging detenido; sus datos sintéticos temporales
+  fueron eliminados», `/tmp/kh1406-lab-down.log`). Levantarlo otra vez es un comando y el viaje del
+  estudiante se re-siembra solo; no queda estado de prueba residente en el host.
+- Pendientes obligatorios que esta regresión no cierra: recuperación del **correo de bienvenida**
+  (bloqueante de lanzamiento comercial, sigue abierto) y **R-I06-01 / BH-I06-02** (aprobar o rechazar el
+  aprovisionamiento del índice en el bootstrap de Strapi) y **BH-I06-01** (prerequisitos de los
+  verificadores de staging).

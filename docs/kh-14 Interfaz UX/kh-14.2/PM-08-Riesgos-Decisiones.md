@@ -32,3 +32,31 @@ Registrados al ejecutar I0.5. **Ninguno fue resuelto dentro del incremento**: re
 | **R-I05-02** carrera entre instancias del gate | El gate evalúa y luego escribe. Dos peticiones concurrentes en **distintas instancias** del SSR pueden ambas pasar la evaluación antes de que exista el proyecto; dentro de una misma instancia el re-chequeo y la idempotencia cierran la ventana (prueba «carrera» en verde). El cierre definitivo requiere restricción única `(subject_key, ruta_conocimiento)` en `proyectos-usuario`, es decir, cambio de modelo de datos **no autorizado en I0.5** | Idempotencia verificada (`created:false` en reintento) + re-chequeo server-side; sin escrituras parciales observadas en runtime | I1 o franja propia / Dominio + Técnica (BH-I05-02) |
 | **R-I05-03** Node ejecutado vs declarado | `package.json` declara `engines.node >=26.0.0`; el host donde se corrieron todas las pruebas de I0.5 ejecuta **v22.23.4** (npm 10.9.9). El contenedor desplegado (`formacion_web`) corre v26.14.0 y el `Dockerfile` usa `node:26-alpine`. Los verdes de I0.5 son, por tanto, verdes en Node 22 | Diferencia documentada y medida (`evidencias/i0.5/entorno-node-2026-12-07.txt`); reproduce en contenedor antes de dar por cerrado el gate | I1 / Operación + Técnica (BH-I05-04) |
 | **R-I05-04 / D-08** test frágil bajo carga (portapapeles) | En la 2.ª regresión completa de I0.5 falló `tests/e2e-portal-ux-playwright.test.mjs:210`: lee `textContent` inmediatamente después de `page.click`, pero el handler es `async` y asigna el aviso tras `await navigator.clipboard.writeText()`. Aislado: 2/2 PASS. No guarda relación con el diff de I0.5 (4 archivos, ninguno toca `/p/[slug]`). Misma clase de defecto que D-07 | Clasificado como deuda de prueba, **no endurecido** dentro de I0.5 por la misma disciplina de D-07 (el endurecimiento se autoriza aparte) | I1 / QA (BH-I05-03) |
+
+## Addendum I0.6 (2026-12-07) — qué se cerró y qué queda abierto
+
+Tres riesgos del addendum anterior **se cierran** en I0.6 y dos **nuevos** se abren. No se reescribe
+la tabla original: el historial de cómo se vio cada riesgo también es evidencia.
+
+| Riesgo I0.5 | Estado tras I0.6 | Qué lo cierra |
+|---|---|---|
+| **R-I05-02** carrera entre instancias | **CERRADO** para las bases existentes | Decisión del promotor «A + B aplicada ahora»: `deriveRouteProjectCode` (código determinista, sin reloj) + endpoint idempotente que reutiliza el proyecto + índice único parcial `ux_proyectos_usuario_sujeto_ruta_activo` aplicado en producción y validado contra esquema recién sincronizado. 4 contratos, incluida una guarda anti-regresión que se pone en rojo si alguien vuelve a código aleatorio o a HTTP 500 en la carrera. Su residual se convierte en **R-I06-01** |
+| **R-I05-03** Node ejecutado vs declarado | **CERRADO** | `scripts/test-node26.sh` corre la regresión en Node 26 (`node:26-alpine` o `NODE26_IMAGE=negocio-formacion_app:latest`, la imagen que sí se despliega) sin tocar el runtime del anfitrión. 447/447/0/0/0 dentro de la imagen de producción |
+| **R-I05-04 / D-08** test frágil | **CERRADO con prueba de que puede fallar** | `4b84d63` cambia la lectura inmediata por espera a condición. La sonda determinista (`evidencias/i0.6/d08-sonda-2026-12-07.txt`) inyecta 600 ms al portapapeles: el código pre-fix falla (`actual: ''`), el post-fix pasa sobre el mismo fixture. Cuatro corridas del anfitrión: 452/452, 0 skipped |
+| **R-I05-01** correo de bienvenida sin Redis | **SIGUE ABIERTO — pendiente obligatorio antes del lanzamiento comercial** | I0.6 no lo tocó por mandato explícito de la autorización. La mitigación vigente sigue siendo la misma: fallo visible (HTTP 500), sin cola de reintento ni persistencia del despacho. BH-I05-05 conserva su rango de bloqueante |
+
+| Riesgo nuevo | Descripción verificada | Mitigación vigente | Gate / rol |
+|---|---|---|---|
+| **R-I06-01** la garantía de unicidad no se aprovisiona sola | `ux_proyectos_usuario_codigo` lo crea el **bootstrap** de Strapi (`strapi/src/index.ts:28`, DDL crudo en `try/catch` que solo avisa). El índice nuevo de I0.6 **no** está ahí: una instancia reconstruida desde cero quedaría sin la restricción y el contenedor arrancaría «sano». Por eso `verify-kh13-staging.mjs` existe y se niega a adivinar su contenedor | Aplicado manualmente en las bases existentes (producción y laboratorio), con artefacto versionado `scripts/kh1406-unicidad-proyecto-ruta.sql` no idempotente a propósito. **Añadirlo al bootstrap es modificación del aprovisionamiento y no se aplicó: pendiente de aprobación** | Antes de I1 / Dominio + Técnica (BH-I06-02) |
+| **R-I06-02** los verificadores de staging no cubren este host | Los `scripts/verify-kh*-staging.mjs` escriben datos reales y piden prerequisitos que no existen aquí (`STAGING_STRAPI_TOKEN`, `OPERATOR_USERS`, sink n8n, slugs de producción). Medido: `kh01/kh03/kh09` abortan por token, `kh04` llega a `loginOperator` y devuelve `401`, `kh13` se niega por política, `live-reservas-wompi` exige pasarela sandbox. **Ausencia de ejecución ≠ verificación**: leer esta fila como «staging validado» sería falso verde (PMR-02) | La capa de estudiante se verificó en el laboratorio kh11-staging (9/9 navegador); la de unicidad, con controles SQL propios sobre esquema real. Queda **BH-I06-01** para el ciclo de staging real | GI2 / despliegue staging · Operación + QA |
+
+**Decisiones tomadas dentro de I0.6, con su autor:** (1) modelo de unicidad = código derivado **+**
+índice único aplicado ahora —promotor, «A + B aplicada ahora»; (2) integración = merge a `main` local y
+publicar **solo ramas** —promotor; (3) `staging.sh` acepta `rg` **o** `grep` como fallback, porque el
+laboratorio no puede exigir una herramienta opcional (`294f88d`) —Técnica, dentro del alcance.
+
+**Lección operativa, no riesgo:** la segunda corrida del contenedor abortó 22 pruebas porque
+`assertDistFresco` detectó `dist/server` más viejo que `src`. Fue correcto: un proceso del servidor de
+IDE había reescrito los 10 archivos del diff con contenido **byte-idéntico** (verificado por `git
+status` vacío y SHA-256 cruzados), y el guardatiempo no distingue «tocado» de «cambiado». Consecuencia
+normativa para I1: **reconstruir `dist` inmediatamente antes de toda corrida que lo consuma**.
