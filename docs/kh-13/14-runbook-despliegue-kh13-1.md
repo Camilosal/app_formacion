@@ -1,6 +1,6 @@
 # Runbook de Despliegue KH-13.1 (Núcleo Editorial)
 
-**Fecha (UTC):** `2026-12-08`
+**Fecha (UTC):** `2026-12-07`
 **Naturaleza:** documento de **preparación**. No autoriza el despliegue, no abre GN-2/GN-3/GN-4 y no acredita la procedencia imagen↔commit (Cond.5).
 **Línea base de código:** `e381129` + los endurecimientos `f5f4283` (DDL y concesión de acción), `0c6e120` (guarda de build) y `bdeb889` (suite de guardas).
 **Referencias:** diseño [11](11-diseno-kh13-1-nucleo-editorial.md), plan [13](13-plan-implementacion-kh13-1.md), evidencias [GATE-KH-13-EVIDENCIAS.md](GATE-KH-13-EVIDENCIAS.md) (filas E-13E-16 y E-13E-17), mecánica verificada en `strapi/node_modules/@strapi/`.
