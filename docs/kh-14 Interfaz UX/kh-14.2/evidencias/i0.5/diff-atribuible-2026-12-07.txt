@@ -30,3 +30,36 @@
 - Sin cambios en `strapi/` (ningún content-type ni modelo de datos nuevo), sin tokens de diseño,
   sin componentes del IDS, sin dependencias nuevas, sin cambios en lockfiles, `nginx/` ni
   `docker-compose*`. No se desplegó producción ni se tocó `main`.
+
+## Addendum capturado tras el push (2026-12-07) — traslape con lo publicado en main
+Comando: `git fetch origin && git rev-list --count ff20fec..origin/main` y comparación de nombres
+de archivo entre `ff20fec..origin/main` y `ff20fec..kh14.2-i05`.
+# traslape diff I0.5 vs avance de origin/main (capturado tras el push, 2026-12-07)
+
+$ git rev-parse origin/main
+c5926c9267a5eb45e3dbfe17d435d00663285b8f
+
+$ git merge-base origin/main kh14.2-i05
+ff20fecae4aaff4ebbe46b617a3501e28f16a2ab
+
+$ git rev-list --count ff20fec..origin/main  (commits KH-13 publicados despues de la base)
+11
+
+$ git diff --name-only ff20fec..origin/main
+docs/kh-13/11-diseno-kh13-1-nucleo-editorial.md
+docs/kh-13/12-brief-decisiones-gate-pendientes.md
+docs/kh-13/14-runbook-despliegue-kh13-1.md
+docs/kh-13/15-acta-designacion-titulares-kh13.md
+docs/kh-13/GATE-ENTRADA-KH13.md
+docs/kh-13/GATE-KH-13-EVIDENCIAS.md
+docs/kh-13/README.md
+tests/kh13-evidence-table.test.mjs
+
+$ comm -12 <(git diff --name-only ff20fec..origin/main|sort) <(git diff --name-only ff20fec..kh14.2-i05|sort)
+(vacio = ningun archivo compartido)
+
+Lectura: al momento de publicar, `origin/main` ya habia avanzado 11 commits de KH-13 sobre la base
+`ff20fec` (todos en `docs/kh-13/` y `tests/kh13-evidence-table.test.mjs`). La interseccion de archivos
+con el diff de I0.5 es vacia, y `git merge-base origin/main kh14.2-i05` = `ff20fec`: la rama se integra
+sin conflicto de contenido con ese trabajo concurrente. P1 (aislar KH-13) queda verificado tambien
+contra el estado publicado, no solo contra el arbol local.

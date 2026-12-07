@@ -16,7 +16,7 @@ Plantilla de acta por franja de `PM-09-Gates-Actas.md`. Toda afirmación de esta
 
 | # | Mandato | Resultado | Evidencia |
 |---|---|---|---|
-| P1 | Fijar commit exacto y aislar KH-13 | **Hecho.** Base `ff20fec`; los 7 commits KH-13 posteriores (`d765e17…1db096d`, en `main` local) tocan solo `docs/kh-13/` y `tests/kh13-evidence-table.test.mjs`; ningún traslape con este diff | `evidencias/i0.5/diff-atribuible-2026-12-07.txt` |
+| P1 | Fijar commit exacto y aislar KH-13 | **Hecho y verificado dos veces.** Base `ff20fec`. Al capturar la línea base, `main` local llevaba 7 commits KH-13 sin publicar; tras el push, `origin/main` (= `c5926c9`) ya había publicado 11 commits sobre esa base y `main` local conserva 3 más (`43a3b53`, `0678b7a`, `a81a3da`). Todos tocan solo `docs/kh-13/` y `tests/kh13-evidence-table.test.mjs`: intersección **vacía** con el diff de I0.5 y `git merge-base origin/main kh14.2-i05` = `ff20fec` | `evidencias/i0.5/diff-atribuible-2026-12-07.txt` (addendum de traslape) |
 | P2 | Registro HU-00-01…03 y documentación de I0-R | **Hecho.** Capa fechada nueva `PM-11-Registro-Ejecucion.md` (no se reescribió el paquete v0.1.0, conforme a AJ-08) | `PM-11-Registro-Ejecucion.md` §1–§2 |
 | P3 | Staging aislado + datos de prueba + cuenta de estudiante | **Hecho con límite explícito** (§5.3). Servidor SSR real del worktree contra Strapi/Redis/SMTP/Qdrant simulados, 3 rutas sembradas y **cuenta de estudiante real** creada por magic link (correo capturado → token consumido → cookie de sesión) | `evidencias/i0.5/v06-runtime-2026-12-07.txt` |
 | P4 | Verificar discrepancia Node ejecutada vs declarada | **Confirmada y medida:** host v22.23.4 / npm 10.9.9 vs `engines.node >=26.0.0` vs contenedor `formacion_web` v26.14.0 / npm 11.21.3 (`Dockerfile FROM node:26-alpine`) | `evidencias/i0.5/entorno-node-2026-12-07.txt` |
@@ -150,9 +150,12 @@ definitiva multi-instancia sigue siendo R-I05-02.
 - **No** se tocó producción, `nginx/`, `docker-compose*`, `strapi/` ni lockfiles (SHA-256 idénticos a la
   línea base, ver `entorno-node-2026-12-07.txt`).
 - El `BASELINE.md` y las actas I0/I0-R se conservan como registro histórico; esta acta es la capa fechada de I0.5.
-- Publicación: el incremento se empuja en la rama **`kh14.2-i05`**. **No** se fusionó ni empujó `main`:
-  `main` local lleva 7 commits de KH-13 todavía no publicados en `origin/main`, y empujarlo publicaría
-  trabajo ajeno a este ciclo sin autorización. La integración a `main` queda a decisión del promotor.
+- Publicación: el incremento se empuja en la rama **`kh14.2-i05`** (2 commits sobre la base autorizada:
+  `5c080e3` código+pruebas, `2367390` documento+evidencias). **No** se fusionó ni empujó `main`:
+  `main` local lleva commits de KH-13 aún no publicados (`43a3b53`, `0678b7a`, `a81a3da`) y empujarlo
+  publicaría trabajo ajeno a este ciclo sin autorización. `origin/main` avanzó a `c5926c9` mientras se
+  ejecutaba I0.5; la intersección de archivos con este diff es vacía (§1, P1), de modo que la integración
+  a `main` es limpia y queda a decisión del promotor.
 
 ## 9. Propuesta de cierre GI05 y firmas
 
