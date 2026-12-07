@@ -355,6 +355,8 @@ function prepararCopia() {
     const origen = path.join(RAIZ, 'strapi', entrada);
     if (fs.existsSync(origen)) fs.cpSync(origen, path.join(COPIA_STRAPI, entrada), { recursive: true });
   }
+  // El plugin upload aborta el arranque si la carpeta no existe; en un worktree está gitignoreada.
+  fs.mkdirSync(path.join(COPIA_STRAPI, 'public', 'uploads'), { recursive: true });
   // tsc no copia los .json a dist/; el Dockerfile de producción lo hace a mano (strapi/Dockerfile:20)
   // y sin ese paso el cargador aborta con «Could not load content type found at …/content-types».
   const src = path.join(COPIA_STRAPI, 'src');
@@ -489,15 +491,22 @@ async function faseAstro() {
   const chunk = execFileSync('find', [path.join(RAIZ, 'dist', 'server', 'chunks'), '-name', 'strapi_*.mjs'], { encoding: 'utf8' }).trim().split('\n')[0];
   if (!chunk) return void registrar('E1', 'rutas de Astro', 'BLOCKED', 'No hay build de Astro (dist/server/chunks/strapi_*.mjs); ejecutar npm run build.');
   fs.copyFileSync(chunk, path.join(COPIA_STRAPI, 'sonda-astro.mjs'));
+  // Vite renombra las exportaciones (`strapiCreate as n`); el mapa se lee del propio chunk para no
+  // depender de qué letra eligió la compilación.
+  const declaracion = fs.readFileSync(chunk, 'utf8').match(/export\s*\{([^}]*)\}/)?.[1] ?? '';
+  const mapa = Object.fromEntries([...declaracion.matchAll(/(\w+)\s+as\s+(\w+)/g)].map(([, real, local]) => [real, local]));
+  registrar('E0', 'exportaciones del módulo compilado de Astro', mapa.strapiCreate && mapa.strapiHealth ? 'PASS' : 'FAIL', Object.keys(mapa).join(', ') || 'sin mapa');
   const sonda = `
 const s = await import('/app/sonda-astro.mjs');
-const salud = await s.o();                                   // strapiHealth()
-const lista = await s.i('articulos-editoriales', { pagination: { pageSize: 1 } });   // strapiFetch()
-let creado = null;
+const k = ${JSON.stringify(mapa)};
+const salud = await s[k.strapiHealth]();
+const lista = await s[k.strapiFetch]('articulos-editoriales', { pagination: { pageSize: 1 } });
+let creado;
 try {
-  creado = await s.n('articulos-editoriales', { clave: 'NV-701', familia: 'novedad', slug: 'kh13r1-lab', titulo: 'Sonda de laboratorio', idioma: 'es' });
-} catch (err) { creado = { error: String(err.message).slice(0, 120) }; }
-console.log('SONDA' + JSON.stringify({ salud, total: lista?.meta?.pagination?.total, documentId: creado?.data?.document_id ?? null, error: creado?.error ?? null }));
+  const r = await s[k.strapiCreate]('articulos-editoriales', { clave: 'NV-701', familia: 'novedad', slug: 'kh13r1-sonda', titulo: 'Sonda de laboratorio', idioma: 'es' });
+  creado = { documento: r?.data?.documentId ?? r?.data?.id ?? null, claves: Object.keys(r?.data ?? {}).slice(0, 6).join(',') };
+} catch (err) { creado = { error: String(err?.message ?? err).slice(0, 220) }; }
+console.log('SONDA' + JSON.stringify({ salud, total: lista?.meta?.pagination?.total, ...creado }));
 `;
   await probarAsync('E1', 'salud + lista + creación por la vía de Astro', async () => {
     const salida = docker(['exec', '-e', 'STRAPI_URL=http://127.0.0.1:1337', '-e', `STRAPI_TOKEN=${tokenPlano}`,
@@ -505,8 +514,8 @@ console.log('SONDA' + JSON.stringify({ salud, total: lista?.meta?.pagination?.to
     const datos = JSON.parse(salida.split('\n').find((l) => l.startsWith('SONDA')).slice(5));
     afirmar(datos.salud === true, `strapiHealth() devolvió ${JSON.stringify(datos.salud)}`);
     afirmar(Number.isInteger(datos.total), `strapiFetch no devolvió total: ${salida.slice(0, 120)}`);
-    afirmar(datos.documentId, `strapiCreate falló: ${datos.error}`);
-    return `health=true, total=${datos.total}, documento creado ${datos.documentId} con sus validaciones de dominio`;
+    afirmar(datos.documento, `strapiCreate falló: ${datos.error ?? JSON.stringify(datos)}`);
+    return `health=true, total=${datos.total}, documento ${datos.documento} creado por strapiCreate() con sus validaciones de dominio`;
   });
 }
 
