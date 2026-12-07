@@ -198,6 +198,152 @@ export function validateRouteStructureAndReadiness({
 }
 
 /**
+ * Regla autorizada única de viabilidad de inicio de ruta (KH-14.2 I0.5 / HU-01-01, R02-UX05).
+ *
+ * Responde «¿puede un estudiante iniciar AHORA esta ruta?» — pregunta distinta del readiness
+ * editorial de publicación (`validateRouteStructureAndReadiness`, D-KH12-08.2): una ruta puede
+ * estar bien formada para publicar y aun así no ser iniciable (insumo obligatorio retirado,
+ * disponibilidad desconocida, madurez experimental). El servidor evalúa esta única regla en el
+ * punto de mutación (`iniciar_ruta`) y la UI la consume sin calcular permiso propio.
+ *
+ * Dimensiones distinguibles (HU-01-01):
+ *  - estructura: ruta sin etapas/nodos.
+ *  - estado_editorial: recurso hijo obligatorio no publicado (retirado/revisión/borrador).
+ *  - madurez: ruta experimental no autorizada a inicio (V06).
+ *  - disponibilidad: ítem externo 2a/2b inactivo/no publicado, o Grupo 2c no formalizado (ADR-009).
+ *  - desconocido: catálogo de Reservas degradado o ítem ausente => fail-closed (AJ-05);
+ *    «estado desconocido no equivale a disponible» (PM-01 §2).
+ *  - derechos: los derechos de acceso NO bloquean el inicio (recorrido modular D-KH12-04: se
+ *    adquiere al llegar a la etapa); se listan como avisos para que la UI los comunique.
+ *
+ * `criticidad === 'obligatorio'` es la única que bloquea; recomendado/opcional generan aviso.
+ * Un proyecto ya iniciado nunca se re-gatea aquí (el recorrido histórico permanece intacto,
+ * D-KH12-08.3); el llamador lo comprueba antes de invocar.
+ */
+export const RUTA_MATURIZES_NO_INICIABLES = ['experimental'];
+export const RUTA_ESTADOS_INICIABLES = ['publicado', 'en_actualizacion'];
+const RUTA_ESTADOS_CONOCIDOS = [
+  'borrador',
+  'revision_tecnica',
+  'revision_editorial',
+  'publicado',
+  'en_actualizacion',
+  'archivado',
+  'retirado',
+];
+
+export function evaluateRouteLaunchReadiness({
+  ruta = null,
+  etapas = [],
+  reservasCatalogBySlug = new Map(),
+  reservasDegraded = false,
+} = {}) {
+  const blockers = [];
+  const warnings = [];
+  const derechosRequeridos = [];
+  const normalizedEtapas = normalizeEtapas(etapas);
+
+  const push = (sink, dimension, code, message, extra = {}) => {
+    sink.push({ dimension, code, message, ...extra });
+  };
+
+  if (!ruta) {
+    return {
+      iniciable: false,
+      unknownState: true,
+      blockers: [{ dimension: 'estructura', code: 'ruta_no_encontrada', message: 'La ruta no existe o no está publicada.' }],
+      warnings,
+      derechosRequeridos,
+      stats: { totalEtapas: 0, totalNodos: 0, obligatorios: 0 },
+    };
+  }
+
+  const estadoRuta = cleanStr(ruta.estado_editorial);
+  if (!RUTA_ESTADOS_CONOCIDOS.includes(estadoRuta)) {
+    push(blockers, 'desconocido', 'estado_editorial_desconocido', `El estado editorial de la ruta ("${estadoRuta || 'vacío'}") no es reconocido; no se inicia con estado desconocido.`);
+  } else if (!RUTA_ESTADOS_INICIABLES.includes(estadoRuta)) {
+    push(blockers, 'estado_editorial', `ruta_estado_${estadoRuta}`, `La ruta está en estado "${estadoRuta}" y no puede iniciarse.`);
+  }
+  if (RUTA_MATURIZES_NO_INICIABLES.includes(cleanStr(ruta.madurez_tecnica))) {
+    push(blockers, 'madurez', 'madurez_experimental', 'La ruta está clasificada como experimental; aún no está autorizada para iniciar proyectos.');
+  }
+  if (estadoRuta === 'en_actualizacion') {
+    push(warnings, 'estado_editorial', 'ruta_en_actualizacion', 'La ruta está en actualización temporal; puedes iniciar si sus dependencias obligatorias están disponibles.');
+  }
+
+  const nodos = normalizedEtapas.flatMap((etapa) => (etapa.nodos || []));
+  if (normalizedEtapas.length === 0 || nodos.length === 0) {
+    push(blockers, 'estructura', 'ruta_sin_nodos', 'La ruta aún no tiene etapas ni nodos definidos.');
+  }
+
+  for (const nodo of nodos) {
+    const tipo = cleanStr(nodo.tipo_nodo);
+    const isMandatory = nodo.criticidad === 'obligatorio';
+    const sink = isMandatory ? blockers : warnings;
+    const ref = { nodoCodigo: cleanStr(nodo.codigo) || null, criticidad: nodo.criticidad };
+
+    if (tipo === 'recurso_interno' || tipo === 'acompanamiento') {
+      const rec = nodo.recurso && typeof nodo.recurso === 'object' ? nodo.recurso : null;
+      const recLabel = cleanStr(rec?.titulo || rec?.slug) || cleanStr(nodo.codigo) || '(sin referencia)';
+      if (!rec || (!cleanStr(rec.slug) && !cleanStr(rec.documentId))) {
+        push(sink, 'estructura', 'nodo_hijo_sin_referencia', `El nodo obligatorio "${recLabel}" no referencia ningún recurso publicable.`, ref);
+        continue;
+      }
+      const estadoHijo = cleanStr(rec.estado_editorial);
+      if (!RUTA_ESTADOS_CONOCIDOS.includes(estadoHijo)) {
+        push(sink, 'desconocido', 'hijo_estado_desconocido', `El estado del recurso "${recLabel}" no es reconocido; se asume no disponible hasta confirmar.`, ref);
+      } else if (estadoHijo !== 'publicado') {
+        push(sink, 'estado_editorial', 'hijo_no_publicado', `El recurso "${recLabel}" está en estado "${estadoHijo}" (no publicado).`, ref);
+      }
+      if (tipo === 'acompanamiento') {
+        derechosRequeridos.push({
+          nodoCodigo: ref.nodoCodigo,
+          recursoSlug: cleanStr(rec.slug) || null,
+          titulo: recLabel,
+          motivo: 'sesion_acompanamiento',
+        });
+      }
+    } else if (tipo === 'bien_fisico_tienda' || tipo === 'servicio_fisico_tienda') {
+      const resSlug = cleanStr(nodo.reserva_recurso_slug);
+      const label = cleanStr(nodo.titulo_override) || resSlug || cleanStr(nodo.codigo);
+      if (!resSlug) {
+        push(sink, 'estructura', 'externo_sin_slug', `El nodo de tienda "${label || cleanStr(nodo.codigo)}" no tiene referencia externa.`, ref);
+        continue;
+      }
+      if (reservasDegraded) {
+        push(sink, 'desconocido', 'disponibilidad_desconocida', `No se pudo confirmar la disponibilidad de "${label}" en el catálogo del ecosistema ahora mismo; reintenta más tarde.`, ref);
+        continue;
+      }
+      const ext = reservasCatalogBySlug instanceof Map ? reservasCatalogBySlug.get(resSlug) : null;
+      if (!ext) {
+        push(sink, 'desconocido', 'externo_fuente_ausente', `El catálogo del ecosistema no lista "${resSlug}" (ítem retirado o aún no clasificado).`, ref);
+        continue;
+      }
+      if (cleanStr(ext.clasificacion_ecosistema) === 'servicio_tecnico_pendiente_formacion') {
+        push(sink, 'disponibilidad', 'externo_grupo_2c', `El ítem "${label}" es un servicio técnico pendiente de formalización (Grupo 2c) y no puede integrarse aún.`, ref);
+      } else if (ext.activo === false || cleanStr(ext.estado_publicacion) !== 'publicado') {
+        push(sink, 'disponibilidad', 'externo_no_disponible', `El ítem "${label}" no está activo/publicado en el ecosistema en este momento.`, ref);
+      }
+    } else if (!ROUTE_NODE_TYPES.includes(tipo)) {
+      push(sink, 'estructura', 'nodo_tipo_invalido', `Nodo con tipo no reconocido (${tipo || 'vacío'}).`, ref);
+    }
+  }
+
+  return {
+    iniciable: blockers.length === 0,
+    unknownState: blockers.some((b) => b.dimension === 'desconocido'),
+    blockers,
+    warnings,
+    derechosRequeridos,
+    stats: {
+      totalEtapas: normalizedEtapas.length,
+      totalNodos: nodos.length,
+      obligatorios: nodos.filter((n) => n.criticidad === 'obligatorio').length,
+    },
+  };
+}
+
+/**
  * Adapta una ruta normalizada al contrato kh11.route-extension.v1 para ejecutar evaluatePriorRightsRecognition.
  */
 export function buildRouteExtensionSpecForPriorRights({ ruta = {}, etapas = [] } = {}) {

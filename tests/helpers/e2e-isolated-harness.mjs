@@ -108,6 +108,24 @@ function createInMemoryRedisServer() {
         }
         return send(`:${deleted}\r\n`);
       }
+      // GETDEL es atómico en Redis real; el magic link lo usa para consumo de un solo uso.
+      if (cmd === 'GETDEL') {
+        const key = args[1];
+        if (!kv.has(key)) return sendBulk(null);
+        const val = kv.get(key);
+        kv.delete(key);
+        return sendBulk(val);
+      }
+      // Contador de tasa de magic links: INCR + EXPIRE (el TTL no se expira en el mock, igual que SET EX).
+      if (cmd === 'INCR') {
+        const key = args[1];
+        const next = Number(kv.get(key) || 0) + 1;
+        kv.set(key, String(next));
+        return send(`:${next}\r\n`);
+      }
+      if (cmd === 'EXPIRE' || cmd === 'TTL') {
+        return send(kv.has(args[1]) ? ':1\r\n' : ':-2\r\n');
+      }
       if (cmd === 'EVAL') {
         const key = args[3];
         const expected = args[4];
@@ -440,6 +458,16 @@ export function createInMemoryStrapiServer() {
       const estId = copy._estudianteDocId || extractDocId(copy.estudiante);
       if (estId) {
         copy.estudiante = store.estudiantes.find((e) => e.documentId === estId) || copy.estudiante;
+      }
+      // Strapi con populate: ['ruta_conocimiento'] devuelve la ruta sin sus hijos anidados.
+      // Sin esta resolución, el filtro por ruta y el lookup de proyecto activo no casan.
+      const rutaId = extractDocId(copy.ruta_conocimiento);
+      if (rutaId) {
+        const ruta = (store['rutas-conocimiento'] || []).find((rt) => rt.documentId === rutaId);
+        if (ruta) {
+          const { etapas: _etapas, ...shallow } = ruta;
+          copy.ruta_conocimiento = shallow;
+        }
       }
     }
 

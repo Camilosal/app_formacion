@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import {
+  evaluateRouteLaunchReadiness,
   EXTERNAL_SERVICE_NODE_STATES,
   EXTERNAL_STORE_NODE_STATES,
   generateInitialMilestonesFromRoute,
@@ -106,25 +107,67 @@ export const POST: APIRoute = async ({ request }) => {
       let proyecto = existing || null;
       let created = false;
       if (!proyecto) {
-        const title = String(body.tituloProyecto || '').trim() || `Mi proyecto: ${detail.ruta.titulo}`;
-        const createRes = await strapiCreate<Record<string, any>>('proyectos-usuario', {
-          codigo: generateProjectCode(),
-          subject_key: sources.subjectKey,
-          titulo: title.slice(0, 160),
-          descripcion: String(detail.ruta.objetivo_central || '').slice(0, 1000),
-          dominio: inferProjectDomainFromCategory(detail.ruta.categoria_slug),
-          estado: 'activo',
-          fecha_inicio: new Date().toISOString(),
-          consentimiento_portafolio: false,
-          estudiante: sources.estudianteDocumentId,
-          ruta_conocimiento: detail.ruta.documentId,
-          metadata_json: {
-            ruta_slug: detail.ruta.slug,
-            ruta_nodos_externos: {},
-          },
+        // KH-14.2 I0.5 (HU-01-02 / R02-UX05): única regla autorizada de viabilidad, evaluada
+        // por el servidor ANTES de cualquier escritura. Un proyecto ya iniciado no se re-gatea
+        // (recorrido histórico intacto, D-KH12-08.3).
+        const launch = evaluateRouteLaunchReadiness({
+          ruta: detail.ruta,
+          etapas: detail.etapas,
+          reservasCatalogBySlug: detail.reservasMap,
+          reservasDegraded: Boolean(detail.reservasDegraded),
         });
-        proyecto = createRes.data;
-        created = true;
+        if (!launch.iniciable) {
+          return json(
+            {
+              ok: false,
+              code: 'ped01_readiness_required',
+              error: launch.blockers[0]?.message || 'La ruta no puede iniciarse en este momento.',
+              blockers: launch.blockers.map((b) => ({
+                dimension: b.dimension,
+                code: b.code,
+                message: b.message,
+                ...(b.nodoCodigo ? { nodoCodigo: b.nodoCodigo } : {}),
+              })),
+              unknownState: launch.unknownState,
+            },
+            409,
+          );
+        }
+
+        // Re-chequeo dirigido justo antes de crear: acota la ventana de carrera entre requests
+        // concurrentes (la atómica exige restricción única en Strapi, riesgo R-I05-02 diferido).
+        const freshRes = await strapiFetch<Record<string, any>>('proyectos-usuario', {
+          filters: {
+            subject_key: { $eq: sources.subjectKey },
+            ruta_conocimiento: { documentId: { $eq: detail.ruta.documentId } },
+          },
+          pagination: { pageSize: 1 },
+        }).catch(() => ({ data: [] }));
+        const raced = (freshRes.data || [])[0] || null;
+
+        if (raced) {
+          proyecto = raced;
+        } else {
+          const title = String(body.tituloProyecto || '').trim() || `Mi proyecto: ${detail.ruta.titulo}`;
+          const createRes = await strapiCreate<Record<string, any>>('proyectos-usuario', {
+            codigo: generateProjectCode(),
+            subject_key: sources.subjectKey,
+            titulo: title.slice(0, 160),
+            descripcion: String(detail.ruta.objetivo_central || '').slice(0, 1000),
+            dominio: inferProjectDomainFromCategory(detail.ruta.categoria_slug),
+            estado: 'activo',
+            fecha_inicio: new Date().toISOString(),
+            consentimiento_portafolio: false,
+            estudiante: sources.estudianteDocumentId,
+            ruta_conocimiento: detail.ruta.documentId,
+            metadata_json: {
+              ruta_slug: detail.ruta.slug,
+              ruta_nodos_externos: {},
+            },
+          });
+          proyecto = createRes.data;
+          created = true;
+        }
       }
 
       const existingHitosRes = await strapiFetch<Record<string, any>>('hitos-proyecto', {
