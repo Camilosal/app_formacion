@@ -50,61 +50,61 @@
 
 ## 4. Tareas
 
-### Task 1 — R1-01 Compatibilidad de identificadores
+## Task 1 — R1-01 Compatibilidad de identificadores
 - **Hecho medido:** `src/lib/kh13-editorial-taxonomia.mjs:15` exige `^([A-Z]{2,3})-(\d{3})$`; la AMC usa principalmente dos dígitos (170 identificadores distintos contados: 99 `AY-NN`, 8 `AY-NNN`, 35 `GLO-NN`, 16 `INS-NN`, 12 `CF-NN`).
 - **Cambiar:** aceptar 2 y 3 dígitos con **forma canónica única** (claves externas se conservan tal como están en la AMC; la comparación canónica normaliza a entero, de modo que `AY-01` y `AY-001` son **la misma identidad**, no dos). Invalidar explícitamente la coexistencia de ambas variantes en el inventario. Validador, `lifecycles` de Strapi e importador deben compartir la regla. Prohibido renumerar documentos originales.
 - **Archivos:** `src/lib/kh13-editorial-taxonomia.mjs`, `src/lib/kh13-editorial-taxonomia.d.mts` si existe, `strapi/src/api/*/content-types/*/lifecycles.ts` (donde se valida clave), `scripts/kh13-importar-editorial.mjs`, `tests/kh13-editorial-taxonomia.test.mjs`, `tests/kh13-editorial-core.test.mjs`.
 - **Verificación:** prueba de forma canónica + colisión + tabla de la AMC leída desde `docs/kh-13/03-matriz-maestra-contenidos.md` (no desde fixtures).
 
-### Task 2 — R1-02 Inmutabilidad histórica
+## Task 2 — R1-02 Inmutabilidad histórica
 - **Hecho medido:** `strapi/src/api/revision-articulo/content-types/revision-articulo/lifecycles.ts:26-32` (`isInmutable`) no contempla `archivada`; `:12-19` permite mutar `estado` en una fila inmutable, lo que hace el guard eludible en dos peticiones (`transicion.ts:79-94` depende de ese comportamiento); `registro-editorial` no tiene `lifecycles`; los routers core exponen CRUD completo; no hay `CHECK` ni trigger.
 - **Cambiar:** predicado por dato durable (regla E) en las dos copias; `beforeUpdate`/`beforeDelete` bloquean contenido en fila sellada por cualquier vía (REST core, Admin, script); **trigger PostgreSQL** aditivo como último recurso para los caminos que usan knex directo; quitar `estado` del allowlist de claves mutables y sustituirlo por la acción de transición autorizada (regla F); `lifecycles` de `registro-editorial` que imponga append-only.
 - **Archivos:** `lifecycles.ts` de las tres colecciones, `strapi/src/index.ts` (DDL aditivo), `src/lib/kh13-editorial-core.mjs:131-137`, `src/pages/api/operacion/editorial/revisiones/[id]/transicion.ts` (dejar de apoyarse en el allowlist), tests.
 - **Verificación:** HTTP negativo + ejecución en PG real (update, delete y el ataque de dos peticiones).
 
-### Task 3 — R1-03 Digest integral versionado
+## Task 3 — R1-03 Digest integral versionado
 - **Hecho medido:** `kh13-editorial-core.mjs:49-56` canonaliza con `/\s+/g → ' '` y hashea **solo `cuerpo`**; `fuentes_json` entra crudo a la fila (`…/revisiones.ts:76`); nada recalcula el digest al leer; el hash se expone en la proyección pública (`[slug].ts:36`).
 - **Cambiar:** contrato `kh13.digest.v1`: objeto canónico con `version_canonicalizacion: 1`, identidad del artículo (`clave`), `numero`, `titulo`, `resumen`, `cuerpo`, `fuentes` ordenadas por clave canónica; canonicación que **conserva** el significado de Markdown (nada de colapsar espacios dentro de `<pre>`/código/tablas: normalizar saltos `\r\n`→`\n` y espacios finales de línea, no el flujo completo). Compatibilidad: v0 se reconoce como `legacy` y nunca se equipara a v1; regla de trazabilidad entre hashes anterior y nuevo documentada. Verificación en lectura en la proyección y en Studio.
 - **Archivos:** `src/lib/kh13-editorial-core.mjs`, `strapi/src/lib/kh13-digest.ts` (nuevo, dueño según regla D), `transicion.ts`, `src/pages/api/public/articulos/[familia]/[slug].ts`, tests de paridad app/Strapi.
 - **Verificación:** vector «mismo cuerpo, distinto título/numero/fuentes → digest distinto»; prueba de que un documento con cuerpo en bloque conserva digest estable tras normalizar.
 
-### Task 4 — R1-04 Concurrencia
+## Task 4 — R1-04 Concurrencia
 - **Hecho medido:** `checkConcurrency` (`:73-80`) compara en memoria y luego `strapiUpdate` manda un PUT incondicional (`transicion.ts:33/62/72`, `revisiones/[id].ts:19/24/26`); dos lecturas del mismo `lock_version` ambas pasan. El único punto atómico es `controllers/revision-articulo.ts:26-44` (knex + `FOR UPDATE`), que además no sube `lock_version`.
 - **Cambiar:** primitiva transaccional en Strapi (regla F): `UPDATE … SET … , lock_version = lock_version + 1 WHERE document_id = $x AND lock_version = $n AND estado = $esperado` dentro de una transacción, con `rowCount = 0 → 409 conflicto_concurrencia`; cubrir edición, envío, aprobación, publicación, archivo y la compensación. La promoción `promover-vigente` sube `lock_version` y participa de la misma transacción.
 - **Archivos:** `strapi/src/api/revision-articulo/controllers/revision-articulo.ts`, `src/pages/api/operacion/editorial/revisiones/[id].ts`, `…/transicion.ts`, `src/lib/kh13-editorial-core.mjs`, tests.
 - **Verificación:** prueba de dos solicitudes simultáneas sobre la misma revisión contra PG real, y la misma sobre Strapi si el laboratorio lo permite; si no, decir «bloqueado» con el motivo.
 
-### Task 5 — R1-06 Auditoría
+## Task 5 — R1-06 Auditoría
 - **Hecho medido:** `creacion_articulo` nunca se emite (`articulos.ts:37`); las ediciones de borrador no se auditan; la auditoría se escribe **después** de la mutación y por otra llamada (`transicion.ts:72 → :117`) con reversión de dos escrituras (`:79-94`) y `catch(() => {})` en la compensación (`:105`).
 - **Cambiar:** escribir el registro dentro de la transacción de la tarea T04 (regla G); emitir `creacion_articulo`, `creacion_revision`, `edicion_revision` y cada transición; si falla la auditoría, la mutación no existe (sin compensación best-effort).
 - **Archivos:** controller de Strapi, `transicion.ts`, `articulos.ts`, `…/revisiones.ts`, `kh13-editorial-core.mjs:178-193`, `registro-editorial` schema/lifecycles, tests.
 - **Verificación:** inyección de fallo en la escritura del registro → la revisión queda intacta y el cliente recibe error; matriz de eventos cubiertos.
 
-### Task 6 — R1-05 Seguridad de contenidos
+## Task 6 — R1-05 Seguridad de contenidos
 - **Hecho medido:** `sanitizeCuerpo` son 4 regex de lista negra (`:35-47`); no pasa por Sanitize en `articulos.ts`, `fuentes_json`, el importador ni los routers core; la salida pública devuelve `cuerpo` verbatim (`[slug].ts:35`); `ArticleView.astro:20` hace `set:html` con la garantía escrita en un comentario (componente hoy muerto, sin página Studio).
 - **Cambiar:** sanitización **parser + allowlist** (regla C) con la lista explícita de etiquetas/atributos/protocolos; definición única del allowlist compartida app/Strapi con prueba de paridad; aplicar al guardar (Strapi) **y** validar la salida final antes de renderizar (defensa en profundidad en lector y preview); regla explícita para Markdown→HTML (sanitizar después de convertir); `fuentes_json` también se sanea o se restringe a tipos y URLs de una allowlist.
 - **Archivos:** `src/lib/kh13-sanitizar.mjs` (nuevo), `kh13-editorial-core.mjs`, `strapi/src/api/revision-articulo/content-types/revision-articulo/lifecycles.ts`, `ArticleView.astro`, `src/pages/api/public/articulos/[familia]/[slug].ts`, `package.json`/lockfile (app y strapi), tests.
 - **Verificación:** corpus de vectores con los casos que la regex deja pasar; prueba de que el doble paso (escribir → leer) es idempotente.
 
-### Task 7 — R1-07 Vigencia (RH-13-12)
+## Task 7 — R1-07 Vigencia (RH-13-12)
 - **Cambiar:** inventario de dependencias de `revision_vigente` (medido: ningún lector), decisión de regla H, migración aditiva si procede, y una sola pregunta «¿cuál es la vigente?» respondida por un único camino con el invariante `uq_revisiones_articulo_unica_vigente` como autoridad.
 - **Archivos:** `articulo-editorial/content-types/articulo-editorial/schema.json`, `controllers/revision-articulo.ts`, `scripts/verify-kh13-staging.mjs:154`, `kh13-editorial-core.mjs:201`, tests.
 - **Verificación:** prueba de que la discrepancia `es_vigente`/`estado` ya no es alcanzable, o de que el lector usa un único predicado.
 
-### Task 8 — R1-08 Importación
+## Task 8 — R1-08 Importación
 - **Hecho medido:** `scripts/kh13-importar-editorial.mjs:36-48` — lectura con `pageSize: 1000` que Strapi recorta a `maxLimit` 200, y fallo de lectura que continúa con corpus vacío (aviso, no bloqueo).
 - **Cambiar:** paginación completa o consulta por claves; **bloqueo de escrituras** si el inventario no se puede determinar (dry-run puede seguir avisando); distinguir conflicto / omisión / éxito efectivo en el informe y en el código de salida; dry-run con las **158 unidades** previstas y verificación de los candidatos adicionales sin publicar nada.
 - **Verificación:** dry-run real contra el inventario de la AMC, con el recuento medido de identificadores y el cuadre contra las 158 unidades declaradas.
 
-### Task 9 — R1-09 Proyección pública
+## Task 9 — R1-09 Proyección pública
 - **Cambiar:** `canonicalUrl` (hoy `/articulos/{familia}/{slug}`, ruta que no existe) según regla I; excluir archivados, borradores y revisiones no vigentes; comprobar que el documento-identidad sigue activo antes de servir (VE-09); mantener `/api/public/...` como contrato interno. Sin navegación de los tres centros.
 - **Verificación:** prueba de que un artículo inactivo o una revisión archivada dan 404, y de que la canónica publicada es la del centro correspondiente.
 
-### Task 10 — R1-10 Gobernanza: attest estructurado
+## Task 10 — R1-10 Gobernanza: attest estructurado
 - **Cambiar:** en APPROVE, un attest estructurado (tipo de revisión: técnica / pedagógica / editorial / consulta jurídica; fuentes consultadas; limitaciones; quién aprueba) guardado dentro del `metadata_json` del registro y **ligado al digest** (T03). Sin identidades nuevas por rol: un solo revisor, con el attest expresando el apoyo recibido. Documentar que no sustituye un dictamen profesional.
 - **Verificación:** prueba de que APPROVE sin attest es rechazado o registrado como incompleto según lo que diga el diseño aprobado, y de que el attest queda atado al digest.
 
-### Task 11 — R1-11 Revalidación y cierre documental
+## Task 11 — R1-11 Revalidación y cierre documental
 - Ejecutar la suite completa y las pruebas negativas nuevas de cada hallazgo.
 - PostgreSQL real y endpoints HTTP con prioridad para concurrencia, inmutabilidad y auditoría.
 - Actualización desde esquema histórico **pre-KH-13.1** sobre base sintética poblada, incluidas tablas relacionales.
