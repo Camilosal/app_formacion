@@ -80,6 +80,13 @@ node scripts/verify-kh13-staging.mjs
 
 El verificador afirma, sobre la base de staging, las cuatro puertas del ciclo: las 4 tablas KH-13, los 3 índices **por nombre y con su predicado parcial** leído en `pg_indexes.indexdef`, la concesión del token en `strapi_api_token_permissions` + enlaces (no en el log), y que con el flag apagado la ruta pública no expone una publicada+vigente mientras las rutas de operación sirven `Cache-Control: no-store`. Sale en rojo si algo falta (`VERIFY_KH13_FAILED`, exit 1). Las variables que espera están en la cabecera del propio fichero.
 
+Qué afirma **desde esta ronda** (`48ab8d7`), porque antes lo dejaba en verde:
+
+- **Status, no solo cabeceras**, en cada sonda autenticada de operación: listado `200` y clave inexistente (`AY-NO-EXISTE`, que no es una clave válida del esquema, así que no puede existir) `404`, con sobre coherente. Un BFF con `STRAPI_URL`/`STRAPI_TOKEN` rotos responde 500 con `no-store`: eso ahora es rojo.
+- **Dos vigentes dentro del subconjunto sin artículo son rojo.** `uq_revisiones_articulo_unica_vigente` es parcial sobre `articulo_document_id IS NOT NULL`, luego el mero hecho de haber filas NULL es un estado legal del esquema: esas filas salen como `WARN [KH13-HUERFANAS]` (no verde) y lo que corta la puerta es que haya `>1` fila `es_vigente = true` en ese subconjunto, que es justo lo que PG no impide.
+- **El valor efectivo del flag antes de afirmar `KH13-FLAG-APAGADO`.** Se lee con `printenv` en el contenedor de la app (`STAGING_APP_CONTAINER`, default `formacion_web`) y se aplica la misma regla fail-closed del código (`=== 'true'`). Si el flag está encendido, o si no se puede leer el contenedor y además no hay datos publicada+vigente (el "caso débil"), la puerta es roja: un 404 sin control de datos no prueba nada del flag.
+- **Timeout en cada llamada** (`KH13_VERIFY_TIMEOUT_MS`, default 15000 ms) en los `fetch` y en los `docker exec`: un target colgado **falla** la puerta, no la cuelga.
+
 La consulta manual equivalente, para un repaso puntual o para el acta:
 
 ```sql
@@ -100,11 +107,12 @@ SELECT articulo_document_id, numero, count(*) FROM revisiones_articulo
 SELECT articulo_document_id, count(*) FROM revisiones_articulo
  WHERE es_vigente = true GROUP BY 1 HAVING count(*) > 1;
 SELECT count(*) FROM revisiones_articulo WHERE articulo_document_id IS NULL;
+SELECT count(*) FROM revisiones_articulo WHERE es_vigente = true AND articulo_document_id IS NULL;
 ```
 
-Los tres primeros deben dar `0` filas y el cuarto `0`: los índices son parciales sobre `… IS NOT NULL` porque replican exactamente lo que `assertNumeroUnico`/`assertUnicaVigente` comparan (`revision-articulo/…/lifecycles.ts:53-86`), y la columna es el atributo string denormalizado `articulo_document_id`, no una columna de la relación. Si falta un índice, corregir los duplicados y relanzar el contenedor (el DDL es idempotente).
+Los tres primeros deben dar `0` filas, el cuarto `0` y el quinto `0` o `1` (nunca `>1`: es el único número que PG no protege en ese subconjunto y el que la puerta afirma como aserción). Los índices son parciales sobre `… IS NOT NULL` porque replican exactamente lo que `assertNumeroUnico`/`assertUnicaVigente` comparan (`revision-articulo/…/lifecycles.ts:53-86`), y la columna es el atributo string denormalizado `articulo_document_id`, no una columna de la relación. Si falta un índice, corregir los duplicados y relanzar el contenedor (el DDL es idempotente).
 
-**Limitación real del índice de vigencia** (medida en laboratorio, §3): las filas con `articulo_document_id IS NULL` quedan **fuera** del índice parcial, y PostgreSQL admite allí dos (o n) filas `es_vigente = true` a la vez —el experimento lo mostró explícitamente: dos revisiones sin artículo, ambas vigentes, insertadas con éxito—. En el flujo normal eso no ocurre porque `assertUnicaVigente` falla cerrado cuando el artículo no se puede resolver (`lifecycles.ts:53-64`), pero la unicidad de vigente en esas filas la sostiene **solo el lifecycle, no la base de datos**. La cuarta consulta de la lista es la auditoría: si devuelve algo distinto de `0`, ese subconjunto no está protegido por PG y hay que resolverlo (rellenar `articulo_document_id` o archivar la duplicidad) antes de fiarse de la guarda.
+**Limitación real del índice de vigencia** (medida en laboratorio, §3): las filas con `articulo_document_id IS NULL` quedan **fuera** del índice parcial, y PostgreSQL admite allí dos (o n) filas `es_vigente = true` a la vez —el experimento lo mostró explícitamente: dos revisiones sin artículo, ambas vigentes, insertadas con éxito—. En el flujo normal eso no ocurre porque `assertUnicaVigente` falla cerrado cuando el artículo no se puede resolver (`lifecycles.ts:53-64`), pero la unicidad de vigente en esas filas la sostiene **solo el lifecycle, no la base de datos**. La cuarta consulta de la lista es la auditoría de huérfanas (el verificador la reporta como `WARN [KH13-HUERFANAS]`, no como verde: tener filas NULL es un estado que el esquema permite) y la quinta es la que la puerta **afirma**: dos filas `es_vigente = true` sin artículo es rojo, porque ahí no hay índice que las detenga. Si el recuento de huérfanas no es `0`, hay que resolverlas (rellenar `articulo_document_id` o archivar la duplicidad) antes de fiarse de la guarda.
 
 ### 3.2 `dist/src/components` no quedó vacío
 
