@@ -78,6 +78,70 @@ async function seedSyntheticExample(app) {
   });
 }
 
+// KH-14.2 I0.6 (P4): cuenta de estudiante de prueba, versionable y reproducible.
+// La tarjeta «Retomar lección» de /mi-aprendizaje solo existe si se cumplen tres condiciones a la
+// vez: una concesión vigente (isGrantCurrentlyActive) sobre un recurso enlazado a un programa
+// (de ahí sale programaSlug), una matrícula vinculada con progreso < 100, y al menos una lección
+// publicada dentro del programa (matriculas → programa.modulos(orden) → lecciones(orden)).
+// Sin este fixture los tres proyectos de learning-flows.spec.ts tenían que declararse skip: la
+// redirección anónima y el estado vacío también dicen «Continuar», así que un verde sin sesión no
+// habría demostrado nada. Se escribe find-or-create para que el servicio sobreviva a un reinicio
+// sobre la misma base en memoria sin chocar contra los índices únicos.
+const ESTUDIANTE_LAB = 'estudiante.i06@kh11.invalid';
+
+async function seedStudentJourney(app) {
+  const docs = (name) => app.documents(`api::${name}.${name}`);
+  const ensure = async (name, filters, data, publish) => {
+    const found = await docs(name).find({ filters });
+    if (found.length) return found[0];
+    return publish ? docs(name).create({ data, status: 'published' }) : docs(name).create({ data });
+  };
+
+  const marca = (await docs('marca-origen').find({ filters: { slug: 'iwage_granja' } }))[0] || null;
+  const estudiante = await ensure('estudiante', { email: ESTUDIANTE_LAB }, {
+    nombre: 'Estudiante de Prueba I0.6', email: ESTUDIANTE_LAB,
+  });
+  // El subject_key lo autogenera el lifecycle de estudiante (src/api/estudiante/content-types/
+  // estudiante/lifecycles.ts); la concesión se ata a esa clave, no al documentId, igual que en
+  // producción, para que el loader lea la biblioteca por identidad y no por relación.
+  assert.match(estudiante.subject_key || '', /^SUB-[a-f0-9]+$/, 'subject_key debe autogenerarse en el fixture');
+
+  const programa = await ensure('programa', { slug: 'kh1406-curso-estudiante' }, {
+    titulo: 'Curso de prueba I0.6', slug: 'kh1406-curso-estudiante', modalidad: 'curso_asincrono',
+    descripcion_corta: 'Fixture del laboratorio para la tarjeta de retomar lección.',
+    ...(marca ? { marca: marca.documentId } : {}),
+  }, true);
+  const modulo = await ensure('modulo', { titulo: 'Módulo único I0.6' }, {
+    titulo: 'Módulo único I0.6', descripcion: 'Un solo módulo, orden 1.', orden: 1, programa: programa.documentId,
+  }, true);
+  const lecciones = [];
+  for (const [orden, slug] of [[1, 'kh1406-leccion-uno'], [2, 'kh1406-leccion-dos']]) {
+    lecciones.push(await ensure('leccion', { slug }, {
+      titulo: `Lección ${orden} del curso de prueba`, slug, orden, duracion_minutos: 10, modulo: modulo.documentId,
+    }, true));
+  }
+  const recurso = await ensure('recurso-conocimiento', { slug: 'kh1406-curso-recurso' }, {
+    titulo: 'Curso de prueba I0.6 (recurso)', slug: 'kh1406-curso-recurso', tipo_recurso: 'curso',
+    modalidad_entrega: 'asincrono', estado_editorial: 'publicado', estado_produccion: 'publicado',
+    licencia_tipo: 'uso_personal_no_redistribuible', ...(marca ? { marca: marca.documentId } : {}),
+    programa_aprendizaje: programa.documentId,
+  }, true);
+  const matricula = await ensure('matricula', { codigo: 'MAT-KH1406-I06' }, {
+    codigo: 'MAT-KH1406-I06', estudiante: estudiante.documentId, programa: programa.documentId,
+    estado: 'activa', origen_activacion: 'beca_admin', progreso_pct: 40,
+  });
+  const concesion = await ensure('concesion-acceso', { codigo: 'KHO-KH1406-I06' }, {
+    codigo: 'KHO-KH1406-I06', subject_key: estudiante.subject_key, estudiante: estudiante.documentId,
+    recurso: recurso.documentId, matricula: matricula.documentId, estado: 'activo',
+    origen_activacion: 'beca_admin', origin_dedup_key: 'kh1406-lab-estudiante', version_scope: 'fixed_version',
+    otorgado_at: new Date().toISOString(),
+  });
+  return {
+    email: estudiante.email, subjectKey: estudiante.subject_key, programa: programa.slug,
+    primeraLeccion: lecciones[0].slug, matricula: matricula.codigo, concesion: concesion.codigo,
+  };
+}
+
 async function main() {
   const appDir = '/workspace/strapi';
   const { createStrapi } = createRequire(path.join(appDir, 'package.json'))('@strapi/strapi');
@@ -95,6 +159,7 @@ async function main() {
     assert.ok(token.accessKey);
     await app.listen();
     await seedSyntheticExample(app);
+    const estudianteLab = await seedStudentJourney(app);
     sink = childNode('/workspace/scripts/staging-sink.mjs', {
       ...process.env, SINK_HTTP_PORT: '18025', SINK_SMTP_PORT: '11025', SINK_STATE_FILE: '/tmp/kh11-sink-state.json',
     }, '/tmp/kh11-sink.log');
@@ -117,6 +182,7 @@ async function main() {
     const health = await (await waitHttp('http://127.0.0.1:15600/api/health')).json();
     assert.equal(health.strapi, true);
     assert.equal(health.redis, true);
+    console.log(`KH1406-ESTUDIANTE ${JSON.stringify(estudianteLab)}`);
     console.log('READY-KH11-FORMACION');
     await new Promise((resolve, reject) => {
       process.once('SIGTERM', resolve);
