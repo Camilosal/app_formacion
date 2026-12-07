@@ -204,6 +204,7 @@ const TABS = [
           return (
             <button
               type="button"
+              role="tab"
               data-bucket-tab={tab.id}
               aria-selected={isCurrent ? 'true' : 'false'}
               class={`bucket-tab inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
