@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 export const PROJECT_STATES = ['borrador', 'activo', 'en_pausa', 'completado', 'archivado'];
 
@@ -38,6 +38,26 @@ export function generateProjectCode(now = new Date()) {
   const year = now.getUTCFullYear();
   const suffix = randomBytes(4).toString('hex').toUpperCase();
   return `PRY-${year}-${suffix}`;
+}
+
+/**
+ * Clave del proyecto anclado a una ruta: "un proyecto por (estudiante, ruta)". KH-14.2 I0.6 (R-I05-02).
+ *
+ * `generateProjectCode()` es aleatorio, así que dos instancias del BFF que comparten la misma base y
+ * compiten por iniciar la misma ruta producían dos proyectos `activo` para el mismo estudiante: la
+ * Unique existente sobre `codigo` no las separaba porque cada una inventaba un valor distinto. Derivar
+ * el codigo del par (subject_key, documentId de la ruta) traslada la decisión a la base de datos, que
+ * sí es un punto único de verdad entre instancias. No lleva año a propósito —`PRY-<año>-<aleatorio>`
+ * cambiaría de clave con el calendario y rompería la idempotencia—; el prefijo `PRY-` se conserva
+ * porque el ecosistema lo trata como identificador de proyecto.
+ */
+export function deriveRouteProjectCode(subjectKey, rutaDocumentId) {
+  const digest = createHash('sha256')
+    .update(`proyecto-ruta:v1:${String(subjectKey || '').trim()}:${String(rutaDocumentId || '').trim()}`)
+    .digest('hex')
+    .slice(0, 16)
+    .toUpperCase();
+  return `PRY-${digest}`;
 }
 
 export function generateMilestoneCode(now = new Date()) {

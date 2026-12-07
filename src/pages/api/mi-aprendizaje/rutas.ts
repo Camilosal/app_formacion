@@ -8,7 +8,7 @@ import {
 } from '../../../lib/kh12-routes-core.mjs';
 import { hydrateActiveRoutesForUser, loadUserRouteHydrationSources } from '../../../lib/kh12-personal-routes';
 import { loadPublishedRoutesCatalog, loadRouteDetailBySlug } from '../../../lib/kh12-routes-loader';
-import { generateMilestoneCode, generateProjectCode, validateProjectOwnership } from '../../../lib/kh-projects-core.mjs';
+import { deriveRouteProjectCode, generateMilestoneCode, validateProjectOwnership } from '../../../lib/kh-projects-core.mjs';
 import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-auth';
 import { strapiCreate, strapiFetch, strapiFetchOne, strapiUpdate } from '../../../lib/strapi';
 
@@ -35,6 +35,24 @@ function inferProjectDomainFromCategory(cat?: string | null): string {
     default:
       return 'general';
   }
+}
+
+/**
+ * Proyecto del estudiante asociado a una ruta, si existe. KH-14.2 I0.6 (R-I05-02): se llama dos veces
+ * en `iniciar_ruta` —antes de escribir, para acotar la ventana de carrera, y después de un INSERT
+ * fallido, para recuperar el proyecto que la otra instancia (o el otro request) ya confirmó—. No filtra
+ * `estado` a propósito: el dominio es "un proyecto por (estudiante, ruta)", así que uno en pausa o
+ * completado tampoco se vuelve a crear.
+ */
+async function findRouteProjectBySubject(subjectKey: string, rutaDocumentId: string) {
+  const res = await strapiFetch<Record<string, any>>('proyectos-usuario', {
+    filters: {
+      subject_key: { $eq: subjectKey },
+      ruta_conocimiento: { documentId: { $eq: rutaDocumentId } },
+    },
+    pagination: { pageSize: 1 },
+  }).catch(() => ({ data: [] }));
+  return (res.data || [])[0] || null;
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -135,38 +153,43 @@ export const POST: APIRoute = async ({ request }) => {
         }
 
         // Re-chequeo dirigido justo antes de crear: acota la ventana de carrera entre requests
-        // concurrentes (la atómica exige restricción única en Strapi, riesgo R-I05-02 diferido).
-        const freshRes = await strapiFetch<Record<string, any>>('proyectos-usuario', {
-          filters: {
-            subject_key: { $eq: sources.subjectKey },
-            ruta_conocimiento: { documentId: { $eq: detail.ruta.documentId } },
-          },
-          pagination: { pageSize: 1 },
-        }).catch(() => ({ data: [] }));
-        const raced = (freshRes.data || [])[0] || null;
+        // concurrentes. No la cierra —dos instancias pueden leer a la vez—, por eso la escritura va
+        // con `codigo` derivado y con recuperación después del fallo (KH-14.2 I0.6, R-I05-02).
+        const raced = await findRouteProjectBySubject(sources.subjectKey, detail.ruta.documentId);
 
         if (raced) {
           proyecto = raced;
         } else {
           const title = String(body.tituloProyecto || '').trim() || `Mi proyecto: ${detail.ruta.titulo}`;
-          const createRes = await strapiCreate<Record<string, any>>('proyectos-usuario', {
-            codigo: generateProjectCode(),
-            subject_key: sources.subjectKey,
-            titulo: title.slice(0, 160),
-            descripcion: String(detail.ruta.objetivo_central || '').slice(0, 1000),
-            dominio: inferProjectDomainFromCategory(detail.ruta.categoria_slug),
-            estado: 'activo',
-            fecha_inicio: new Date().toISOString(),
-            consentimiento_portafolio: false,
-            estudiante: sources.estudianteDocumentId,
-            ruta_conocimiento: detail.ruta.documentId,
-            metadata_json: {
-              ruta_slug: detail.ruta.slug,
-              ruta_nodos_externos: {},
-            },
-          });
-          proyecto = createRes.data;
-          created = true;
+          try {
+            const createRes = await strapiCreate<Record<string, any>>('proyectos-usuario', {
+              // Clave derivada de (subject_key, ruta): si otra instancia del BFF está insertando el
+              // mismo proyecto en este instante, la Unique de `codigo` decide aquí y no se duplica.
+              codigo: deriveRouteProjectCode(sources.subjectKey, detail.ruta.documentId),
+              subject_key: sources.subjectKey,
+              titulo: title.slice(0, 160),
+              descripcion: String(detail.ruta.objetivo_central || '').slice(0, 1000),
+              dominio: inferProjectDomainFromCategory(detail.ruta.categoria_slug),
+              estado: 'activo',
+              fecha_inicio: new Date().toISOString(),
+              consentimiento_portafolio: false,
+              estudiante: sources.estudianteDocumentId,
+              ruta_conocimiento: detail.ruta.documentId,
+              metadata_json: {
+                ruta_slug: detail.ruta.slug,
+                ruta_nodos_externos: {},
+              },
+            });
+            proyecto = createRes.data;
+            created = true;
+          } catch (err) {
+            // Perder la carrera no es un fallo del estudiante: la fila que impedía el INSERT ES el
+            // proyecto que pidió. Se relee y se responde idempotente (200, created:false). Si además
+            // la lectura está vacía, el error era otro (Strapi caído, validación) y se propaga.
+            const recovery = await findRouteProjectBySubject(sources.subjectKey, detail.ruta.documentId);
+            if (!recovery) throw err;
+            proyecto = recovery;
+          }
         }
       }
 
