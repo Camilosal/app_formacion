@@ -1,8 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, request, test } from '@playwright/test';
 
 // Student journey guards: anonymous visitors are never shown a broken dashboard.
-test('anonymous /mi-aprendizaje redirects to portal authentication', async ({ request }) => {
-  const res = await request.get('/mi-aprendizaje', { maxRedirects: 0 });
+test('anonymous /mi-aprendizaje redirects to portal authentication', async () => {
+  // KH-14.2 I0.6 (P4): con E2E_STORAGE_STATE definido, el fixture `request` hereda la cookie de
+  // portal y este proyecto dejaría de probar lo que dice probar —de hecho devolvía 200 con la
+  // sesión del estudiante, correctamente. Se pide un contexto explícitamente anónimo.
+  const anon = await request.newContext({ storageState: { cookies: [], origins: [] } });
+  const res = await anon.get('/mi-aprendizaje', { maxRedirects: 0 });
   expect([301, 302, 307]).toContain(res.status());
   const location = res.headers()['location'] || '';
   expect(location).toMatch(/login|aprendizaje|auth/);
