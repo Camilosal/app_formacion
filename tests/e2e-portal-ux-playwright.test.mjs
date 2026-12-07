@@ -206,8 +206,16 @@ describe(
         await page.click('#open-share-modal');
         await page.waitForSelector('#share-modal[open]', { state: 'visible' });
         await page.click('#share-modal [data-share-copy]');
+        // D-08 (R-I05-04): el handler del gatillo es async y escribe el aviso despues de aguardar al
+        // portapapeles, asi que leer `textContent` justo despues de `click` competia con la escritura y
+        // fallaba bajo la carga de la suite completa. Se espera la condicion real, no un tiempo fijo.
+        await page.waitForFunction(
+          () => (/Enlace copiado|Copia manual:/).test((document.getElementById('share-copy-estado')?.textContent || '').trim()),
+          null,
+          { timeout: 5000 },
+        );
         const copyMsg = await page.locator('#share-copy-estado').textContent();
-        assert.match(copyMsg || '', /Enlace copiado/);
+        assert.match(copyMsg || '', /Enlace copiado/, 'el portapapeles concedido debe reportar copia exitosa');
         await page.keyboard.press('Escape');
         await page.waitForSelector('#share-modal', { state: 'hidden' });
         const focusedId = await page.evaluate(() => document.activeElement?.id || '');
