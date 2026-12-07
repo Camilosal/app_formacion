@@ -73,10 +73,22 @@ Cada uno es irreversible en sus efectos y **no** se desprende de ninguna firma a
 | Acto | Precondición | Nombre | Firma | Fecha |
 |---|---|---|---|---|
 | Desplegar KH-13.1 en producción (sync aditivo) | pre-vuelo medido (E-13E-26); `pg_dump -Fc` previo **verificado**; rollback del §C-7 vigente | Camilo Saldarriaga | autorizado **con precondición de respaldo**, [18-acta](18-acta-go-produccion-kh13-1.md) casilla 3 | 2026-12-07 |
-| Aceptar el resultado del sync (4 tablas + 3 índices en `pg_indexes`) | re-medición post-arranque por pipeline, no por log | ________ | ________ | ________ |
+| Aceptar el resultado del sync (4 tablas + 3 índices en `pg_indexes`) | re-medición post-arranque por lectura de la base, no por log — **hecha**: 154→158 tablas, 0 perdidas, 654→674 índices, huella `f734ec42…`, 0 filas | Camilo Saldarriaga | aceptado con la medición del §5.1 en la mano | 2026-12-07 |
 | Abrir el lector público (GN-3) | gate GN-3 firmado | ________ | ________ | ________ |
 | Fijar `WOMPI_ONLINE_ENABLED` o habilitar cobro (GN-4) | gate GN-4 firmado + respaldo previo | ________ | ________ | ________ |
 | Ejecutar rollback | motivo registrado; ninguna colección ajena tocada | ________ | ________ | ________ |
+
+### 5.1 Constancia de ejecución del despliegue (2026-12-07, UTC)
+
+| Paso | Valor medido |
+|---|---|
+| Respaldo | `…/backups/kh13-deploy-20261207T205130Z` (0700), `formacion.dump` 999.214 B, SHA-256 `288d2576…`, `pg_restore --list` exit 0, 154 tablas y 413+241=654 objetos de índice |
+| Imagen | `negocio-formacion_strapi` creada 21:04:38Z, `BUILD_EXIT=0`; `diff` de `strapi/ src/ tests/ scripts/` contra `origin/main` **vacío** → código idéntico a `c5926c9` |
+| Recreado | 21:09:07Z → arrancado 21:09:30Z → `Strapi started successfully` 21:09:51Z (ventana ≈44 s sin API) |
+| Sync | huella `5c1d8f45…` → `f734ec42…` (21:09:41Z); 154→158 tablas, **0 perdidas**; 654→674 índices, **0 perdidos**; 0 candidatas a soltar en la huella (155 elementos + 3 internas = 158) |
+| Invariante | `uq_revisiones_articulo_unica_vigente … WHERE es_vigente = true AND articulo_document_id IS NOT NULL` presente |
+| Contenido | 0 filas en las 4 tablas nuevas: no se sembró ni publicó nada |
+| Exposición | flag declarado en 0 contenedores; `dist/` del web sin rutas públicas (0); `api/articulos-editoriales` y `api/revisiones-articulo` → **403** sin credencial; portada KH-11/12 → 200 |
 
 ## 6. Aceptaciones técnicas diferidas
 

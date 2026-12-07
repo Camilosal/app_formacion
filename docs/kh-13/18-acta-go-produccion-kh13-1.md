@@ -29,3 +29,9 @@ Abrir el lector público (**GN-3**, acto separado), habilitar o alterar cobro y 
 | GO de despliegue aditivo con flag off (casillas 1–4) | Titular de gate (DIR) | Camilo Saldarriaga | firmado electrónicamente en este documento | 2026-12-07 |
 
 Con esta firma queda autorizado el despliegue **una vez** se ejecute y verifique el respaldo del paso 3(a). Nada más queda pendiente de este lado para llegar a producción: lo que sigue (GN-3, GN-4) es un acto de voluntad distinto, no trabajo acumulado.
+
+## 5. Constancia de ejecución (no altera lo firmado arriba)
+
+El despliegue se ejecutó el 2026-12-07: respaldo verificado con SHA-256 `288d2576…`, imagen construida desde un árbol cuyo código es idéntico a `origin/main`, contenedor recreado 21:09:07Z→21:09:30Z, y verificación post-arranque **por lectura de la base** (no por log): 4 tablas nuevas, 0 perdidas, huella `5c1d8f45…`→`f734ec42…`, invariante de vigente presente, 0 filas, 403 en los endpoints sin credencial y 0 rutas públicas en el build desplegado. La ventana sin API fue de unos 44 segundos. Detalle en [16-registro §5.1](16-registro-firmas-kh13.md) y en la fila E-13E-28.
+
+Dos cosas que esta acta **no** hizo, para que no se lean como hechas: no reconstruyó `formacion_app`, así que el lector público no está desplegado en absoluto (abrir GN-3 exige ese build, no solo encender el flag), y no se tomó ni se probó restauración bilateral con Reservas.
