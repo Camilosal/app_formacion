@@ -9,6 +9,11 @@ strapi/dist/
 strapi/build/
 strapi/.cache/
 strapi/.tmp/
+# Estado interno de Strapi (caché del servidor y el marker de autoactualización):
+# artefactos locales del proceso, reproducibles; la línea `.astro/` de arriba no los
+# cubre porque el directorio se llama `.strapi`, no `.astro`.
+strapi/.strapi/
+strapi/.strapi-updater.json
 # Copia local de KaTeX: la regenera `prebuild` desde scripts/copy-katex.mjs
 public/vendor/
 
