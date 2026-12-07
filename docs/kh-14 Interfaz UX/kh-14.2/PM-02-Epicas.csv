@@ -1,0 +1,17 @@
+﻿id,incremento,nombre,objetivo,gate
+EP-00,I0,"Línea base técnica, visual y funcional",Fijar candidato reproducible y evidencia previa a cambios,Baseline atribuible; fallos preexistentes y NOT_RUN explícitos
+EP-01,I0.5,Estabilización de viabilidad de rutas,Eliminar inicio engañoso sin esperar IDS,V06 pasa en runtime y no existe bypass ni rollback inseguro
+EP-02,I1,"Fundamentos, tokens e identidad",Unificar identidad y fuente de tokens compatible con Astro,Token JSON→CSS determinista; marca única; URLs intactas
+EP-03,I1,Componentes base y patrones IDS,Reusar y formalizar componentes según demanda real,"Inventario y pruebas de variantes, teclado, estados y contratos"
+EP-04,I2,Portada editorial Knowledge Studio,Transmitir identidad singular y orientar por propósito,V01/V02 y revisión visual/usuarios con datos reales
+EP-05,I2,Explorador y biblioteca técnica,Descubrir y consultar un inventario lógico único,"Filtros, historial, cero resultados y regreso conservan contexto"
+EP-06,I2,"Fichas, pertinencia y confianza","Diferenciar recursos, disponibilidad, acceso y procedencia",V04/V05 y descargas/ACL sin regresión
+EP-07,I2,Centro de ayuda y orientación,Integrar contenidos y políticas canónicas de KH-13,V12 y retorno seguro; flag editorial respetado
+EP-08,I3,Rutas por objetivos,Mostrar dependencias y objetivos fieles al readiness,V06 y journeys J01/J02; API soberana
+EP-09,I3,Aula y experiencia pedagógica,Aprender y aplicar sin confundir progreso con verificación,"V13 y actividades con seguridad, continuidad y documentación"
+EP-10,I4,Mi espacio de conocimiento,"Recuperar proyectos, recursos y siguiente acción",V15 y biblioteca personal con derechos vigentes
+EP-11,I4,"Documentación, evidencias y privacidad",Registrar y revisar en contexto sin publicar automáticamente,"V14 y V18 parcial, ACL y consentimiento revocable"
+EP-12,I4,Acompañamiento y continuidad interportal,"Conservar contexto de cuenta, pago, encuentro y retorno",V08/V09 en staging y solicitud distinta de cita
+EP-13,I4,"Comunidad, encuentros y portafolio",Experiencias reales y estados vacíos útiles,"V07, derechos, revisión y consentimiento de publicación"
+EP-14,Transversal,Accesibilidad y rendimiento en campo,Controlar calidad desde I0 hasta I5,"V10/V11, WCAG 2.2 AA objetivo, métricas y teclado"
+EP-15,I5,"Validación, regresión y lanzamiento","Consolidar evidencia, release reversible y revisión DEC-EXP",G014-3/4/5 según evidencia; G014-6 seguimiento

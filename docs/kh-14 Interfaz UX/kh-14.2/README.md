@@ -1,0 +1,21 @@
+# KH-14.2 — paquete de planificación UX/UI v0.1.0
+
+Iwagé Conocimiento · 2026-12-07 · propuesta; desde 2026-12-07 solo I0-00 autorizado (AUT-I0 en PM-00), nada de ejecución posterior.
+
+Fuente: commit `81999ca6f8b6621761e9fe83327cd2e2f404df60` de Camilosal/app_formacion. Ubicación recomendada: `docs/kh-14 Interfaz UX/kh-14.2/` (confirmar convención antes de subir). No sobrescribir KH-14.1 ni ADR-014.
+
+## Lectura
+
+1. PM-01 Plan Maestro; PM-00 acta propuesta.
+2. PM-02 épicas; PM-03 backlog (Markdown y CSV); PM-04 DAG; PM-05 trazabilidad.
+3. PM-06 pruebas; PM-07 ejecución y rollback; PM-08 riesgos; PM-09 gates; PM-10 instrucciones.
+4. VALIDACION.md y MANIFEST.sha256 para integridad.
+
+Datos: 16 épicas, 40 historias, 135 referencias originales únicas, 61 dependencias acíclicas. Clasificación y evidencia de REC-02 preservadas en PM-05; la lectura de IX13 se precisa sin alterar origen. Tamaños relativos sujetos a baseline. No se han ejecutado tests de producto ni modificado GitHub. Antes de I0, obtener autorización explícita y verificar entorno aislado; G014-1 continúa condicional. Recordar DEC-EXP al cerrar el frente UX.
+
+## Estado 2026-12-07 (ciclo KH-14.2-I0)
+
+- PM-00 **firmada por el promotor**: G014-0, DEC-EXP=E, DEC-IDS=B, DEC-SCOPE=A; AUT-I0 concedida y ejecutada; AUT-I0.5 solo programación.
+- Verificación local y contraste con `ce872ee`: VALIDACION.md (última sección).
+- Línea base I0-00 ejecutada: **BASELINE.md**. Acta con ajustes AJ-07…AJ-12 y propuesta de cierre G014-1: **ACTA-I0-KH14-2.md**.
+- MANIFEST.sha256 regenerado tras la firma (incluye BASELINE.md y el acta).
