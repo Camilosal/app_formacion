@@ -19,3 +19,4 @@ Datos: 16 épicas, 40 historias, 135 referencias originales únicas, 61 dependen
 - Verificación local y contraste con `ce872ee`: VALIDACION.md (última sección).
 - Línea base I0-00 ejecutada: **BASELINE.md**. Acta con ajustes AJ-07…AJ-12 y propuesta de cierre G014-1: **ACTA-I0-KH14-2.md**.
 - MANIFEST.sha256 regenerado tras la firma (incluye BASELINE.md y el acta).
+- **I0-R Saneamiento (opción A del promotor, 2026-12-07):** D-01…D-06 resueltos con causa raíz documentada en **ACTA-I0-R.md**; suite e2e 98 PASS / 0 FAIL / 22 SKIP, contratos 418/418, axe limpio en `/operacion/recursos` y S05.

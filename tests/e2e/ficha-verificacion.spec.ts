@@ -28,7 +28,8 @@ async function medirContraste(page: import('@playwright/test').Page, selector: s
       return base ?? { r: 255, g: 255, b: 255, a: 1 };
     };
     return Array.from(document.querySelectorAll(sel))
-      .filter((el) => el.getClientRects().length > 0 && !(el as HTMLElement).closest('dialog'))
+      // Un diálogo abierto sí se mide (el modal de compartir muestra el enlace); cerrado, no.
+      .filter((el) => el.getClientRects().length > 0 && !(el as HTMLElement).closest('dialog:not([open])'))
       .map((el) => {
         const cs = getComputedStyle(el);
         const fg = color(cs.color);
@@ -64,7 +65,9 @@ test.describe('ficha · verificación de cierre', () => {
         .filter((el) => el.children.length === 0 && /^v\d+\.\d+/.test((el.textContent || '').trim()) && visible(el))
         .map((el) => ({
           texto: (el.textContent || '').trim(),
-          enTarjetaVersiones: Boolean(el.closest('article[aria-labelledby="versions-title"], article[aria-labelledby="provenance-title"]')),
+          enTarjetaVersiones: Boolean(
+            el.closest('article[aria-labelledby="versions-title"], article[aria-labelledby="provenance-title"], article[aria-label="Versión del recurso"]'),
+          ),
         }));
     });
     for (const chip of chipsVersion) {
@@ -83,6 +86,8 @@ test.describe('ficha · verificación de cierre', () => {
           const svg = encabezado?.querySelector('svg');
           return {
             titulo: (encabezado?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40),
+            conEncabezado: Boolean(encabezado),
+            ariaLabel: el.getAttribute('aria-label') || '',
             conIcono: Boolean(svg),
             decorativo: svg?.getAttribute('aria-hidden') === 'true',
           };
@@ -90,6 +95,11 @@ test.describe('ficha · verificación de cierre', () => {
     );
     expect(tarjetas.length, 'la ficha renderiza sus tarjetas').toBeGreaterThanOrEqual(4);
     for (const tarjeta of tarjetas) {
+      // Las tarjetas laterales compactas no llevan encabezado visible: se nombran con aria-label.
+      if (!tarjeta.conEncabezado) {
+        expect(tarjeta.ariaLabel, 'una tarjeta sin encabezado visible se identifica con aria-label').not.toBe('');
+        continue;
+      }
       expect(tarjeta.conIcono, `"${tarjeta.titulo}" debe abrir con icono`).toBe(true);
       expect(tarjeta.decorativo, 'el icono nunca informa por sí solo').toBe(true);
     }
@@ -103,7 +113,11 @@ test.describe('ficha · verificación de cierre', () => {
 
     // El icono no contamina el nombre accesible del encabezado.
     await expect(page.getByRole('heading', { level: 2, name: 'Acceso y oferta' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Compartir' })).toBeVisible();
+    // En el rediseño, compartir es una tarjeta lateral nombrada por aria-label; su encabezado vive en el modal.
+    await expect(page.getByRole('button', { name: 'Compartir recurso' })).toBeVisible();
+    await page.locator('#open-share-modal').click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Compartir este recurso' })).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 
   test('los diálogos de la ficha caben en una pantalla de campo y devuelven la página', async ({ page }) => {
@@ -129,16 +143,19 @@ test.describe('ficha · verificación de cierre', () => {
   test('el texto de la ficha se lee sobre su propia tarjeta', async ({ page }) => {
     test.skip(test.info().project.name !== 'desktop', 'contraste medido a 1440px sobre la tarjeta completa');
     await page.goto(`/p/${SLUG}`);
+    // El enlace de la ficha solo se muestra dentro del modal de compartir: se abre antes de medir.
+    await page.locator('#open-share-modal').click();
+    await expect(page.locator('#share-modal')).toBeVisible();
 
     const casos: Array<[string, string]> = [
       ['#access-title', 'encabezado de acceso'],
       ['article[aria-labelledby="access-title"] p.text-2xl', 'importe'],
       ['main .ui-eyebrow', 'eyebrows de sección'],
-      ['main .ui-button-ghost', 'acciones de compartir'],
+      ['article[aria-label="Compartir recurso"] .ui-button-secondary', 'acción de compartir'],
       ['main .ui-badge', 'etiquetas de estado'],
       ['main .ui-badge[data-tone="warning"]', 'objetivos de aplicación'],
       ['main .ui-badge[data-tone="success"]', 'insignia de vista previa'],
-      ['article[aria-labelledby="share-title"] code', 'enlace de la ficha'],
+      ['#share-modal code', 'enlace de la ficha'],
     ];
     for (const [selector, etiqueta] of casos) {
       const medidas = await medirContraste(page, selector);

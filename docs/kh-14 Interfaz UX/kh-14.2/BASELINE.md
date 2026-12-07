@@ -160,3 +160,5 @@ node .tmp-kh14-2/capture-baseline.mjs         # capturas + rendimiento + axe
 ## 10. Decisión de aceptación
 
 El promotor firma en PM-00: AUT-I0-14.2 ejecutada conforme; fallos existentes clasificados (D-01…D-06, 1 test de entorno); datos no consultados listados (staging, Wompi, sesiones de estudiante, campo p75); excepciones con responsable y franja. **Propuesta: BASELINE.md ACEPTADO como condición de evidencia del PASS de G014-1** (formalizando el cierre documental de `ce872ee`).
+
+> **Addendum 2026-12-07 (post-registro, no reescribe lo anterior):** el incremento **I0-R Saneamiento** (opción A autorizada por el promotor) resolvió D-01…D-06 con causa raíz verificada: D-05/D-06 eran defectos reales de a11y (fix en `src/`), D-01…D-04 aserciones obsoletas frente al diseño vigente (fix en specs). En particular D-06 se precisó: el nodo violador era el botón "Ver detalle del paso N" (glifo ⓘ como texto visible), no el campo "nombre" del checkout. Suite tras I0-R: 98 PASS / 0 FAIL / 22 SKIP; contratos 418/418. Detalle en `ACTA-I0-R.md`.
