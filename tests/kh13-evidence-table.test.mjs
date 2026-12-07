@@ -18,11 +18,11 @@ import { fileURLToPath } from 'node:url';
  * Por qué se **enmascaran** los spans de backtick antes de contar pipes: el mecanismo está justificado
  * en general —las filas citan salidas de psql con separador de columna, ver `/tmp/paso3-fase2c.out:25`,
  * del estilo `ux_articulos_editoriales_clave|CREATE UNIQUE INDEX …`— y es defensivo en este fichero.
- * **Hoy es inerte, medido:** de los 510 spans entre backticks del GATE, **0** contienen un `|`, y las
- * 20 filas dan el mismo número de pipes crudos que enmascarados. O sea: quitar el enmascarado no
- * cambiaría un verde hoy. Lo que sostiene que el enmascarado funciona no es el fichero, es el caso
- * sintético de abajo (`un pipe dentro de `…` no cuenta como celda`); si algún día una fila cita una
- * salida con pipe, la que evita el falso rojo es esta función, no una medición de hoy.
+ * **Hoy es inerte, medido al corte de la round 2:** de los 534 spans entre backticks del GATE, **0**
+ * contienen un `|`, y las 21 filas dan el mismo número de pipes crudos que enmascarados. O sea: quitar
+ * el enmascarado no cambiaría un verde hoy. Lo que sostiene que el enmascarado funciona no es el
+ * fichero, es el caso sintético de abajo (`un pipe dentro de ... no cuenta como celda`); si algún día
+ * una fila cita una salida con pipe, la que evita el falso rojo es esta función, no una medición de hoy.
  */
 
 const appRoot = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -78,7 +78,7 @@ const filas = lineas
   .map((texto, i) => ({ numero: i + 1, texto }))
   .filter(({ texto }) => /^\| E-/.test(texto));
 
-// 20 filas hay hoy (E-13E-01…E-13E-20) y el fichero es append-only: si el regex dejara de casar
+// 21 filas hay hoy (E-13E-01…E-13E-21) y el fichero es append-only: si el regex dejara de casar
 // (por cambiar el prefijo o el nombre del fichero) la prueba pasaría en vacío. El piso de 19 corta eso
 // sin obligar a tocar esta guarda cada vez que se añada una fila (añadir nunca baja el conteo).
 const PISO_DE_FILAS = 19;
