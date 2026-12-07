@@ -3,6 +3,7 @@
 - **Fecha:** 2026-12-07 · **Ciclo:** KH-13.1-R1 ([plan](20-plan-kh13-1-r1.md))
 - **Autoridad del dictamen:** el auditor **independiente**, comunicado por Dirección en el informe «hallazgos de la auditoría independiente» de 2026-12-07. Este documento **transcribe** esos hallazgos y añade la **verificación en código** hecha por el ciclo; no dictamina en nombre del auditor ni reabre su evaluación.
 - **Base verificada:** Formación `c5926c9` (baseline declarado por la auditoría) y `main` `4fa4442` (donde se comprueba que ningún archivo del núcleo editorial cambió entre ambas: la diferencia `c5926c9..main` sobre `src/` y `strapi/` del ámbito es vacía).
+- **Los números de línea de este documento son los de esa base anterior a R1.** Las correcciones del ciclo KH-13.1-R1 desplazan esas líneas; lo que cambia cada una y dónde queda se cuenta en el documento de correcciones, no aquí. Este informe se conserva como llegó el hallazgo, no se reescribe al compás del código.
 - **Qué NO es este documento:** no es una evidencia del registro (eso es [GATE-KH-13-EVIDENCIAS.md](GATE-KH-13-EVIDENCIAS.md)), no autoriza despliegue, no cierra ningún gate, y no modifica VE-01…VE-10 ni las decisiones ya firmadas.
 
 ## 1. Resumen
