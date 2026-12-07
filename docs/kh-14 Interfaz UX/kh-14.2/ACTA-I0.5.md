@@ -150,10 +150,13 @@ definitiva multi-instancia sigue siendo R-I05-02.
 - **No** se tocó producción, `nginx/`, `docker-compose*`, `strapi/` ni lockfiles (SHA-256 idénticos a la
   línea base, ver `entorno-node-2026-12-07.txt`).
 - El `BASELINE.md` y las actas I0/I0-R se conservan como registro histórico; esta acta es la capa fechada de I0.5.
-- Publicación: el incremento se empuja en la rama **`kh14.2-i05`** (2 commits sobre la base autorizada:
-  `5c080e3` código+pruebas, `2367390` documento+evidencias). **No** se fusionó ni empujó `main`:
-  `main` local lleva commits de KH-13 aún no publicados (`43a3b53`, `0678b7a`, `a81a3da`) y empujarlo
-  publicaría trabajo ajeno a este ciclo sin autorización. `origin/main` avanzó a `c5926c9` mientras se
+- Publicación: el incremento se empuja en la rama **`kh14.2-i05`**, en commits sucesivos sobre la base
+  autorizada: `5c080e3` código+pruebas, `2367390` documento+evidencias, `e71f5cb` precisión de publicación,
+  `3d51239` scripts de evidencia y este ajuste de registro. **No** se
+  fusionó ni empujó `main`: llevaba commits de KH-13 aún no publicados (`43a3b53`, `0678b7a`, `a81a3da`)
+  y la sesión concurrente de KH-13 lo siguió avanzando durante esta publicación (**5** commits locales sin
+  emitir al verificar esta nota: añade `a124e66`, `1675439`), de modo que empujarlo publicaría trabajo ajeno
+  a este ciclo sin autorización. `origin/main` avanzó a `c5926c9` mientras se
   ejecutaba I0.5; la intersección de archivos con este diff es vacía (§1, P1), de modo que la integración
   a `main` es limpia y queda a decisión del promotor.
 
