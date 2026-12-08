@@ -271,9 +271,11 @@ todas de Playwright, por `browserType.launch: Failed to create a ProcessSingleto
 ocupado por otra sesión en esta máquina compartida); subconjunto KH-13 327/327; `astro build` exit 0.
 Con el flag apagado el sitemap vuelve a 58 URLs —todas estáticas o del catálogo previo a KH-13, ni una
 canónica del núcleo— y, verificado sobre la imagen desplegada en una réplica con el entorno del servicio
-(E-13E-41), el marcador «Huella de la versión» no aparece en ninguna de las 179 rutas: el cuerpo publicado
-no se filtra. El modo apagado tampoco publica enlaces rotos: su `/confianza` enlaza los 12 slugs de
-`slugPropuesto` y los 12 responden 200.
+(E-13E-41), ninguno de los tres marcadores que solo se emiten con revisión publicada (`kh13.digest`,
+«Sello de integridad», «Huella de la versión») aparece en las 179 rutas: el cuerpo publicado no se filtra.
+El modo apagado es internamente coherente: sus legadas sirven el catálogo sin 301, las canónicas del
+núcleo responden 404 y el sitemap apagado no las anuncia; además su `/confianza` enlaza los 12 slugs de
+`slugPropuesto` y los 12 responden 200, así que no publica enlaces rotos.
 Suite completa sobre el árbol final (`f772baa`): 689 pruebas, 682 pasan, 0 fallan, 7 canceladas —todas
 de Playwright, por el perfil de Chromium ocupado en esta máquina compartida; la línea base tenía 5 de la
 misma clase y ningún cancelado nuevo es de este incremento.
