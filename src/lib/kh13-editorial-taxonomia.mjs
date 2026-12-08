@@ -74,8 +74,29 @@ export function validarSlugEditorial(slug) {
   return { ok: true, slug: s };
 }
 
+// T09 (KH-13.1-R1): URLs canónicas según ADR-011 §169-172.
+// - ayuda → /ayuda/{slug}
+// - politica → /confianza/{slug}
+// - institucional → /nosotros/{slug}
+// - glosario → /ayuda/glosario/{slug} (provisional, decisión para KH-13.2)
+// - novedad → /nosotros/novedades/{slug} (provisional, decisión para KH-13.6)
+const CANONICAL_PATHS = {
+  ayuda: '/ayuda',
+  politica: '/confianza',
+  institucional: '/nosotros',
+  glosario: '/ayuda/glosario',
+  novedad: '/nosotros/novedades',
+};
+
 export function canonicalUrl({ familia, slug }) {
-  return `/articulos/${encodeURIComponent(clean(familia).toLowerCase())}/${encodeURIComponent(clean(slug).toLowerCase())}`;
+  const fam = clean(familia).toLowerCase();
+  const s = clean(slug).toLowerCase();
+  const basePath = CANONICAL_PATHS[fam];
+  if (!basePath) {
+    // Familia desconocida: fallback a la ruta antigua (no existe, pero no rompe).
+    return `/articulos/${encodeURIComponent(fam)}/${encodeURIComponent(s)}`;
+  }
+  return `${basePath}/${encodeURIComponent(s)}`;
 }
 
 export function normalizarAudiencia(raw) {

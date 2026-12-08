@@ -1285,7 +1285,8 @@ describe(
       assert.equal(d.slug, 'articulo-vigente');
       assert.equal(d.numero, 1);
       assert.equal(d.digest, selloDeFila(revisionDe('rev-ay101-1')), 'el lector sirve el sello íntegro de la fila');
-      assert.equal(d.canonical, '/articulos/ayuda/articulo-vigente');
+      // T09 (KH-13.1-R1): URL canónica según ADR-011 §169-172
+      assert.equal(d.canonical, '/ayuda/articulo-vigente');
       // Solo una comprobación de forma sobre un cuerpo SEMILLA benigno: la prueba real de que el
       // markup hostil no llega al público está en E-13b, donde el cuerpo entra por la escritura.
       assert.ok(!/<script|onerror|javascript:/i.test(d.cuerpo), 'el lector no reinyecta HTML peligroso');

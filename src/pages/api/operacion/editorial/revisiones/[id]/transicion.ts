@@ -184,12 +184,33 @@ export const POST: APIRoute = async ({ request, params }) => {
 
     // Auditoría estricta: si falla, se revierte la transición.
     try {
+      // T10 (KH-13.1-R1): attest estructurado en APPROVE. Metadata que documenta el tipo
+      // de revisión, fuentes consultadas, limitaciones y quién aprueba. Ligado al digest
+      // para que el attest no pueda separarse de la revisión que aprueba.
+      // NOTA: No sustituye un dictamen profesional (jurídico, pedagógico, técnico).
+      const metadata: Record<string, any> = {
+        numero: rev.numero,
+        lock_version: patch.lock_version,
+        digest: patch.digest || rev.digest || null,
+      };
+      if (accion === 'APPROVE' && body.attest) {
+        const attest = body.attest;
+        metadata.attest = {
+          tipo_revision: String(attest.tipo_revision || '').trim() || null,
+          fuentes_consultadas: Array.isArray(attest.fuentes_consultadas)
+            ? attest.fuentes_consultadas.map((f: any) => String(f || '').trim()).filter(Boolean)
+            : [],
+          limitaciones: String(attest.limitaciones || '').trim() || null,
+          quien_aprueba: String(attest.quien_aprueba || auth.session.username).trim(),
+          nota: 'Este attest no sustituye un dictamen profesional.',
+        };
+      }
       await strapiCreate('registros-editoriales', buildAuditEntry({
         accion: AUDIT_POR_ACCION[accion] || 'transicion_articulo',
         actorUsername: auth.session.username, actorRole: auth.session.role,
         clave,
         estadoAnterior: rev.estado, estadoNuevo: v.nextEstado, motivo,
-        metadata: { numero: rev.numero, lock_version: patch.lock_version, digest: patch.digest || rev.digest || null },
+        metadata,
       }));
     } catch (auditErr: any) {
       const r = await revertir();

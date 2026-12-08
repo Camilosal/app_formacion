@@ -96,7 +96,10 @@ test('VE-01: todo identificador de la AMC real valida (leída de docs, no fixtur
 test('taxonomía: slug, canonical URL y audiencia', () => {
   assert.equal(validarSlugEditorial('como-sembrar-cafe').ok, true);
   assert.equal(validarSlugEditorial('Con Espacios').ok, false);
-  assert.equal(canonicalUrl({ familia: 'ayuda', slug: 'como-sembrar-cafe' }), '/articulos/ayuda/como-sembrar-cafe');
+  // T09 (KH-13.1-R1): URLs canónicas según ADR-011 §169-172
+  assert.equal(canonicalUrl({ familia: 'ayuda', slug: 'como-sembrar-cafe' }), '/ayuda/como-sembrar-cafe');
+  assert.equal(canonicalUrl({ familia: 'politica', slug: 'tratamiento-datos' }), '/confianza/tratamiento-datos');
+  assert.equal(canonicalUrl({ familia: 'institucional', slug: 'nosotros' }), '/nosotros/nosotros');
   assert.deepEqual(normalizarAudiencia('  Agricultor, CAFICULTOR '), ['agricultor','caficultor']);
   assert.deepEqual(normalizarAudiencia(null), []);
 });

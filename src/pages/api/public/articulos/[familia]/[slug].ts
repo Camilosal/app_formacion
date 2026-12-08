@@ -28,6 +28,12 @@ export const GET: APIRoute = async ({ params }) => {
     const gate = proyeccionPermitida({ publicEnabled, revision });
     if (!gate.ok) return json({ ok: false, error: 'no_encontrado' }, 404);
     const art = revision.articulo || {};
+    // T09 (KH-13.1-R1): comprobar que el documento-identidad sigue activo antes de servir.
+    // Un artículo puede estar archivado o inactivo incluso si su revisión está publicada+vigente.
+    // VE-09: el lector no sirve piezas de documentos inactivos.
+    if (art.estado_documento && art.estado_documento !== 'activo') {
+      return json({ ok: false, error: 'no_encontrado' }, 404);
+    }
     // VE-03 · verificación en lectura. Una fila publicada+vigente AFIRMA estar sellada: se
     // recalcula `kh13.digest.v1` sobre su contenido y se compara. Un desenlace distinto de
     // `ok` es un fallo duro: NO se sirve la fila y NO se re-sella en silencio.
