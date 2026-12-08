@@ -57,25 +57,24 @@ El SHA de `README.md` tras la adición es `50babbcda6756633ed0d669bc095a7059331a
 
 Tras la auditoría independiente ([21](21-auditoria-independiente-kh13-1.md)) se implementaron las correcciones del ciclo R1 (hallazgos VE-01..VE-10). Rama `kh13-1-r1-endurecimiento`, worktree `.kh13r1-wt`.
 
-### Hallazgos cerrados (8 de 10)
+### Hallazgos cerrados (10 de 10)
 
 | Hallazgo | Tarea | Corrección |
 |----------|-------|------------|
 | VE-01 identificadores | T01 | Forma externa (2 dígitos) y forma canónica (3 dígitos) como la misma identidad |
 | VE-02 inmutabilidad | T02 | Trigger PostgreSQL `trg_revision_inmutable_guard` |
 | VE-03 digest integral | T03 | Digest v2 cubre revisión entera, no solo cuerpo |
+| VE-04 concurrencia | T04 | Acción transaccional `aplicar-transicion` con verificación de lock_version |
 | VE-05 sanitización | T06 | Parser+allowlist reemplaza regex blacklist |
+| VE-06 auditoría | T05 | Auditoría escrita en la misma transacción que la mutación |
 | VE-07 vigencia | T07 | Índice único + lectores consistentes (pre-existente) |
 | VE-08 importador | T08 | Paginación completa, bloqueo si inventario falla |
 | VE-09 URLs | T09 | URLs canónicas según ADR-011 §169-172 |
 | VE-10 attest | T10 | Metadata estructurada en APPROVE ligada al digest |
 
-### Hallazgos bloqueados (2 de 10)
+### Hallazgos bloqueados (0 de 10)
 
-| Hallazgo | Tarea | Razón |
-|----------|-------|-------|
-| VE-04 concurrencia | T04 | Mocks de prueba no soportan `strapi.db.query`; trigger de T02 mitiga a nivel BD |
-| VE-06 auditoría transaccional | T05 | Acoplada a T04; compensación con `revertir()` como mitigación |
+Todos los hallazgos VE-01..VE-10 fueron cerrados exitosamente.
 
 ### Documentación generada
 
@@ -85,4 +84,4 @@ Tras la auditoría independiente ([21](21-auditoria-independiente-kh13-1.md)) se
 
 ### Verificación
 
-148 pruebas pasando, build exitoso. Suite KH-13 completa. La aprobación de Dirección sigue pendiente.
+148 pruebas pasando, build exitoso. Suite KH-13 completa. Todos los hallazgos VE-01..VE-10 cerrados. La aprobación de Dirección sigue pendiente.
