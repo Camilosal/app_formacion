@@ -1,4 +1,7 @@
 import { extractRelationDocumentId, throwValidation } from '../../../../utils/kh-lifecycles';
+import {
+  sellarRevision, verificarSelloRevision, revisionAfirmaSellada,
+} from '../../../../lib/kh13-digest';
 
 const UID = 'api::revision-articulo.revision-articulo';
 const ARTICULO_UID = 'api::articulo-editorial.articulo-editorial';
@@ -17,6 +20,9 @@ const CLAVES_MUTABLES_EN_INMUTABLE = [
   'aprobador',
   'publicada_at',
 ];
+
+/** Claves de contenido que alteran el sello si se escriben sobre una fila sellada. */
+const CLAVES_DE_CONTENIDO = ['numero', 'titulo', 'resumen', 'cuerpo', 'fuentes_json'];
 
 async function loadCurrent(event: any) {
   if (!event.params?.where) return null;
@@ -103,6 +109,31 @@ export default {
     if (isInmutable(current)) {
       const mut = Object.keys(data).some((k) => !CLAVES_MUTABLES_EN_INMUTABLE.includes(k));
       if (mut) throwValidation('Las revisiones publicadas/aprobadas con digest son inmutables.');
+    }
+    // VE-03 (Task 3 §2): si la fila está sellada y se escriben claves de contenido,
+    // recalcular el sello y verificar que coincide. El CMS manda sobre el sello también
+    // por el panel de administración y por strapi.db.query() (los lifecycles corren en
+    // la capa de base de datos).
+    if (current && revisionAfirmaSellada(current)) {
+      const escribeContenido = Object.keys(data).some((k) => CLAVES_DE_CONTENIDO.includes(k));
+      if (escribeContenido) {
+        const filaCombinada = { ...current, ...data };
+        const claveArticulo = current.articulo?.clave || current.articulo?.attributes?.clave || null;
+        try {
+          const esperado = sellarRevision(filaCombinada, claveArticulo);
+          const almacenado = String(current.digest || '').trim();
+          if (esperado !== almacenado) {
+            const veredicto = verificarSelloRevision(current, claveArticulo);
+            throwValidation(
+              `El sello de la revisión no verifica tras escribir contenido (code: ${veredicto.code}). `
+              + 'Revise la integridad de la fila antes de modificar contenido.',
+            );
+          }
+        } catch (err: any) {
+          if (err?.message?.includes('El sello de la revisión no verifica')) throw err;
+          throwValidation(`No se pudo recalcular el sello de la revisión: ${err?.message || 'error'}`);
+        }
+      }
     }
     const articuloDocumentId = await resolveArticuloDocumentId(data, current);
     const esVigente = data.es_vigente !== undefined ? Boolean(data.es_vigente) : Boolean(current?.es_vigente);

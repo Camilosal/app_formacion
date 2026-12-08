@@ -13,7 +13,7 @@ export function sanitizeCuerpo(raw: string): string;
  */
 export const DIGEST_SCHEME: 'kh13.digest.v1';
 export const DIGEST_SCHEME_LEGACY: 'kh13.digest.v0';
-export const VERSION_CANONICALIZACION: 1;
+export const VERSION_CANONICALIZACION: 2;
 export type EsquemaDigest = 'ausente' | 'v1' | 'v0' | 'invalido';
 export type SelloErrorCode =
   | 'identidad_no_canonica' | 'numero_invalido' | 'fuentes_inestables'

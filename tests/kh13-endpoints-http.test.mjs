@@ -225,8 +225,8 @@ function buildSeedStore() {
   // VE-03: cada fila semilla que afirma estar sellada lleva su sello v1 REAL (identidad
   // canónica + numero + titulo + resumen + cuerpo + fuentes). Con un literal inventado la
   // verificación en lectura rechazaría la pieza y la suite probaría otra cosa.
-  const sello = (clave, numero, titulo, resumen, cuerpo) => sellarRevision({
-    clave, numero, titulo, resumen, cuerpo, fuentes: null,
+  const sello = (clave, numero, titulo, resumen, cuerpo, fuentes = null) => sellarRevision({
+    clave, numero, titulo, resumen, cuerpo, fuentes,
   });
   // R1/Minor-2: las filas de artículo viven aparte porque abajo se siembran con su
   // identidad canónica.
@@ -254,11 +254,11 @@ function buildSeedStore() {
     // no lo ejecutaba ningún test.
     'articulos-editoriales': articulos.map((a) => ({ ...a, clave_canonica: canonizarClaveEditorial(a.clave) })),
     'revisiones-articulo': [
-      { id: 101, documentId: 'rev-ay101-1', articulo_document_id: 'art-ay101', numero: 1, titulo: 'Artículo vigente', resumen: 'Resumen público', cuerpo: cuerpoVigente, estado: 'publicada', es_vigente: true, digest: sello('AY-101', 1, 'Artículo vigente', 'Resumen público', cuerpoVigente), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: 'Publicación inicial', lock_version: 4 },
+      { id: 101, documentId: 'rev-ay101-1', articulo_document_id: 'art-ay101', numero: 1, titulo: 'Artículo vigente', resumen: 'Resumen público', cuerpo: cuerpoVigente, estado: 'publicada', es_vigente: true, fuentes_json: [{ url: 'https://example.org/f1', titulo: 'Fuente 1' }], digest: sello('AY-101', 1, 'Artículo vigente', 'Resumen público', cuerpoVigente, [{ url: 'https://example.org/f1', titulo: 'Fuente 1' }]), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: 'Publicación inicial', lock_version: 4 },
       { id: 102, documentId: 'rev-ay102-1', articulo_document_id: 'art-ay102', numero: 1, titulo: 'Artículo en borrador', resumen: null, cuerpo: '<p>Borrador sin publicar.</p>', estado: 'borrador', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
       { id: 103, documentId: 'rev-ay103-1', articulo_document_id: 'art-ay103', numero: 1, titulo: 'Artículo publicado sin vigencia', resumen: null, cuerpo: '<p>Publicada pero ya no vigente.</p>', estado: 'publicada', es_vigente: false, digest: sello('AY-103', 1, 'Artículo publicado sin vigencia', null, '<p>Publicada pero ya no vigente.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-11-01T00:00:00.000Z', motivo: 'Reemplazada', lock_version: 3 },
       { id: 104, documentId: 'rev-ay104-1', articulo_document_id: 'art-ay104', numero: 1, titulo: 'Artículo en revisión', resumen: null, cuerpo: '<p>Listo para aprobar.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
-      { id: 105, documentId: 'rev-ay105-1', articulo_document_id: 'art-ay105', numero: 1, titulo: 'Artículo aprobado', resumen: null, cuerpo: cuerpoAprobada, estado: 'aprobada', es_vigente: false, digest: sello('AY-105', 1, 'Artículo aprobado', null, cuerpoAprobada), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobado con atestados', lock_version: 2 },
+      { id: 105, documentId: 'rev-ay105-1', articulo_document_id: 'art-ay105', numero: 1, titulo: 'Artículo aprobado', resumen: null, cuerpo: cuerpoAprobada, estado: 'aprobada', es_vigente: false, fuentes_json: [{ url: 'https://example.org/f2', titulo: 'Fuente 2' }, { url: 'https://example.org/f3', titulo: 'Fuente 3' }], digest: sello('AY-105', 1, 'Artículo aprobado', null, cuerpoAprobada, [{ url: 'https://example.org/f2', titulo: 'Fuente 2' }, { url: 'https://example.org/f3', titulo: 'Fuente 3' }]), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobado con atestados', lock_version: 2 },
       { id: 106, documentId: 'rev-ay106-1', articulo_document_id: 'art-ay106', numero: 1, titulo: 'Artículo con vigente previa (v1)', resumen: null, cuerpo: '<p>Vigente anterior.</p>', estado: 'publicada', es_vigente: true, digest: sello('AY-106', 1, 'Artículo con vigente previa (v1)', null, '<p>Vigente anterior.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 5 },
       { id: 107, documentId: 'rev-ay106-2', articulo_document_id: 'art-ay106', numero: 2, titulo: 'Artículo con vigente previa (v2)', resumen: null, cuerpo: '<p>Versión que será promovida.</p>', estado: 'aprobada', es_vigente: false, digest: sello('AY-106', 2, 'Artículo con vigente previa (v2)', null, '<p>Versión que será promovida.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
       { id: 108, documentId: 'rev-ay107-1', articulo_document_id: 'art-ay107', numero: 1, titulo: 'Artículo para rollback de auditoría', resumen: null, cuerpo: '<p>Rollback por auditoría.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
@@ -1627,6 +1627,34 @@ describe(
       fila.digest = selloV1;
       const restaurada = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
       assert.equal(restaurada.status, 200, 'verificado el sello, la pieza vuelve a servirse');
+    });
+
+    test('VE-03 (v2): alterar titulo o fuentes_json en una fila publicada también rompe el sello', async () => {
+      // La fila 101 (AY-101) tiene fuentes_json reales y está publicada+vigente.
+      const fila = revisionDe('rev-ay101-1');
+      assert.equal(fila.estado, 'publicada');
+      assert.ok(fila.fuentes_json && fila.fuentes_json.length > 0, 'semilla con fuentes_json reales');
+      assert.equal(fila.digest, selloDeFila(fila), 'semilla con sello íntegro antes del ataque');
+
+      // (1) Alterar titulo: la lectura pública debe rechazar la pieza.
+      const tituloOriginal = fila.titulo;
+      fila.titulo = 'Título alterado sin transición';
+      const alteradaTitulo = await call('flag-on', '/api/public/articulos/ayuda/articulo-vigente', {});
+      assert.equal(alteradaTitulo.status, 503, 'titulo alterado rompe el sello y la pieza no se sirve');
+      assert.equal(alteradaTitulo.data.code, 'sello_no_verificable');
+      fila.titulo = tituloOriginal;
+
+      // (2) Alterar fuentes_json: igual, la lectura pública debe rechazar.
+      const fuentesOriginal = fila.fuentes_json;
+      fila.fuentes_json = [{ url: 'https://evil.example/x' }];
+      const alteradaFuentes = await call('flag-on', '/api/public/articulos/ayuda/articulo-vigente', {});
+      assert.equal(alteradaFuentes.status, 503, 'fuentes_json alteradas rompen el sello y la pieza no se sirve');
+      assert.equal(alteradaFuentes.data.code, 'sello_no_verificable');
+      fila.fuentes_json = fuentesOriginal;
+
+      // Restaurado todo, la pieza vuelve a servirse.
+      const restaurada = await call('flag-on', '/api/public/articulos/ayuda/articulo-vigente', {});
+      assert.equal(restaurada.status, 200, 'restaurado todo, la pieza vuelve a servirse');
     });
 
     test('VE-03 la transición RECHAZA una fila cuyo sello no verifica y no muta nada (409)', async () => {

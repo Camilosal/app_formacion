@@ -70,15 +70,18 @@ export function sanitizeCuerpo(raw) {
 // autor. Son datos de workflow: cambian en transiciones legítimas y no alteran el
 // contenido. Sellarlos habría roto el sello en cada PUBLISH.
 //
-// REGLA DE WHITESPACE (reemplaza el `/\s+/g -> ' '` que destruía `<pre>`, código,
-// tablas y texto normativo). Solo se eliminan diferencias sin significado:
-//   1. `\r\n` y `\r`  -> `\n`
-//   2. espacios y tabuladores AL FINAL de cada línea (`[ \t]+$` con bandera `m`)
-//   3. 3 o más líneas en blanco consecutivas -> como máximo 2 (`\n{4,}` -> `\n\n\n`)
-//   4. `trim()` de los extremos del documento
+// REGLA DE WHITESPACE v2 (KH-13.1-R1 Task 3: la v1 borraba significado — espacios duros,
+// indentación de código, líneas en blanco dentro de <pre>/fences, NBSP/BOM/tabs en los bordes).
+// Solo se eliminan diferencias sin significado:
+//   1. Proteger como VERBATIM las regiones de código: fenced (``` ~~~) y `<pre>…</pre>`.
+//   2. Fuera de esas regiones: `\r\n`/`\r` → `\n`, colapsar >2 líneas en blanco a 2.
+//   3. No recortar espacios al final de línea, ni indentación, ni NBSP/BOM/tabs/U+2028.
+//   4. Solo se recortan saltos de línea al final del documento (`\n+$`).
 // Todo lo demás queda VERBATIM dentro de `<pre>`, de una cerca de código (```), de una
 // tabla y del flujo en línea: `a   b` y `a b` ahora sellan DISTINTO, a propósito.
 // Unicode: verbatim, sin NFC ni NFD — el sello protege los bytes autorados.
+// v1 fue una regla que borraba significado (trim, espacios duros, indentación, líneas
+// en blanco dentro de <pre>); documentado para trazabilidad, cero filas en producción.
 //
 // REGLA `null` vs AUSENTE (una sola regla, explícita): en los seis campos sellados,
 // `undefined` (columna ausente del payload) y `null` son el MISMO valor y serializan
@@ -102,7 +105,7 @@ export function sanitizeCuerpo(raw) {
 // con el mismo corpus y exige digests idénticos byte a byte: la deriva es un defecto.
 export const DIGEST_SCHEME = 'kh13.digest.v1';
 export const DIGEST_SCHEME_LEGACY = 'kh13.digest.v0';
-export const VERSION_CANONICALIZACION = 1;
+export const VERSION_CANONICALIZACION = 2;
 
 const RE_DIGEST_V1 = /^kh13\.digest\.v1:[0-9a-f]{64}$/;
 const RE_HEX64 = /^[0-9a-f]{64}$/;
@@ -134,17 +137,108 @@ export function esDigestLegacyV0(valor) {
 }
 
 /**
- * Normalización de texto del sello (regla de whitespace documentada arriba).
+ * Normalización de texto del sello (regla de whitespace documentada arriba, v2).
  * `null`/`undefined` devuelven cadena vacía; cualquier otro valor se pasa por String().
+ *
+ * v2 (KH-13.1-R1 Task 3): la regla v1 borraba significado al aplicar `trim()`, recortar
+ * espacios al final de línea (dos duros = `<br>` en CommonMark) y colapsar líneas en
+ * blanco dentro de `<pre>`/fences. La nueva regla:
+ *   1. Proteger como VERBATIM las regiones de código: fenced (``` ~~~) y `<pre>…</pre>`.
+ *   2. Fuera de esas regiones: `\r\n`/`\r` → `\n`, colapsar >2 líneas en blanco a 2.
+ *   3. No recortar espacios al final de línea, ni indentación, ni NBSP/BOM/tabs/U+2028.
+ *   4. Solo se recortan saltos de línea al final del documento (`\n+$`).
  */
 export function normalizarTextoEditorial(valor) {
   const s = valor === undefined || valor === null
     ? ''
     : (typeof valor === 'string' ? valor : String(valor));
   if (!s) return '';
-  const saltos = s.replace(/\r\n?/g, '\n');
-  const sinCola = saltos.replace(/[ \t]+$/gm, '');
-  return sinCola.replace(/\n{4,}/g, '\n\n\n').trim();
+  // Paso 1: identificar regiones verbatim y dividir en segmentos.
+  const segmentos = dividirVerbatim(s);
+  // Paso 2: procesar solo los segmentos no-verbatim.
+  const procesados = segmentos.map((seg) => {
+    if (seg.verbatim) return seg.text;
+    let t = seg.text.replace(/\r\n?/g, '\n');
+    t = t.replace(/\n{4,}/g, '\n\n\n');
+    return t;
+  });
+  // Paso 3: reensamblar.
+  let resultado = procesados.join('');
+  // Paso 4: recortar solo saltos de línea al final del documento.
+  resultado = resultado.replace(/\n+$/, '');
+  return resultado;
+}
+
+/**
+ * Divide un texto en segmentos verbatim ( `<pre>…</pre>` y cercas de código ``` ~~~ )
+ * y no-verbatim. Los segmentos verbatim se devuelven tal cual; el llamador decide qué
+ * normalización aplicar fuera de ellos.
+ */
+function dividirVerbatim(s) {
+  // Regiones <pre>...</pre> (HTML no permite <pre> anidados; el primer </pre> cierra).
+  const regionesPre = [];
+  const preRe = /<pre[^>]*>[\s\S]*?<\/pre>/gi;
+  let m;
+  while ((m = preRe.exec(s)) !== null) {
+    regionesPre.push([m.index, m.index + m[0].length]);
+  }
+  // Regiones de cercas de código (``` o ~~~).
+  const regionesCerca = [];
+  const lineRe = /[^\r\n]*(?:\r\n|\r|\n)?/g;
+  const lineas = [];
+  let lm;
+  while ((lm = lineRe.exec(s)) !== null) {
+    if (lm[0] === '' && lm.index >= s.length) break;
+    lineas.push({ text: lm[0], start: lm.index, end: lm.index + lm[0].length });
+  }
+  let enCerca = false;
+  let marcadorCerca = '';
+  let inicioCerca = -1;
+  for (const linea of lineas) {
+    const sinSalto = linea.text.replace(/(?:\r\n|\r|\n)$/, '');
+    if (enCerca) {
+      const cierre = sinSalto.match(/^\s{0,3}(`{3,}|~{3,})\s*$/);
+      if (cierre && cierre[1][0] === marcadorCerca) {
+        regionesCerca.push([inicioCerca, linea.end]);
+        enCerca = false;
+        marcadorCerca = '';
+      }
+    } else {
+      const apertura = sinSalto.match(/^\s{0,3}(`{3,}|~{3,})/);
+      if (apertura) {
+        enCerca = true;
+        marcadorCerca = apertura[1][0];
+        inicioCerca = linea.start;
+      }
+    }
+  }
+  if (enCerca) {
+    regionesCerca.push([inicioCerca, s.length]);
+  }
+  // Fusionar y ordenar todas las regiones verbatim.
+  const todas = [...regionesPre, ...regionesCerca].sort((a, b) => a[0] - b[0]);
+  const fusionadas = [];
+  for (const region of todas) {
+    if (fusionadas.length > 0 && region[0] < fusionadas[fusionadas.length - 1][1]) {
+      fusionadas[fusionadas.length - 1][1] = Math.max(fusionadas[fusionadas.length - 1][1], region[1]);
+    } else {
+      fusionadas.push([region[0], region[1]]);
+    }
+  }
+  // Construir segmentos.
+  const segmentos = [];
+  let pos = 0;
+  for (const [inicio, fin] of fusionadas) {
+    if (inicio > pos) {
+      segmentos.push({ text: s.slice(pos, inicio), verbatim: false });
+    }
+    segmentos.push({ text: s.slice(inicio, fin), verbatim: true });
+    pos = fin;
+  }
+  if (pos < s.length) {
+    segmentos.push({ text: s.slice(pos), verbatim: false });
+  }
+  return segmentos;
 }
 
 /** Forma canónica del texto de `cuerpo` usada por el sello v1. */
@@ -207,11 +301,22 @@ export function canonizarJsonSeguro(valor, camino = 'sello', vistos = new Set())
   }
 }
 
-/** Numero del sello: entero explícito o nada (falla cerrado). */
+/** Numero del sello: entero seguro explícito o nada (falla cerrado). */
 function canonizarNumeroSello(numero) {
-  if (typeof numero === 'number' && Number.isInteger(numero)) return numero;
-  if (typeof numero === 'string' && /^-?\d+$/.test(numero.trim())) return Number(numero.trim());
-  throw new SelloRevisionError('numero_invalido', `numero debe ser entero para sellar (llegó ${numero === undefined ? 'ausente' : JSON.stringify(numero)})`);
+  if (typeof numero === 'number') {
+    if (!Number.isSafeInteger(numero)) {
+      throw new SelloRevisionError('numero_invalido', `numero debe ser entero seguro para sellar (llegó ${numero === undefined ? 'ausente' : String(numero)})`);
+    }
+    return numero;
+  }
+  if (typeof numero === 'string' && /^-?\d+$/.test(numero.trim())) {
+    const n = Number(numero.trim());
+    if (!Number.isSafeInteger(n)) {
+      throw new SelloRevisionError('numero_invalido', `numero debe ser entero seguro para sellar (llegó ${numero === undefined ? 'ausente' : String(numero)})`);
+    }
+    return n;
+  }
+  throw new SelloRevisionError('numero_invalido', `numero debe ser entero seguro para sellar (llegó ${numero === undefined ? 'ausente' : String(numero)})`);
 }
 
 /** Texto del sello: `null`/ausente son el mismo valor; `""` es un valor escrito. */

@@ -87,7 +87,17 @@ export const POST: APIRoute = async ({ request, params }) => {
     // titulo, resumen, cuerpo, fuentes), no solo el cuerpo. Si la canonicalización falla,
     // la aprobación FALLA CERRADO: un sello parcial sería peor que ninguno.
     if (accion === 'APPROVE') {
-      if (String(rev.digest || '').trim()) {
+      // VE-03 (Task 3 §3): si la fila ya tiene un sello v1, verificar antes de re-sellar.
+      // APPROVE sigue siendo la vía de reparación (re-sella encima), pero ahora el aviso
+      // distingue «reparación de fila legada» de «el sello estaba roto».
+      if (esquemaDigest(rev.digest) === 'v1') {
+        const selloPrevio = verificarSelloRevision(rev, clave);
+        if (!selloPrevio.ok) {
+          console.warn('[kh13][transicion] APPROVE re-sella una fila con sello v1 que no verifica', {
+            revision: id, code: selloPrevio.code, esquema_previo: 'v1',
+          });
+        }
+      } else if (String(rev.digest || '').trim()) {
         console.warn('[kh13][transicion] se re-sella una revisión que ya traía digest', {
           revision: id, esquema_previo: esquemaDigest(rev.digest),
         });
@@ -108,6 +118,24 @@ export const POST: APIRoute = async ({ request, params }) => {
     if (accion === 'PUBLISH') {
       patch.aprobador = auth.session.username;
       patch.publicada_at = new Date().toISOString();
+      // VE-03 (Task 3 §4): una fila publicada nunca puede quedar sin sello verificable.
+      // Si el sello no es v1 y es calculable, calcularlo en el mismo patch. Si no es
+      // calculable, la transición falla cerrada con 409.
+      const esquemaActual = esquemaDigest(rev.digest);
+      if (esquemaActual !== 'v1') {
+        try {
+          patch.digest = sellarRevision(rev, clave);
+        } catch (err: any) {
+          console.error('[kh13][transicion] PUBLISH: sello no calculable, falla cerrada', {
+            revision: id, error: err?.message || 'error', code: err?.code || 'sello_no_calculable',
+          });
+          return opJson({
+            ok: false,
+            code: err?.code === 'identidad_no_canonica' ? 'identidad_no_canonica' : 'sello_no_calculable',
+            error: `No se puede publicar sin sello íntegro: ${err?.message || 'canonicalización rechazada'}`,
+          }, 409);
+        }
+      }
     }
     // Archivar la vigente la retira en el mismo paso (spec §4 paso 7); es_vigente es mutable.
     if (accion === 'ARCHIVE') patch.es_vigente = false;

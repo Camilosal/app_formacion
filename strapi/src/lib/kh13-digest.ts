@@ -26,11 +26,11 @@
  * No se sella: estado, es_vigente, aprobador, publicada_at, motivo, lock_version, autor.
  * Son workflow; cambiarían el sello en transiciones legítimas.
  *
- * Regla de whitespace (solo diferencias sin significado):
- *   1. `\r\n` y `\r` -> `\n`
- *   2. espacios/tabuladores al final de cada línea (`[ \t]+$` con `m`)
- *   3. 3+ líneas en blanco consecutivas -> como máximo 2 (`\n{4,}` -> `\n\n\n`)
- *   4. `trim()` del documento
+ * Regla de whitespace v2 (KH-13.1-R1 Task 3: la v1 borraba significado):
+ *   1. Proteger como VERBATIM las regiones de código: fenced (``` ~~~) y `<pre>…</pre>`.
+ *   2. Fuera de esas regiones: `\r\n`/`\r` -> `\n`, colapsar >2 líneas en blanco a 2.
+ *   3. No recortar espacios al final de línea, ni indentación, ni NBSP/BOM/tabs/U+2028.
+ *   4. Solo se recortan saltos de línea al final del documento (`\n+$`).
  * El resto queda VERBATIM: dentro de `<pre>`, de una cerca de código, de una tabla y del
  * flujo en línea. Unicode sin NFC/NFD.
  *
@@ -49,7 +49,7 @@ import { createHash } from 'node:crypto';
 
 export const DIGEST_SCHEME: 'kh13.digest.v1' = 'kh13.digest.v1';
 export const DIGEST_SCHEME_LEGACY: 'kh13.digest.v0' = 'kh13.digest.v0';
-export const VERSION_CANONICALIZACION: 1 = 1;
+export const VERSION_CANONICALIZACION: 2 = 2;
 
 // Misma regla de identidad que el validador de la app (src/lib/kh13-editorial-taxonomia.mjs:24)
 // y que el lifecycle de `articulo-editorial`: la copia literal la vigila una guarda estática.
@@ -127,13 +127,84 @@ export function esDigestLegacyV0(valor: unknown): boolean {
   return esquemaDigest(valor) === 'v0';
 }
 
-/** Normalización de texto del sello (regla de whitespace del encabezado). */
+/** Normalización de texto del sello (regla v2: verbatim-aware, documentada en el encabezado). */
 export function normalizarTextoEditorial(valor: unknown): string {
   const s = valor === undefined || valor === null ? '' : (typeof valor === 'string' ? valor : String(valor));
   if (!s) return '';
-  const saltos = s.replace(/\r\n?/g, '\n');
-  const sinCola = saltos.replace(/[ \t]+$/gm, '');
-  return sinCola.replace(/\n{4,}/g, '\n\n\n').trim();
+  const segmentos = dividirVerbatim(s);
+  const procesados = segmentos.map((seg) => {
+    if (seg.verbatim) return seg.text;
+    let t = seg.text.replace(/\r\n?/g, '\n');
+    t = t.replace(/\n{4,}/g, '\n\n\n');
+    return t;
+  });
+  let resultado = procesados.join('');
+  resultado = resultado.replace(/\n+$/, '');
+  return resultado;
+}
+
+/** Divide un texto en segmentos verbatim (<pre> y cercas) y no-verbatim. */
+function dividirVerbatim(s: string): Array<{ text: string; verbatim: boolean }> {
+  const regionesPre: Array<[number, number]> = [];
+  const preRe = /<pre[^>]*>[\s\S]*?<\/pre>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = preRe.exec(s)) !== null) {
+    regionesPre.push([m.index, m.index + m[0].length]);
+  }
+  const regionesCerca: Array<[number, number]> = [];
+  const lineRe = /[^\r\n]*(?:\r\n|\r|\n)?/g;
+  const lineas: Array<{ text: string; start: number; end: number }> = [];
+  let lm: RegExpExecArray | null;
+  while ((lm = lineRe.exec(s)) !== null) {
+    if (lm[0] === '' && lm.index >= s.length) break;
+    lineas.push({ text: lm[0], start: lm.index, end: lm.index + lm[0].length });
+  }
+  let enCerca = false;
+  let marcadorCerca = '';
+  let inicioCerca = -1;
+  for (const linea of lineas) {
+    const sinSalto = linea.text.replace(/(?:\r\n|\r|\n)$/, '');
+    if (enCerca) {
+      const cierre = sinSalto.match(/^\s{0,3}(`{3,}|~{3,})\s*$/);
+      if (cierre && cierre[1][0] === marcadorCerca) {
+        regionesCerca.push([inicioCerca, linea.end]);
+        enCerca = false;
+        marcadorCerca = '';
+      }
+    } else {
+      const apertura = sinSalto.match(/^\s{0,3}(`{3,}|~{3,})/);
+      if (apertura) {
+        enCerca = true;
+        marcadorCerca = apertura[1][0];
+        inicioCerca = linea.start;
+      }
+    }
+  }
+  if (enCerca) {
+    regionesCerca.push([inicioCerca, s.length]);
+  }
+  const todas = [...regionesPre, ...regionesCerca].sort((a, b) => a[0] - b[0]);
+  const fusionadas: Array<[number, number]> = [];
+  for (const region of todas) {
+    if (fusionadas.length > 0 && region[0] < fusionadas[fusionadas.length - 1][1]) {
+      fusionadas[fusionadas.length - 1][1] = Math.max(fusionadas[fusionadas.length - 1][1], region[1]);
+    } else {
+      fusionadas.push([region[0], region[1]]);
+    }
+  }
+  const segmentos: Array<{ text: string; verbatim: boolean }> = [];
+  let pos = 0;
+  for (const [inicio, fin] of fusionadas) {
+    if (inicio > pos) {
+      segmentos.push({ text: s.slice(pos, inicio), verbatim: false });
+    }
+    segmentos.push({ text: s.slice(inicio, fin), verbatim: true });
+    pos = fin;
+  }
+  if (pos < s.length) {
+    segmentos.push({ text: s.slice(pos), verbatim: false });
+  }
+  return segmentos;
 }
 
 /** JSON canónico estricto: claves ordenadas, arreglos en su orden, nada ambiguo. */
@@ -178,9 +249,20 @@ export function canonizarJsonSeguro(valor: unknown, camino = 'sello', vistos = n
 }
 
 function canonizarNumeroSello(numero: unknown): number {
-  if (typeof numero === 'number' && Number.isInteger(numero)) return numero;
-  if (typeof numero === 'string' && /^-?\d+$/.test(numero.trim())) return Number(numero.trim());
-  throw errorSello('numero_invalido', `numero debe ser entero para sellar (llegó ${numero === undefined ? 'ausente' : String(numero)})`);
+  if (typeof numero === 'number') {
+    if (!Number.isSafeInteger(numero)) {
+      throw errorSello('numero_invalido', `numero debe ser entero seguro para sellar (llegó ${numero === undefined ? 'ausente' : String(numero)})`);
+    }
+    return numero;
+  }
+  if (typeof numero === 'string' && /^-?\d+$/.test(numero.trim())) {
+    const n = Number(numero.trim());
+    if (!Number.isSafeInteger(n)) {
+      throw errorSello('numero_invalido', `numero debe ser entero seguro para sellar (llegó ${numero === undefined ? 'ausente' : String(numero)})`);
+    }
+    return n;
+  }
+  throw errorSello('numero_invalido', `numero debe ser entero seguro para sellar (llegó ${numero === undefined ? 'ausente' : String(numero)})`);
 }
 
 function canonizarTextoSello(valor: unknown): string | null {

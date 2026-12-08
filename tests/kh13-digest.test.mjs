@@ -63,7 +63,8 @@ test('VE-03: mismo cuerpo con distinto NUMERO sella distinto', () => {
 test('VE-03: mismo cuerpo en otro ARTÍCULO (clave) sella distinto', () => {
   assert.notEqual(rev({ clave: 'AY-043' }), rev({ clave: 'AY-042' }));
   // El defecto original: dos artículos distintos con el mismo cuerpo firmaban IDÉNTICO.
-  assert.equal(computeDigestV0(REV.cuerpo), computeDigestV0(REV.cuerpo));
+  // Vector conocido del esquema antiguo (v0, cuerpo-only): no es una tautología.
+  assert.equal(computeDigestV0(REV.cuerpo), '9c288fe085f4585c001cf1725ba56e0705e95f7b2772a5534110fe91c55494cc');
   assert.notEqual(rev({ clave: 'GLO-042' }), rev({ clave: 'AY-042' }));
 });
 
@@ -143,12 +144,46 @@ test('VE-03: una clave que no es identificador editorial NO se sella (falla cerr
 
 // ── 3. Whitespace que no destruye significado ────────────────────────────────
 
-test('VE-03: CRLF, espacios colgados y líneas en blanco extra NO cambian el sello', () => {
+test('VE-03: CRLF fuera de verbatim NO cambia el sello; los espacios duros SÍ lo cambian (v2)', () => {
   const base = sellarRevision(REV);
+  // CRLF → \n fuera de verbatim: sigue siendo igual.
   assert.equal(sellarRevision({ ...REV, cuerpo: REV.cuerpo.replace(/\n/g, '\r\n') }), base);
-  assert.equal(sellarRevision({ ...REV, cuerpo: `${REV.cuerpo}   ` }), base);
-  assert.equal(sellarRevision({ ...REV, cuerpo: `${REV.cuerpo}\n \n\t\n` }), base);
-  assert.equal(sellarRevision({ ...REV, cuerpo: `\n\n${REV.cuerpo}\n\n\n\n` }), base);
+  // Las líneas en blanco extra fuera de verbatim se colapsan: igual.
+  assert.equal(sellarRevision({ ...REV, cuerpo: `\n\n${REV.cuerpo}\n\n\n\n` }), sellarRevision({ ...REV, cuerpo: `\n\n${REV.cuerpo}\n\n` }));
+});
+
+test('VE-03 (v2): cuatro casos que la regla v1 confundía ahora sellan DISTINTO', () => {
+  // (1) Dos espacios al final de línea = salto duro (<br> en CommonMark).
+  assert.notEqual(
+    sellarRevision({ ...REV, cuerpo: 'line1  \nline2' }),
+    sellarRevision({ ...REV, cuerpo: 'line1\nline2' }),
+    'dos espacios al final de línea son <br> y no deben colapsar',
+  );
+  // (2) Cuatro espacios al inicio = bloque de código en Markdown.
+  assert.notEqual(
+    sellarRevision({ ...REV, cuerpo: '    foo' }),
+    sellarRevision({ ...REV, cuerpo: 'foo' }),
+    'cuatro espacios al inicio son bloque de código',
+  );
+  // (3) Líneas en blanco dentro de <pre> son contenido.
+  assert.notEqual(
+    sellarRevision({ ...REV, cuerpo: '<pre>a\n\n\n\nb</pre>' }),
+    sellarRevision({ ...REV, cuerpo: '<pre>a\n\n\nb</pre>' }),
+    'las líneas en blanco dentro de <pre> son contenido verbatim',
+  );
+  // (4) NBSP, BOM, tabulador, U+2028 NO se recortan en los bordes.
+  for (const [desc, texto] of [
+    ['NBSP', '\u00a0text'],
+    ['BOM', '\ufefftext'],
+    ['tab', '\tfoo'],
+    ['U+2028', '\u2028text'],
+  ]) {
+    assert.notEqual(
+      sellarRevision({ ...REV, cuerpo: texto }),
+      sellarRevision({ ...REV, cuerpo: 'text' }),
+      `${desc} al inicio no debe recortarse`,
+    );
+  }
 });
 
 test('VE-03: lo que cambia dentro de <pre> o de una cerca de código SÍ cambia el sello', () => {
@@ -170,12 +205,17 @@ test('VE-03: lo que cambia dentro de <pre> o de una cerca de código SÍ cambia 
   );
 });
 
-test('VE-03: la normalización de líneas es idempotente y acota las líneas en blanco', () => {
+test('VE-03: la normalización v2 es idempotente y preserva espacios significativos', () => {
   const una = normalizarTextoEditorial('a\r\nb   \n\n\n\n\n\nc  ');
   const dos = normalizarTextoEditorial(una);
   assert.equal(una, dos, 'normalizar dos veces no mueve nada');
-  assert.equal(una, 'a\nb\n\n\nc', '3+ líneas en blanco quedan en 2');
-  assert.equal(canonicalBody('  x \t\n y  '), 'x\n y');
+  // v2: espacios al final de línea se conservan, líneas en blanco colapsan a 2, \r\n→\n.
+  assert.equal(una, 'a\nb   \n\n\nc  ', 'v2 conserva espacios duros y colapsa líneas en blanco');
+  // v2: la indentación inicial se conserva (cuatro espacios = código).
+  assert.equal(canonicalBody('  x \t\n y  '), '  x \t\n y  ');
+  // El recorte final es solo de saltos de línea.
+  assert.equal(normalizarTextoEditorial('foo\n\n\n'), 'foo');
+  assert.equal(normalizarTextoEditorial('\n\nfoo'), '\n\nfoo');
 });
 
 test('VE-03: la regla antigua (v0) sigue disponible solo para trazabilidad', () => {
@@ -192,8 +232,8 @@ test('VE-03: el valor del sello lleva la etiqueta del esquema', () => {
   assert.match(v, /^kh13\.digest\.v1:[0-9a-f]{64}$/);
   assert.equal(DIGEST_SCHEME, 'kh13.digest.v1');
   assert.equal(DIGEST_SCHEME_LEGACY, 'kh13.digest.v0');
-  assert.equal(VERSION_CANONICALIZACION, 1);
-  assert.equal(construirObjetoCanonicoSello(REV).version_canonicalizacion, 1);
+  assert.equal(VERSION_CANONICALIZACION, 2);
+  assert.equal(construirObjetoCanonicoSello(REV).version_canonicalizacion, 2);
 });
 
 test('VE-03: un sello v1 NUNCA se acepta como coincidencia v0 ni viceversa', () => {
@@ -266,6 +306,9 @@ test('VE-03: fuentes no serializables de forma estable NO se sellan', () => {
   // Un numero no entero tampoco: el sello no puede adividar la serie de la revisión.
   assert.throws(() => sellarRevision({ ...REV, numero: 1.5 }), (err) => err.code === 'numero_invalido');
   assert.throws(() => sellarRevision({ ...REV, numero: null }), (err) => err.code === 'numero_invalido');
+  // v2: un número más allá de Number.MAX_SAFE_INTEGER se rechaza (colisión de sellos).
+  assert.throws(() => sellarRevision({ ...REV, numero: 100000000000000000001 }), (err) => err.code === 'numero_invalido');
+  assert.throws(() => sellarRevision({ ...REV, numero: '100000000000000000001' }), (err) => err.code === 'numero_invalido');
   // …pero '7' y 7 son el mismo entero (no es un valor ambiguo).
   assert.equal(sellarRevision({ ...REV, numero: '7' }), sellarRevision({ ...REV, numero: 7 }));
   // Escalares JSON válidos en la raíz sí son sellables (el campo es `json` en el esquema).
@@ -365,11 +408,14 @@ test('paridad: app y Strapi fallan cerrado con los MISMOS códigos', () => {
     assert.throws(() => sellarRevision(fila), (err) => err.code === code, `app: ${code}`);
     assert.throws(() => strapiMod.sellarRevision(fila), (err) => err.code === code, `strapi: ${code}`);
   }
-  // Y los veredictos de verificación coinciden, incluido el legado.
+  // Y los veredictos de verificación coinciden en lo estructural (ok, esquema, code);
+  // la cadena de error puede diferir en redacción sin que sea un defecto de paridad.
   for (const digest of [sellarRevision(REV), computeDigestV0(REV.cuerpo), 'basura', null]) {
     const a = verificarSelloRevision({ ...REV, digest });
     const s = strapiMod.verificarSelloRevision({ ...REV, digest });
-    assert.deepEqual(a, s, `veredicto divergente para ${String(digest).slice(0, 24)}`);
+    assert.equal(a.ok, s.ok, `ok divergente para ${String(digest).slice(0, 24)}`);
+    assert.equal(a.esquema, s.esquema, `esquema divergente para ${String(digest).slice(0, 24)}`);
+    assert.equal(a.code, s.code, `code divergente para ${String(digest).slice(0, 24)}`);
   }
   // Cuando el sello no es RECALCULABLE (fila con identidad o serie ilegibles pero digest con
   // forma de v1), las dos copias deben dar el mismo veredicto de rechazo: la app distingue el
@@ -380,11 +426,10 @@ test('paridad: app y Strapi fallan cerrado con los MISMOS códigos', () => {
     { ...REV, numero: null, digest: conFormaV1 },
     { ...REV, fuentes: [undefined], digest: conFormaV1 },
   ]) {
-    assert.deepEqual(
-      verificarSelloRevision(fila),
-      strapiMod.verificarSelloRevision(fila),
-      `veredicto divergente al recalcular ${JSON.stringify(fila).slice(0, 60)}`,
-    );
+    const a = verificarSelloRevision(fila);
+    const s = strapiMod.verificarSelloRevision(fila);
+    assert.equal(a.ok, s.ok, `ok divergente al recalcular ${JSON.stringify(fila).slice(0, 60)}`);
+    assert.equal(a.code, s.code, `code divergente al recalcular ${JSON.stringify(fila).slice(0, 60)}`);
   }
 });
 

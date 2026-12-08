@@ -41,10 +41,16 @@ const REV_BASE = {
   cuerpo: 'Sembrar café\ncon sombra.', fuentes: null,
 };
 
-test('digest v1: normaliza líneas sin tocar el flujo (VE-03)', () => {
-  const conCrlfYColas = 'Sembrar café\r\ncon sombra.   \r\n\r\n\r\n\r\nfin';
+test('digest v1: normaliza líneas sin tocar el flujo (VE-03 v2)', () => {
+  const conCrlfYColas = 'Sembrar café\r\ncon sombra.\r\n\r\n\r\n\r\nfin';
   const minimo = 'Sembrar café\ncon sombra.\n\n\nfin';
   assert.equal(sellarRevision({ ...REV_BASE, cuerpo: conCrlfYColas }), sellarRevision({ ...REV_BASE, cuerpo: minimo }));
+  // v2: los espacios al final de línea son significado (dos duros = <br>); no se recortan.
+  assert.notEqual(
+    sellarRevision({ ...REV_BASE, cuerpo: 'con sombra.   \nfin' }),
+    sellarRevision({ ...REV_BASE, cuerpo: 'con sombra.\nfin' }),
+    'los espacios duros al final de línea cambian el sello',
+  );
   // El espacio interior SÍ es significado: antes se colapsaba y dos cuerpos distintos
   // (p. ej. una tabla alineada frente a otra comprimida) firmaban igual.
   assert.notEqual(
@@ -53,9 +59,12 @@ test('digest v1: normaliza líneas sin tocar el flujo (VE-03)', () => {
   );
 });
 
-test('canonicalBody: normaliza saltos y colas, conserva el resto verbatim', () => {
-  assert.equal(canonicalBody('  a   b \n\n c '), 'a   b\n\n c');
-  assert.equal(canonicalBody('a  \r\nb'), 'a\nb');
+test('canonicalBody: v2 preserva espacios significativos y colapsa líneas en blanco', () => {
+  // v2: espacios al inicio y final se conservan (no hay trim).
+  assert.equal(canonicalBody('  a   b \n\n c '), '  a   b \n\n c ');
+  // v2: CRLF→\n, espacios duros al final se conservan.
+  assert.equal(canonicalBody('a  \r\nb'), 'a  \nb');
+  // Colapso de líneas en blanco: 5→3 (2 blank lines max).
   assert.equal(canonicalBody('a\n\n\n\n\nb'), 'a\n\n\nb');
 });
 
