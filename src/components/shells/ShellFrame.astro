@@ -42,9 +42,22 @@ const isApp = shell === 'operations' || shell === 'learning';
   <main id="main-content" tabindex="-1" class="min-w-0 flex-1"><slot /></main>
 </div>
 {shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-16 border-t border-[var(--color-border)] bg-[var(--color-surface-raised)]">
-  <div class="ui-container flex flex-col justify-between gap-5 py-8 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center">
+  <div class="ui-container flex flex-col justify-between gap-5 py-8 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-start">
     <div><p class="font-semibold text-[var(--color-text)]">Conocimiento abierto, aplicación real.</p><p class="mt-1">Ecosistema Iwagé · Formación para campo, taller y territorio.</p></div>
-    <nav class="flex flex-wrap gap-1" aria-label="Enlaces del pie"><a href="/explorar" class="inline-flex min-h-11 items-center px-2 hover:underline">Explorar</a><a href="/portafolio" class="inline-flex min-h-11 items-center px-2 hover:underline">Portafolio</a><a href="/comunidad" class="inline-flex min-h-11 items-center px-2 hover:underline">Comunidad</a>{links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a>}</nav>
+    <nav class="flex flex-col gap-3" aria-label="Enlaces del pie">
+      <div class="flex flex-wrap gap-1">
+        <a href="/explorar" class="inline-flex min-h-11 items-center px-2 hover:underline">Explorar</a>
+        <a href="/portafolio" class="inline-flex min-h-11 items-center px-2 hover:underline">Portafolio</a>
+        <a href="/comunidad" class="inline-flex min-h-11 items-center px-2 hover:underline">Comunidad</a>
+        {links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a>}
+      </div>
+      <div class="flex flex-wrap gap-1 border-t border-[var(--color-border)] pt-3">
+        <a href="/ayuda" class="inline-flex min-h-11 items-center px-2 hover:underline">Ayuda</a>
+        <a href="/confianza" class="inline-flex min-h-11 items-center px-2 hover:underline">Confianza</a>
+        <a href="/nosotros" class="inline-flex min-h-11 items-center px-2 hover:underline">Nosotros</a>
+        <a href="/contacto" class="inline-flex min-h-11 items-center px-2 hover:underline">Contacto</a>
+      </div>
+    </nav>
   </div>
 </footer>}
 <script is:inline>

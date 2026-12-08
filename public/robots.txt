@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /operacion/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /mi-aprendizaje/
+Disallow: /aula/
+
+Sitemap: https://formacion.iwage.co/sitemap.xml

@@ -1,5 +1,6 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
 import { strapiFetch } from '../../lib/strapi';
 
 const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
@@ -26,9 +27,9 @@ if (publicEnabled) {
 ---
 
 <PortalLayout title="Centro de Confianza">
-  <div class="mx-auto max-w-4xl px-4 py-8">
-    <header class="mb-8">
-      <h1 class="text-3xl font-bold text-[var(--color-text)]">Centro de Confianza</h1>
+  <Container class="px-4 py-8 space-y-8">
+    <header>
+      <h1 class="ui-title">Centro de Confianza</h1>
       <p class="mt-2 text-[var(--color-text-muted)]">
         Transparencia, políticas y compromisos de la plataforma de formación.
       </p>
@@ -54,7 +55,7 @@ if (publicEnabled) {
             href={`/confianza/${art.slug}`}
             class="group block rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition hover:border-[var(--color-primary)] hover:shadow-md"
           >
-            <h2 class="text-lg font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)]">
+            <h2 class="ui-card-title group-hover:text-[var(--color-primary)]">
               {art.titulo}
             </h2>
             {art.resumen && (
@@ -64,5 +65,5 @@ if (publicEnabled) {
         ))}
       </div>
     )}
-  </div>
+  </Container>
 </PortalLayout>

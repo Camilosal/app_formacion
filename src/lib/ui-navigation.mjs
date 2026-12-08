@@ -29,6 +29,9 @@ function publicNavigation(currentPath, currentSearch, hasPortalSession) {
     item('Explorar', '/explorar', { active: isActive('/explorar', currentPath) }),
     item('Portafolio', '/portafolio', { active: isActive('/portafolio', currentPath) }),
     item('Comunidad', '/comunidad', { active: isActive('/comunidad', currentPath) }),
+    item('Ayuda', '/ayuda', { active: isActive('/ayuda', currentPath) }),
+    item('Confianza', '/confianza', { active: isActive('/confianza', currentPath) }),
+    item('Nosotros', '/nosotros', { active: isActive('/nosotros', currentPath) }),
   ];
   const cta = hasPortalSession
     ? item('Mi aprendizaje', '/mi-aprendizaje', { variant: 'primary' })
