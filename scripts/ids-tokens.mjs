@@ -83,6 +83,7 @@ export const RUNTIME = {
 
   '--color-image-backdrop': '#0c1f16',
   '--color-on-image': '#ffffff',
+  '--color-overlay': 'var(--forest-950)',
   '--hero-scrim-strong': '0.86',
   '--hero-scrim-soft': '0.34',
 
@@ -181,7 +182,7 @@ export const BLOQUES = [
   ['Semántica de superficie, texto y borde', ['--color-surface', '--color-surface-raised', '--color-surface-muted', '--color-text', '--color-text-muted', '--color-border', '--color-border-control']],
   ['Semántica de marca: indirectores que el tema por marca resuelve en la solicitud', ['--color-brand', '--color-brand-hover', '--color-on-brand', '--color-brand-soft', '--color-brand-border', '--color-accent', '--color-focus']],
   ['Semántica de estado', ['--color-success', '--color-success-soft', '--color-warning', '--color-warning-soft', '--color-danger', '--color-danger-soft', '--color-info', '--color-info-soft']],
-  ['Capa de imagen: el tinte sólido garantiza texto legible aunque la foto no cargue', ['--color-image-backdrop', '--color-on-image', '--hero-scrim-strong', '--hero-scrim-soft']],
+  ['Capa de imagen: el tinte sólido garantiza texto legible aunque la foto no cargue', ['--color-image-backdrop', '--color-on-image', '--color-overlay', '--hero-scrim-strong', '--hero-scrim-soft']],
   ['Tipografía: Fraunces/Manrope primero, reserva del sistema mientras no se provean los webfonts', ['--font-sans', '--font-display', '--text-xs', '--text-sm', '--text-base', '--text-lg', '--text-xl', '--text-2xl', '--text-3xl', '--text-4xl', '--text-5xl', '--text-6xl']],
   ['Escala de espacio', ['--space-1', '--space-2', '--space-3', '--space-4', '--space-5', '--space-6', '--space-7', '--space-8']],
   ['Ancho de hoja: --container-page es el de la página de inicio y las fichas lo heredan', ['--container-sm', '--container-md', '--container-lg', '--container-xl', '--container-page']],
@@ -324,6 +325,7 @@ export const PARES_CONTRASTE = [
   ['--color-danger', '--color-danger-soft', 4.5, 'estado error'],
   ['--color-danger', '--color-surface-raised', 4.5, 'mensaje de error de campo sobre tarjeta (6.57:1)'],
   ['--white', '--color-danger', 4.5, 'etiqueta del botón de acción destructiva (6.57:1)'],
+  ['--color-text-muted', '--color-surface-raised', 4.5, 'descripción del diálogo y pestaña inactiva sobre la tarjeta (5.57:1)'],
   ['--color-info', '--color-info-soft', 4.5, 'estado información'],
   ['--color-on-image', '--color-image-backdrop', 4.5, 'texto sobre la capa de imagen'],
   // Dos bordes distintos, dos deberes distintos: --color-border-control delimita un control (1.4.11

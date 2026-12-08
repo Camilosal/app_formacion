@@ -1,0 +1,120 @@
+---
+// HU-03-02 · B07 Tabs.
+//
+// Las dos pestañas del portal (ficha de recurso y ficha de ruta) estaban escritas a mano y les
+// faltaba lo que WAI-ARIA pide: tabindex errante, flechas, Home/End y paneles que digan de qué
+// pestaña vienen. Además cada página repetía arrays de clases para pintar el estado activo, así que
+// cambiar de pestaña movía utilidades de Tailwind en vez de leer aria-selected. Aquí el estado vive
+// en el atributo y el CSS lo pinta: el script solo mueve selección, foco y visibilidad.
+//
+// El panel se busca por aria-controls, que ARIA ya exige, y no por una convención de nombres: las
+// fichas tienen ids y data-atributos que otras pruebas y enlaces usan (panel-mapa, data-ficha-panel),
+// así que la primitiva se adapta a ellos en lugar de renombrarlos.
+//
+// Si el panel indicado no existe, la pestaña NO se activa: marcar una vista sin contenido deja una
+// pestaña activa y una pantalla vacía, que es peor que no reaccionar.
+//
+// La otra mitad de B07, el disclosure, ya está resuelta por la plataforma: 20 usos de
+// <details>/<summary> en 13 archivos .astro. No se escribe primitiva propia para lo que HTML hace solo.
+interface Props {
+  grupo: string;
+  etiqueta: string;
+  items: Array<{ id: string; etiqueta: string; panel: string; tab?: string; contador?: number | string }>;
+  activo?: string;
+  sincroniza?: string;
+  atributo?: string;
+  class?: string;
+  [key: string]: any;
+}
+const { grupo, etiqueta, items, activo, sincroniza, atributo, class: className = '', ...attrs } = Astro.props;
+const seleccionada = items.some((item) => item.id === activo) ? activo : items[0]?.id;
+const idTab = (item: { id: string; tab?: string }) => item.tab || `${grupo}-tab-${item.id}`;
+---
+<div
+  role="tablist"
+  aria-label={etiqueta}
+  data-tabs={grupo}
+  data-tabs-sincroniza={sincroniza}
+  class={`ui-tablist ${className}`}
+  {...attrs}
+>
+  {items.map((item) => (
+    <button
+      type="button"
+      role="tab"
+      {...(atributo ? { [`data-${atributo}-tab`]: item.id } : {})}
+      id={idTab(item)}
+      data-tab={item.id}
+      aria-selected={item.id === seleccionada ? 'true' : 'false'}
+      aria-controls={item.panel}
+      tabindex={item.id === seleccionada ? 0 : -1}
+      class="ui-tab"
+    >
+      <span>{item.etiqueta}</span>
+      {item.contador !== undefined && <span class="ui-tab__contador">{item.contador}</span>}
+    </button>
+  ))}
+</div>
+
+<script>
+  function pestanas(lista: Element) {
+    return Array.from(lista.querySelectorAll<HTMLElement>('[role="tab"]'));
+  }
+
+  function panelDe(tab: Element) {
+    const id = tab.getAttribute('aria-controls') || '';
+    return id ? document.getElementById(id) : null;
+  }
+
+  function activar(tab: HTMLElement) {
+    const lista = tab.closest('[data-tabs]');
+    if (!lista || panelDe(tab) === null) return;
+
+    pestanas(lista).forEach((btn) => {
+      const activo = btn === tab;
+      btn.setAttribute('aria-selected', activo ? 'true' : 'false');
+      // Un solo tab stop por grupo: Tab entra a la pestaña activa y las flechas recorren el resto.
+      btn.setAttribute('tabindex', activo ? '0' : '-1');
+      const panel = panelDe(btn);
+      // Los paneles hermanos que no existen no se tocan: otra página puede no haberlos renderizado.
+      if (panel) panel.classList.toggle('hidden', !activo);
+    });
+
+    const parametro = lista.getAttribute('data-tabs-sincroniza');
+    const clave = tab.getAttribute('data-tab');
+    if (parametro && clave) {
+      try {
+        const url = new URL(window.location.href);
+        const primera = pestanas(lista)[0]?.getAttribute('data-tab');
+        if (clave === primera) url.searchParams.delete(parametro);
+        else url.searchParams.set(parametro, clave);
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      } catch {}
+    }
+  }
+
+  document.addEventListener('click', (evento) => {
+    const tab = (evento.target as HTMLElement | null)?.closest<HTMLElement>('[data-tabs] [role="tab"]');
+    if (tab) activar(tab);
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    const tab = (evento.target as HTMLElement | null)?.closest<HTMLElement>('[role="tab"]');
+    const lista = tab?.closest('[data-tabs]');
+    if (!tab || !lista) return;
+    const grupo = pestanas(lista);
+    const posicion = grupo.indexOf(tab);
+    let destino = -1;
+    if (evento.key === 'ArrowRight' || evento.key === 'ArrowDown') destino = (posicion + 1) % grupo.length;
+    else if (evento.key === 'ArrowLeft' || evento.key === 'ArrowUp') destino = (posicion - 1 + grupo.length) % grupo.length;
+    else if (evento.key === 'Home') destino = 0;
+    else if (evento.key === 'End') destino = grupo.length - 1;
+    else return;
+    evento.preventDefault();
+    const siguiente = grupo[destino];
+    if (siguiente) {
+      siguiente.focus();
+      activar(siguiente);
+    }
+  });
+</script>

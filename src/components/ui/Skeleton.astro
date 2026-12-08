@@ -1,0 +1,29 @@
+---
+// HU-03-02 · B11 Feedback / Skeleton.
+//
+// El esqueleto reserva el espacio que va a ocupar el dato y dice, en texto, qué se está cargando.
+// Las formas van aria-hidden: no son información, son contorno. No se rellenan con cifras ni títulos
+// de muestra, porque un falso "3 de 14 módulos" se lee como dato real y después hay que retirarlo.
+//
+// El announcing corre por cuenta de role="status" + aria-busy sobre el contenedor: la región ya está
+// en el DOM antes de que llegue la respuesta, así que el lector de pantalla anuncia el cambio cuando
+// el contenido se sustituye, sin necesidad de un alert que interrumpa.
+// El alto vive en grid-auto-rows y no en una variable propia del estilo: una --skeleton-alto puesta
+// en un atributo style no la declara nadie y cae en la guarda de tokens huérfanos del portal.
+interface Props {
+  etiqueta: string;
+  filas?: number;
+  columnas?: number;
+  alto?: string;
+  class?: string;
+  [key: string]: any;
+}
+const { etiqueta, filas = 3, columnas = 1, alto = '2.25rem', class: className = '', ...attrs } = Astro.props;
+const celdas = Math.max(1, filas) * Math.max(1, columnas);
+---
+<div class={`ui-skeleton ${className}`} role="status" aria-busy="true" {...attrs}>
+  <span class="ui-skeleton__texto">{etiqueta}</span>
+  <div class="ui-skeleton__formas" style={`grid-auto-rows: ${alto}; grid-template-columns: repeat(${Math.max(1, columnas)}, minmax(0, 1fr));`} aria-hidden="true">
+    {Array.from({ length: celdas }).map(() => <span class="ui-skeleton__forma" />)}
+  </div>
+</div>

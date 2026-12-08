@@ -141,6 +141,7 @@ Como equipo de Iwagé, necesitamos unificar estados, overlays y divulgación par
 - Reversión: Volver a primitivas existentes sin alterar semántica del backend
 - Responsable sugerido: QA + Diseño/Dominio
 - Evidencia: SHA, comando/fixture, resultado esperado/observado, captura o log sanitizado, decisión de gate.
+- **Cerrada:** Primitivas `Dialog.astro` (B06: `<dialog>` nativo, foco atrapado, Escape con freno en `aria-busy`, retorno al disparador, velo con `::backdrop`), `Tabs.astro` (B07: roving tabindex, flechas, Home/End, paneles vía `aria-controls`), `Skeleton.astro` (B11: `role="status"` + `aria-busy`, formas vacías, `prefers-reduced-motion`), `EmptyState.astro` ampliado (6 estados B11, reintento con `<ActionLink>` que conserva filtros). Consumidores migrados: `ShellFrame.astro` (menú móvil → Dialog), `/p/[slug].astro` y `/rutas/[slug].astro` (tablist manuales → Tabs), `ResourceCommunityTabs.astro` (ids + aria-labelledby), `operacion/index.astro` (Skeleton + mensaje honesto). CSS en `components.css`; token `--color-overlay` añadido en `tokens.css` y `ids-tokens.mjs`. Contraste medido: 21 pares, 0 fallos. Guarda: `tests/ui-estados-overlays.test.mjs` (14 pruebas: 9 auditores estáticos con 19 mutaciones + 5 pruebas de navegador con axe). **498/498** en el suite completo.
 
 ## HU-03-03 — Formalizar medios, progreso y datos
 
@@ -590,7 +591,7 @@ verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 n
 ## A.1 — Disposición por historia
 
 - **Continúan (independientes de KH-13):** HU-02-01 (cerrada en 7f3277c), HU-02-02 (cerrada en
-  622c039), HU-03-01 (cerrada en 2796d73), HU-03-02, HU-03-03, HU-03-04, HU-05-01, HU-05-02,
+  622c039), HU-03-01 (cerrada en 2796d73), HU-03-02 (cerrada en 997a631), HU-03-03, HU-03-04, HU-05-01, HU-05-02,
   HU-06-03, HU-08-01, HU-08-02, HU-09-01,
   HU-09-02, HU-09-03, HU-10-01, HU-10-02, HU-10-03, HU-12-01, HU-12-02, HU-12-03, HU-13-01,
   HU-13-02, HU-14-01, HU-14-02.
@@ -635,3 +636,16 @@ verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 n
 - D-14-10 (huella conocida): quedan 264 ocurrencias de `class="ui-control"` escritas a mano y solo
   `/comunidad` consume Button/Field/Form. La migración se hace por épica y por consumidor real
   (criterio de D-14-03), no en un solo barrido.
+- D-14-11 (HU-03-02, conocido): los dos drawers de `src/pages/aula/[programa]/[leccion].astro`
+  siguen declarando `aria-modal="true"` sin `<dialog>` ni trampa de foco manual — son los únicos
+  usuarios restantes de `.ui-drawer`. La migración a `Dialog.astro` queda para el siguiente ciclo
+  porque el componente de lección tiene su propio ciclo de vida (hydratación de bloques editoriales)
+  que no debe mezclarse con HU-03-02.
+- D-14-12 (HU-03-02, corregido): `operacion/index.astro` afirmaba «Buscador IA actualizado» sin
+  leer la respuesta del servidor; el endpoint devuelve 207 con `ok:false` cuando parte de los
+  recursos falló. Corregido para branchear en `res.ok && j?.ok !== false` y mostrar el tono y
+  detalle correspondientes.
+- D-14-13 (método de guarda, extensión de D-14-09): las mutaciones del banco de pruebas de
+  HU-03-02 no detectaban degradaciones cuando el reemplazo caía en un comentario del propio archivo
+  o cuando el regex no cubría todos los caminos (p.ej., dos bloques `finally` en un mismo archivo).
+  Se despojan comentarios antes de mutar y se cuentan todos los caminos de cierre, no solo uno.

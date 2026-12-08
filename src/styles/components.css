@@ -78,6 +78,45 @@
 .ui-table tr:last-child td { border-bottom: 0; }
 .ui-drawer { position: fixed; inset-block: 0; right: 0; z-index: 60; width: min(24rem, 92vw); overflow-y: auto; background: var(--color-surface-raised); padding: var(--space-5); box-shadow: var(--shadow-md); }
 .ui-drawer--left { right: auto; left: 0; width: min(22rem, 92vw); }
+/* Diálogo superpuesto (HU-03-02) sobre <dialog> nativo: la plataforma ya atrapa el foco, ya cierra
+   con Escape y ya devuelve el foco al disparador, así que aquí solo se quita el estilo de usuario y
+   se define la caja. El fondo reusa --forest-950 al 50%, el mismo velo que ya usaba /explorar. */
+.ui-dialog { border: 0; padding: 0; color: var(--color-text); background: transparent; max-inline-size: none; max-block-size: none; }
+.ui-dialog::backdrop { background: color-mix(in srgb, var(--color-overlay) 50%, transparent); }
+.ui-dialog--centro { width: min(42rem, 94vw); max-height: 90vh; overflow-y: auto; margin: auto; border-radius: var(--radius-xl); background: var(--color-surface-raised); box-shadow: var(--shadow-lg); }
+/* Paneles laterales: pegan la caja al borde y ocupan el alto completo, por eso anulan el margin:auto. */
+.ui-dialog--derecha, .ui-dialog--izquierda { position: fixed; inset-block: 0; margin: 0; overflow-y: auto; width: min(24rem, 92vw); background: var(--color-surface-raised); box-shadow: var(--shadow-lg); }
+.ui-dialog--derecha { inset-inline-end: 0; }
+.ui-dialog--izquierda { inset-inline-start: 0; }
+.ui-dialog__cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-5) 0; }
+.ui-dialog__titulo { font-size: var(--text-lg); font-weight: 700; line-height: 1.3; color: var(--color-text); }
+/* El cierre es un control: 2.75rem de blanco táctil y borde con el token de frontera (3:1). */
+.ui-dialog__cerrar { display: inline-flex; min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid var(--color-border-control); border-radius: 999px; background: transparent; color: var(--color-text); font-size: var(--text-sm); cursor: pointer; }
+.ui-dialog__cerrar:hover { background: var(--color-surface-muted); }
+.ui-dialog__descripcion { padding: 0.35rem var(--space-5) 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.ui-dialog__cuerpo { padding: var(--space-5); }
+/* Estado "procesando" de B06: aria-busy en el diálogo. Se ve y se anuncia; no es un adorno. */
+.ui-dialog[aria-busy="true"] { cursor: progress; }
+.ui-dialog[aria-busy="true"] .ui-dialog__cerrar { opacity: 0.55; cursor: progress; }
+/* Fondo bloqueado mientras hay diálogo abierto: CSS y no JavaScript, para que no quede un
+   overflow:'hidden' huérfano si la navegación se interrumpe a mitad del diálogo. */
+body:has(dialog.ui-dialog[open]) { overflow: hidden; }
+/* Pestañas (B07): el estado activo se pinta leyendo aria-selected, no moviendo clases desde JS.
+   La frontera del tab seleccionado usa --color-border-control (4.01:1 sobre la hoja), no el
+   separador decorativo, porque ahí el borde es lo que identifica el control (WCAG 1.4.11). */
+.ui-tablist { display: flex; align-items: flex-end; gap: 0.25rem; overflow-x: auto; border-bottom: 2px solid var(--color-border); }
+.ui-tab { display: inline-flex; min-height: var(--control-height); flex-shrink: 0; align-items: center; gap: 0.5rem; white-space: nowrap; border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: var(--radius-md) var(--radius-md) 0 0; background: transparent; padding: 0.5rem 1rem; margin-bottom: -2px; color: var(--color-text-muted); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.ui-tab:hover { color: var(--color-text); border-bottom-color: var(--color-border-control); }
+.ui-tab[aria-selected="true"] { border-color: var(--color-border-control); border-bottom-color: var(--color-brand); border-bottom-width: 2px; background: var(--color-surface-raised); color: var(--color-brand); font-weight: 700; }
+.ui-tab__contador { border-radius: 999px; background: var(--color-surface-muted); padding: 0.1rem 0.5rem; font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted); }
+/* Esqueleto (B11): reserva el hueco del dato y nombra en texto lo que llega. La forma es contorno, no
+   información, por eso viaja aria-hidden y nunca lleva cifras de muestra. */
+.ui-skeleton { display: grid; gap: var(--space-3); }
+.ui-skeleton__texto { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.ui-skeleton__formas { display: grid; gap: 0.625rem; }
+.ui-skeleton__forma { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-muted); }
+@media (prefers-reduced-motion: no-preference) { .ui-skeleton__forma { animation: ui-latido 1.4s ease-in-out infinite; } }
+@keyframes ui-latido { 50% { opacity: 0.5; } }
 .aula-reading-stage { width: 100%; max-width: 56rem; margin-inline: auto; }
 .ui-tooltip-trigger { display: inline-flex; width: 1.2rem; height: 1.2rem; align-items: center; justify-content: center; border-radius: 999px; color: var(--color-text-muted); transition: color var(--motion-fast), background var(--motion-fast); }
 .ui-tooltip-trigger:hover, .ui-tooltip-trigger:focus-visible { color: var(--color-text); background: var(--color-surface-muted); }

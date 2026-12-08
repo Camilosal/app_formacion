@@ -1,10 +1,47 @@
 ---
-interface Props { title: string; description?: string; actionHref?: string; actionLabel?: string; class?: string; as?: 'h1' | 'h2'; }
-const { title, description, actionHref, actionLabel = 'Ver catálogo', as: Heading = 'h2', class: className = '' } = Astro.props;
+import ActionLink from './ActionLink.astro';
+import StatusBadge from './StatusBadge.astro';
+// HU-03-02 · B11 añade que los estados se distingan en palabras, no solo en maquetación. Sin el
+// prop `estado` esta primitiva pinta exactamente lo mismo de siempre, así que los 15 consumidores
+// existentes no cambian. Con `estado` se le suma la etiqueta de qué está pasando y, si procede, el
+// reintento como navegación real: un enlace a la URL vigente recarga y reintenta sin JavaScript, y no
+// afirma nada que el servidor no haya dicho.
+interface Props {
+  title: string;
+  description?: string;
+  actionHref?: string;
+  actionLabel?: string;
+  class?: string;
+  as?: 'h1' | 'h2';
+  estado?: 'vacio' | 'no_disponible' | 'sin_red' | 'desactualizado' | 'error' | 'confirmado';
+  estadoEtiqueta?: string;
+  reintento?: boolean;
+  reintentoHref?: string;
+}
+const {
+  title, description, actionHref, actionLabel = 'Ver catálogo', as: Heading = 'h2', class: className = '',
+  estado, estadoEtiqueta, reintento = false, reintentoHref,
+} = Astro.props;
+// Los nombres de B11 (empty, offline, stale, error, success) traducidos y con severidad propia:
+// la etiqueta dice el estado, el tone dice cuán grave es. Son dos cosas distintas (IC-UX-004 B05).
+const ESTADOS: Record<string, { tone: 'neutral' | 'success' | 'warning' | 'danger' | 'info'; etiqueta: string }> = {
+  vacio: { tone: 'neutral', etiqueta: 'Sin registros' },
+  no_disponible: { tone: 'info', etiqueta: 'No disponible todavía' },
+  sin_red: { tone: 'warning', etiqueta: 'Sin conexión' },
+  desactualizado: { tone: 'warning', etiqueta: 'Dato desactualizado' },
+  error: { tone: 'danger', etiqueta: 'No se pudo cargar' },
+  confirmado: { tone: 'success', etiqueta: 'Confirmado' },
+};
+const sello = estado ? ESTADOS[estado] : undefined;
+const destino = reintentoHref ?? `${Astro.url.pathname}${Astro.url.search}`;
 ---
 <div class={`ui-card border-dashed p-8 text-center ${className}`}>
+  {sello && <StatusBadge tone={sello.tone} class="mb-3">{estadoEtiqueta ?? sello.etiqueta}</StatusBadge>}
   <Heading class={Heading === 'h1' ? 'ui-title' : 'ui-card-title'}>{title}</Heading>
   {description && <p class="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[var(--color-text-muted)]">{description}</p>}
-  {actionHref && <a href={actionHref} class="ui-button mt-5">{actionLabel}</a>}
+  {(actionHref || reintento) && <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+    {actionHref && <ActionLink href={actionHref}>{actionLabel}</ActionLink>}
+    {reintento && <ActionLink href={destino} variant="secondary">Reintentar</ActionLink>}
+  </div>}
   <slot />
 </div>

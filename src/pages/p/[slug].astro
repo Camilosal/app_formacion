@@ -2,6 +2,7 @@
 import { BIOCORRAL_SCHOOL_SLUG, LEGACY_BIOCORRAL_SCHOOL_SLUG, resolveBioCorralSchoolSlug, toPublicBioCorralSlug } from '../../lib/biocorral-brand';
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
+import Tabs from '../../components/ui/Tabs.astro';
 import ResourceHero from '../../components/recurso/ResourceHero.astro';
 import ResourceAccessPanel from '../../components/recurso/ResourceAccessPanel.astro';
 import ResourceMediaShowcase from '../../components/recurso/ResourceMediaShowcase.astro';
@@ -261,61 +262,24 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
     <Container class="py-8 sm:py-10">
       <div class="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
-          <nav
-            aria-label="Secciones de la ficha"
-            role="tablist"
-            class="flex items-end gap-1 overflow-x-auto border-b-2 border-[var(--color-border)]"
-          >
-            <button
-              type="button"
-              role="tab"
-              data-ficha-tab="resumen"
-              aria-selected={activeVista === 'resumen' ? 'true' : 'false'}
-              class={`relative -mb-[2px] inline-flex items-center gap-2 whitespace-nowrap rounded-t-[var(--radius-md)] border border-b-2 px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer ${
-                activeVista === 'resumen'
-                  ? 'border-[var(--color-border)] border-b-[var(--color-brand)] bg-[var(--color-surface-raised)] font-bold text-[var(--color-brand)]'
-                  : 'border-transparent border-b-transparent bg-transparent font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-b-[var(--color-border)]'
-              }`}
-            >
-              <span>Resumen y contenido</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              data-ficha-tab="casos"
-              aria-selected={activeVista === 'casos' ? 'true' : 'false'}
-              class={`relative -mb-[2px] inline-flex items-center gap-2 whitespace-nowrap rounded-t-[var(--radius-md)] border border-b-2 px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer ${
-                activeVista === 'casos'
-                  ? 'border-[var(--color-border)] border-b-[var(--color-brand)] bg-[var(--color-surface-raised)] font-bold text-[var(--color-brand)]'
-                  : 'border-transparent border-b-transparent bg-transparent font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-b-[var(--color-border)]'
-              }`}
-            >
-              <span>Proyectos y casos</span>
-              <span class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-muted)]">
-                {casosReales.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              data-ficha-tab="clinica"
-              aria-selected={activeVista === 'clinica' ? 'true' : 'false'}
-              class={`relative -mb-[2px] inline-flex items-center gap-2 whitespace-nowrap rounded-t-[var(--radius-md)] border border-b-2 px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer ${
-                activeVista === 'clinica'
-                  ? 'border-[var(--color-border)] border-b-[var(--color-brand)] bg-[var(--color-surface-raised)] font-bold text-[var(--color-brand)]'
-                  : 'border-transparent border-b-transparent bg-transparent font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-b-[var(--color-border)]'
-              }`}
-            >
-              <span>Clínica y dudas</span>
-              <span class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-muted)]">
-                {clinica.totalContributions}
-              </span>
-            </button>
-          </nav>
+          <Tabs
+            grupo="ficha"
+            atributo="ficha"
+            etiqueta="Secciones de la ficha"
+            activo={activeVista}
+            sincroniza="vista"
+            items={[
+              { id: 'resumen', etiqueta: 'Resumen y contenido', panel: 'ficha-panel-resumen' },
+              { id: 'casos', etiqueta: 'Proyectos y casos', panel: 'ficha-panel-casos', contador: casosReales.length },
+              { id: 'clinica', etiqueta: 'Clínica y dudas', panel: 'ficha-panel-clinica', contador: clinica.totalContributions },
+            ]}
+          />
 
           <div
+            id="ficha-panel-resumen"
             data-ficha-panel="resumen"
             role="tabpanel"
+            aria-labelledby="ficha-tab-resumen"
             class={activeVista === 'resumen' ? 'space-y-6' : 'hidden space-y-6'}
           >
             <ResourceMediaShowcase recurso={recurso} />
@@ -341,54 +305,5 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
     </Container>
     <ResourceEnrollmentDialog recurso={recurso} session={session} activeGrantEntry={activeGrantEntry} matricula={matricula} initialSlots={initialSlots} modulos={modulos} recomendaciones={recomendaciones} />
     <ResourcePreviewDialog recurso={recurso} mostrarInscripcion={Boolean(recurso.adquirible && !tieneAcceso(activeGrantEntry, matricula))} />
-    <script is:inline>
-      (function () {
-        const tabs = Array.from(document.querySelectorAll('[data-ficha-tab]'));
-        const panels = Array.from(document.querySelectorAll('[data-ficha-panel]'));
-        if (!tabs.length || !panels.length) return;
-
-        function setVista(target) {
-          const activeClasses = [
-            'border-[var(--color-border)]',
-            'border-b-[var(--color-brand)]',
-            'bg-[var(--color-surface-raised)]',
-            'font-bold',
-            'text-[var(--color-brand)]',
-          ];
-          const inactiveClasses = [
-            'border-transparent',
-            'border-b-transparent',
-            'bg-transparent',
-            'font-medium',
-            'text-[var(--color-text-muted)]',
-            'hover:text-[var(--color-text)]',
-            'hover:border-b-[var(--color-border)]',
-          ];
-          tabs.forEach((btn) => {
-            const active = btn.getAttribute('data-ficha-tab') === target;
-            btn.setAttribute('aria-selected', active ? 'true' : 'false');
-            activeClasses.forEach((cls) => btn.classList.toggle(cls, active));
-            inactiveClasses.forEach((cls) => btn.classList.toggle(cls, !active));
-          });
-          panels.forEach((panel) => {
-            const active = panel.getAttribute('data-ficha-panel') === target;
-            panel.classList.toggle('hidden', !active);
-          });
-          try {
-            const url = new URL(window.location.href);
-            if (target === 'resumen') url.searchParams.delete('vista');
-            else url.searchParams.set('vista', target);
-            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
-          } catch {}
-        }
-
-        tabs.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const target = btn.getAttribute('data-ficha-tab') || 'resumen';
-            setVista(target);
-          });
-        });
-      })();
-    </script>
   )}
 </PortalLayout>

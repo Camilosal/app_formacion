@@ -142,9 +142,13 @@ test('projectResourceRealCases filtra por programa/recurso, protege privacidad y
 
 test('Contratos UI de pestañas Proyectos y Clínica en ficha de recurso /p/[slug]', () => {
   const page = read('src/pages/p/[slug].astro');
-  assert.match(page, /data-ficha-tab="resumen"/);
-  assert.match(page, /data-ficha-tab="casos"/);
-  assert.match(page, /data-ficha-tab="clinica"/);
+  // HU-03-02: las pestañas ahora las renderiza <Tabs> con atributo="ficha"; el data-ficha-tab
+  // se genera en runtime, así que el fuente solo necesita declarar los IDs de panel y la prop.
+  assert.match(page, /<Tabs\b/);
+  assert.match(page, /atributo="ficha"/);
+  assert.match(page, /panel:\s*['"]ficha-panel-resumen['"]/);
+  assert.match(page, /panel:\s*['"]ficha-panel-casos['"]/);
+  assert.match(page, /panel:\s*['"]ficha-panel-clinica['"]/);
   assert.match(page, /<ResourceCommunityTabs/);
 
   const comp = read('src/components/recurso/ResourceCommunityTabs.astro');

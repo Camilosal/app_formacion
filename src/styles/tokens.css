@@ -1,7 +1,7 @@
 /* Primitives and semantic tokens. Components must consume the semantic layer. */
 /* GENERADO por scripts/ids-tokens.mjs — no editar a mano.
    Fuente: docs/kh-14 Interfaz UX/IC-UX-004-IDS-Tokens-v0.1.0.tokens.json (sha256 9d03b77916f62a28).
-   Reconciliación: 71 tokens de runtime activos · 9 alias IDS · 7 grupos diferidos con causa.
+   Reconciliación: 72 tokens de runtime activos · 9 alias IDS · 7 grupos diferidos con causa.
    Regla: el JSON candidato manda la estructura; runtime manda el valor cuando está probado. */
 :root {
   /* Primitivas de color */
@@ -43,6 +43,7 @@
   /* Capa de imagen: el tinte sólido garantiza texto legible aunque la foto no cargue */
   --color-image-backdrop: #0c1f16;
   --color-on-image: #ffffff;
+  --color-overlay: var(--forest-950);
   --hero-scrim-strong: 0.86;
   --hero-scrim-soft: 0.34;
   /* Tipografía: Fraunces/Manrope primero, reserva del sistema mientras no se provean los webfonts */

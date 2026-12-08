@@ -1,0 +1,113 @@
+---
+// HU-03-02 · Diálogo superpuesto nativo.
+//
+// Se usa <dialog> + showModal() en lugar de un div con aria-modal y trampas escritas a mano:
+// el elemento nativo ya atrapa el foco, ya cierra con Escape, ya devuelve el foco al disparador
+// y ya deja el resto de la página inerte. Todo lo que se escribe aquí es lo que la plataforma no
+// decide por uno: el asociado de etiqueta, el botón de cierre y el clic en el fondo.
+//
+// Contrato de apertura, delegado en document (el script viaja una sola vez por página):
+//   <button data-dialog-abre="id-del-dialogo" aria-expanded="false">…</button>
+// El cierre puede ser un botón con data-dialog-cierra="id" o con data-dialog-cierra (dentro del
+// propio diálogo). body pierde el scroll con CSS, no con JavaScript, para que no quede un
+// overflow:'hidden' huérfano si la navegación se interrumpe.
+//
+// Los tres estados de B06 (abierto, cerrado, procesando) se leen en el propio elemento. "Procesando"
+// es aria-busy="true": mientras el consumidor lo mantenga, el diálogo no se cierra ni por Escape, ni
+// por el fondo, ni por el botón. Un envío en curso interrumpido con un clic dejaría al usuario sin
+// saber si la acción ocurrió, que es justo lo que B06 prohíbe. Un solo atributo, además, ya es
+// semántica estándar: el lector de pantalla lo anuncia y el CSS cambia el cursor.
+interface Props {
+  id: string;
+  titulo: string;
+  descripcion?: string;
+  lado?: 'centro' | 'derecha' | 'izquierda';
+  cerrarEtiqueta?: string;
+  ancho?: string;
+  class?: string;
+  [key: string]: any;
+}
+const {
+  id, titulo, descripcion, lado = 'centro', cerrarEtiqueta = 'Cerrar', ancho,
+  class: className = '', ...attrs
+} = Astro.props;
+const tituloId = `${id}-titulo`;
+const descripcionId = descripcion ? `${id}-descripcion` : undefined;
+const estilo = ancho ? `width: ${ancho};` : undefined;
+---
+<dialog
+  id={id}
+  class={`ui-dialog ui-dialog--${lado} ${className}`}
+  aria-labelledby={tituloId}
+  aria-describedby={descripcionId}
+  style={estilo}
+  {...attrs}
+>
+  <div class="ui-dialog__cabeza">
+    <h2 id={tituloId} class="ui-dialog__titulo">{titulo}</h2>
+    <button type="button" data-dialog-cierra id={`${id}-cerrar`} class="ui-dialog__cerrar" aria-label={cerrarEtiqueta}>
+      <span aria-hidden="true">✕</span>
+    </button>
+  </div>
+  {descripcion && <p id={descripcionId} class="ui-dialog__descripcion">{descripcion}</p>}
+  <div class="ui-dialog__cuerpo"><slot /></div>
+  <slot name="pie" />
+</dialog>
+
+<script>
+  function dialogoabierto(id: string | null) {
+    if (!id) return null;
+    return document.getElementById(id) as HTMLDialogElement | null;
+  }
+
+  // B06 · estado "procesando": aria-busy en el propio diálogo bloquea cualquier cierre.
+  function enProceso(modal: Element | null) {
+    return modal?.getAttribute('aria-busy') === 'true';
+  }
+
+  document.addEventListener('click', (evento) => {
+    const objetivo = evento.target as HTMLElement | null;
+    const abre = objetivo?.closest<HTMLElement>('[data-dialog-abre]');
+    if (abre) {
+      const modal = dialogoabierto(abre.getAttribute('data-dialog-abre'));
+      if (!modal || enProceso(modal)) return;
+      if (typeof modal.showModal === 'function') modal.showModal();
+      else modal.setAttribute('open', '');
+      abre.setAttribute('aria-expanded', 'true');
+      modal.dataset.disparador = abre.id || '';
+      return;
+    }
+
+    const cierra = objetivo?.closest<HTMLElement>('[data-dialog-cierra]');
+    if (cierra) {
+      const modal = cierra.closest('dialog') || dialogoabierto(cierra.getAttribute('data-dialog-cierra'));
+      if (modal && !enProceso(modal) && typeof modal.close === 'function') modal.close();
+      return;
+    }
+
+    // Clic en el fondo: el área del <dialog> fuera del panel.
+    const modal = objetivo?.closest('dialog');
+    if (modal && modal === objetivo && modal.open && !enProceso(modal)) modal.close();
+  });
+
+  // Escape dispara 'cancel' antes de cerrar: es el único momento para frenar el cierre.
+  document.addEventListener('cancel', (evento) => {
+    if (enProceso(evento.target as Element)) evento.preventDefault();
+  }, true);
+
+  // Escape y cierre nativo devuelven el foco solos; aquí se refresca el estado del disparador.
+  document.addEventListener('close', (evento) => {
+    const modal = evento.target as HTMLDialogElement | null;
+    if (!modal || modal.tagName !== 'DIALOG') return;
+    const disparador = modal.dataset.disparador;
+    if (disparador) document.getElementById(disparador)?.setAttribute('aria-expanded', 'false');
+  }, true);
+
+  // Ventana que pasa a escritorio con el menú abierto: se cierra, no queda inerte bajo el header.
+  window.matchMedia('(min-width: 1024px)').addEventListener('change', (evento) => {
+    if (!evento.matches) return;
+    document.querySelectorAll('dialog[open]').forEach((modal) => {
+      if (!enProceso(modal)) modal.close();
+    });
+  });
+</script>
