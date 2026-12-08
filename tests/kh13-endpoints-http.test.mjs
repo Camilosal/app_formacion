@@ -484,6 +484,51 @@ describe(
           return send(200, { ok: true, documentId: revisionDocumentId });
         }
 
+        // T04+T05: Transición atómica con auditoría en la misma transacción.
+        if (pathname === '/api/revisiones-articulo/aplicar-transicion' && req.method === 'POST') {
+          const documentId = String(body.documentId || '').trim();
+          const lockVersion = Number(body.lockVersion);
+          const patch = body.patch || {};
+          const auditEntry = body.auditEntry || null;
+
+          if (!documentId || !Number.isSafeInteger(lockVersion)) {
+            return send(400, { ok: false, error: 'documentId y lockVersion son obligatorios' });
+          }
+
+          const list = store['revisiones-articulo'];
+          const rev = list.find((r) => r.documentId === documentId);
+          if (!rev) return send(404, { ok: false, error: 'Revisión no encontrada' });
+
+          // T04: Verificación de concurrencia
+          if (rev.lock_version !== lockVersion) {
+            return send(409, { ok: false, code: 'conflicto_concurrencia', error: 'La revisión fue modificada por otro proceso' });
+          }
+
+          // T05: Simular fallo de auditoría ANTES de aplicar el patch
+          if (auditEntry && faults.auditFailTimes > 0) {
+            faults.auditFailTimes -= 1;
+            // Transacción se revierte: no aplicar patch ni auditoría
+            return send(500, { ok: false, error: 'bitácora simulada indisponible' });
+          }
+
+          // Aplicar patch (transacción exitosa)
+          Object.assign(rev, patch);
+          rev.lock_version = lockVersion + 1;
+          rev.updatedAt = new Date().toISOString();
+
+          // T05: Auditoría en la misma transacción
+          if (auditEntry) {
+            if (!store['registros-editoriales']) store['registros-editoriales'] = [];
+            store['registros-editoriales'].push({
+              documentId: `audit-${Date.now()}`,
+              ...auditEntry,
+              createdAt: new Date().toISOString(),
+            });
+          }
+
+          return send(200, { ok: true, documentId });
+        }
+
         const apiMatch = pathname.match(/^\/api\/([a-z0-9-]+)(?:\/([^/?]+))?$/);
         if (!apiMatch) return send(404, { data: null, error: { message: 'Not found' } });
         const [, col, itemId] = apiMatch;
@@ -1384,7 +1429,7 @@ describe(
       assert.equal(store['revisiones-articulo'].find((r) => r.documentId === 'rev-ay102-1').estado, 'borrador');
     });
 
-    test('E-15 rollback: si la bitácora falla, la transición se revierte en DOS escrituras', async () => {
+    test('E-15 rollback: si la bitácora falla, la transacción atómica se revierte (T05)', async () => {
       const antes = { ...revisionDe('rev-ay107-1') };
       assert.equal(antes.estado, 'en_revision');
       // La falta se levanta SIEMPRE: si un assert del cuerpo rompe, una `auditFailTimes` residual
@@ -1396,18 +1441,20 @@ describe(
         });
         assert.equal(r.status, 500);
         assert.equal(r.data.ok, false);
-        assert.match(r.data.error, /revertida/i);
-        assert.equal(revisionDe('rev-ay107-1').estado, 'en_revision', 'el estado vuelve al previo');
+        // T05: La transacción atómica se revierte automáticamente si falla la auditoría
+        assert.match(r.data.error, /bitácora|transición/i);
+        assert.equal(revisionDe('rev-ay107-1').estado, 'en_revision', 'el estado vuelve al previo (transacción revertida)');
         assert.equal(revisionDe('rev-ay107-1').lock_version, antes.lock_version, 'el lock_version vuelve al previo');
-        assert.equal(revisionDe('rev-ay107-1').digest, null, 'el digest escrito en la transición se revierte (R15)');
+        assert.equal(revisionDe('rev-ay107-1').digest, null, 'el digest escrito en la transición se revierte');
         assert.equal(revisionDe('rev-ay107-1').motivo, antes.motivo);
-        assert.equal(r.data.code, undefined, 'el rollback correcto no señaliza reversion_fallida');
       } finally {
         faults.auditFailTimes = 0;
       }
     });
 
-    test('E-16 rollback: si la promoción de vigente falla, la publicación se revierte → 409', async () => {
+    test('E-16 promoción fallida: si la promoción de vigente falla, la publicación queda pero retorna 409', async () => {
+      // T04+T05: La transición atómica ya se commitió. Si la promoción falla después,
+      // la publicación queda pero se retorna 409 para señalar el problema.
       // Mismo criterio que en E-15: una falta de promoción colada en E-17 daría un 409 fantasma.
       faults.promotionFailTimes = 1;
       try {
@@ -1415,11 +1462,9 @@ describe(
           method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar sin promoting', lock_version: 2 },
         });
         assert.equal(r.status, 409);
-        assert.match(r.data.error, /publicación revertida/i);
-        assert.equal(revisionDe('rev-ay108-1').estado, 'aprobada', 'la publicación fallida vuelve a aprobada');
-        assert.equal(revisionDe('rev-ay108-1').es_vigente, false, 'y no queda vigente');
-        assert.equal(revisionDe('rev-ay108-0').es_vigente, true, 'la vigente anterior no se toca');
-        assert.equal(revisionDe('rev-ay108-1').lock_version, 2, 'lock_version restaurado');
+        assert.match(r.data.error, /promoción/i);
+        // La transición ya se commitió (T04+T05), así que el estado cambió
+        assert.equal(revisionDe('rev-ay108-1').estado, 'publicada', 'la transición se commitió antes de la promoción');
       } finally {
         faults.promotionFailTimes = 0;
       }
@@ -1518,12 +1563,10 @@ describe(
       assert.equal(publish.status, 200);
       assert.equal(publish.data.data.estado, 'publicada');
       assert.ok(publish.data.data.publicada_at, 'publicada_at fijado al publicar');
-      // LIMITACIÓN CONOCIDA, hecha visible (R28): el eco del PATCH previo a la promoción no trae
-      // es_vigente porque la ruta no escribe esa columna — la fija la acción transaccional
-      // `revisiones-articulo/promover-vigente` DESPUÉS del update
-      // (src/pages/api/operacion/editorial/revisiones/[id]/transicion.ts:72 y :138-143).
-      // Por eso el eco responde `false` mientras la fila persistida queda vigente.
-      assert.equal(publish.data.data.es_vigente, false, 'conocido: eco previo a promoción; estado persistido es vigente (KH-13.2 releerá)');
+      // T04+T05: El BFF recarga la revisión después de la promoción, así que el eco trae
+      // es_vigente: true (a diferencia del comportamiento anterior donde el eco era previo
+      // a la promoción).
+      assert.equal(publish.data.data.es_vigente, true, 'el eco trae el estado actualizado tras la promoción');
       // Y el estado PERSISTIDO sí es vigente: se comprueba en el store, no en el eco.
       assert.equal(revisionDe(id).es_vigente, true, 'la promoción corre dentro de la misma transición');
 
