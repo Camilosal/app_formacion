@@ -1,0 +1,68 @@
+---
+// HU-03-04 · P02 · Breadcrumb de navegación contextual.
+// items: [{ label: 'Inicio', href: '/' }, { label: 'Explorar', href: '/explorar' }, { label: 'Recurso actual' }]
+// El último item no lleva href (aria-current="page").
+interface Props {
+  items: Array<{ label: string; href?: string }>;
+  class?: string;
+}
+
+const { items, class: className = '' } = Astro.props;
+---
+
+<nav aria-label="Migas de navegación" class={`ui-breadcrumb ${className}`}>
+  <ol class="ui-breadcrumb__lista">
+    {items.map((item, idx) => {
+      const esUltimo = idx === items.length - 1;
+      return (
+        <li class="ui-breadcrumb__item">
+          {esUltimo || !item.href ? (
+            <span aria-current="page" class="ui-breadcrumb__actual">{item.label}</span>
+          ) : (
+            <a href={item.href} class="ui-breadcrumb__enlace">{item.label}</a>
+          )}
+          {!esUltimo && <span class="ui-breadcrumb__sep" aria-hidden="true">/</span>}
+        </li>
+      );
+    })}
+  </ol>
+</nav>
+
+<style>
+  .ui-breadcrumb {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+  .ui-breadcrumb__lista {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .ui-breadcrumb__item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .ui-breadcrumb__enlace {
+    color: var(--color-text-muted);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  .ui-breadcrumb__enlace:hover,
+  .ui-breadcrumb__enlace:focus-visible {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+  .ui-breadcrumb__actual {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+  .ui-breadcrumb__sep {
+    color: var(--color-border);
+    font-weight: 400;
+  }
+</style>

@@ -4,6 +4,7 @@ import Alert from '../../components/ui/Alert.astro';
 import Container from '../../components/ui/Container.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import Tabs from '../../components/ui/Tabs.astro';
+import Breadcrumb from '../../components/ui/Breadcrumb.astro';
 import {
   evaluateRouteLaunchReadiness,
   EXTERNAL_SERVICE_NODE_STATES,
@@ -139,13 +140,12 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
     </Container>
   ) : (
     <Container class="py-8 sm:py-10 space-y-8">
-      <nav aria-label="Migas de pan" class="text-xs text-[var(--color-text-muted)] flex flex-wrap items-center gap-2">
-        <a href="/explorar" class="hover:underline">Explorar</a>
-        <span>/</span>
-        <a href="/rutas" class="hover:underline">Rutas</a>
-        <span>/</span>
-        <span class="text-[var(--color-text)] font-medium">{ruta.titulo}</span>
-      </nav>
+      <Breadcrumb class="mb-6" items={[
+        { label: 'Inicio', href: '/' },
+        { label: 'Explorar', href: '/explorar' },
+        { label: 'Rutas', href: '/rutas' },
+        { label: ruta.titulo },
+      ]} />
 
       {detail.reservasDegraded && (
         <Alert tone="warning" title="Catálogo de tienda externa temporalmente en actualización">
@@ -191,7 +191,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                       <span>Proyecto activo: <strong>{activeProject.titulo}</strong></span>
                       <strong>{hydrated.progreso.porcentaje}%</strong>
                     </div>
-                    <div class="h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]">
+                    <div class="h-2 overflow-hidden rounded-full bg-[var(--color-surface-muted)]" role="progressbar" aria-valuenow={hydrated.progreso.porcentaje} aria-valuemin={0} aria-valuemax={100} aria-label={`Progreso del proyecto: ${hydrated.progreso.porcentaje}%`}>
                       <div class="h-full bg-[var(--color-brand)]" style={`width: ${hydrated.progreso.porcentaje}%`}></div>
                     </div>
                   </div>

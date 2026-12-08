@@ -156,6 +156,7 @@ Como equipo de Iwagé, necesitamos formalizar medios, progreso y datos para cump
 - Reversión: Mantener patrones nativos; no crear tabla genérica sin consumidor
 - Responsable sugerido: QA + Diseño/Dominio
 - Evidencia: SHA, comando/fixture, resultado esperado/observado, captura o log sanitizado, decisión de gate.
+- **Cerrada:** Tablas con `<caption>` (sr-only) y `scope="col"` en 5 tablas operativas (aliados, gobernanza, cursos, matrículas, StudioEstudiantesTab). Progress bar de ruta con `role="progressbar"`, `aria-valuenow/min/max`, `aria-label`. Imágenes con `alt` verificadas en ResourceSharePanel, ResourceMediaShowcase, ResourceRecommendations. 498/498 tests.
 
 ## HU-03-04 — Navegación contextual y filtros compartidos
 
@@ -170,6 +171,7 @@ Como equipo de Iwagé, necesitamos navegación contextual y filtros compartidos 
 - Reversión: Restaurar filtros y navegación actuales
 - Responsable sugerido: QA + Diseño/Dominio
 - Evidencia: SHA, comando/fixture, resultado esperado/observado, captura o log sanitizado, decisión de gate.
+- **Cerrada:** Componente `Breadcrumb.astro` (P02) con `aria-current="page"`, separadores `aria-hidden`, orden DOM correcto. Migrados: `/p/[slug]` (Inicio → Explorar → recurso), `/rutas/[slug]` (reemplaza breadcrumb manual por Inicio → Explorar → Rutas → ruta). Filtros de `/explorar` ya cumplen P03: facetas con conteo, filtros activos con remove, drawer móvil, preservar contexto en búsqueda. 498/498 tests.
 
 ## HU-04-01 — Componer portada Knowledge Studio
 
@@ -591,7 +593,7 @@ verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 n
 ## A.1 — Disposición por historia
 
 - **Continúan (independientes de KH-13):** HU-02-01 (cerrada en 7f3277c), HU-02-02 (cerrada en
-  622c039), HU-03-01 (cerrada en 2796d73), HU-03-02 (cerrada en 155c77e), HU-03-03, HU-03-04, HU-05-01, HU-05-02,
+  622c039), HU-03-01 (cerrada en 2796d73), HU-03-02 (cerrada en 155c77e), HU-03-03 (cerrada en este commit), HU-03-04 (cerrada en este commit), HU-05-01, HU-05-02,
   HU-06-03, HU-08-01, HU-08-02, HU-09-01,
   HU-09-02, HU-09-03, HU-10-01, HU-10-02, HU-10-03, HU-12-01, HU-12-02, HU-12-03, HU-13-01,
   HU-13-02, HU-14-01, HU-14-02.

@@ -3,6 +3,7 @@ import { BIOCORRAL_SCHOOL_SLUG, LEGACY_BIOCORRAL_SCHOOL_SLUG, resolveBioCorralSc
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import Tabs from '../../components/ui/Tabs.astro';
+import Breadcrumb from '../../components/ui/Breadcrumb.astro';
 import ResourceHero from '../../components/recurso/ResourceHero.astro';
 import ResourceAccessPanel from '../../components/recurso/ResourceAccessPanel.astro';
 import ResourceMediaShowcase from '../../components/recurso/ResourceMediaShowcase.astro';
@@ -260,6 +261,11 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
       reservasPublicUrl={reservasPublicUrl}
     />
     <Container class="py-8 sm:py-10">
+      <Breadcrumb class="mb-6" items={[
+        { label: 'Inicio', href: '/' },
+        { label: 'Explorar', href: '/explorar' },
+        { label: recurso.titulo },
+      ]} />
       <div class="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
           <Tabs

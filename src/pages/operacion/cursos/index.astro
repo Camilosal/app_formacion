@@ -313,14 +313,15 @@ const totalBorradores = cursos.filter((c) => !c.isPublished).length;
 
     <div class="ui-table-wrap">
       <table class="ui-table text-xs">
+        <caption class="sr-only">Programas de formación con slug, categoría, marca, modalidad, currículo, precio y estado editorial</caption>
         <thead>
           <tr>
-            <th class="py-3 px-4">Curso / Slug</th>
-            <th class="py-3 px-4">Categoría, Marca y Modalidad</th>
-            <th class="py-3 px-4">Currículo</th>
-            <th class="py-3 px-4">Acceso / Precio</th>
-            <th class="py-3 px-4">Estado</th>
-            <th class="py-3 px-4 text-right">Acciones</th>
+            <th scope="col" class="py-3 px-4">Curso / Slug</th>
+            <th scope="col" class="py-3 px-4">Categoría, Marca y Modalidad</th>
+            <th scope="col" class="py-3 px-4">Currículo</th>
+            <th scope="col" class="py-3 px-4">Acceso / Precio</th>
+            <th scope="col" class="py-3 px-4">Estado</th>
+            <th scope="col" class="py-3 px-4 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody id="cursos-tbody">
