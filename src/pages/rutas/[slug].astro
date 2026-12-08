@@ -497,11 +497,14 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                     const isExternal = nodo.tipo_nodo === 'bien_fisico_tienda' || nodo.tipo_nodo === 'servicio_fisico_tienda';
                     const extStates = nodo.tipo_nodo === 'bien_fisico_tienda' ? EXTERNAL_STORE_NODE_STATES : EXTERNAL_SERVICE_NODE_STATES;
                     return (
-                      <article class="group relative rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col justify-between gap-4 h-full transition-colors hover:border-[var(--color-brand)]/60 focus-within:border-[var(--color-brand)]/60">
+                      <article class={`group relative rounded-xl border p-4 flex flex-col justify-between gap-4 h-full transition-colors hover:border-[var(--color-brand)]/60 focus-within:border-[var(--color-brand)]/60 ${nodo.criticidad === 'obligatorio' ? 'border-[var(--color-border)] bg-[var(--color-surface)]' : nodo.criticidad === 'opcional' ? 'border-[var(--color-border)]/60 bg-[var(--color-surface-muted)]/40' : 'border-[var(--color-border)]/80 bg-[var(--color-surface)]'}`}>
                         <div class="space-y-2.5 min-w-0">
                           <div class="flex items-center justify-between gap-2 text-[11px]">
                             <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-brand)]/10 text-[var(--color-brand)] px-2.5 py-0.5 font-bold">
                               Paso {nodo.pasoNumero} de {totalNodos}
+                            </span>
+                            <span class={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${nodo.criticidad === 'obligatorio' ? 'bg-[var(--color-brand)]/10 text-[var(--color-brand)]' : nodo.criticidad === 'opcional' ? 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]' : 'bg-[var(--color-brand-soft)] text-[var(--color-brand)]'}`}>
+                              {nodo.criticidad === 'obligatorio' ? 'Requerido' : nodo.criticidad === 'opcional' ? 'Opcional' : 'Recomendado'}
                             </span>
                             <button
                               type="button"
