@@ -200,6 +200,20 @@ export function esDigestLegacyV0(valor) {
 }
 
 /**
+ * Sello en forma legible para el lector: conserva el esquema y recorta solo el hash.
+ * Un `slice(0, 12)` sobre `kh13.digest.v1:<sha256>` se quedaba en «kh13.digest.» y borraba
+ * el `v1`, que es justo lo que distingue un sello verificable del legado v0 (VE-03).
+ */
+export function etiquetaSello(digest) {
+  const v = String(digest || '').trim();
+  if (!v) return '';
+  const sep = v.indexOf(':');
+  const hash = sep >= 0 ? v.slice(sep + 1) : v;
+  const cuerpo = `${hash.slice(0, 8)}${hash.length > 8 ? '…' : ''}`;
+  return `${sep >= 0 ? v.slice(0, sep) : esquemaDigest(v)}:${cuerpo}`;
+}
+
+/**
  * Normalización de texto del sello (regla de whitespace documentada arriba, v2).
  * `null`/`undefined` devuelven cadena vacía; cualquier otro valor se pasa por String().
  *

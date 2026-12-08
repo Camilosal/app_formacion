@@ -4,7 +4,7 @@ import Container from '../../components/ui/Container.astro';
 import { findInsBySlug } from '../../lib/kh13-institucional-data';
 import { resolverLegadoEditorial } from '../../lib/kh13-legado';
 import { strapiFetch } from '../../lib/strapi';
-import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
+import { verificarSelloRevision, etiquetaSello } from '../../lib/kh13-editorial-core.mjs';
 import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
 
 // La URL canónica de un artículo institucional es /nosotros/<slug> (kh13-editorial-taxonomia).
@@ -88,7 +88,7 @@ const identificador = publicada ? articulo.clave || estatica?.id : estatica?.id 
             </span>
             {revision.digest && (
               <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-                Huella de la versión: <code class="font-mono">{String(revision.digest).slice(0, 12)}</code>
+                Huella de la versión: <code class="font-mono">{etiquetaSello(revision.digest)}</code>
               </span>
             )}
           </>

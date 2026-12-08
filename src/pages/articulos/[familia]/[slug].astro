@@ -5,7 +5,7 @@ import EmptyState from '../../../components/ui/EmptyState.astro';
 import StatusBadge from '../../../components/ui/StatusBadge.astro';
 import Alert from '../../../components/ui/Alert.astro';
 import ActionLink from '../../../components/ui/ActionLink.astro';
-import { proyeccionPermitida } from '../../../lib/kh13-editorial-core.mjs';
+import { proyeccionPermitida, etiquetaSello } from '../../../lib/kh13-editorial-core.mjs';
 import { canonicalUrl } from '../../../lib/kh13-editorial-taxonomia.mjs';
 import { HELP_FAMILIA_META, HELP_TRUST_NOTE } from '../../../lib/kh13-help-core.mjs';
 import { sanitizeRedirectPath } from '../../../lib/hmac.mjs';
@@ -105,7 +105,7 @@ const meta = HELP_FAMILIA_META[familia] || null;
           <div>
             <p>Contenido editorial revisado y publicado.</p>
             {articulo.digest && (
-              <p class="mt-0.5">Huella de la versión: <code class="font-mono">{String(articulo.digest).slice(0, 12)}</code></p>
+              <p class="mt-0.5">Huella de la versión: <code class="font-mono">{etiquetaSello(articulo.digest)}</code></p>
             )}
           </div>
           <ActionLink href={volverAyuda} variant="secondary" class="text-xs">

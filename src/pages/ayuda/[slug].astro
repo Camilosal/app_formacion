@@ -4,7 +4,7 @@ import Container from '../../components/ui/Container.astro';
 import { strapiFetch } from '../../lib/strapi';
 import { validarSlugEditorial, canonicalUrl } from '../../lib/kh13-editorial-taxonomia.mjs';
 import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
-import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
+import { verificarSelloRevision, etiquetaSello } from '../../lib/kh13-editorial-core.mjs';
 
 const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 const slug = String(Astro.params.slug || '').trim().toLowerCase();
@@ -139,7 +139,7 @@ const relacionados = fuentes
             )}
             {revision.digest && (
               <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-                Huella de la versión: <code class="font-mono">{String(revision.digest).slice(0, 12)}</code>
+                Huella de la versión: <code class="font-mono">{etiquetaSello(revision.digest)}</code>
               </span>
             )}
           </div>

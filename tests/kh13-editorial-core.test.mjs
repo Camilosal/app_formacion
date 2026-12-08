@@ -6,6 +6,7 @@ import {
   computeDigestV0,
   esDigestLegacyV0,
   esquemaDigest,
+  etiquetaSello,
   sellarRevision,
   ESTADOS_REVISION,
   esRevisionInmutable,
@@ -15,6 +16,16 @@ import {
   esViolacionDeIndiceUnico,
   ACCIONES_AUDIT_ARTICULO,
 } from '../src/lib/kh13-editorial-core.mjs';
+
+test('etiquetaSello: conserva el esquema del sello y recorta solo el hash', () => {
+  const v1 = `kh13.digest.v1:${'a'.repeat(64)}`;
+  assert.equal(etiquetaSello(v1), `kh13.digest.v1:${'a'.repeat(8)}…`);
+  assert.match(etiquetaSello(v1), /^kh13\.digest\.v1:/, 'la etiqueta nunca pierde el marcador de esquema');
+  assert.equal(etiquetaSello(`${'b'.repeat(64)}`), `v0:${'b'.repeat(8)}…`, 'un sello legado se etiqueta como legado');
+  assert.equal(etiquetaSello(''), '');
+  assert.equal(etiquetaSello(null), '');
+  assert.equal(etiquetaSello(`kh13.digest.v1:abc`), 'kh13.digest.v1:abc', 'sin elipsis si el hash cabe entero');
+});
 
 test('sanitize: elimina script, handlers y URLs peligrosas', () => {
   const dirty = '<p onclick="alert(1)">Hola</p><script>alert(2)</script><a href="javascript:x">x</a>';
