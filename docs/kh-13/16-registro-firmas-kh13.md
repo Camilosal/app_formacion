@@ -41,7 +41,7 @@ Firmar un gate autoriza **ese** acto y ninguno siguiente.
 | GN-0 | Que operador, vendedores, clasificación de oferta, tratamientos y responsables están identificados | DN-01/02/03/06 firmadas por responsable habilitado; inventarios | DIR (+JUR/DAT) | Sin firmar — **bloquea con competencia externa** |
 | GN-1 | ADR-011 aplicable, diseño físico, permisos, políticas y plan de pruebas/rollback | actas, matrices, plan staging y rollback | DIR/TEC/JUR | **Firmada con límite 2026-12-07** ([18-acta](18-acta-go-produccion-kh13-1.md) casilla 1) |
 | GN-2 | Controles técnicos y operativos aplicables verificados | resultados T/NC/TEC13, regresión KH-11/12, puerta en verde | DIR/QA/TEC | **Firmada con límite 2026-12-07** ([18-acta](18-acta-go-produccion-kh13-1.md) casilla 2); 64 controles MCN/DN sin dictamen |
-| GN-3 | **Publicar el lector informativo** (abrir `KH13_EDITORIAL_PUBLIC_ENABLED`) | veracidad, privacidad, accesibilidad, contacto; prueba de flag | DIR/ED/JUR | **Firmada con límite 2026-12-07** ([20-acta](20-acta-gn3-kh13-4.md)); infraestructura aprobada, contenido de políticas pendiente de aprobación jurídica |
+| GN-3 | **Publicar el lector informativo** (abrir `KH13_EDITORIAL_PUBLIC_ENABLED`) | veracidad, privacidad, accesibilidad, contacto; prueba de flag | DIR/ED/JUR | **Firmada con límite 2026-12-07** ([20-acta](20-acta-gn3-kh13-4.md)); infraestructura aprobada, contenido de políticas pendiente de aprobación jurídica. DN-12 y DN-13 con cierre por acotación ([22-acta](22-acta-cierre-dn-03-06-a-14.md)) |
 | GN-4 | **Comercializar**: oferta, aceptación, pasarela real, PQR, factura, devoluciones | DN-01/02/04/05/08 firmadas; `WOMPI_ONLINE_ENABLED` decidido con respaldo previo | DIR/COM/FIN/JUR | **Firmada con límite 2026-12-07** ([21-acta](21-acta-gn4-kh13-5.md)); infraestructura contractual aprobada, habilitación de cobro sigue pendiente de DN-08 y profesional externo |
 | GN-5 | Nuevas rutas, actores, tratamientos o integraciones | clasificación y contratos por alcance | DIR/DAT/PED | No aplica aún |
 
@@ -51,22 +51,24 @@ El acta de designación deja constancia de que **la competencia de JUR/DAT/FIN e
 
 DN-01, DN-02, DN-04 y DN-05 se firmaron el 2026-12-07 en la forma que esa advertencia permite —**cierre por acotación**, no dictamen— en [19-acta §2](19-acta-cierre-da05-y-dn-01-02-04-05.md): la firma fija la regla de operación, el bloqueo técnico y el trabajo pendiente, y deja la columna *Requiere externo* en **sí**. Ninguna de esas cuatro DN se cierra con esta firma en el sentido de "ya hay dictamen".
 
+DN-03, DN-06 a DN-14 se firmaron el 2026-12-08 en la misma forma —**cierre por acotación** donde hay competencia externa o parcial, **cierre directo** donde no la hay (DN-12, DN-14)— en [22-acta](22-acta-cierre-dn-03-06-a-14.md). Con esto, las 14 DN tienen cierre por acotación o directo; los dictámenes externos siguen pendientes donde la columna lo dice.
+
 | DN | Materia | Gate | Roll firmante | Requiere externo | Nombre | Fecha |
 |---|---|---|---|---|---|---|
 | DN-01 | Identidad jurídica de operador y vendedores por SKU; contratos de intermediación | GN-0 | DIR/JUR | **sí** | Camilo Saldarriaga — cierre por acotación, [19-acta §2](19-acta-cierre-da05-y-dn-01-02-04-05.md) | 2026-12-07 |
 | DN-02 | Régimen tributario, factura, IVA, retenciones, ICA, flujo de fondos | GN-0/4 | FIN/JUR | **sí** | Camilo Saldarriaga — cierre por acotación, [19-acta §2](19-acta-cierre-da05-y-dn-01-02-04-05.md) | 2026-12-07 |
-| DN-03 | Clasificación educativa de cursos y rutas, intensidad, constancias | GN-0/5 | PED/JUR | parcial | ________ | ______ |
+| DN-03 | Clasificación educativa de cursos y rutas, intensidad, constancias | GN-0/5 | PED/JUR | parcial | Camilo Saldarriaga — cierre por acotación, [22-acta §3](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
 | DN-04 | Retracto por modalidad/paquete y consentimiento de inicio | GN-1/4 | JUR/COM | **sí** | Camilo Saldarriaga — cierre por acotación, [19-acta §2](19-acta-cierre-da05-y-dn-01-02-04-05.md) | 2026-12-07 |
 | DN-05 | Reversión y devolución total/parcial, calendario, conciliación | GN-2/4 | FIN/JUR | **sí** | Camilo Saldarriaga — cierre por acotación, [19-acta §2](19-acta-cierre-da05-y-dn-01-02-04-05.md) | 2026-12-07 |
-| DN-06 | Inventario de datos, responsables/encargados, países, RNBD | GN-0/2 | DAT/JUR/FIN | **sí** | ________ | ______ |
-| DN-07 | Edad mínima, menores y datos sensibles | GN-2 | DAT/JUR/PED | **sí** | ________ | ______ |
-| DN-08 | Retención por clase documental, legal hold | GN-2 | DAT/FIN/JUR | **sí** | ________ | ______ |
-| DN-09 | Roles de especialista y profesiones, seguridad en campo | oferta afectada | PED/JUR/COM | **sí** | ________ | ______ |
-| DN-10 | Derechos de autor y licencias de productores | publicación afectada | ED/JUR | **sí** | ________ | ______ |
-| DN-11 | Alcance de IA, proveedores, cookies, notificaciones comerciales | función afectada | DAT/TEC/JUR | parcial | ________ | ______ |
-| DN-12 | Canales de PQR, SLA, responsables, contingencia | GN-3/4 | SOP/DIR | no | ________ | ______ |
-| DN-13 | Accesibilidad aplicable y objetivo WCAG | GN-3/4 | ED/TEC/JUR | parcial | ________ | ______ |
-| DN-14 | Integración Conecta y rutas | GN-5 | DIR/DAT/PED | no | ________ | ______ |
+| DN-06 | Inventario de datos, responsables/encargados, países, RNBD | GN-0/2 | DAT/JUR/FIN | **sí** | Camilo Saldarriaga — cierre por acotación, [22-acta §4](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-07 | Edad mínima, menores y datos sensibles | GN-2 | DAT/JUR/PED | **sí** | Camilo Saldarriaga — cierre por acotación, [22-acta §5](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-08 | Retención por clase documental, legal hold | GN-2 | DAT/FIN/JUR | **sí** | Camilo Saldarriaga — cierre por acotación, [22-acta §6](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-09 | Roles de especialista y profesiones, seguridad en campo | oferta afectada | PED/JUR/COM | **sí** | Camilo Saldarriaga — cierre por acotación, [22-acta §7](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-10 | Derechos de autor y licencias de productores | publicación afectada | ED/JUR | **sí** | Camilo Saldarriaga — cierre por acotación, [22-acta §8](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-11 | Alcance de IA, proveedores, cookies, notificaciones comerciales | función afectada | DAT/TEC/JUR | parcial | Camilo Saldarriaga — cierre por acotación, [22-acta §9](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-12 | Canales de PQR, SLA, responsables, contingencia | GN-3/4 | SOP/DIR | no | Camilo Saldarriaga — cierre directo, [22-acta §1](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-13 | Accesibilidad aplicable y objetivo WCAG | GN-3/4 | ED/TEC/JUR | parcial | Camilo Saldarriaga — cierre por acotación, [22-acta §10](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
+| DN-14 | Integración Conecta y rutas | GN-5 | DIR/DAT/PED | no | Camilo Saldarriaga — cierre directo, [22-acta §2](22-acta-cierre-dn-03-06-a-14.md) | 2026-12-08 |
 
 ## 5. Actos operacionales de producción
 
@@ -121,11 +123,13 @@ Cada uno es irreversible en sus efectos y **no** se desprende de ninguna firma a
 
 Las seis filas se firman juntas y una sola vez: son el mismo acto de voluntad (Dirección acepta el riesgo con motivo, dueño y caducidad), ya consignado en [15-acta §6](15-acta-designacion-titulares-kh13.md) y reafirmado en la casilla 1 de la [18-acta](18-acta-go-produccion-kh13-1.md). Firmarlas fila por fila sería burocracia sin información nueva. Lo que **no** cubre esta firma: cerrarlas. Cada fila conserva su caducidad en la columna correspondiente, y dos de ellas (navegador y bilaterales) vuelven a ser bloqueantes en KH-13.7.02 y KH-13.8.
 
-## 7. Orden crítico — estado al 2026-12-07
+## 7. Orden crítico — estado al 2026-12-08
 
 1. C-1 y C-3 → **hecho** ([17-acta](17-acta-aceptacion-alcance-kh13-1.md)).
 2. GN-1 → **hecho con límite** ([18-acta](18-acta-go-produccion-kh13-1.md) casilla 1).
 3. Pre-vuelo medido → **hecho** (E-13E-26). Despliegue aditivo con flag off → **autorizado con precondición de respaldo** (§5, casilla 3 del 18-acta); pendiente de ejecutar, no de firmar.
 4. GN-2 → **hecho con límite** (casilla 2); el dictamen de los 64 controles queda en GN-3/GN-4.
-5. GN-0 con las DN *externas* resueltas por profesional habilitado → **pendiente, y es el único frente que no depende de este repo**.
-6. GN-3 para publicar; GN-4 para cobrar. Ninguna se desprende de lo anterior.
+5. GN-3 → **hecho con límite** ([22-acta](20-acta-gn3-kh13-4.md)); infraestructura de políticas aprobada, contenido pendiente de aprobación jurídica. DN-12 y DN-13 con cierre por acotación ([22-acta](22-acta-cierre-dn-03-06-a-14.md)).
+6. GN-4 → **hecho con límite** ([21-acta](21-acta-gn4-kh13-5.md)); infraestructura contractual aprobada, cobro sigue pendiente. DN-08 con cierre por acotación ([22-acta](22-acta-cierre-dn-03-06-a-14.md)). Tres pendientes técnicos de DN-05.
+7. GN-0 → **pendiente**, DN-03 y DN-06 con cierre por acotación ([22-acta](22-acta-cierre-dn-03-06-a-14.md)); dictamen externo sigue siendo necesario.
+8. Las 14 DN tienen cierre por acotación o directo. Los dictámenes externos siguen pendientes donde la columna *Requiere externo* lo dice.
