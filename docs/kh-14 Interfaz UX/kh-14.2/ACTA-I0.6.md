@@ -100,10 +100,12 @@ nuevos frentes ni generes documentación extensa».
 - Las limitaciones quedan en §3 y §5.
 - **I1 permanece bloqueado hasta que el promotor firme esta acta** y decida sobre BH-I06-02 (aprobar o
   rechazar el aprovisionamiento del índice en el bootstrap) y sobre emitir `main`. Lo emitido hasta
-  ahora: la rama `origin/kh14.2-i06` = `04111da`; `main` local va **29** commits por delante de
-  `origin/main` (`c5926c9`) y **no** se empujó, en su mayoría documentación de KH-13 que su ciclo aún no
-  emite. Al empujar la rama llegaron además **7** commits de documentación KH-13 ya mencionados en
-  `PM-11` §7: publicar una rama no los fusiona a `main`, pero los hace visibles en el remoto.
+  ahora, medido tras el push: la rama `origin/kh14.2-i06` = **`1e01968`** (los commits de cierre son
+  `04111da` paquete, `ca5088b` refs medidas, `1e01968` nota del laboratorio y el que fija esta línea);
+  `main` local va **32** commits por delante de `origin/main` (`c5926c9`, intacto) y **no** se empujó —
+  merges locales `4fa4442` y `854e01c`—, en su mayoría documentación de KH-13 que su ciclo aún no emite.
+  Al empujar la rama llegaron además **7** commits de documentación KH-13 ya mencionados en `PM-11` §7:
+  publicar una rama no los fusiona a `main`, pero los hace visibles en el remoto.
 
 | Rol | Nombre | Decisión | Fecha |
 |---|---|---|---|

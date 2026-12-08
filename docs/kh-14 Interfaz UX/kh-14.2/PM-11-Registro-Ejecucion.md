@@ -94,17 +94,25 @@ que apunta a rutas de este host.
 - **GI06:** propuesta **PASS con los tres puntos abiertos de §6** en `ACTA-I0.6.md`. Requiere la firma
   del promotor (Técnica + QA + promotor, PM-09) antes de abrir I1.
 - **Publicación:** se empuja **solo la rama** `kh14.2-i06` (`kh14.2-i05` ya está en `origin`). `main`
-  **no** se empujó: al cierre va **29** commits por delante de `origin/main` (medido tras el merge
-  `4fa4442`; la cifra sube con cada commit del ciclo KH-13), en su mayoría documentación de KH-13 que
+  **no** se empujó: al cierre va **32** commits por delante de `origin/main` (medido tras el merge
+  `854e01c`; la cifra sube con cada commit del ciclo KH-13), en su mayoría documentación de KH-13 que
   su propio ciclo aún no emite; empujar `main` publicaría trabajo ajeno a esta autorización. La
   integración local ya está hecha (§6, P1) y queda a decisión del promotor emitir `main`.
-- **Emitido, con las refs exactas:** `origin/kh14.2-i06` = **`04111da`** (nueva rama remota); merge local
-  en `main` = **`4fa4442`** (`--no-ff`, solo toca `docs/kh-14 Interfaz UX/kh-14.2/`); `origin/main` sigue
-  en **`c5926c9`**, sin empujar. Comprobado tras el push.
+- **Emitido, con las refs medidas tras el push:** `origin/kh14.2-i06` = **`1e01968`** (nueva rama remota;
+  el paquete de cierre son `04111da`, `ca5088b`, `1e01968` y el commit que fija esta línea). Merge local
+  en `main` = **`4fa4442`** y **`854e01c`** (`--no-ff`; el primero solo toca `docs/kh-14 Interfaz UX/kh-14.2/`,
+  el segundo añade la nota de no-reinicibilidad a `scripts/kh11-staging/README.md`); `origin/main` sigue
+  en **`c5926c9`**, sin empujar. Ningún párrafo de este registro puede citarse a sí mismo: el tip final
+  empujado se comprueba con `git rev-parse --short origin/kh14.2-i06`.
+- **Hallazgo huérfano cerrado:** §3 (P1) de I0.5 registró `scripts/kh11-staging/README.md` como archivo
+  sucio «no tocado ni commiteado por esta sesión». En I0.6 su contenido —la nota sobre por qué un
+  servicio del laboratorio no es reiniciable tal cual— se versionó byte a byte en `1e01968` y se fusionó
+  en `854e01c`, de modo que el cierre no deja hallazgos viviendo solo en el árbol de trabajo.
 - **Aviso que este cierre no puede omitir:** `kh14.2-i06` arranca sobre `69d4432`, que ya estaba sobre
-  `main`. Al empujar la rama, `git rev-list --count origin/main..kh14.2-i06` = **21** commits llegan al
+  `main`. Al empujar la rama, `git rev-list --count origin/main..kh14.2-i06` = **23** commits llegan al
   remoto, y **7** de ellos son documentación de KH-13 (`43a3b53`, `0678b7a`, `a81a3da`, `a124e66`,
-  `1675439`, `545e132`, `97f7450`) que su ciclo aún no había emitido. Publicar una rama no los fusiona
+  `1675439`, `545e132`, `97f7450`) que su ciclo aún no había emitido — verificados uno a uno filtrando
+  sus nombres de archivo: ninguno toca otra ruta que `docs/kh-13/` o `tests/kh13-`. Publicar una rama no los fusiona
   a `main`, pero los hace visibles en el remoto. Es consecuencia de la decisión del promotor («integrar
   a `main` local, empujar solo las ramas»), no una extralimitación de este incremento: se registra aquí
   y en el acta para que la aceptación de I0.6 sea informada sobre ese efecto. Si no resulta aceptable,
