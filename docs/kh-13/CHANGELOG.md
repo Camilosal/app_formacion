@@ -135,3 +135,24 @@ Conecta el sistema de ayuda operativo (SECTION_HELP/FIELD_HELP) con el Centro de
 ### Verificación
 
 174 pruebas KH-13 pasando, 30 endpoints HTTP pasando, build exitoso.
+
+## Integración en `main` — 2026-12-08
+
+La rama `kh13-1-r1-endurecimiento` (KH-13.1-R1 a KH-13.9) se integró en `main` con `a25a5d9`. Dos
+conflictos resueltos sin perder capacidades de ninguno de los dos lados: el pie de página adopta la
+fila institucional de KH-13 (Confianza, Nosotros, Contacto) sobre los enlaces ya presentes, y
+`src/pages/ayuda/index.astro` conserva la puerta editorial, el retorno a tarea HU-07-01 y la
+agrupación por familia de KH-14.2 junto con la búsqueda por `q` y el subagrupamiento por categoría
+de KH-13.2. `kh13-help-core.mjs` toma la URL canónica de `kh13-editorial-taxonomia`, de modo que el
+índice de ayuda ya no enlaza a la ruta duplicada `/articulos/...`.
+
+Dos correcciones de integridad surgieron del merge: la consulta del índice ahora pagina hasta agotar
+`pageCount` (la versión de 100 elementos truncaba 154 artículos publicados, mismo defecto que VE-08)
+y los symlinks `node_modules` y `strapi/node_modules` que la rama arrastraba del worktree — y que en
+`main` apuntaban fuera del repositorio — quedaron fuera del árbol y del contexto de Docker.
+
+**Evidencia:** build Astro correcto; suite completa 674 pruebas con 669 pasan, 0 fallan y 5
+canceladas por perfil de Chromium ocupado (sin cambio frente a la línea base). Render SSR de `/ayuda`
+contra el Strapi real: 154 tarjetas con enlaces canónicos, `?q=cuenta` devuelve 7 resultados y
+`volver` se propaga a las tarjetas. El corpus de 169 revisiones sigue publicado y vigente tras la
+integración.

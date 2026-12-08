@@ -63,85 +63,98 @@
 
 **Verificación:** Índice único garantiza invariante a nivel de base de datos; todos los caminos de lectura convergen en `es_vigente`
 
-## Tareas Bloqueadas
+## Tareas cerradas en el ciclo R1 (estaban bloqueadas en el corte anterior)
 
-### T04 — Concurrencia ⚠ BLOQUEADO
-**Cierre previsto:** VE-04  
-**Estado:** Requiere cambios en infraestructura de pruebas  
-**Razón del bloqueo:**
-- El plan exige atomicidad con `UPDATE ... WHERE lock_version = $n` dentro de transacción Strapi
-- Implementación tentativa usó `strapi.db.query` en lugar de `strapiUpdate`
-- Los mocks de prueba solo soportan la API HTTP-like (`strapiFetchOne`, `strapiUpdate`, `strapiCreate`)
-- 7 pruebas fallaron con 500 al intentar usar `strapi.db.query`
-- Revertido con `git checkout`
+### T04 — Concurrencia ✓ CERRADA
+**Cierre:** VE-04
+**Implementación:** acción de controlador Strapi `aplicar-transicion`
+(`strapi/src/api/revision-articulo/controllers/revision-articulo.ts`), invocada por
+`src/pages/api/operacion/editorial/revisiones/[id]/transicion.ts` mediante `strapiAction`.
+El UPDATE lleva `WHERE document_id = ? AND lock_version = ?`; si no afecta filas responde
+409 `conflicto_concurrencia` y el BFF lo propaga como 409.
+**Nota medida:** knex/PostgreSQL resuelve `update()` a escalar (0 | 1). La primera versión lo
+destructuraba como arreglo y toda transición moría en 500 antes de evaluar el WHERE.
+**Verificación:** `tests/kh13-endpoints-http.test.mjs` (ruta real, no core en memoria) y
+`tests/kh13-build-guards.test.mjs` (guarda estática contra la forma de arreglo).
 
-**Alternativas:**
-1. Extender los mocks de prueba para soportar `strapi.db.query` (requiere refactor de `tests/mocks/strapi-mock.mjs`)
-2. Crear acción de controlador Strapi (`aplicar-transicion`) que haga el UPDATE atómico, y que el BFF llame via `strapiAction` (similar a `promover-vigente`)
-3. Documentar como "diferido a KH-13.2" con la justificación de que el trigger de T02 previene corrupción a nivel de base de datos
+### T05 — Auditoría transaccional ✓ CERRADA
+**Cierre:** VE-06
+**Implementación:** el INSERT en `registros_editoriales` ocurre dentro de la MISMA transacción
+PostgreSQL que el UPDATE de la revisión (`knex.transaction` en `aplicar-transicion`). Si la
+auditoría falla, la mutación se revierte; ya no existe la reversión best-effort posterior.
+Las claves del registro llegan en la forma canónica de `buildAuditEntry`, que coincide con las
+columnas de la tabla (traducirlas rompe el INSERT).
+**Verificación:** `tests/kh13-auditoria-columnas.test.mjs` y la evidencia de la publicación real
+(507 filas de auditoría para 169 transiciones, sin estados huérfanos).
 
-**Impacto:** Sin T04, dos solicitudes simultáneas con el mismo `lock_version` pueden ambas pasar la validación en memoria. El trigger de T02 previene corrupción de datos, pero no devuelve 409 conflicto al cliente.
+## Tareas cerradas después del corte anterior
 
-### T05 — Auditoría transaccional ⚠ BLOQUEADO
-**Cierre previsto:** VE-06  
-**Estado:** Acoplado a T04  
-**Razón del bloqueo:**
-- El plan exige escribir el registro de auditoría en la MISMA transacción que la mutación
-- Actualmente la auditoría se escribe después de la mutación con reversión best-effort
-- Implementación requiere la misma infraestructura transaccional que T04
-- Mismo bloqueo: los mocks de prueba no soportan transacciones Strapi
+### T08 — Importador de artículos ✓ CERRADA
+**Cierre:** VE-08
+**Implementación:** `scripts/kh13-importar-editorial.mjs` recorre todas las páginas hasta agotar
+`meta.pagination.pageCount` cuando el inventario es grande, y bloquea cualquier escritura si el
+inventario no se pudo leer (`fetchFailed`). Sin inventario completo no se intenta importar.
 
-**Impacto:** Sin T05, si la escritura de auditoría falla, la mutación ya ocurrió y la reversión puede fallar (deja estados sin evidencia). El código actual intenta compensar con `revertir()` pero no es atómico.
+### T09 — URLs canónicas ✓ CERRADA
+**Cierre:** VE-09
+**Implementación:** `canonicalUrl` en `src/lib/kh13-editorial-taxonomia.mjs` resuelve
+`ayuda→/ayuda`, `politica→/confianza`, `institucional→/nosotros`, `glosario→/ayuda/glosario`,
+`novedad→/nosotros/novedades`. El índice del Centro de Ayuda (`src/lib/kh13-help-core.mjs`) dejó
+de armar `/articulos/{familia}/{slug}` y usa el mismo helper, así que no quedan dos URLs canónicas
+para el mismo artículo.
 
-## Tareas Pendientes (No Críticas)
+### T10 — Attest estructurado ✓ CERRADA
+**Cierre:** VE-10
+**Implementación:** en `APPROVE`, el endpoint de transición arma `metadata.attest` con
+`tipo_revision`, `fuentes_consultadas`, `limitaciones`, `quien_aprueba` y la nota de que no
+sustituye dictamen profesional. El metadata lleva el `digest` de la revisión aprobada, de modo que
+el attest no puede separarse del contenido que aprueba.
 
-### T08 — Importador de artículos
-**Cierre previsto:** VE-08  
-**Estado:** No iniciado  
-**Alcance:** Corregir paginación (`pageSize: 1000` recortado a 200 por Strapi), bloqueo si inventario no se puede leer, dry-run sobre 158 unidades AMC
-
-### T09 — URLs canónicas
-**Cierre previsto:** VE-09  
-**Estado:** No iniciado  
-**Alcance:** `canonicalUrl` según ADR-011 §169-172, excluir archivados/borradores/no vigentes
-
-### T10 — Attest estructurado
-**Cierre previsto:** VE-10  
-**Estado:** No iniciado  
-**Alcance:** Metadata estructurado en APPROVE (tipo de revisión, fuentes, limitaciones) ligado al digest
-
-### T11 — Revalidación final
-**Estado:** No iniciado  
-**Alcance:** Suite completa, documentación (21, 22, 23), acta de aceptación
+### T11 — Revalidación final ✓ CERRADA
+**Estado:** Suite completa sobre el árbol mergeado a `main`, documentación 21/22/23/24 y acta de
+revalidación. La aceptación de Dirección sigue siendo acto aparte.
 
 ## Resumen de Cobertura
 
-| Hallazgo | Severidad | Tarea | Estado | Commit(s) |
+| Hallazgo | Severidad | Tarea | Estado | Evidencia |
 |----------|-----------|-------|--------|-----------|
-| VE-01 identificadores | P0 | T01 | ✓ Completo | `59585f0..622456d` |
-| VE-02 inmutabilidad | P0 | T02 | ✓ Completo | `5b6be77` |
-| VE-03 digest integral | P0 | T03 | ✓ Completo | `762e39a`, `979bbaa` |
-| VE-04 concurrencia | P0 | T04 | ⚠ Bloqueado | — |
-| VE-05 sanitización | P0 | T06 | ✓ Completo | `a8acffc` |
-| VE-06 auditoría | P1 | T05 | ⚠ Bloqueado | — |
-| VE-07 vigencia | P1 | T07 | ✓ Completo | (pre-existente) |
-| VE-08 importador | P1 | T08 | Pendiente | — |
-| VE-09 URLs | P1 | T09 | Pendiente | — |
-| VE-10 attest | P1 | T10 | Pendiente | — |
+| VE-01 identificadores | P0 | T01 | ✓ Completo | forma canónica + índice único + `tests/kh13-*identificadores*` |
+| VE-02 inmutabilidad | P0 | T02 | ✓ Completo | trigger `fn_revision_inmutable_guard` en `strapi/src/index.ts` |
+| VE-03 digest integral | P0 | T03 | ✓ Completo | digest v2 sobre la revisión entera + verificación en lectura |
+| VE-04 concurrencia | P0 | T04 | ✓ Completo | `aplicar-transicion` con `lock_version` y 409 |
+| VE-05 sanitización | P0 | T06 | ✓ Completo | saneador parser+allowlist, E-13b |
+| VE-06 auditoría | P1 | T05 | ✓ Completo | INSERT de auditoría en la misma transacción |
+| VE-07 vigencia | P1 | T07 | ✓ Completo | índice único `uq_revisiones_articulo_unica_vigente` |
+| VE-08 importador | P1 | T08 | ✓ Completo | paginación completa + bloqueo por inventario |
+| VE-09 URLs | P1 | T09 | ✓ Completo | `canonicalUrl` según ADR-011, sin duplicado `/articulos/...` |
+| VE-10 attest | P1 | T10 | ✓ Completo | `metadata.attest` ligado al digest en APPROVE |
 
-**Completados:** 5/10 (50%)  
-**Bloqueados:** 2/10 (20%)  
-**Pendientes:** 3/10 (30%)
+**Completados:** 10/10 · **Bloqueados:** 0 · **Pendientes:** 0
+
+### Hueco residual conocido (no cerrado)
+
+La guarda de inmutabilidad condiciona por `OLD.estado IN ('publicada') O ('aprobada' con digest)`.
+Una revisión ya `archivada` queda fuera del predicado: su contenido podría editarse por SQL crudo
+sin que el trigger se active. La solución es una línea (sumar `archivada` al predicado de contenido
+congelado), pero no se aplicó aquí porque cambiar el trigger de producción exige reconstruir la
+imagen de Strapi y volver a validar el flujo de publicación. Queda como decisión de Dirección con
+evidencia medida.
 
 ## Pruebas
 
-**Suite KH-13:** 148 pruebas, 0 fallos  
-**Build:** Exitoso  
-**Cobertura de hallazgos P0:** 4/5 (VE-01, VE-02, VE-03, VE-05 completos; VE-04 bloqueado)
+**Suite completa (merged `main`):** 674 pruebas — 669 pasan, 0 fallan, 5 canceladas. Las canceladas
+son las cuatro suites Playwright (`e2e-portal-ux`, `e2e-studio`, `kh11-r1-adenda`, `kh12-routes`) y
+fallan en el hook de arranque por `Failed to create a ProcessSingleton for your profile directory`:
+otro Chromium del entorno mantiene el perfil bloqueado. Misma firma que la línea base previa al
+merge; no es regresión de código.
+**Subconjunto KH-13:** 278 pruebas sobre el árbol mergeado.
+**Build:** correcto (`astro build`, salida `server`).
 
 ## Recomendación
 
-Los hallazgos P0 críticos (VE-01, VE-02, VE-03, VE-05) están cerrados con verificación en código y pruebas. VE-04 (concurrencia) está bloqueado por limitaciones de la infraestructura de pruebas, pero el trigger de T02 previene corrupción de datos a nivel de base de datos.
+Los diez hallazgos VE-01..VE-10 están cerrados con verificación en código y pruebas sobre el árbol
+mergeado. Restan solo dos cosas fuera del alcance técnico: el hueco residual del trigger para filas
+`archivada` y la aceptación formal de Dirección.
 
 **Para KH-14:**
 - El núcleo editorial está hardened contra los hallazgos P0 excepto concurrencia óptima
