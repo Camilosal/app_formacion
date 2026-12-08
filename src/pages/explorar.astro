@@ -121,6 +121,15 @@ function construirPaginaHref(pagina: number): string {
           <div class="space-y-3">
             {itemsPagina.map((recurso) => {
               const cat = recurso.categoria || {};
+              const tipo = recurso.tipoRecurso || '';
+              const esEncuentro = ['taller', 'evento', 'actividad'].includes(tipo);
+              const esAcompanamiento = tipo === 'acompanamiento';
+              const primeraEdicion = (recurso.edicionesAbiertas || [])[0] || null;
+              const metaCertificacion = recurso.certificable ? `${recurso.horasCertificadas || '?'} h certificadas` : null;
+              const metaAcompanamiento = recurso.acompanamiento?.subtipoLabel || recurso.acompanamiento?.formatoParticipacionLabel || null;
+              const metaEncuentro = primeraEdicion?.fechaInicio ? new Date(primeraEdicion.fechaInicio).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : primeraEdicion?.modalidad || null;
+              const metaMadurez = recurso.madurezLabel || null;
+              const metaPrincipal = metaCertificacion || (esAcompanamiento ? metaAcompanamiento : null) || (esEncuentro ? metaEncuentro : null) || metaMadurez;
               return (
                 <a href={`/p/${recurso.slug}`} class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
                   <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -129,6 +138,7 @@ function construirPaginaHref(pagina: number): string {
                       <span class="text-[var(--color-text-muted)]">{recurso.tipoRecursoLabel}</span>
                       <span class="text-[var(--color-text-muted)]">·</span>
                       <span class="text-[var(--color-text-muted)]">{recurso.modalidadEntregaLabel}</span>
+                      {metaPrincipal && <><span class="text-[var(--color-text-muted)]">·</span><span class="text-[var(--color-brand)]">{metaPrincipal}</span></>}
                     </div>
                     <h3 class="text-base font-semibold leading-snug">{recurso.titulo}</h3>
                     {recurso.resumen && <p class="line-clamp-1 text-sm text-[var(--color-text-muted)]">{recurso.resumen}</p>}
