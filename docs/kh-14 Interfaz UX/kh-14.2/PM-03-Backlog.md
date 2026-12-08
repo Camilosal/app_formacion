@@ -593,7 +593,7 @@ verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 n
 ## A.1 — Disposición por historia
 
 - **Continúan (independientes de KH-13):** HU-02-01 (cerrada en 7f3277c), HU-02-02 (cerrada en
-  622c039), HU-03-01 (cerrada en 2796d73), HU-03-02 (cerrada en 155c77e), HU-03-03 (cerrada en este commit), HU-03-04 (cerrada en este commit), HU-05-01, HU-05-02,
+  622c039), HU-03-01 (cerrada en 2796d73), HU-03-02 (cerrada en 155c77e), HU-03-03 (cerrada en 3031e43), HU-03-04 (cerrada en 3031e43), HU-05-01, HU-05-02,
   HU-06-03, HU-08-01, HU-08-02, HU-09-01,
   HU-09-02, HU-09-03, HU-10-01, HU-10-02, HU-10-03, HU-12-01, HU-12-02, HU-12-03, HU-13-01,
   HU-13-02, HU-14-01, HU-14-02.
