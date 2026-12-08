@@ -93,7 +93,8 @@ export function canonicalUrl({ familia, slug }) {
   const s = clean(slug).toLowerCase();
   const basePath = CANONICAL_PATHS[fam];
   if (!basePath) {
-    // Familia desconocida: fallback a la ruta antigua (no existe, pero no rompe).
+    // Familia desconocida: cae en la ruta genérica, que sí existe (src/pages/articulos/[familia]/[slug])
+    // y sirve cualquier familia con la puerta del núcleo. No es canónica de ninguna familia conocida.
     return `/articulos/${encodeURIComponent(fam)}/${encodeURIComponent(s)}`;
   }
   return `${basePath}/${encodeURIComponent(s)}`;
