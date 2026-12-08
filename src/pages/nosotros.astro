@@ -1,0 +1,58 @@
+---
+import PortalLayout from '../components/PortalLayout.astro';
+
+const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+---
+
+<PortalLayout title="Nosotros">
+  <div class="mx-auto max-w-4xl px-4 py-8">
+    <header class="mb-8">
+      <h1 class="text-3xl font-bold text-[var(--color-text)]">Nosotros</h1>
+      <p class="mt-2 text-lg text-[var(--color-text-muted)]">
+        Iwagé Conocimiento: formación práctica para operar con intención.
+      </p>
+    </header>
+
+    <section class="prose prose-sm max-w-none">
+      <h2>Nuestra promesa</h2>
+      <p>
+        Iwagé Conocimiento es una plataforma de formación práctica diseñada para personas que operan
+        con intención: productores, educadores, terapeutas y creadores que buscan herramientas
+        concretas para su trabajo diario, no teoría abstracta.
+      </p>
+
+      <h2>Cómo funciona</h2>
+      <p>
+        La plataforma articula tres espacios: <strong>descubrimiento público</strong> (explorar
+        recursos y rutas de aprendizaje), <strong>aplicación personal</strong> (aula, seguimiento y
+        certificaciones), y <strong>continuidad territorial</strong> (encuentros presenciales,
+        acompañamiento y comunidad). Cada recurso tiene una ficha clara con lo que incluye, lo que
+        requiere y lo que entrega.
+      </p>
+
+      <h2>Procedencia y confianza</h2>
+      <p>
+        Cada recurso editorial pasa por un proceso de revisión con sello de integridad
+        (<code>kh13.digest.v1</code>). Las revisiones publicadas son inmutables y verificables:
+        cualquier cambio genera una nueva revisión con su propio sello. El contenido se sirve solo
+        si el sello verifica; si no, se retira y se reporta.
+      </p>
+
+      {!publicEnabled && (
+        <div class="mt-6 rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+          <p class="font-semibold">Contenido institucional en preparación</p>
+          <p class="mt-1">
+            El catálogo completo de artículos institucionales será publicado próximamente.
+          </p>
+        </div>
+      )}
+
+      <h2>Apoyo</h2>
+      <p>
+        Si tienes preguntas sobre un recurso, tu cuenta o el proceso de certificación, consulta el
+        <a href="/ayuda">Centro de Ayuda</a> o escribe a
+        <a href="mailto:apoyo@iwage.co">apoyo@iwage.co</a>.
+      </p>
+    </section>
+  </div>
+</PortalLayout>

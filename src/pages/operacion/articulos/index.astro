@@ -1,0 +1,88 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
+import { strapiFetch } from '../../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+let articulos: any[] = [];
+try {
+  const res = await strapiFetch('articulos-editoriales', {
+    populate: [],
+    sort: ['updatedAt:desc'],
+    pagination: { pageSize: 100 },
+  });
+  articulos = res.data || [];
+} catch (err) {
+  console.error('[studio/articulos] error cargando:', err);
+}
+---
+
+<PortalLayout title="Studio Editorial — Artículos">
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold text-[var(--color-text)]">Studio Editorial</h1>
+      <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+        Gestión de artículos editoriales y sus revisiones.
+      </p>
+    </header>
+
+    <div class="mb-4">
+      <a
+        href="/operacion/articulos/nuevo"
+        class="inline-flex items-center gap-2 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-primary)]/90"
+      >
+        + Nuevo artículo
+      </a>
+    </div>
+
+    {articulos.length === 0 && (
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-8 text-center">
+        <p class="text-[var(--color-text-muted)]">No hay artículos editoriales todavía.</p>
+      </div>
+    )}
+
+    {articulos.length > 0 && (
+      <div class="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+        <table class="w-full text-sm">
+          <thead class="bg-[var(--color-surface-muted)] text-left text-xs uppercase text-[var(--color-text-muted)]">
+            <tr>
+              <th class="px-4 py-3">Clave</th>
+              <th class="px-4 py-3">Título</th>
+              <th class="px-4 py-3">Familia</th>
+              <th class="px-4 py-3">Actualizado</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--color-border)]">
+            {articulos.map((art: any) => (
+              <tr class="hover:bg-[var(--color-surface-muted)]/50">
+                <td class="px-4 py-3 font-mono text-xs">{art.clave}</td>
+                <td class="px-4 py-3">{art.titulo}</td>
+                <td class="px-4 py-3">
+                  <span class="rounded bg-[var(--color-surface-muted)] px-2 py-0.5 text-xs">
+                    {art.familia}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-xs text-[var(--color-text-muted)]">
+                  {art.updatedAt ? new Date(art.updatedAt).toLocaleDateString('es-CO') : '—'}
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <a
+                    href={`/operacion/articulos/${art.clave}`}
+                    class="text-[var(--color-primary)] hover:underline"
+                  >
+                    Ver →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+</PortalLayout>

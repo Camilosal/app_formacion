@@ -1,0 +1,132 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
+import { strapiFetch } from '../../../lib/strapi';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+const { clave } = Astro.params;
+let articulo: any = null;
+let revisiones: any[] = [];
+
+try {
+  const artRes = await strapiFetch('articulos-editoriales', {
+    filters: { clave: { $eq: clave } },
+    populate: [],
+    pagination: { pageSize: 1 },
+  });
+  articulo = artRes.data?.[0] || null;
+
+  if (articulo) {
+    const revRes = await strapiFetch('revisiones-articulo', {
+      filters: { articulo: { clave: { $eq: clave } } },
+      populate: [],
+      sort: ['numero:desc'],
+      pagination: { pageSize: 50 },
+    });
+    revisiones = revRes.data || [];
+  }
+} catch (err) {
+  console.error('[studio/articulos/clave] error:', err);
+}
+
+if (!articulo) {
+  return Astro.redirect('/operacion/articulos');
+}
+---
+
+<PortalLayout title={`Artículo ${articulo.clave}`}>
+  <div class="mx-auto max-w-5xl px-4 py-8">
+    <header class="mb-6">
+      <a href="/operacion/articulos" class="text-sm text-[var(--color-primary)] hover:underline">
+        ← Volver a artículos
+      </a>
+      <h1 class="mt-2 text-2xl font-bold text-[var(--color-text)]">{articulo.titulo}</h1>
+      <div class="mt-2 flex flex-wrap gap-2 text-xs">
+        <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1 font-mono">
+          {articulo.clave}
+        </span>
+        <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+          Familia: {articulo.familia}
+        </span>
+        <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+          Audiencia: {articulo.audiencia || '—'}
+        </span>
+      </div>
+    </header>
+
+    <section class="mb-8">
+      <h2 class="mb-3 text-lg font-semibold text-[var(--color-text)]">Metadatos</h2>
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+        <dl class="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
+          <div>
+            <dt class="font-semibold text-[var(--color-text-muted)]">Slug</dt>
+            <dd class="font-mono text-xs">{articulo.slug || '—'}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-[var(--color-text-muted)]">Clave canónica</dt>
+            <dd class="font-mono text-xs">{articulo.clave_canonica || '—'}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-[var(--color-text-muted)]">Creado</dt>
+            <dd class="text-xs">{articulo.createdAt ? new Date(articulo.createdAt).toLocaleString('es-CO') : '—'}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold text-[var(--color-text-muted)]">Actualizado</dt>
+            <dd class="text-xs">{articulo.updatedAt ? new Date(articulo.updatedAt).toLocaleString('es-CO') : '—'}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="mb-3 text-lg font-semibold text-[var(--color-text)]">
+        Revisiones ({revisiones.length})
+      </h2>
+      {revisiones.length === 0 && (
+        <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-6 text-center text-sm text-[var(--color-text-muted)]">
+          No hay revisiones para este artículo.
+        </div>
+      )}
+      {revisiones.length > 0 && (
+        <div class="space-y-3">
+          {revisiones.map((rev: any) => (
+            <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p class="font-semibold text-[var(--color-text)]">
+                    Revisión #{rev.numero}
+                  </p>
+                  <p class="mt-1 text-xs text-[var(--color-text-muted)]">
+                    {rev.createdAt ? new Date(rev.createdAt).toLocaleString('es-CO') : '—'}
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1 text-xs">
+                    {rev.estado}
+                  </span>
+                  {rev.es_vigente && (
+                    <span class="rounded bg-[var(--color-success-soft)] px-2 py-1 text-xs text-[var(--color-success)]">
+                      vigente
+                    </span>
+                  )}
+                  {rev.digest && (
+                    <span class="rounded bg-[var(--color-info-soft)] px-2 py-1 text-xs text-[var(--color-info)]" title={rev.digest}>
+                      sellada
+                    </span>
+                  )}
+                </div>
+              </div>
+              {rev.observaciones && (
+                <p class="mt-2 text-sm text-[var(--color-text-muted)]">{rev.observaciones}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  </div>
+</PortalLayout>
