@@ -1,0 +1,130 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import StatusBadge from '../../components/ui/StatusBadge.astro';
+import Alert from '../../components/ui/Alert.astro';
+import ActionLink from '../../components/ui/ActionLink.astro';
+import Icon from '../../components/ui/Icon.astro';
+import { proyeccionPermitida } from '../../lib/kh13-editorial-core.mjs';
+import {
+  HELP_FAMILIAS,
+  HELP_TRUST_NOTE,
+  groupHelpByFamilia,
+  projectHelpArticle,
+} from '../../lib/kh13-help-core.mjs';
+import { sanitizeRedirectPath } from '../../lib/hmac.mjs';
+import { strapiFetch } from '../../lib/strapi';
+
+// Retorno a tarea (HU-07-01): solo rutas internas seguras; vacío si no hay o es inválida.
+const volver = sanitizeRedirectPath(Astro.url.searchParams.get('volver'), '');
+const volverQuery = volver ? `?volver=${encodeURIComponent(volver)}` : '';
+
+// Flag KH-13: con el flag apagado el Centro de Ayuda no consulta editorial y muestra un
+// estado honesto, en lugar de inventar artículos.
+const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+
+let grupos: Array<Record<string, any>> = [];
+let consultError = false;
+
+if (publicEnabled) {
+  try {
+    const res = await strapiFetch<Record<string, any>>('revisiones-articulo', {
+      filters: {
+        estado: 'publicada',
+        es_vigente: true,
+        articulo: { familia: { $in: HELP_FAMILIAS } },
+      },
+      fields: ['numero', 'titulo', 'resumen', 'digest', 'estado', 'es_vigente'],
+      populate: { articulo: { fields: ['clave', 'familia', 'slug', 'titulo'] } },
+      pagination: { pageSize: 100 },
+    });
+    const articulos = (res.data || [])
+      // Doble cierre: además del filtro de consulta, cada item pasa la puerta KH-13.
+      .filter((rev: any) => proyeccionPermitida({ publicEnabled, revision: rev }).ok)
+      .map(projectHelpArticle)
+      .filter((a: any) => a.familia && a.slug);
+    grupos = groupHelpByFamilia(articulos);
+  } catch {
+    consultError = true;
+  }
+}
+
+const totalArticulos = grupos.reduce((acc, g) => acc + g.items.length, 0);
+---
+
+<PortalLayout title="Centro de Ayuda · Iwagé Conocimiento" activeNav="ayuda">
+  <Container class="py-8 sm:py-12 space-y-6">
+    {volver && (
+      <ActionLink href={volver} variant="ghost" class="text-xs">← Volver a tu tarea</ActionLink>
+    )}
+
+    <header class="space-y-2">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-brand)]">Centro de Ayuda</p>
+      <h1 class="ui-title">Ayuda canónica y orientación</h1>
+      <p class="max-w-2xl text-sm text-[var(--color-text-muted)]">
+        Guías publicadas por el equipo editorial para usar la plataforma, entender las políticas
+        y resolver dudas frecuentes. Todo lo que ves aquí está revisado y publicado.
+      </p>
+    </header>
+
+    <Alert tone="info" title="Orientación, no sustitución del criterio experto">
+      {HELP_TRUST_NOTE}
+    </Alert>
+
+    {!publicEnabled ? (
+      <EmptyState
+        title="La ayuda editorial no está disponible en este entorno"
+        description="El Centro de Ayuda público está desactivado mientras se completa la revisión editorial. Mientras tanto, puedes consultar la comunidad o el portafolio de casos reales."
+      >
+        <div class="mt-5 flex flex-wrap justify-center gap-2">
+          <ActionLink href="/comunidad" variant="secondary">Ir a Comunidad</ActionLink>
+          <ActionLink href="/portafolio" variant="secondary">Ver Portafolio</ActionLink>
+        </div>
+      </EmptyState>
+    ) : consultError ? (
+      <EmptyState
+        title="No pudimos cargar la ayuda ahora"
+        description="Ocurrió un problema consultando el contenido editorial. Intenta de nuevo en unos instantes."
+        actionHref="/ayuda"
+        actionLabel="Reintentar"
+      />
+    ) : totalArticulos === 0 ? (
+      <EmptyState
+        title="Estamos preparando el Centro de Ayuda"
+        description="Aún no hay artículos de ayuda publicados. Pronto encontrarás aquí guías, políticas y glosario."
+        actionHref="/comunidad"
+        actionLabel="Explorar Comunidad"
+      />
+    ) : (
+      <div class="space-y-8">
+        {grupos.map((grupo) => (
+          <section aria-label={grupo.label} class="space-y-3">
+            <div class="flex items-center gap-2">
+              <Icon name={grupo.icon} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
+              <h2 class="text-base font-bold text-[var(--color-text)]">{grupo.label}</h2>
+              <StatusBadge tone="info">{grupo.items.length}</StatusBadge>
+            </div>
+            <p class="text-xs text-[var(--color-text-muted)]">{grupo.description}</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {grupo.items.map((art) => (
+                <a
+                  href={`${art.canonical}${volverQuery}`}
+                  class="ui-card block p-4 transition-colors hover:border-[var(--color-brand)]"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-[var(--color-text)]">{art.titulo}</h3>
+                    {art.clave && <StatusBadge>{art.clave}</StatusBadge>}
+                  </div>
+                  {art.resumen && (
+                    <p class="mt-1.5 text-xs text-[var(--color-text-muted)] line-clamp-2">{art.resumen}</p>
+                  )}
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )}
+  </Container>
+</PortalLayout>

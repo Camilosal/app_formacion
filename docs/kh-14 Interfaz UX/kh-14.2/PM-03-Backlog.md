@@ -610,7 +610,7 @@ aceptación y se cerraron sin tocar el código, dejando evidencia de la capacida
 | HU-12-01 | `src/pages/mi-aprendizaje/acompanamiento.astro` | Oferta, modalidad y saldos por adquisición; reserva gobernada por `KH11_BOOKING_ENABLED`; `en_revision` ≠ `confirmada`; fallo de agenda degrada a aviso sin crear cita ficticia; reconciliación disponible |
 | HU-12-02 | `src/lib/portal-auth.ts`, `src/lib/hmac.mjs`, `src/pages/api/auth/ir-portal.ts` | SSO firmado con nonce anti-replay; `sanitizeRedirectPath()` rechaza rutas absolutas, `//` y `\`; `upsertEstudiante()` + `resolveIdentityCandidate()` evitan cuenta duplicada; recuperación por magic link |
 | HU-12-03 | `src/pages/api/checkout/iniciar.ts`, `src/lib/kh11-commerce-core.mjs` | Gate de readiness y de oferta en servidor; preventa y acompañamientos bloqueados por flag; snapshot KH-11 firmado con HMAC; reserva creada como solicitud, no como confirmación |
-| HU-13-01 | `src/pages/comunidad/index.astro`, `src/lib/comunidad-tabs-core.mjs`, `src/lib/kh-comunidad-core.mjs` | Disponibilidad real (`cuposDisponibles` solo se muestra si no es `null`); tres `EmptyState` honestos con alternativa real (encuentros, contribuciones, directorio); rutas hacia encuentros reales con `externalBooking`; contenido solo de colecciones reales filtradas por moderación/publicación — sin comunidad inventada. **Advertencia: su dependencia declarada HU-07-01 no está implementada** |
+| HU-13-01 | `src/pages/comunidad/index.astro`, `src/lib/comunidad-tabs-core.mjs`, `src/lib/kh-comunidad-core.mjs` | Disponibilidad real (`cuposDisponibles` solo se muestra si no es `null`); tres `EmptyState` honestos con alternativa real (encuentros, contribuciones, directorio); rutas hacia encuentros reales con `externalBooking`; contenido solo de colecciones reales filtradas por moderación/publicación — sin comunidad inventada. **Dependencia HU-07-01: ahora en implementación (superficie pública `/ayuda`)** |
 | HU-13-02 | `src/lib/kh-portfolio-core.mjs`, `src/pages/portafolio/[id].astro` | **Corregida** — la despublicación ya era efectiva en el core (`isEntregaPublicPortfolioEligible` invalida cuando `revokedAt >= grantedAt`), pero la versión del recurso no se mostraba. Ahora el caso detallado resuelve programa → recurso-conocimiento → `version-recurso` vigente y muestra `Versión v{semver}`; si la cadena no existe no se inventa valor. Autoría diferenciada y vacío útil ya existían |
 
 - Suite: 452/452 pruebas sin fallos (`npm test`, `node --test tests/*.test.mjs`)
@@ -623,10 +623,12 @@ aceptación y se cerraron sin tocar el código, dejando evidencia de la capacida
 `docs/` es procedencia, no fuente de verdad. El estado real de cada historia se verificó contra `src/`, `strapi/`
 y `tests/`, no contra el texto de este backlog.
 
-**Divergencia de fuentes:** las 40 filas de `PM-03-Backlog.csv` siguen marcadas «Propuesto — no autorizado»,
-mientras esta sección y los cierres de incremento declaran I1–I4 cerrados. La autorización real provino de la
-instrucción de ejecución ligera I1→I5 en sesión, no del CSV. El CSV debe reconciliarse antes de usarse como
-fuente de estado.
+**Divergencia de fuentes (resuelta el 2026-12-08):** las 40 filas de `PM-03-Backlog.csv` estaban marcadas
+«Propuesto — no autorizado» mientras esta sección y los cierres de incremento declaraban I1–I4 cerrados. La
+autorización real provino de la instrucción de ejecución ligera I1→I5 en sesión, no del CSV. Se reconcilió la
+columna `estado` del CSV contra el estado real verificado (vocabulario: Baseline ejecutado / Implementada /
+Cerrada / En implementación / Verificada sin cambios / Corregida / Parcial / No implementada / No iniciada),
+preservando las otras 12 columnas. Ahora ambas fuentes coinciden; ante conflicto, mandan el código y los tests.
 
 ### Estado reconciliado por historia
 
@@ -638,35 +640,45 @@ fuente de estado.
 | HU-01-03 | I0.5 | Implementada | Manejo del código en `rutas/[slug].astro` |
 | HU-02-01 … HU-03-04 | I1 | Cerradas | `3031e43` |
 | HU-04-01 … HU-06-03 | I2 | Cerradas | `74245da`, `b09e582`, `8856dbd` |
-| **HU-07-01** | I2 | **No implementada — nunca autorizada** | Ver abajo |
+| **HU-07-01** | I2 | **En implementación** | Superficie pública `/ayuda` + artículo canónico; ver abajo |
 | HU-08-01 … HU-09-03 | I3 | Cerradas | `bc5635b`, `7db613e`, `661c452` |
 | HU-10-01 | I4 | Implementada | `e474712` |
 | HU-10-02 / HU-10-03 | I4 | Verificadas sin cambios | `licencias.astro`, `proyectos.astro` |
 | HU-11-01 | I4 | **Corregida** | Origen + visibilidad en bitácora de aula |
 | HU-11-02 | I4 | Verificada sin cambios | Consentimiento, ACL de adjunto, revocación efectiva |
 | HU-12-01 / 02 / 03 | I4 | Verificadas sin cambios | Acompañamiento, SSO/allowlist, checkout |
-| HU-13-01 | I4 | Verificada sin cambios | Comunidad; **dependencia HU-07-01 incumplida** |
+| HU-13-01 | I4 | Verificada sin cambios | Comunidad; dependencia HU-07-01 ahora satisfecha |
 | HU-13-02 | I4 | **Corregida** | Versión del recurso en caso detallado |
 | **HU-14-01** | Transversal | **Parcial** | Ver abajo |
 | **HU-14-02** | Transversal | **No implementada** | Ver abajo |
 | HU-15-01 / 02 / 03 | I5 | No iniciadas | Dependencias con brechas |
 
-### HU-07-01 — Centro de ayuda y orientación contextual: no implementada
+### HU-07-01 — Centro de ayuda y orientación contextual: en implementación
 
-El inventario del propio proyecto ya lo declaraba: `REC-01-Inventario.csv` marca S15 como «Existe parcial» —
-«619 líneas de ayuda operativa. Solo para operacion/studio. No hay superficie pública de ayuda centralizada»;
-`REC-02-Cobertura.csv` repite en P07, AX09, IX10, V12 y UX-13 «Solo operador. No público».
+Antes de esta iteración no existía superficie pública de ayuda: `REC-01-Inventario.csv` marcaba S15 «Existe
+parcial» («Solo para operacion/studio. No hay superficie pública de ayuda centralizada») y `REC-02-Cobertura.csv`
+repetía «Solo operador. No público». La capa editorial KH-13 (`articulo-editorial` + `revisiones-articulo`) ya
+estaba implementada (proyección pública con `proyeccionPermitida`, URL canónica `canonicalUrl`), pero
+`/articulos/{familia}/{slug}` daba 404 (no existía la página) y no había índice `/ayuda`.
 
-Verificado en código:
+Superficie pública construida reutilizando la editorial KH-13, sin duplicarla:
 
-- `InlineHelp.astro` solo se monta con `show={showOperacionNav && activeNav === 'operacion'}` — sin superficie pública.
-- `api/public/contextual-guides.ts` existe y filtra `status: 'published'`, pero **no respeta el flag KH-13** que el criterio exige.
-- El criterio «Gina no suplanta experto» **sí** se cumple: el panel «Tutor de criterio» del aula declara «No resuelve evaluaciones ni entregas por ti».
-- Falta el retorno a tarea y el fallback real del lado del consumidor.
+- `src/lib/kh13-help-core.mjs` — capa de presentación: familias (`ayuda`, `politica`, `glosario`), proyección de
+  artículo y agrupación. Sin reglas de negocio ni persistencia nuevas.
+- `src/pages/ayuda/index.astro` — Centro de Ayuda público: lista artículos `publicada`+`es_vigente` agrupados por
+  familia, con retorno a tarea (`?volver=` sanitizado con `sanitizeRedirectPath`) y fallback real.
+- `src/pages/articulos/[familia]/[slug].astro` — página canónica del artículo (antes 404). Misma puerta
+  `proyeccionPermitida` que la API pública; renderiza `cuerpo` con `renderRichHtmlForAula`, muestra revisión nº y
+  huella (`digest`); 404 honesto cuando no está publicado o el flag está apagado.
+- `src/components/shells/ShellFrame.astro` — enlace «Ayuda» estable en el pie (IC-UX-003 §6).
 
-Los criterios de aceptación de HU-07-01 no se cumplen. No se implementó porque `PM-03-Backlog.csv` la marca
-«Propuesto — no autorizado» y construir una superficie pública de ayuda en S01–S05 es alcance nuevo, no
-corrección de una verificación errónea.
+Criterios de aceptación cubiertos en código: ayuda canónica ✓, retorno a tarea ✓, contenido solo publicado + flag
+KH-13 (`KH13_EDITORIAL_PUBLIC_ENABLED`) ✓, «Gina no suplanta experto» (nota de confianza en ambas páginas) ✓,
+fallback real si no disponible ✓.
+
+Pendiente para que sirva contenido real (por eso «en implementación» y no «cerrada»): poblar y publicar artículos
+en `revisiones-articulo` y habilitar `KH13_EDITORIAL_PUBLIC_ENABLED=true`. Sin eso, la superficie muestra el
+estado honesto «Estamos preparando el Centro de Ayuda».
 
 ### HU-14-01 — Accesibilidad incremental: parcial
 
@@ -685,14 +697,23 @@ No existe medición de LCP/INP/CLS en el código: no hay dependencia `web-vitals
 ni prueba de red lenta. Las únicas menciones a LCP/INP/CLS en el repositorio son el texto de este backlog.
 Tampoco hay recuperación de formularios ante fallo de red más allá del debounce de borradores del aula.
 
-### Dependencias incumplidas que arrastra I5
+### Dependencias hacia I5 (estado tras esta iteración)
 
-- **HU-13-01** declara depender de HU-07-01, que no está implementada. Sus criterios propios sí se cumplen, pero la dependencia formal no.
-- **HU-15-01** declara depender de HU-07-01, HU-14-01 y HU-14-02: las tres tienen brechas. No puede cerrarse sin resolverlas o sin excluirlas formalmente con justificación.
+- **HU-07-01** pasa a «en implementación»: la superficie pública ya existe y cumple los criterios; queda pendiente
+  contenido editorial publicado + flag para servir artículos. La dependencia de **HU-13-01** queda satisfecha.
+- **HU-14-01** sigue **parcial** y **HU-14-02** **no implementada**. **HU-15-01** declara depender de las tres: aún
+  no puede cerrarse sin completar HU-14-01/02 o excluirlas formalmente con justificación.
 
 ### Correcciones aplicadas en esta reconciliación
 
 - **HU-11-01** — `aula/[programa]/[leccion].astro` ahora muestra origen y visibilidad de la entrega junto a la confirmación, con enlace de gestión a `/mi-aprendizaje/proyectos`. Se añadió `ENTREGA_ORIGEN_LABELS` y se reutiliza `ENTREGA_PRIVACY_LABELS` de `kh-portfolio-core.mjs`.
 - **HU-13-02** — `portafolio/[id].astro` resuelve programa → `recurso-conocimiento` → `version-recurso` vigente y muestra `Versión v{semver}` en las insignias de procedencia. Si la cadena no existe, no se inventa valor.
 
-Suite tras las correcciones: 452/452 sin fallos. Build sin errores.
+### Iteración 2026-12-08 — HU-07-01 y reconciliación del CSV
+
+- **HU-07-01** — superficie pública de ayuda construida sobre la editorial KH-13 (detalle arriba): `/ayuda`,
+  artículo canónico `/articulos/{familia}/{slug}`, nota de confianza y retorno a tarea.
+- **`PM-03-Backlog.csv`** — columna `estado` reconciliada contra el estado real (antes 40 filas «Propuesto — no
+  autorizado»); las otras 12 columnas quedaron intactas.
+
+Suite tras todos los cambios: 452/452 sin fallos. Build sin errores.
