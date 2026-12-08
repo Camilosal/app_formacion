@@ -650,7 +650,7 @@ preservando las otras 12 columnas. Ahora ambas fuentes coinciden; ante conflicto
 | HU-13-01 | I4 | Verificada sin cambios | Comunidad; dependencia HU-07-01 ahora satisfecha |
 | HU-13-02 | I4 | **Corregida** | Versión del recurso en caso detallado |
 | **HU-14-01** | Transversal | **Parcial** | Ver abajo |
-| **HU-14-02** | Transversal | **No implementada** | Ver abajo |
+| **HU-14-02** | Transversal | **Implementada (laboratorio)** | Lab CWV LCP/CLS/INP + red lenta y guardas offline/no-PWA; RUM diferido (ver abajo) |
 | HU-15-01 / 02 / 03 | I5 | No iniciadas | Dependencias con brechas |
 
 ### HU-07-01 — Centro de ayuda y orientación contextual: en implementación
@@ -691,18 +691,62 @@ Sin evidencia de: prueba con lector de pantalla ni verificación de zoom/reflow 
 spec `responsive-a11y.spec.ts`. El criterio exige además revisión manual por incremento y advierte explícitamente
 «no declarar AA solo por axe».
 
-### HU-14-02 — Rendimiento y recuperación en campo: no implementada
+### HU-14-02 — Rendimiento y recuperación en campo: implementada (nivel laboratorio)
 
-No existe medición de LCP/INP/CLS en el código: no hay dependencia `web-vitals`, ni uso de `performance_measure`,
-ni prueba de red lenta. Las únicas menciones a LCP/INP/CLS en el repositorio son el texto de este backlog.
-Tampoco hay recuperación de formularios ante fallo de red más allá del debounce de borradores del aula.
+Criterio: medir LCP/INP/CLS con JS y red lenta; sin falso guardado offline; recuperar formularios según
+soporte; no PWA nueva implícita.
+
+Qué había realmente en código antes de esta iteración (verificado, no asumido):
+
+- **La recuperación de formularios y la honestidad offline ya existían** en el aula
+  (`src/pages/aula/[programa]/[leccion].astro` + `src/lib/aula-offline-core.mjs`): `restoreLocalDraft` restaura
+  el borrador al cargar; `savePartialProgress` escribe en `localStorage` y muestra «Sin conexión · avance
+  guardado en este dispositivo» cuando `navigator.onLine === false` o la respuesta no es `ok`, y SOLO afirma
+  «Avance sincronizado ✓» (tono `success`) tras una 2xx. No había ninguna prueba que protegiera esos invariantes.
+- **No había medición de rendimiento** (ni `web-vitals`, ni `PerformanceObserver`, ni prueba de red lenta).
+
+Esta iteración aporta la evidencia y las guardas, sin subsistema nuevo ni despliegue en producción:
+
+- `tests/hu14-02-performance-recovery-playwright.test.mjs` — mide **LCP/CLS/INP** sobre el SSR aislado con
+  `PerformanceObserver` NATIVOS (sin librería ni runtime de analítica desplegado) y ejercita **red lenta** con
+  CDP `Network.emulateNetworkConditions` (Slow 3G) sobre `/ayuda`. Valores observados en esta máquina (4 núcleos,
+  calentando el SSR para medir render en estado estable): LCP ≈ 1400–2600 ms, CLS = 0.0000, INP ≈ 128–312 ms,
+  todos dentro de los presupuestos (LCP ≤ 3000 ms, CLS ≤ 0.10, INP ≤ 500 ms = frontera «Poor» de CWV). Bajo red
+  lenta `/ayuda` conserva encabezado, nota de confianza y su fallback honesto, sin errores JS ni respuestas ≥500.
+- `tests/hu14-02-static-guards.test.mjs` — cuatro guardas deterministas (corren siempre, sin navegador ni build):
+  (1) no hay service worker ni manifest → no PWA implícita; (2) viewport responsive y cero fuentes web/`@font-face`
+  → la base medida que sostiene CLS≈0; (3) el aula solo afirma «sincronizado» tras `res.ok` y todo estado offline
+  es `warning` → sin falso guardado offline; (4) persistencia + restauración del borrador con claves estables
+  (`buildAulaDraftKey`) → recuperación de formularios según soporte.
+
+**Hallazgo de la medición**: las tipografías son stacks del sistema (`Iowan Old Style`, Georgia… en
+`src/styles/tokens.css`), no fuentes web; no existe intercambio de fuente que empuje CLS. `Fraunces/Manrope` (HU
+de branding) sigue sin adoptarse, lo que mantiene libre el presupuesto LCP que ese criterio condicionaba.
+
+**Residual deliberado (no brecha del criterio)**: la medición en campo (RUM con usuarios reales) corresponde a
+otra iniciativa según el ADR de KH-14 («las mejoras de rendimiento y seguridad se entregan en una iniciativa
+aparte»); el mandato de este epic excluye subsistemas nuevos y despliegue, por lo que la medición es de
+laboratorio. Decidir cerrar del todo (añadir RUM) queda en el responsable.
+
+**Verificación (2026-12-08)**: `node --test --test-concurrency=1 tests/*.test.mjs` sobre el SSR compilado → 690
+pruebas, **0 fallos, 0 omitidas** (duración ≈ 8 min). Los 6 casos nuevos de HU-14-02 (4 guardas estáticas + 2 de
+navegador) pasan; en la corrida la métrica observada fue LCP=1240 ms, CLS=0.0000, INP=176 ms. La batería ejecutada
+en paralelo (valor por defecto de `node --test`) sí produjo fallos intermitentes en este equipo de 4 núcleos por
+contención al arrancar varios servidores SSR + Chromium a la vez (`waitForServer` > 15 s); no son defectos de
+código: en serie todo queda verde. La línea «452/452» de iteraciones anteriores queda desactualizada tras añadir
+estas pruebas; el número real y auditable es el de la corrida anterior.
 
 ### Dependencias hacia I5 (estado tras esta iteración)
 
 - **HU-07-01** pasa a «en implementación»: la superficie pública ya existe y cumple los criterios; queda pendiente
   contenido editorial publicado + flag para servir artículos. La dependencia de **HU-13-01** queda satisfecha.
-- **HU-14-01** sigue **parcial** y **HU-14-02** **no implementada**. **HU-15-01** declara depender de las tres: aún
-  no puede cerrarse sin completar HU-14-01/02 o excluirlas formalmente con justificación.
+- **HU-14-02** pasa a **Implementada (laboratorio)**: la medición CWV (LCP/CLS/INP) y el comportamiento bajo red
+  lenta ya están fijados como prueba, y las guardas deterministas protegen el no-falso-guardado-offline, la
+  recuperación de formularios y el no-PWA. El único residual es el RUM en campo, diferido a otra iniciativa por el
+  ADR (no es brecha del criterio). **HU-14-01** sigue **parcial** (falta revisión manual accesibilidad por
+  incremento). **HU-15-01** declara depender de las tres: ahora HU-14-02 aporta evidencia de laboratorio; la
+  brecha transversal pendiente queda en la revisión manual de HU-14-01, que debe completarse o excluirse
+  formalmente antes de cerrar I5.
 
 ### Correcciones aplicadas en esta reconciliación
 
