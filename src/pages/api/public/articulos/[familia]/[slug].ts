@@ -61,6 +61,11 @@ export const GET: APIRoute = async ({ params }) => {
         resumen: revision.resumen || null, cuerpo: revision.cuerpo,
         digest: revision.digest || null, numero: revision.numero,
         canonical: canonicalUrl({ familia, slug }),
+        // KH-13.2.02: metadatos públicos de revisión y contexto estructurado
+        audiencia: art.audiencia || null,
+        categoria: art.categoria || null,
+        publicada_at: revision.publicada_at || null,
+        contexto_json: art.contexto_json || null,
       },
     });
   } catch (err: any) {

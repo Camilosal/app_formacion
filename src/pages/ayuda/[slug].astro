@@ -1,7 +1,8 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
 import { strapiFetch } from '../../lib/strapi';
-import { validarSlugEditorial } from '../../lib/kh13-editorial-taxonomia.mjs';
+import { validarSlugEditorial, canonicalUrl } from '../../lib/kh13-editorial-taxonomia.mjs';
 import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
 
 export async function getStaticPaths() {
@@ -13,6 +14,7 @@ const slug = String(Astro.params.slug || '').trim().toLowerCase();
 const sv = validarSlugEditorial(slug);
 
 let articulo: any = null;
+let revision: any = null;
 let error: string | null = null;
 
 if (!publicEnabled) {
@@ -26,16 +28,19 @@ if (!publicEnabled) {
       populate: ['articulo'],
       pagination: { pageSize: 1 },
     });
-    const revision: any = res.data?.[0] || null;
+    revision = res.data?.[0] || null;
     if (!revision) {
       error = 'no_encontrado';
     } else {
-      const sello = verificarSelloRevision(revision, revision.articulo?.clave);
+      const art = revision.articulo || {};
+      const sello = verificarSelloRevision(revision, art.clave);
       if (!sello.ok) {
         error = 'integridad_no_verificable';
         console.error('[ayuda][slug] sello no verificado:', { slug, code: sello.code });
+      } else if (art.estado_documento && art.estado_documento !== 'activo') {
+        error = 'no_encontrado';
       } else {
-        articulo = revision.articulo;
+        articulo = art;
       }
     }
   } catch (err) {
@@ -43,10 +48,50 @@ if (!publicEnabled) {
     error = 'error_carga';
   }
 }
+
+// KH-13.2.02 — extraer metadatos estructurados de contexto_json y fuentes_json
+const contexto = (() => {
+  try {
+    const raw = articulo?.contexto_json;
+    if (typeof raw === 'string') return JSON.parse(raw);
+    if (raw && typeof raw === 'object') return raw;
+  } catch {}
+  return {};
+})();
+
+const fuentes = (() => {
+  try {
+    const raw = revision?.fuentes_json;
+    if (typeof raw === 'string') return JSON.parse(raw);
+    if (Array.isArray(raw)) return raw;
+  } catch {}
+  return [];
+})();
+
+const pasos: any[] = Array.isArray(contexto.pasos) ? contexto.pasos : [];
+const precondiciones: string[] = Array.isArray(contexto.precondiciones) ? contexto.precondiciones : [];
+const escalamiento = contexto.escalamiento || null;
+const audiencia = articulo?.audiencia || '';
+const categoria = articulo?.categoria || '';
+const canonical = articulo ? canonicalUrl({ familia: 'ayuda', slug: articulo.slug || slug }) : '';
+
+// KH-13.2.04 — resolver enlaces a políticas y procedimientos relacionados
+const relacionados = fuentes
+  .filter((f: any) => f && (f.clave || f.slug || f.titulo))
+  .map((f: any) => {
+    const fam = f.familia || (f.clave ? f.clave.split('-')[0]?.toLowerCase() : '');
+    const famSlug = f.slug || f.clave?.toLowerCase()?.replace(/_/g, '-') || '';
+    let href = '';
+    if (fam === 'politica' && famSlug) href = `/confianza/${famSlug}`;
+    else if (fam === 'ayuda' && famSlug) href = `/ayuda/${famSlug}`;
+    else if (fam === 'institucional' && famSlug) href = `/nosotros/${famSlug}`;
+    else if (fam === 'glosario' && famSlug) href = `/ayuda/glosario/${famSlug}`;
+    return { titulo: f.titulo || f.clave || 'Referencia', href, clave: f.clave || '' };
+  });
 ---
 
 <PortalLayout title={articulo ? articulo.titulo : 'Ayuda'}>
-  <div class="mx-auto max-w-3xl px-4 py-8">
+  <Container size="md" class="px-4 py-8 space-y-8">
     {error && (
       <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-6 text-center">
         <p class="font-semibold text-[var(--color-warning)]">
@@ -67,21 +112,113 @@ if (!publicEnabled) {
       </div>
     )}
 
-    {articulo && (
-      <article>
-        <header class="mb-6">
-          <h1 class="text-3xl font-bold text-[var(--color-text)]">{articulo.titulo}</h1>
-          {articulo.resumen && (
-            <p class="mt-2 text-lg text-[var(--color-text-muted)]">{articulo.resumen}</p>
+    {articulo && revision && (
+      <article class="space-y-8">
+        <header>
+          {categoria && (
+            <a href={`/ayuda#${encodeURIComponent(categoria.toLowerCase())}`} class="mb-2 inline-block text-xs font-medium uppercase tracking-wide text-[var(--color-primary)] hover:underline">
+              {categoria}
+            </a>
           )}
+          <h1 class="ui-title">{articulo.titulo}</h1>
+          {revision.resumen && (
+            <p class="mt-2 text-lg text-[var(--color-text-muted)]">{revision.resumen}</p>
+          )}
+          <div class="mt-3 flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)]">
+            {audiencia && <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Para: {audiencia}</span>}
+            {revision.numero && <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión #{revision.numero}</span>}
+            {revision.publicada_at && (
+              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+                Publicada: {new Date(revision.publicada_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })}
+              </span>
+            )}
+          </div>
         </header>
-        <div class="prose prose-sm max-w-none" set:html={articulo.cuerpo} />
-        <footer class="mt-8 border-t border-[var(--color-border)] pt-4">
-          <a href="/ayuda" class="text-sm text-[var(--color-primary)] hover:underline">
-            ← Volver al Centro de Ayuda
-          </a>
+
+        {/* KH-13.2.02 — Precondiciones */}
+        {precondiciones.length > 0 && (
+          <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+            <h2 class="ui-card-title mb-2">Antes de empezar</h2>
+            <ul class="list-inside list-disc space-y-1 text-sm text-[var(--color-text)]">
+              {precondiciones.map((p: string) => <li>{p}</li>)}
+            </ul>
+          </section>
+        )}
+
+        {/* Cuerpo principal */}
+        <div class="prose prose-sm max-w-none" set:html={revision.cuerpo} />
+
+        {/* KH-13.2.02 — Pasos del procedimiento */}
+        {pasos.length > 0 && (
+          <section>
+            <h2 class="ui-section-title mb-4">Pasos</h2>
+            <ol class="space-y-3">
+              {pasos.map((paso: any, i: number) => (
+                <li class="flex gap-3">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <div class="text-sm text-[var(--color-text)]">
+                    <p class="font-medium">{paso.titulo || paso.descripcion || ''}</p>
+                    {paso.descripcion && paso.titulo && <p class="mt-1 text-[var(--color-text-muted)]">{paso.descripcion}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {/* KH-13.2.04 — Artículos y políticas relacionados */}
+        {relacionados.length > 0 && (
+          <section>
+            <h2 class="ui-section-title mb-4">Ver también</h2>
+            <ul class="space-y-2">
+              {relacionados.map((rel: any) => (
+                <li>
+                  {rel.href ? (
+                    <a href={rel.href} class="text-sm text-[var(--color-primary)] hover:underline">
+                      {rel.titulo}
+                      {rel.clave && <span class="ml-1 text-xs text-[var(--color-text-muted)]">({rel.clave})</span>}
+                    </a>
+                  ) : (
+                    <span class="text-sm text-[var(--color-text-muted)]">
+                      {rel.titulo}
+                      {rel.clave && <span class="ml-1 text-xs">({rel.clave})</span>}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* KH-13.2.02 — Escalamiento */}
+        {escalamiento && (
+          <section class="rounded-lg border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-4">
+            <h2 class="ui-card-title mb-1 text-[var(--color-primary)]">¿Necesitas más ayuda?</h2>
+            {typeof escalamiento === 'string' ? (
+              <p class="text-sm text-[var(--color-text)]">{escalamiento}</p>
+            ) : (
+              <div class="text-sm text-[var(--color-text)]">
+                {escalamiento.canal && <p><strong>Canal:</strong> {escalamiento.canal}</p>}
+                {escalamiento.contacto && <p><strong>Contacto:</strong> {escalamiento.contacto}</p>}
+                {escalamiento.descripcion && <p class="mt-1">{escalamiento.descripcion}</p>}
+              </div>
+            )}
+          </section>
+        )}
+
+        <footer class="border-t border-[var(--color-border)] pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <a href="/ayuda" class="text-sm text-[var(--color-primary)] hover:underline">
+              ← Volver al Centro de Ayuda
+            </a>
+            {canonical && (
+              <span class="text-xs text-[var(--color-text-muted)]">{canonical}</span>
+            )}
+          </div>
         </footer>
       </article>
     )}
-  </div>
+  </Container>
 </PortalLayout>

@@ -1,35 +1,61 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
 import { strapiFetch } from '../../lib/strapi';
-import { validarSlugEditorial } from '../../lib/kh13-editorial-taxonomia.mjs';
 
 const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+const searchQuery = new URL(Astro.request.url).searchParams.get('q') || '';
 
 let articulos: any[] = [];
+let categorias: Set<string> = new Set();
+
 if (publicEnabled) {
   try {
+    const filters: any = { estado: 'publicada', es_vigente: true, articulo: { familia: 'ayuda' } };
+    
+    // Búsqueda L0 (KH-13.2.03)
+    if (searchQuery) {
+      filters.$or = [
+        { articulo: { titulo: { $containsi: searchQuery } } },
+        { articulo: { resumen: { $containsi: searchQuery } } },
+        { articulo: { categoria: { $containsi: searchQuery } } },
+      ];
+    }
+
     const res = await strapiFetch('revisiones-articulo', {
-      filters: { estado: 'publicada', es_vigente: true, articulo: { familia: 'ayuda' } },
+      filters,
       populate: ['articulo'],
       sort: ['articulo.titulo:asc'],
-      pagination: { pageSize: 50 },
+      pagination: { pageSize: 100 },
     });
+    
     articulos = (res.data || []).map((rev: any) => ({
       titulo: rev.articulo?.titulo || 'Sin título',
       slug: rev.articulo?.slug || '',
       resumen: rev.articulo?.resumen || '',
+      categoria: rev.articulo?.categoria || 'General',
+      audiencia: rev.articulo?.audiencia || '',
       familia: rev.articulo?.familia || 'ayuda',
     }));
+
+    categorias = new Set(articulos.map(a => a.categoria));
   } catch (err) {
     console.error('[ayuda] error cargando artículos:', err);
   }
 }
+
+// Agrupar por categoría (KH-13.2.01)
+const articulosPorCategoria = articulos.reduce((acc, art) => {
+  if (!acc[art.categoria]) acc[art.categoria] = [];
+  acc[art.categoria].push(art);
+  return acc;
+}, {} as Record<string, any[]>);
 ---
 
 <PortalLayout title="Centro de Ayuda">
-  <div class="mx-auto max-w-4xl px-4 py-8">
-    <header class="mb-8">
-      <h1 class="text-3xl font-bold text-[var(--color-text)]">Centro de Ayuda</h1>
+  <Container class="px-4 py-8 space-y-8">
+    <header>
+      <h1 class="ui-title">Centro de Ayuda</h1>
       <p class="mt-2 text-[var(--color-text-muted)]">
         Guías, tutoriales y respuestas a preguntas frecuentes sobre la plataforma de formación.
       </p>
@@ -42,28 +68,72 @@ if (publicEnabled) {
       </div>
     )}
 
-    {publicEnabled && articulos.length === 0 && (
-      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-6 text-center text-[var(--color-text-muted)]">
-        <p>No hay artículos de ayuda publicados todavía.</p>
-      </div>
-    )}
+    {publicEnabled && (
+      <>
+        <!-- Búsqueda L0 (KH-13.2.03) -->
+        <form method="get" action="/ayuda">
+          <div class="flex gap-2">
+            <input
+              type="search"
+              name="q"
+              value={searchQuery}
+              placeholder="Buscar ayuda..."
+              class="flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+            />
+            <button
+              type="submit"
+              class="rounded-lg bg-[var(--color-primary)] px-6 py-2 font-semibold text-white transition hover:bg-[var(--color-primary)]/90"
+            >
+              Buscar
+            </button>
+          </div>
+        </form>
 
-    {publicEnabled && articulos.length > 0 && (
-      <div class="grid gap-4 md:grid-cols-2">
-        {articulos.map((art) => (
-          <a
-            href={`/ayuda/${art.slug}`}
-            class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition hover:border-[var(--color-primary)] hover:shadow-md"
-          >
-            <h2 class="text-lg font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)]">
-              {art.titulo}
-            </h2>
-            {art.resumen && (
-              <p class="mt-2 text-sm text-[var(--color-text-muted)] line-clamp-3">{art.resumen}</p>
-            )}
-          </a>
+        {searchQuery && (
+          <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+            <p class="text-sm text-[var(--color-text-muted)]">
+              {articulos.length === 0 ? (
+                <>No se encontraron resultados para "<strong>{searchQuery}</strong>"</>
+              ) : (
+                <>{articulos.length} resultado{articulos.length !== 1 ? 's' : ''} para "<strong>{searchQuery}</strong>"</>
+              )}
+            </p>
+          </div>
+        )}
+
+        {articulos.length === 0 && !searchQuery && (
+          <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-6 text-center text-[var(--color-text-muted)]">
+            <p>No hay artículos de ayuda publicados todavía.</p>
+          </div>
+        )}
+
+        <!-- Artículos agrupados por categoría (KH-13.2.01, KH-13.2.02) -->
+        {Object.entries(articulosPorCategoria).sort().map(([categoria, arts]) => (
+          <section>
+            <h2 class="ui-section-title mb-4">{categoria}</h2>
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {(arts as any[]).map((art) => (
+                <a
+                  href={`/ayuda/${art.slug}`}
+                  class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition hover:border-[var(--color-primary)] hover:shadow-md"
+                >
+                  <h3 class="ui-card-title group-hover:text-[var(--color-primary)]">
+                    {art.titulo}
+                  </h3>
+                  {art.resumen && (
+                    <p class="mt-2 text-sm text-[var(--color-text-muted)] line-clamp-3">{art.resumen}</p>
+                  )}
+                  {art.audiencia && (
+                    <p class="mt-3 text-xs text-[var(--color-text-muted)]">
+                      Para: {art.audiencia}
+                    </p>
+                  )}
+                </a>
+              ))}
+            </div>
+          </section>
         ))}
-      </div>
+      </>
     )}
-  </div>
+  </Container>
 </PortalLayout>

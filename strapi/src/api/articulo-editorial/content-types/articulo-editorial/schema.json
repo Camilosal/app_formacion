@@ -21,6 +21,7 @@
     "titulo": { "type": "string", "required": true },
     "alias_json": { "type": "json" },
     "audiencia": { "type": "string" },
+    "categoria": { "type": "string" },
     "contexto_json": { "type": "json" },
     "propietario": { "type": "string" },
     "estado_documento": {

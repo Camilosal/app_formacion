@@ -1337,8 +1337,8 @@ describe(
       assert.ok(!/<script|onerror|javascript:/i.test(d.cuerpo), 'el lector no reinyecta HTML peligroso');
       assert.deepEqual(
         Object.keys(d).sort(),
-        ['canonical', 'cuerpo', 'digest', 'familia', 'clave', 'numero', 'resumen', 'slug', 'titulo'].sort(),
-        'la proyección pública expone solo los campos mínimos',
+        ['audiencia', 'canonical', 'categoria', 'contexto_json', 'cuerpo', 'digest', 'familia', 'clave', 'numero', 'publicada_at', 'resumen', 'slug', 'titulo'].sort(),
+        'la proyección pública expone los campos mínimos más metadatos KH-13.2',
       );
       for (const privado of ['estado', 'es_vigente', 'autor', 'aprobador', 'fuentes_json', 'propietario', 'documentId', 'lock_version']) {
         assert.equal(d[privado], undefined, `el lector no debe filtrar ${privado}`);

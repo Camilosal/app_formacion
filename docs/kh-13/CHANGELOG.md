@@ -85,3 +85,29 @@ Todos los hallazgos VE-01..VE-10 fueron cerrados exitosamente.
 ### Verificación
 
 148 pruebas pasando, build exitoso. Suite KH-13 completa. Todos los hallazgos VE-01..VE-10 cerrados. La aprobación de Dirección sigue pendiente.
+
+## KH-13.2 — Centro de Ayuda y búsqueda — 2026-12-08
+
+Implementación del Centro de Ayuda público sobre el núcleo editorial hardened de KH-13.1-R1.
+
+### Tareas completadas
+
+| ID | Trabajo | Implementación |
+|----|---------|----------------|
+| KH-13.2.01 | Mapa de tareas | Agrupación por categoría en `/ayuda` con campo `categoria` en `articulo-editorial` |
+| KH-13.2.02 | Páginas y artículos | Detalle `/ayuda/[slug]` con pasos, precondiciones, versiones, relacionados y escalamiento (desde `contexto_json` y `fuentes_json`) |
+| KH-13.2.03 | Búsqueda L0 | Búsqueda por título, resumen y categoría con `$containsi`; filtro por familia `ayuda` |
+| KH-13.2.04 | Enlaces y resolución | Resolución de `fuentes_json` a URLs canónicas por familia; sección "Ver también" en detalle |
+
+### Cambios
+
+- `strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json`: campo `categoria`
+- `src/pages/ayuda/index.astro`: índice con búsqueda, agrupación por categoría, Container y primitivas tipográficas
+- `src/pages/ayuda/[slug].astro`: detalle con metadatos de revisión, pasos, precondiciones, relacionados y escalamiento
+- `src/pages/api/public/articulos/[familia]/[slug].ts`: proyección pública ampliada con `audiencia`, `categoria`, `publicada_at`, `contexto_json`
+- `tests/kh13-centro-ayuda.test.mjs`: 7 pruebas nuevas de resolución de enlaces, validación de slug y estructura de metadatos
+- `tests/kh13-endpoints-http.test.mjs`: actualización de aserción de proyección pública (campos nuevos)
+
+### Verificación
+
+155 pruebas KH-13 pasando, build exitoso.
