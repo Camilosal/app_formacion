@@ -1,6 +1,7 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Alert from '../../components/ui/Alert.astro';
+import Breadcrumb from '../../components/ui/Breadcrumb.astro';
 import Container from '../../components/ui/Container.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import {
@@ -138,13 +139,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
     </Container>
   ) : (
     <Container class="py-8 sm:py-10 space-y-8">
-      <nav aria-label="Migas de pan" class="text-xs text-[var(--color-text-muted)] flex flex-wrap items-center gap-2">
-        <a href="/explorar" class="hover:underline">Explorar</a>
-        <span>/</span>
-        <a href="/rutas" class="hover:underline">Rutas</a>
-        <span>/</span>
-        <span class="text-[var(--color-text)] font-medium">{ruta.titulo}</span>
-      </nav>
+      <Breadcrumb items={[{ label: 'Explorar', href: '/explorar' }, { label: 'Rutas', href: '/rutas' }, { label: ruta.titulo }]} />
 
       {detail.reservasDegraded && (
         <Alert tone="warning" title="Catálogo de tienda externa temporalmente en actualización">

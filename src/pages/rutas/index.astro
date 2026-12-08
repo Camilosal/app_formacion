@@ -1,5 +1,6 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
+import Breadcrumb from '../../components/ui/Breadcrumb.astro';
 import Container from '../../components/ui/Container.astro';
 import Hero from '../../components/ui/Hero.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
@@ -20,6 +21,7 @@ const rutas = await loadPublishedRoutesCatalog();
   </Hero>
 
   <Container as="section" class="py-8 sm:py-10">
+    <Breadcrumb items={[{ label: 'Explorar', href: '/explorar' }, { label: 'Rutas' }]} class="mb-6" />
     {rutas.length === 0 ? (
       <EmptyState
         title="Aún no hay rutas publicadas"
