@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { assertArticleCapability, opJson, requireOperator } from '../../../../../../lib/editorial-auth';
-import { ARTICLE_CAPABILITIES, buildNuevaRevision, buildAuditEntry } from '../../../../../../lib/kh13-editorial-core.mjs';
+import { ARTICLE_CAPABILITIES, buildNuevaRevision, buildAuditEntry, esViolacionDeIndiceUnico } from '../../../../../../lib/kh13-editorial-core.mjs';
 import { canonizarClaveEditorial } from '../../../../../../lib/kh13-editorial-taxonomia.mjs';
 import { strapiCreate, strapiFetch } from '../../../../../../lib/strapi';
 
@@ -41,10 +41,13 @@ import { strapiCreate, strapiFetch } from '../../../../../../lib/strapi';
  * stderr de ninguna corrida medida (§3 E4-E6, §9): vive dentro de la rama que exige la firma, así que
  * en un incidente hay que ir al log de Strapi, no al de Astro. Ver docs/kh-13/14-runbook §3.5.
  */
-const FIRMA_DUPLICADO = /duplicate key value violates unique constraint|uq_revisiones_articulo_numero/i;
+const INDICE_CARRERA_PERDIDA = 'uq_revisiones_articulo_numero';
 
 function esViolacionDeUnicidad(err: any): boolean {
-  return FIRMA_DUPLICADO.test(String(err?.message || ''));
+  // R1/Minor-6 + R1/Important-5 (KH-13.1-R1): el helper ya no está copiado aquí con la firma
+  // genérica; vive en src/lib/kh13-editorial-core.mjs y casa por NOMBRE de índice, de modo que un
+  // duplicado de otro UNIQUE del INSERT no pueda disfrazarse de carrera perdida.
+  return esViolacionDeIndiceUnico(err, INDICE_CARRERA_PERDIDA);
 }
 
 export const POST: APIRoute = async ({ request, params }) => {
@@ -61,9 +64,14 @@ export const POST: APIRoute = async ({ request, params }) => {
     // VE-01: sin coincidencia exacta, buscar por identidad canónica para no desdoblar el
     // documento. R1/Minor-2: la vuelta corre también cuando la grafía pedida ya es canónica
     // (`AY-042` sobre la fila `AY-42`); la condición `canon !== clave` dejaba ese caso en 404.
+    // R1/Minor-8: el `.catch` mantiene el 404 que había antes del fallback. Si el Strapi en marcha
+    // aún no tiene la columna (ventana de despliegue, el `find` por un atributo inexistente falla),
+    // `strapiFetch` lanza (src/lib/strapi.ts:74-77) y el `catch` de la ruta lo convertía en un 500
+    // donde siempre hubo 404: un recurso inexistente no puede volverse «error del servidor».
     const canon = canonizarClaveEditorial(clavePedido);
     if (!art && canon) {
-      arts = await strapiFetch('articulos-editoriales', { filters: { clave_canonica: canon } });
+      arts = await strapiFetch('articulos-editoriales', { filters: { clave_canonica: canon } })
+        .catch(() => ({ data: [] as Array<Record<string, any>> }));
       art = arts.data?.[0];
     }
     if (!art) return opJson({ ok: false, error: 'Artículo no encontrado' }, 404);

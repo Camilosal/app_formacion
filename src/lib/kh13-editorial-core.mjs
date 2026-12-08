@@ -469,3 +469,40 @@ export function proyeccionPermitida({ publicEnabled, revision }) {
   if (revision.es_vigente !== true) return { ok: false, status: 404, code: 'no_encontrado' };
   return { ok: true, revision };
 }
+
+/**
+ * Traducción de un error de PostgreSQL a «chocó contra UNO de estos índices UNIQUE»
+ * (KH-13.1-R1 · R1/Minor-6 + R1/Important-5).
+ *
+ * Antes estaba copiado literalmente en dos rutas (`articulos.ts` y `[clave]/revisiones.ts`) con un
+ * patrón que casaba con la firma GENÉRICA `duplicate key value violates unique constraint`. Eso es
+ * falso por construcción: cualquier otro UNIQUE del mismo INSERT —el `uid` de `slug`
+ * (strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json:19) o una
+ * restricción de relación— produce ese mismo texto, y la ruta respondía 409 culpando a la identidad
+ * canónica cuando el culpable era otro índice. El patrón va por tanto ANCLADO al nombre del índice,
+ * que se recibe como argumento: un 23505 de otro índice ya no entra por esta puerta (sigue siendo
+ * 500, que es lo honesto).
+ *
+ * Nombres reales, no inventados: `ux_articulos_editoriales_clave`,
+ * `ux_articulos_editoriales_clave_canonica`, `uq_revisiones_articulo_numero` y
+ * `uq_revisiones_articulo_unica_vigente` los crea el DDL crudo del bootstrap
+ * (strapi/src/index.ts:69-84) con esos literales; `db.schema.sync()` no añade restricción por el
+ * `"unique": true` del esquema (docs/kh-13/GATE-KH-13-EVIDENCIAS.md, errátum de E-13E-18), así que
+ * el índice que parta en un INSERT KH-13 lleva uno de estos nombres.
+ *
+ * El `\b` tras el nombre importa: `ux_articulos_editoriales_clave` no debe casar con
+ * `…_clave_canonica` por prefijo (sería un falso positivo de nombre, no de índice).
+ *
+ * Entre la firma y el nombre puede haber comillas y barras (`constraint \"uq_…\"`): el cuerpo que
+ * `strapiCreate` mete dentro del Error es JSON serializado dentro de un campo `message` que a su vez
+ * viene en JSON, así que las comillas llegan escapadas (medido en tests/kh13-endpoints-http.test.mjs
+ * · E-16b). El separador es `\W+` por eso; un literal `"?` en ese punto daría 500 donde toca 409.
+ */
+export function esViolacionDeIndiceUnico(err, indices) {
+  const nombres = Array.isArray(indices) ? indices : [indices];
+  const mensaje = String(err?.message || err || '');
+  return nombres.some((nombre) =>
+    new RegExp(`duplicate key value violates unique constraint\\W+${nombre}\\b`, 'i').test(mensaje),
+  );
+}
+

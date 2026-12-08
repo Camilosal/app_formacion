@@ -90,3 +90,10 @@ export function buildAuditEntry(input: {
 export function proyeccionPermitida(input: {
   publicEnabled: boolean; revision: Record<string, any> | null;
 }): { ok: true; revision: Record<string, any> } | { ok: false; status: 404; code: string };
+
+/**
+ * KH-13.1-R1 · R1/Minor-6 + R1/Important-5: un solo sitio traduce el 23505 de PostgreSQL a
+ * «chocó contra ESTE índice UNIQUE». El nombre va ANCLADO en el patrón (no la firma genérica),
+ * así que un duplicado de otro índice del mismo INSERT no puede colar como conflicto de identidad.
+ */
+export function esViolacionDeIndiceUnico(err: unknown, indices: string | string[]): boolean;

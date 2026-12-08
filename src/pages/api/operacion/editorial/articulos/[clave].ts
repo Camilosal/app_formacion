@@ -16,7 +16,13 @@ async function buscarArticulo(clave: string) {
   if (arts.data?.[0]) return arts.data[0];
   const canon = canonizarClaveEditorial(clave);
   if (!canon) return null;
-  const porCanonica = await strapiFetch('articulos-editoriales', { filters: { clave_canonica: canon } });
+  // R1/Minor-8: `.catch` en la SEGUNDA lectura. Si el Strapi en marcha todavía no tiene la columna
+  // `clave_canonica` (ventana de despliegue: el BFF nuevo contra un CMS sin el bootstrap de VE-01
+  // aplicado), filtrar por ella lanza en src/lib/strapi.ts:74-77 y el `catch` del GET lo devolvía
+  // como 500 donde antes —y fuera de esa ventana siempre— había 404. Un artículo que no existe no
+  // puede convertirse en un error del servidor por un detalle del esquema del CMS.
+  const porCanonica = await strapiFetch('articulos-editoriales', { filters: { clave_canonica: canon } })
+    .catch(() => ({ data: [] as Array<Record<string, any>> }));
   return porCanonica.data?.[0] || null;
 }
 

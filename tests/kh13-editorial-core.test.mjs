@@ -12,6 +12,7 @@ import {
   buildNuevaRevision,
   buildEdicionBorrador,
   buildAuditEntry,
+  esViolacionDeIndiceUnico,
   ACCIONES_AUDIT_ARTICULO,
 } from '../src/lib/kh13-editorial-core.mjs';
 
@@ -128,4 +129,34 @@ test('buildAuditEntry: append-only con clave como recurso_slug y metadata', () =
   assert.ok(e.event_key.length > 0);
   assert.equal(e.metadata_json.numero, 1);
   assert.ok(ACCIONES_AUDIT_ARTICULO.includes('aprobacion_articulo'));
+});
+
+// R1/Important-5 + R1/Minor-6 (KH-13.1-R1): el helper que traduce un 23505 a «chocó contra ESTE
+// índice» casa por NOMBRE, no por la firma genérica. Los tres casos que importan: el nombre
+// exacto, el nombre con comillas escapadas (el cuerpo de Strapi llega como JSON dentro de JSON,
+// medido en E-16b de la suite HTTP) y el nombre de OTRO índice, que no puede dar verdadero.
+test('esViolacionDeIndiceUnico: ancla al nombre del índice, no a la firma genérica', () => {
+  const error = (m) => new Error(m);
+  const firma = 'duplicate key value violates unique constraint';
+
+  // Positivos: las dos formas de citar que produce PostgreSQL y Strapi.
+  assert.equal(esViolacionDeIndiceUnico(error(`${firma} "ux_articulos_editoriales_clave_canonica"`),
+    ['ux_articulos_editoriales_clave', 'ux_articulos_editoriales_clave_canonica']), true);
+  assert.equal(esViolacionDeIndiceUnico(error(`Strapi POST /revisiones-articulo HTTP 500: {"error":{"message":"${firma.replace(/"/g, '\\"')} \\"uq_revisiones_articulo_numero\\""}}`),
+    'uq_revisiones_articulo_numero'), true, 'las comillas escapadas dentro del JSON también son el índice');
+  assert.equal(esViolacionDeIndiceUnico(error(`${firma} ux_articulos_editoriales_clave`),
+    'ux_articulos_editoriales_clave'), true, 'sin comillas también');
+
+  // Negativos: otro índice del mismo INSERT, la firma suelta, y el prefijo de un nombre más largo.
+  assert.equal(esViolacionDeIndiceUnico(error(`${firma} "articulos_editoriales_slug_unique"`),
+    ['ux_articulos_editoriales_clave', 'ux_articulos_editoriales_clave_canonica']), false,
+    'un uid de slug no es un conflicto de identidad canónica');
+  assert.equal(esViolacionDeIndiceUnico(error(`${firma} "uq_revisiones_articulo_unica_vigente"`),
+    'uq_revisiones_articulo_numero'), false, 'índices parecidos no se confunden');
+  assert.equal(esViolacionDeIndiceUnico(error(`${firma}`), 'ux_articulos_editoriales_clave'), false,
+    'la firma sin nombre no puede acusar a un índice');
+  assert.equal(esViolacionDeIndiceUnico(error(`${firma} "ux_articulos_editoriales_clave_canonica"`),
+    'ux_articulos_editoriales_clave'), false, 'un nombre no puede casar por prefijo');
+  assert.equal(esViolacionDeIndiceUnico(error('Internal Server Error'), 'ux_articulos_editoriales_clave'), false);
+  assert.equal(esViolacionDeIndiceUnico(undefined, 'ux_articulos_editoriales_clave'), false);
 });

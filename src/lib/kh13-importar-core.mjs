@@ -28,9 +28,12 @@ export function planImport({ items, existentes }) {
     const visto = porCanonica.get(v.clave_canonica);
     if (visto) {
       const mismaGrafia = String(visto.clave).toUpperCase() === v.clave;
-      // Frente a una fila ya almacenada la variante se OMITE (la edición existente
-      // manda y su forma externa no se renumera). Dentro del mismo lote, dos formas
-      // distintas para una identidad son conflicto explícito del inventario.
+      // Frente a una fila ya almacenada la variante NO se crea (la edición existente manda y
+      // su forma externa no se renumera). R1/Minor-4 preciseza de este comentario: «se omite»
+      // describía la DECISIÓN, no el informe — la decisión sigue siendo no crear, pero la
+      // desviación ya no es silenciosa: sale listada en el cubo `variantes` de abajo.
+      // Dentro del mismo lote, dos formas distintas para una identidad sí son conflicto
+      // explícito del inventario (rama de abajo).
       if (!visto.delLote && !mismaGrafia) {
         variantes.push({
           clave: v.clave,

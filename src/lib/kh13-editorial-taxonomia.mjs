@@ -54,9 +54,15 @@ export function validarClaveEditorial(clave, familia) {
   if (familia && clean(familia).toLowerCase() !== famDerivada) {
     return { ok: false, error: `la clave "${c}" no corresponde a la familia "${familia}"` };
   }
-  // R1/Minor-1: la derivación canónica existe en UN solo sitio (canonizarClaveEditorial);
-  // repetirla aquí era un segundo `padStart` que podía divergir de la función sin que
-  // nadie lo viera. `canon` no puede ser null: la regex y el prefijo ya validaron arriba.
+  // R1/Minor-1: dentro de este módulo la derivación canónica existe en UN solo sitio
+  // (canonizarClaveEditorial); repetirla aquí era un segundo `padStart` que podía divergir de
+  // la función sin que nadie lo viera. R1/Minor-11 dice la verdad completa del repo: hay TRES
+  // derivaciones literales porque son dos árboles compilados por separado que no pueden
+  // importarse entre sí — esta, la del lifecycle de Strapi
+  // (strapi/src/api/articulo-editorial/content-types/articulo-editorial/lifecycles.ts) y la del
+  // sello (strapi/src/lib/kh13-digest.ts). La paridad del literal la vigila
+  // tests/kh13-build-guards.test.mjs y la paridad de SALIDA tests/kh13-lifecycles-articulo.test.mjs.
+  // `canon` no puede ser null: la regex y el prefijo ya validaron arriba.
   const canon = canonizarClaveEditorial(c);
   if (!canon) return { ok: false, error: `clave inválida; no se pudo derivar la identidad canónica de "${c}"` };
   return { ok: true, clave: c, clave_canonica: canon, familia: famDerivada };

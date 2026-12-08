@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,118 @@ const readJson = (rel) => JSON.parse(read(rel));
 // Lectura estática del bootstrap y del Dockerfile: no se exige strapi/dist (puede no existir en CI).
 const bootstrap = read('strapi/src/index.ts');
 const dockerfile = read('strapi/Dockerfile');
+
+// R1/Important-3 (KH-13.1-R1): el único patrón que vale para «beforeUpdate recalcula la columna».
+// Anclado EN EL HOOK: exige que dentro de `beforeUpdate` aparezca la asignación. El alternador que
+// había antes casaba con el código con el bug (ver el test que lo demuestra).
+const RUTA_LIFECYCLES_ARTICULO
+  = 'strapi/src/api/articulo-editorial/content-types/articulo-editorial/lifecycles.ts';
+const PATRON_RECALCULO_EN_UPDATE = /beforeUpdate[\s\S]{0,1500}?data\.clave_canonica\s*=\s*canon/;
+
+// El patrón del brief tiene un defecto de mantenimiento MEDIDO: en el archivo actual hay 1484
+// caracteres entre el literal `beforeUpdate` y la asignación, 16 menos que el tope de 1500. Para
+// que ese margen no se convierta en un falso rojo silencioso, la guarda exige ADEMÁS una
+// comprobación sin ventana de caracteres (el cuerpo del hook, recortado entre `async beforeUpdate`
+// y el siguiente hook o el cierre del objeto) y, si la ventana se quedó corta, lo dice con el
+// número medido en vez de acusar al invariante. Ninguna de las dos puede casar con la asignación
+// de `beforeCreate`, que queda ANTES del literal `beforeUpdate` en el archivo.
+function cuerpoBeforeUpdate(fuente) {
+  const inicio = fuente.indexOf('async beforeUpdate');
+  if (inicio < 0) return null;
+  const resto = fuente.slice(inicio);
+  const cortes = [resto.indexOf('\n  async ', 1), resto.indexOf('\n};')].filter((n) => n > 0);
+  return cortes.length ? resto.slice(0, Math.min(...cortes)) : resto;
+}
+function recalculaIdentidadEnUpdate(fuente) {
+  const cuerpo = cuerpoBeforeUpdate(fuente);
+  assert.ok(cuerpo !== null, 'el lifecycle debe declarar el hook async beforeUpdate');
+  const anclado = PATRON_RECALCULO_EN_UPDATE.test(fuente);
+  const enElCuerpo = /data\.clave_canonica\s*=\s*canon/.test(cuerpo);
+  assert.ok(
+    enElCuerpo || !anclado,
+    'invariante interno de la guarda: el anclaje con ventana no puede ser verdadero con el cuerpo sin asignación',
+  );
+  if (!anclado && enElCuerpo) {
+    const inicio = fuente.indexOf('beforeUpdate');
+    const hasta = fuente.indexOf('data.clave_canonica = canon', inicio);
+    assert.fail(`la asignación está dentro de beforeUpdate pero a ${hasta - inicio} caracteres del literal: `
+      + 'el tope del patrón se quedó corto (mantenimiento del patrón, no del invariante)');
+  }
+  return anclado && enElCuerpo;
+}
+
+// Texto del blob en un commit inmutable, cuando el checkout tiene historia de git. Devuelve null
+// si git no está o el objeto no está presente (clon superficial): la prueba usa entonces el texto
+// fijado en LIFECYCLE_ECCFDC3 y lo contrasta contra el blob solo cuando existe.
+function blobDeCommit(commit, ruta) {
+  try {
+    return execFileSync('git', ['-C', appRoot, 'show', `${commit}:${ruta}`], { encoding: 'utf8' });
+  } catch {
+    return null;
+  }
+}
+
+// FIXTURE: contenido exacto de eccfdc3:strapi/.../lifecycles.ts, donde `beforeUpdate` hacía
+// `delete data.clave_canonica` en vez de recalcular. Es el texto que demuestra que la guarda
+// anterior era vacua y que la nueva no.
+const LIFECYCLE_ECCFDC3 = [
+  "import { throwValidation } from '../../../../utils/kh-lifecycles';",
+  "",
+  "const UID = 'api::articulo-editorial.articulo-editorial';",
+  "// VE-01 (KH-13.1-R1): misma regla que `src/lib/kh13-editorial-taxonomia.mjs` (CLAVE_RE).",
+  "// Strapi no puede importar el módulo de la app (son dos árboles compilados por separado),",
+  "// así que esta copia se mantiene a la fuerza: tests/kh13-build-guards.test.mjs compara",
+  "// ambos literales y se rompe si divergen. Identificador válido = PREFIJO de 2 o 3",
+  "// dígitos; la identidad canónica rellena el número a 3 dígitos (AY-01 == AY-001).",
+  "const CLAVE_RE = /^([A-Z]{2,3})-(\\d{2,3})$/;",
+  "const PREFIJO_POR_FAMILIA: Record<string, string> = {",
+  "  ayuda: 'AY',",
+  "  institucional: 'INS',",
+  "  glosario: 'GLO',",
+  "  politica: 'CF',",
+  "  novedad: 'NV',",
+  "};",
+  "const PREFIJOS_CONOCIDOS = new Set<string>(Object.values(PREFIJO_POR_FAMILIA));",
+  "",
+  "function canonizarClave(clave: string): string | null {",
+  "  const m = CLAVE_RE.exec(String(clave || '').trim().toUpperCase());",
+  "  if (!m) return null;",
+  "  if (!PREFIJOS_CONOCIDOS.has(m[1])) return null;",
+  "  return `${m[1]}-${m[2].padStart(3, '0')}`;",
+  "}",
+  "",
+  "export default {",
+  "  async beforeCreate(event: any) {",
+  "    const data = event.params?.data || {};",
+  "    const clave = String(data.clave || '').trim().toUpperCase();",
+  "    const familia = String(data.familia || '').trim().toLowerCase();",
+  "    const canon = canonizarClave(clave);",
+  "    if (!canon) throwValidation(`clave inválida (\"${clave}\"). Usa PREFIJO-NN o PREFIJO-NNN.`);",
+  "    if (PREFIJO_POR_FAMILIA[familia] && !clave.startsWith(`${PREFIJO_POR_FAMILIA[familia]}-`)) {",
+  "      throwValidation(`La clave \"${clave}\" no corresponde a la familia \"${familia}\".`);",
+  "    }",
+  "    data.clave = clave;",
+  "    // Columna mantenida: la unicidad canónica la sostiene el índice UNIQUE",
+  "    // ux_articulos_editoriales_clave_canonica (strapi/src/index.ts), no el payload.",
+  "    data.clave_canonica = canon;",
+  "  },",
+  "  async beforeUpdate(event: any) {",
+  "    const data = event.params?.data || {};",
+  "    delete data.clave_canonica; // la mantiene este lifecycle; ningún payload la fija",
+  "    // clave es inmutable tras la creación. VE-01: la inmutabilidad se compara en",
+  "    // forma canónica — `AY-001` sobre una fila `AY-01` es la MISMA identidad y se",
+  "    // acepta como no-op, conservando la forma externa almacenada (nunca renumerar).",
+  "    if ('clave' in data) {",
+  "      const current = await strapi.db.query(UID).findOne({ where: event.params.where, select: ['clave'] });",
+  "      if (current && canonizarClave(String(data.clave)) !== canonizarClave(String(current.clave))) {",
+  "        throwValidation('La clave editorial es inmutable.');",
+  "      }",
+  "      if (current) data.clave = String(current.clave).trim().toUpperCase();",
+  "    }",
+  "  },",
+  "};",
+  "",
+].join('\n');
 
 // El array ddlStatements es la única fuente de DDL. Se recorta el fichero hasta él antes de
 // cosechar, para que un `CREATE … INDEX` escrito fuera del array (en un comentario, en otro
@@ -219,7 +332,7 @@ test('RH-13-07: ningún unique declarado en KH-13 queda inerte sin su índice cr
 // vigila estáticamente: si alguien cambia el regex en un árbol y no en el otro, esto se rompe.
 test('VE-01: la regla de clave del lifecycle de Strapi es idéntica a la del validador', () => {
   const taxonomia = read('src/lib/kh13-editorial-taxonomia.mjs');
-  const lifecycles = read('strapi/src/api/articulo-editorial/content-types/articulo-editorial/lifecycles.ts');
+  const lifecycles = read(RUTA_LIFECYCLES_ARTICULO);
   const regexDe = (fuente) => (fuente.match(/const CLAVE_RE = (\/[^\n]*?\/);/) || [])[1];
   assert.ok(regexDe(taxonomia), 'el validador debe declarar CLAVE_RE como literal');
   assert.ok(regexDe(lifecycles), 'el lifecycle debe declarar CLAVE_RE como literal (misma forma)');
@@ -238,11 +351,50 @@ test('VE-01: la regla de clave del lifecycle de Strapi es idéntica a la del val
   assert.equal(enLifecycle.length, 1, `la derivación canónica debe aparecer UNA vez en el lifecycle (hubo ${enLifecycle.length})`);
   assert.equal(enLifecycle[0], enTaxonomia[0], 'la derivación canónica del lifecycle divergió del validador');
   // R1/Important-2: en el UPDATE la columna se recalcula, no se borra del payload.
-  assert.match(
-    lifecycles,
-    /data\.clave_canonica\s*=\s*canon[\s\S]{0,400}?beforeUpdate|beforeUpdate[\s\S]{0,1500}?data\.clave_canonica\s*=\s*canon/,
+  // R1/Important-3 (KH-13.1-R1): la aserción que había aquí era VACUA — se la vendía como
+  // cobertura del recálculo y casaba también con el código CON el bug, porque la primera rama
+  // del alternador encontraba `data.clave_canonica = canon` en `beforeCreate`
+  // (lifecycles.ts:39) seguido del literal `beforeUpdate` a menos de 400 caracteres. Se exige
+  // ahora la asignación DENTRO del hook `beforeUpdate`. Que discrimina se demuestra en el test
+  // siguiente (falso sobre el texto de `eccfdc3`, verdadero sobre el actual).
+  assert.ok(
+    recalculaIdentidadEnUpdate(lifecycles),
     'beforeUpdate debe recalcular clave_canonica (no solo beforeCreate)',
   );
+});
+
+// R1/Important-3: una guarda estática que casa con el bug no es cobertura, es decoración. Este
+// test mide el patrón sobre los dos textos en juego: el del commit anterior (donde el bug estaba)
+// y el del árbol actual. Si alguien vuelve a aflojarlo hasta que case con el texto roto, se rompe.
+test('VE-01/Important-3: el patrón beforeUpdate→recálculo discrimina (falso en el texto con el bug, verdadero en el actual)', () => {
+  const actual = read(RUTA_LIFECYCLES_ARTICULO);
+  assert.ok(recalculaIdentidadEnUpdate(actual), 'sobre el lifecycle actual debe dar VERDADERO');
+
+  // El blob real de `eccfdc3` (inmutable) cuando el checkout trae historia de git. El texto
+  // fijado en la prueba se contrasta contra él, así que no puede afinarse a conveniencia.
+  const deGit = blobDeCommit('eccfdc3', RUTA_LIFECYCLES_ARTICULO);
+  if (deGit !== null) {
+    assert.equal(deGit, LIFECYCLE_ECCFDC3,
+      'el texto fijado en esta prueba ya no es idéntico al blob eccfdc3: refléjalo desde git, no a mano');
+  }
+  // Las dos mitades de la guarda, por separado, sobre el texto que TENÍA el bug: `beforeUpdate`
+  // terminaba el archivo y su único contacto con la columna era `delete data.clave_canonica`.
+  assert.equal(PATRON_RECALCULO_EN_UPDATE.test(LIFECYCLE_ECCFDC3), false,
+    'el patrón del hook casa con el lifecycle de eccfdc3: seguiría siendo vacuo');
+  assert.equal(recalculaIdentidadEnUpdate(LIFECYCLE_ECCFDC3), false,
+    'la comprobación estructural del cuerpo de beforeUpdate casa con el lifecycle de eccfdc3: vacua');
+
+  // Y el negativo estructural, sin depender de ningún commit: el texto actual con el
+  // comportamiento viejo (borrar la columna del payload en vez de recalcularla).
+  const conElBug = actual.replace(
+    '      data.clave_canonica = canon;\n    } else {',
+    '      // sin recálculo: comportamiento anterior a R1/Important-2\n    } else {',
+  );
+  assert.notEqual(conElBug, actual, 'la mutación de control debe encontrar la asignación del hook');
+  assert.equal(PATRON_RECALCULO_EN_UPDATE.test(conElBug), false,
+    'con la mutación el patrón del hook debe dar FALSO');
+  assert.equal(recalculaIdentidadEnUpdate(conElBug), false,
+    'con la mutación la guarda completa debe dar FALSO (es la prueba de que puede fallar)');
 });
 
 test('VE-01: el índice canónico es crítico en el bootstrap (su fallo no se degrada a warn)', () => {
@@ -269,4 +421,83 @@ test('VE-01: el índice canónico es crítico en el bootstrap (su fallo no se de
     /!\w*[cC]ritica\(s\)[\s\S]{0,500}?strapi\.log\.warn/,
     'las sentencias secundarias deben seguir omitiéndose con warn, sin abortar el arranque',
   );
+});
+
+// R1/Important-2 (KH-13.1-R1 · VE-01): el contrato de tipos de `planImport` no puede prometer menos
+// de lo que la implementación devuelve. `variantes` se construye en kh13-importar-core.mjs y lo lee
+// scripts/kh13-importar-editorial.mjs; si el `.d.mts` lo deja fuera, cualquier consumidor `.ts`
+// (Task 8 lo pide) peta al tocar `.variantes`, y el árbol queda verde porque nada compila los `.mjs`
+// con strict. Se comparan los CAMPOS DERIVADOS del `push`, no un literal de la prueba.
+test('KH-13.1: kh13-importar-core.d.mts declara el cubo variantes con los campos reales', async () => {
+  const impl = read('src/lib/kh13-importar-core.mjs');
+  const tipos = read('src/lib/kh13-importar-core.d.mts');
+
+  const cubo = impl.match(/variantes\.push\(\{([\s\S]*?)\}\);/);
+  assert.ok(cubo, 'la implementación debe seguir construyendo el cubo `variantes` con variantes.push({…})');
+  const campos = [...cubo[1].matchAll(/^\s*([a-z_]+)\s*:/gm)].map(([, nombre]) => nombre);
+  assert.deepEqual(campos, ['clave', 'almacenada', 'clave_canonica', 'motivo'],
+    `los campos del cubo variantes cambiaron (${campos.join(',')}): actualiza el .d.mts en el mismo commit`);
+
+  const declaracion = tipos.match(/variantes:\s*Array<\{([^}]*)\}>\s*;?/);
+  assert.ok(declaracion, 'el .d.mts debe declarar `variantes: Array<{…}>` en el retorno de planImport');
+  const declarados = [...declaracion[1].matchAll(/([a-z_]+)\s*:/g)].map(([, nombre]) => nombre);
+  for (const campo of campos) {
+    assert.ok(declarados.includes(campo), `el .d.mts omite el campo «${campo}» que la implementación sí devuelve`);
+  }
+
+  // Contraprueba de que el tipo describe el valor y no un deseo: las claves que `planImport`
+  // devuelve de verdad incluyen `variantes`, y el caso de una variante sobre una fila almacenada
+  // produce exactamente un elemento.
+  const { planImport } = await import('../src/lib/kh13-importar-core.mjs');
+  const plan = planImport({
+    items: [{ clave: 'AY-001', familia: 'ayuda', titulo: 'variante' }],
+    existentes: [{ clave: 'AY-01' }],
+  });
+  assert.ok('variantes' in plan, 'planImport debe devolver la propiedad variantes');
+  assert.equal(plan.variantes.length, 1, 'una variante sobre una fila almacenada se reporta, no se crea');
+});
+
+// R1/Important-5 (KH-13.1-R1): el 409 no puede acusar a la identidad canónica por cualquier 23505.
+// La firma GENÉRICA `duplicate key value violates unique constraint` es textualmente igual para el
+// `uid` de `slug` (strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json:19)
+// o para cualquier otra restricción del INSERT, así que el patrón tiene que ir anclado al NOMBRE
+// del índice y ese nombre tiene que ser el que el bootstrap crea en PostgreSQL
+// (strapi/src/index.ts:69-84), no uno inventado. Guarda estática: la discriminación de verdad
+// —409 con el índice correcto, 500 con un duplicado de otro índice— se ejecuta en
+// tests/kh13-endpoints-http.test.mjs sobre dist/server.
+test('KH-13.1: las rutas traducen el duplicado por NOMBRE de índice, no por la firma genérica', () => {
+  const bootstrap = read('strapi/src/index.ts');
+  const rutas = {
+    'src/pages/api/operacion/editorial/articulos.ts': 'ux_articulos_editoriales_clave',
+    'src/pages/api/operacion/editorial/articulos/[clave]/revisiones.ts': 'uq_revisiones_articulo_numero',
+  };
+  for (const [ruta, indice] of Object.entries(rutas)) {
+    const fuente = read(ruta);
+    assert.ok(
+      fuente.includes(indice),
+      `${ruta} debe nombrar el índice ${indice}: el anclaje no puede depender del orden de un alternador`,
+    );
+    // Prohibido volver a un literal de regex con la firma suelta dentro de una ruta (los comentarios
+    // que la citan entre backticks no cuentan: el patrón exige que sea un literal /…/).
+    assert.doesNotMatch(
+      fuente,
+      /\/[^/\n]*duplicate key value violates unique constraint[^/\n]*\//,
+      `${ruta} volvió a comparar contra la firma genérica: un 23505 de CUALQUIER índice del INSERT daría 409`,
+    );
+    // Y el helper compartido es el único sitio donde vive el patrón (R1/Minor-6).
+    assert.match(fuente, /esViolacionDeIndiceUnico\(/, `${ruta} debe usar el helper compartido`);
+  }
+  const helper = read('src/lib/kh13-editorial-core.mjs');
+  assert.match(helper, /export function esViolacionDeIndiceUnico/, 'el helper debe estar exportado desde el núcleo');
+  // Anclaje real del patrón: la firma va SEGUIDA del nombre interpolado, con un separador `\W+`
+  // (las comillas llegan escapadas dentro del JSON) y `\b` para que un nombre no case por prefijo.
+  assert.match(helper, /duplicate key value violates unique constraint\\\\W\+\$\{nombre\}\\\\b/,
+    'el patrón del helper debe ir anclado al nombre del índice');
+  // El nombre usado debe existir EN EL DDL del bootstrap: sin índice con ese nombre el 409 jamás dispara.
+  for (const indice of Object.values(rutas)) {
+    assert.ok(
+      new RegExp(`CREATE UNIQUE INDEX IF NOT EXISTS ${indice}\\b`).test(bootstrap),
+      `el patrón nombra ${indice}, que no aparece como índice UNIQUE del bootstrap`,
+    );
+  }
 });

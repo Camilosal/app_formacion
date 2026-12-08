@@ -306,6 +306,14 @@ describe(
       // R1/Minor-3: 500 SIN firma en el POST de artículos. Sirve de contraprueba de que la
       // traducción a 409 no se tragó cualquier error (mismo criterio que revisionCreateBoom).
       articuloCreateBoomTimes: 0,
+      // R1/Important-5: 500 CON la firma de PostgreSQL puesta, pero nombrando OTRO índice UNIQUE
+      // del mismo INSERT (el `uid` de `slug`). Con el patrón genérico de antes eso daba 409
+      // acusando a la identidad canónica; ahora debe quedar en 500.
+      articuloDuplicateOtroIndiceTimes: 0,
+      // R1/Minor-8: el Strapi en marcha todavía no tiene la columna `clave_canonica` (ventana de
+      // despliegue: BFF nuevo contra un CMS sin el bootstrap de VE-01 aplicado). Cualquier `find`
+      // que filtre por ella falla; las rutas deben seguir respondiendo 404, no 500.
+      filtroCanonicaFallan: false,
     };
     /** Todas las respuestas observadas por la suite, para el invariante no-store. */
     let observedResponses = 0;
@@ -483,6 +491,16 @@ describe(
         const list = store[col];
 
         if (req.method === 'GET' && !itemId) {
+          // R1/Minor-8: ventana de despliegue — el CMS aún no tiene la columna y filtrar por ella
+          // es un error de esquema, no un conjunto vacío. `strapiFetch` lanza con este cuerpo
+          // (src/lib/strapi.ts:74-77); la ruta debe traducirlo en 404, no en 500.
+          if (col === 'articulos-editoriales' && faults.filtroCanonicaFallan
+            && [...urlObj.searchParams.keys()].some((k) => /^filters\[clave_canonica\]/.test(k))) {
+            return send(400, {
+              data: null,
+              error: { status: 400, name: 'BadRequest', message: 'Unknown filter key (clave_canonica)' },
+            });
+          }
           const filtered = applySort(list.map((r) => hydrate(col, r)), urlObj.searchParams)
             .filter((r) => matchFilters(r, col, urlObj.searchParams));
           const { pageSize, page } = paginationOf(urlObj.searchParams);
@@ -512,6 +530,17 @@ describe(
                 error: { status: 500, name: 'InternalServerError', message: 'Internal Server Error' },
               });
             }
+            if (faults.articuloDuplicateOtroIndiceTimes > 0) {
+              faults.articuloDuplicateOtroIndiceTimes -= 1;
+              return send(500, {
+                data: null,
+                error: {
+                  status: 500,
+                  name: 'InternalServerError',
+                  message: 'duplicate key value violates unique constraint "articulos_editoriales_slug_unique"',
+                },
+              });
+            }
             const clave = String(data.clave || '').toUpperCase();
             // R1/Minor-2 y R1/Minor-3: el falso reproduce los DOS índices UNIQUE de identidad de
             // strapi/src/index.ts:69-77 (ux_articulos_editoriales_clave y
@@ -520,7 +549,13 @@ describe(
             // traducir. Se responde 500 y no 400 porque así lo midió el laboratorio: Strapi
             // redacta el error de PG en un 500 (ver el comentario de la ruta de revisiones).
             // Sin esto, el choque canónico de `POST /articulos` no lo ejecutaba ninguna prueba.
-            const canon = String(data.clave_canonica || canonizarClaveEditorial(clave) || '').toUpperCase();
+            // R1/Minor-10 (fidelidad del falso): la canónica se deriva PRIMERO de `clave` con la
+            // función de producción y solo si no canoniza se cree en el valor que envió la ruta.
+            // El orden anterior (`data.clave_canonica || canonizar…`) perdonaba una ruta que
+            // sembrara una identidad canónica mal rellena: el índice real de PostgreSQL
+            // (ux_articulos_editoriales_clave_canonica sobre la columna que mantiene el lifecycle
+            // de Strapi) habría chocado igual, porque lo que compara es la columna CANONIZADA.
+            const canon = String(canonizarClaveEditorial(clave) || data.clave_canonica || '').toUpperCase();
             if (list.some((a) => String(a.clave).toUpperCase() === clave)) {
               return send(500, {
                 data: null,
@@ -1735,6 +1770,121 @@ describe(
       });
       assert.equal(nueva.status, 201, 'crear una identidad nueva no puede confundirse con un conflicto');
       assert.equal(nueva.data.data.clave_canonica, 'GLO-077', 'la ruta siembra la identidad canónica al crear');
+    });
+
+    // R1/Important-4 (KH-13.1-R1) — el 409 de R1/Minor-3 no cambiaba lo que ve el operador: colgaba
+    // de que el cuerpo del POST trajera la firma textual de PostgreSQL, y el repo tiene medido que
+    // esa firma no llega (docs/kh-13/14-runbook-despliegue-kh13-1.md:197 «traducción best-effort de
+    // una firma que hoy no llega»; RH-13-14: 0 de 3 carreras salieron por el 409). A diferencia de
+    // la carrera, crear la variante de una identidad EXISTENTE es determinista: la ruta lo comprueba
+    // con una lectura cheap antes del INSERT. Se fuerza con el POST de artículos caído (500 sin
+    // firma) y aún así debe dar 409 — y el INSERT no debe intentarse.
+    test('R1/Important-4: el 409 canónico no depende de que Strapi señale la firma', async () => {
+      const antes = store['articulos-editoriales'].length;
+      const postsAntes = strapiHits.filter((h) => h.method === 'POST' && h.pathname === '/api/articulos-editoriales').length;
+      faults.articuloCreateBoomTimes = 1;
+      let variante;
+      try {
+        variante = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Variante con el POST caído' },
+        });
+        assert.equal(faults.articuloCreateBoomTimes, 1,
+          'la ruta intentó el POST: el 409 depende todavía de lo que Strapi responda');
+      } finally {
+        faults.articuloCreateBoomTimes = 0;
+      }
+      assert.equal(variante.status, 409, `sin firma en el POST el conflicto debía seguir siendo 409, llegó ${variante.status}: ${JSON.stringify(variante.data)}`);
+      assert.equal(variante.data.code, 'conflicto_identidad_canonica');
+      assert.match(variante.data.error, /AY-042/, 'el 409 nombra la identidad canónica en conflicto');
+      assert.match(variante.data.error, /AY-42/, 'y nombra la forma externa REALMENTE almacenada');
+      assert.ok(!/duplicate key|ux_articulos_editoriales/i.test(variante.data.error), 'sin texto crudo de PG');
+      assert.equal(
+        strapiHits.filter((h) => h.method === 'POST' && h.pathname === '/api/articulos-editoriales').length,
+        postsAntes, 'no se intentó el INSERT: el corte es por lectura, no por la respuesta del POST',
+      );
+      assert.equal(store['articulos-editoriales'].length, antes, 'y no se escribió ninguna fila');
+
+      // La lectura cheap tampoco puede abrir un 500 cuando el CMS aún no tiene la columna: si el
+      // `find` por identidad falla, se continúa al INSERT y decide la segunda capa (Minor-8).
+      faults.filtroCanonicaFallan = true;
+      faults.articuloCreateBoomTimes = 1;
+      try {
+        const conLecturaRota = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'AY-043', familia: 'ayuda', titulo: 'Ventana de despliegue' },
+        });
+        assert.equal(conLecturaRota.status, 500, 'sin lectura y sin firma, el resultado es el de siempre: 500');
+        assert.equal(conLecturaRota.data.code, undefined, 'la lectura rota no fabrica un conflicto');
+      } finally {
+        faults.filtroCanonicaFallan = false;
+        faults.articuloCreateBoomTimes = 0;
+      }
+    });
+
+    // R1/Important-5 (KH-13.1-R1) — el patrón de la ruta usaba la firma GENÉRICA de PostgreSQL, así
+    // que un choque de cualquier otro UNIQUE del mismo INSERT (p. ej. el `uid` de `slug`,
+    // strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json:19) respondía
+    // 409 acusando a la identidad canónica. El anclaje es por NOMBRE de índice.
+    test('R1/Important-5: un duplicado de otro índice no se disfraza de conflicto de identidad', async () => {
+      const antes = store['articulos-editoriales'].length;
+      faults.articuloDuplicateOtroIndiceTimes = 1;
+      try {
+        const r = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'NV-77', familia: 'novedad', titulo: 'Choque contra el uid de slug' },
+        });
+        assert.equal(r.status, 500,
+          `otro índice UNIQUE no puede producir 409 de identidad: llegó ${r.status} ${JSON.stringify(r.data)}`);
+        assert.equal(r.data.code, undefined, 'sin code de conflicto: el culpable no es la identidad canónica');
+      } finally {
+        faults.articuloDuplicateOtroIndiceTimes = 0;
+      }
+      assert.equal(store['articulos-editoriales'].length, antes, 'el 500 tampoco dejó fila escrita');
+
+      // Contraprueba positiva: con el mismo mecanismo, el nombre del índice de identidad SÍ entra
+      // por la puerta de 409 (el caso lo cubre R1/Minor-3 arriba; aquí se afirma que el anclaje no
+      // desactivó el camino que funciona).
+      const choque = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Repetida canónica' },
+      });
+      assert.equal(choque.status, 409, 'el choque de identidad sigue siendo 409');
+      assert.equal(choque.data.code, 'conflicto_identidad_canonica');
+    });
+
+    // R1/Minor-8 (KH-13.1-R1) — las dos rutas que rehacen la búsqueda por identidad canónica
+    // ([clave].ts y [clave]/revisiones.ts) consultaban `clave_canonica` sin guarda: si el Strapi en
+    // marcha todavía no tiene la columna, strapiFetch lanza (src/lib/strapi.ts:74-77) y un recurso
+    // inexistente pasaba de 404 a 500 justo en la ventana de despliegue.
+    test('R1/Minor-8: sin la columna canónica en el CMS, lo inexistente sigue siendo 404', async () => {
+      faults.filtroCanonicaFallan = true;
+      try {
+        const detalle = await call('flag-off', OP.detalle('AY-999'), { user: 'superadmin' });
+        assert.equal(detalle.status, 404,
+          `la segunda vuelta no puede volver 500 un 404: ${JSON.stringify(detalle.data)}`);
+        assert.equal(detalle.data.error, 'Artículo no encontrado');
+
+        const rev = await call('flag-off', OP.nuevaRevision('AY-999'), {
+          method: 'POST', user: 'autor_productor', body: { titulo: 'sin artículo' },
+        });
+        assert.equal(rev.status, 404,
+          `la ruta de revisiones tampoco puede dar 500 por el fallback: ${JSON.stringify(rev.data)}`);
+        assert.equal(rev.data.error, 'Artículo no encontrado');
+
+        // Límite asumido y consignado: una fila que SOLO se resuelve por la columna (la variante
+        // `AY-042` de la fila `AY-42`) es 404 mientras el CMS no tenga la columna. Es degradación
+        // visible de una ventana de despliegue, no un error: el 500 tampoco la resolvía.
+        const variante = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+        assert.equal(variante.status, 404, 'con la columna ausente la variante no puede resolverse');
+      } finally {
+        faults.filtroCanonicaFallan = false;
+      }
+
+      // Y con el CMS completo la variante vuelve a resolver: la inyección no dejó estado.
+      const recuperada = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+      assert.equal(recuperada.status, 200, 'fuera de la ventana la canónica vuelve a encontrar la fila');
+      assert.equal(recuperada.data.data.documentId, 'art-ay42');
     });
 
     test('E-18 invariante transversal: toda respuesta observada llevó Cache-Control: no-store', () => {
