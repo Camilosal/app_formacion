@@ -12,6 +12,7 @@
  */
 
 import { canonicalUrl } from './kh13-editorial-taxonomia.mjs';
+import { findPolitica } from './kh13-politicas-framework.ts';
 import {
   CONTEXTO_AYUDA,
   CAMPO_A_AY,
@@ -99,11 +100,16 @@ function resolverPorReservas(reservasKey) {
     extracto: EXTRACTOS_FALLBACK[ctx.ayudaId] || null,
   };
   if (ctx.politicaId) {
-    result.politica = {
-      id: ctx.politicaId,
-      slug: ctx.politicaSlug,
-      canonical: canonicalUrl({ familia: 'politica', slug: ctx.politicaSlug }),
-    };
+    // El slug no se mantiene a mano en el mapa de contextos: se deriva del catálogo, que es quien
+    // conoce la identidad CF. Así una política renombrada no puede quedar enlazada a una URL muerta.
+    const pol = findPolitica(ctx.politicaId);
+    if (pol) {
+      result.politica = {
+        id: pol.id,
+        slug: pol.slugPropuesto,
+        canonical: canonicalUrl({ familia: 'politica', slug: pol.slugPropuesto }),
+      };
+    }
   }
   return result;
 }

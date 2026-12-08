@@ -8,6 +8,7 @@ import {
   RUTA_A_CONTEXTO,
 } from '../src/lib/kh13-ayuda-contextos.mjs';
 import { SECTION_HELP, FIELD_HELP } from '../src/lib/operacion-help.mjs';
+import { findPolitica } from '../src/lib/kh13-politicas-framework.ts';
 
 /**
  * KH-13.3 — Ayuda contextual y reconciliación de procedimientos.
@@ -96,7 +97,7 @@ test('KH-13.3.04: contexto de Reservas resuelve AY y política', () => {
   assert.equal(res.data.ayudaId, 'AY-08');
   assert.ok(res.data.politica, 'checkout debe tener política asociada');
   assert.equal(res.data.politica.id, 'CF-04');
-  assert.equal(res.data.politica.canonical, '/confianza/condiciones-comerciales');
+  assert.equal(res.data.politica.canonical, '/confianza/condiciones-de-compra');
 });
 
 // KH-13.3.04 — Reservas sin política: solo AY.
@@ -121,7 +122,10 @@ test('KH-13.3.04: todo contexto de Reservas tiene AY y slug', () => {
     assert.ok(ctx.slug, `el contexto "${key}" debe tener slug`);
     if (ctx.politicaId) {
       assert.match(ctx.politicaId, /^CF-\d+$/, `la política de "${key}" debe ser CF válido`);
-      assert.ok(ctx.politicaSlug, `la política de "${key}" debe tener slug`);
+      // El slug ya no vive en este mapa: se deriva del catálogo, así que la prueba verifica que la
+      // clave exista allí y no que alguien haya copiado un slug a mano.
+      const pol = findPolitica(ctx.politicaId);
+      assert.ok(pol?.slugPropuesto, `la política ${ctx.politicaId} de "${key}" no está en el catálogo`);
     }
   }
 });

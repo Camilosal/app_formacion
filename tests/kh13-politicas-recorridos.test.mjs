@@ -41,11 +41,11 @@ describe('KH-13.4 — Framework de políticas', () => {
     it('findPolitica() encuentra por id', () => {
       const cf02 = findPolitica('CF-02');
       assert.ok(cf02);
-      assert.equal(cf02.titulo, 'Privacidad y tratamiento de datos personales');
+      assert.equal(cf02.titulo, 'Política de tratamiento de datos y aviso de privacidad');
     });
 
     it('findPoliticaBySlug() encuentra por slug', () => {
-      const cf05 = findPoliticaBySlug('derechos-consumidor-y-retracto');
+      const cf05 = findPoliticaBySlug('retracto-devoluciones');
       assert.ok(cf05);
       assert.equal(cf05.id, 'CF-05');
     });

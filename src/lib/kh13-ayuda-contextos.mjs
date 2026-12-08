@@ -150,13 +150,11 @@ export const CONTEXTOS_RESERVAS = {
     ayudaId: 'AY-08',
     slug: 'realizar-adquisicion',
     politicaId: 'CF-04',
-    politicaSlug: 'condiciones-comerciales',
   },
   pago_pendiente: {
     ayudaId: 'AY-09',
     slug: 'pago-pendiente-fallido-duplicado',
     politicaId: 'CF-05',
-    politicaSlug: 'politica-pagos',
   },
   pago_aprobado_sin_recurso: {
     ayudaId: 'AY-10',
@@ -166,13 +164,11 @@ export const CONTEXTOS_RESERVAS = {
     ayudaId: 'AY-12',
     slug: 'solicitar-retracto-devolucion',
     politicaId: 'CF-05',
-    politicaSlug: 'politica-pagos',
   },
   facturacion: {
     ayudaId: 'AY-11',
     slug: 'facturacion-comprobantes',
     politicaId: 'CF-04',
-    politicaSlug: 'condiciones-comerciales',
   },
   agendar: {
     ayudaId: 'AY-21',
@@ -182,7 +178,6 @@ export const CONTEXTOS_RESERVAS = {
     ayudaId: 'AY-22',
     slug: 'reprogramar-cancelar-inasistencia',
     politicaId: 'CF-06',
-    politicaSlug: 'politica-acompanamiento',
   },
   encuentro: {
     ayudaId: 'AY-23',

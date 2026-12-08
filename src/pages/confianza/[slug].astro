@@ -1,10 +1,10 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
-import { findPolitica, findPoliticaBySlug } from '../../lib/kh13-politicas-framework';
+import { findPolitica, findPoliticaBySlug, politicaPorSlugJubilado } from '../../lib/kh13-politicas-framework';
 import { resolverLegadoEditorial } from '../../lib/kh13-legado';
 import { strapiFetch } from '../../lib/strapi';
-import { validarSlugEditorial } from '../../lib/kh13-editorial-taxonomia.mjs';
+import { validarSlugEditorial, canonicalUrl } from '../../lib/kh13-editorial-taxonomia.mjs';
 import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
 import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
 
@@ -56,6 +56,13 @@ const legado = !publicada && !error && publicEnabled && politica
   : null;
 if (legado) {
   return Astro.redirect(legado, 301);
+}
+
+// Defecto 9: realinear el catálogo con la matriz jubiló doce slugs que se habían servido con 200 y
+// canónica propia. La URL vieja no cae en 404: apunta con 301 a la entrada que hoy lleva su asunto.
+const renumerado = !publicada && !error && !politica ? politicaPorSlugJubilado(slug) : null;
+if (renumerado) {
+  return Astro.redirect(canonicalUrl({ familia: 'politica', slug: renumerado.slugPropuesto }), 301);
 }
 
 // Sin revisión vigente y sin política del catálogo no hay nada que servir: 404 explícito, el mismo

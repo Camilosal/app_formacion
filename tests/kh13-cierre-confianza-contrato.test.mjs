@@ -51,7 +51,7 @@ describe('KH-13.4 · Cierre del Centro de Confianza', () => {
   });
 
   it('findPoliticaBySlug resuelve correctamente', () => {
-    const pol = findPoliticaBySlug('privacidad-y-datos-personales');
+    const pol = findPoliticaBySlug('tratamiento-datos');
     assert.ok(pol, 'debe encontrar CF-02 por slug');
     assert.equal(pol.id, 'CF-02');
   });
