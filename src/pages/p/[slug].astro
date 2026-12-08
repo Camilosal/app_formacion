@@ -7,6 +7,7 @@ import ResourceAccessPanel from '../../components/recurso/ResourceAccessPanel.as
 import ResourceMediaShowcase from '../../components/recurso/ResourceMediaShowcase.astro';
 import ResourceContents from '../../components/recurso/ResourceContents.astro';
 import ResourceProvenance from '../../components/recurso/ResourceProvenance.astro';
+import ResourceRequirements from '../../components/recurso/ResourceRequirements.astro';
 import ResourceRecommendations from '../../components/recurso/ResourceRecommendations.astro';
 import ResourceCommunityTabs from '../../components/recurso/ResourceCommunityTabs.astro';
 import ResourceVersions from '../../components/recurso/ResourceVersions.astro';
@@ -318,6 +319,7 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
             class={activeVista === 'resumen' ? 'space-y-6' : 'hidden space-y-6'}
           >
             <ResourceMediaShowcase recurso={recurso} />
+            <ResourceRequirements recurso={recurso} />
             <ResourceContents recurso={recurso} activosDetalle={activosDetalle} modulos={modulos} hasAccess={tieneAcceso(activeGrantEntry, matricula)} isOperator={isOperator} />
             <ResourceProvenance recurso={recurso} />
             <ResourceRecommendations recurso={recurso} recomendaciones={recomendaciones} />
