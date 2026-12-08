@@ -66,6 +66,52 @@ describe('KH-13.8 — Navegación, SEO, accesibilidad y privacidad', () => {
     });
   });
 
+  describe('KH-13.8.02b: el sitemap deriva la canónica del taxónomo, no de literales propios', () => {
+    // MEDIDO en producción: /confianza/<slug> no aparecía ni una vez en /sitemap.xml con 12
+    // políticas publicadas y vigentes, porque la cadena de if usaba familia === 'confianza' y el
+    // valor del enum es 'politica'. La causa no es el literal: es que el endpoint duplicaba el
+    // mapa de CANONICAL_PATHS en vez de llamar a canonicalUrl.
+    const sitemapSrc = readFileSync(resolve(ROOT, 'src/pages/sitemap.xml.ts'), 'utf8');
+
+    it('reutiliza canonicalUrl de kh13-editorial-taxonomia', () => {
+      assert.match(sitemapSrc, /kh13-editorial-taxonomia/, 'El sitemap no importa el taxónomo');
+      assert.match(sitemapSrc, /canonicalUrl\(/, 'El sitemap no llama a canonicalUrl');
+    });
+
+    it('no vuelve a escribir el mapa familia-ruta como literales sueltos', () => {
+      assert.doesNotMatch(
+        sitemapSrc,
+        /familia === ['"](ayuda|politica|confianza|glosario|institucional|novedad)['"]/g,
+        'El sitemap vuelve a enumerar familias en vez de derivarlas del taxónomo',
+      );
+    });
+
+    it('excluye las familias cuya canónica no tiene página, con la decisión citada', () => {
+      assert.match(sitemapSrc, /SIN_PAGINA|sinPagina/, 'Nada declara qué familias no tienen ruta');
+      assert.match(sitemapSrc, /novedad/, 'La exclusión de novedad no queda documentada');
+    });
+
+    it('recorre todas las páginas de la consulta: pageSize de Strapi topea en 200', () => {
+      // VE-08: una sola llamada con pageSize mayor que 200 se recorta en silencio.
+      assert.match(sitemapSrc, /pageCount/, 'El sitemap lee una sola página de revisiones');
+    });
+
+    it('deduplica las URL antes de emitirlas', () => {
+      // Con el flag encendido el catálogo estático y el núcleo publican el mismo término; sin
+      // dedupe el sitemap lista /ayuda/glosario dos veces por término (medido: 70 locs para 35).
+      assert.match(sitemapSrc, /new Set\(/, 'El sitemap no deduplica rutas');
+    });
+
+    it('no repite desde el catálogo estático lo que el núcleo ya publica con otro slug', () => {
+      // MEDIDO: tras derivar la canónica del taxónomo quedaban 4 locs de más en /ayuda/glosario,
+      // los 4 términos publicados cuyo slug del núcleo difiere del estático. La regla es por
+      // clave: si el núcleo publica la pieza, su canónica es la del núcleo y el estático no aporta
+      // URL, solo cubre lo aún no publicado.
+      assert.match(sitemapSrc, /CLAVES_PUBLICADAS|clavesPublicadas/, 'Nada relaciona clave y publicación');
+      assert.match(sitemapSrc, /clavesPublicadas\.has/, 'El catálogo estático no se filtra por clave publicada');
+    });
+  });
+
   describe('KH-13.8.03: privacidad técnica', () => {
     it('PortalLayout acepta prop noindex para páginas sensibles', () => {
       const layoutSrc = readFileSync(resolve(ROOT, 'src/components/PortalLayout.astro'), 'utf8');
