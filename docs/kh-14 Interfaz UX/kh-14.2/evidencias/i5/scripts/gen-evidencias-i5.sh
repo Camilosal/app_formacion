@@ -53,6 +53,20 @@ echo >> "$EVD/regresion-$FECHA.txt"
 echo '## Fallos (debe estar vacío para que G014-4 pueda pasar de NOT_RUN)' >> "$EVD/regresion-$FECHA.txt"
 grep -E '^not ok ' "$SCRATCH/suite.log" >> "$EVD/regresion-$FECHA.txt" || echo '  (sin fallos)' >> "$EVD/regresion-$FECHA.txt"
 
+# 2b. Barrido axe V10 sobre superficies del portal (harness aislado, solo lectura, requiere chrome
+#     lanzable). No-fatal: bajo `nohup` el snap chrome puede rechazar snap-confine; en ese caso se
+#     registra el fallo y el resto de la evidencia sigue generándose (no aborta con set -e).
+mkdir -p "$SCRATCH/tmp"
+( cd "$RAIZ" && OUT="$EVD" TMPDIR="$SCRATCH/tmp" node "$EVD/scripts/a11y-v10.mjs" > "$SCRATCH/v10-axe.log" 2>&1 ) && AXE_EXIT=0 || AXE_EXIT=$?
+if test -f "$EVD/v10-axe-resumen.txt"; then
+  cp "$EVD/v10-axe-resumen.txt" "$EVD/v10-axe-$FECHA.txt"
+  test -f "$EVD/v10-axe-detalle.json" && cp "$EVD/v10-axe-detalle.json" "$EVD/v10-axe-detalle-$FECHA.json"
+  echo "  barrido axe V10: OK (EXIT=$AXE_EXIT)"
+else
+  { encabezado "$EVD/v10-axe-$FECHA.txt" "Barrido axe V10 — NO EJECUTADO" "node \"$EVD/scripts/a11y-v10.mjs\""; echo; echo "AXE EXIT=$AXE_EXIT — chrome no lanzable en este modo (snap-confine). Reintentar en foreground."; } || true
+  echo "  barrido axe V10: omitido (EXIT=$AXE_EXIT)"
+fi
+
 # 3. Copia fechada de la matriz + lectura de conteos por estado (la canónica es matriz-validacion.csv).
 cp "$EVD/matriz-validacion.csv" "$EVD/matriz-validacion-$FECHA.csv"
 {
@@ -78,7 +92,7 @@ cp "$EVD/matriz-validacion.csv" "$EVD/matriz-validacion-$FECHA.csv"
   cd "$EVD"
   while IFS= read -r f; do
     printf '| `%s` | `%s` |\n' "$f" "$(sha256sum "$f" | cut -d' ' -f1)"
-  done < <(find . -maxdepth 1 -type f \( -name '*.txt' -o -name '*.csv' \) | sed 's|^\./||' | sort)
+  done < <(find . -maxdepth 1 -type f \( -name '*.txt' -o -name '*.csv' -o -name '*.json' \) | sed 's|^\./||' | sort)
 } > "$EVD/README.md"
 
 echo "=== i5 archivado (build EXIT=$BUILD_EXIT · suite EXIT=$SUITE_EXIT) ==="

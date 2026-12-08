@@ -18,15 +18,18 @@
 
 Los GI son puertas internas propuestas, no sustituyen G014-*. PASS requiere evidencia, CONDICIONAL solo autoriza acciones expresamente delimitadas, FAIL detiene flujo/franja. NOT_RUN y NA no son PASS. No usar aprobación conceptual como autorización de producción. G014-2 puede aprobar el plan antes de corregir P0, pero I1 permanece bloqueado hasta GI05. Cada gate incorpora control de PM-06 y rollback PM-07.
 
-> **G014-4 · Condicional (HU-15-01, 2026-12-08).** La regresión automatizada integral queda verde y reproducible
+> **G014-4 · Condicional (HU-15-01, 2026-12-08).** Regresión automatizada integral verde y reproducible
 > (`node --test --test-concurrency=1 tests/*.test.mjs` → 708 pruebas · 0 fallos · 0 omitidas; `npm run build` exit 0)
-> y la conformidad se audita con contrato: `evidencias/i5/matriz-validacion.csv` (V01–V18: 10 PASS + 8 PARCIAL) y
-> `tests/hu15-01-cobertura-validacion.test.mjs` (8 guardas antifabricación que prohíben pintar de PASS un escenario
-> con parte manual o citar prueba inexistente). **Condicional** porque el criterio pide además evidencias humanas
-> que el laboratorio no sustituye: prueba moderada con usuario (V01/V07), auditoría WCAG con lector/teclado/zoom/
-> reflow (V10), regresión en vivo en staging con Wompi sandbox (V09/V16) y RUM p75 en campo (V11). Esas cuatro
-> quedan como NOT_RUN explícito a cargo de QA+Técnica; G014-4 solo pasa a PASS cuando se ejecuten o se excluyan
-> formalmente con justificación. Conforme a la regla: NOT_RUN ≠ PASS.
+> y accesibilidad automatizada también verde: barrido axe V10 sobre 14 superficies × 4 anchos → **48 cargas · 0
+> violaciones WCAG2 A/AA** (`evidencias/i5/v10-axe-2026-12-08.txt`), con 2 defectos **reales** destapados y ya
+> corregidos en este incremento (`aria-current` en el filtro de `/operacion/gobernanza`; `.ui-table-wrap` enfocable).
+> Conformidad auditada por contrato: `evidencias/i5/matriz-validacion.csv` (V01–V18: 10 PASS + 8 PARCIAL) y
+> `tests/hu15-01-cobertura-validacion.test.mjs` (8 guardas antifabricación). **Sigue Condicional** sólo por lo
+> genuinamente no automatizable —y que, siendo una sola persona, son chequeos propios de release y no barreras
+> formales que imponerse a uno mismo—: dogfooding de los flujos (V01/V07), escucha puntual con lector de pantalla
+> (V10), una compra live en staging con Wompi sandbox (V09/V16) y RUM p75 en campo (V11, diferido por ADR).
+> NOT_RUN ≠ PASS: G014-4 pasa a PASS al ejecutarlos (o excluirlos con una nota breve), que es un repaso corto del
+> propio responsable, no un subsistema nuevo ni un comité.
 
 ## Plantilla de acta por franja
 

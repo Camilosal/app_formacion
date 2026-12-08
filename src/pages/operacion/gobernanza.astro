@@ -153,7 +153,7 @@ const EDITORIAL_TONE_MAP: Record<string, 'neutral' | 'success' | 'warning' | 'da
       {EDITORIAL_STATES.map((st) => (
         <a
           href={`?estado=${encodeURIComponent(st)}${filterMarca ? `&marca=${encodeURIComponent(filterMarca)}` : ''}`}
-          aria-pressed={filterEstado === st}
+          aria-current={filterEstado === st ? 'true' : undefined}
           class={`ui-card p-3 transition ${filterEstado === st ? 'ring-2 ring-[var(--color-brand)]' : ''}`}
         >
           <p class="text-[11px] font-mono text-[var(--color-text-muted)] truncate">{st}</p>
@@ -216,7 +216,7 @@ const EDITORIAL_TONE_MAP: Record<string, 'neutral' | 'success' | 'warning' | 'da
         </div>
       </div>
 
-      <div class="ui-table-wrap border-0 rounded-none">
+      <div class="ui-table-wrap border-0 rounded-none" tabindex="0" role="region" aria-label="Tabla de auditoría editorial con desplazamiento horizontal">
         <table class="ui-table text-xs">
           <thead>
             <tr>

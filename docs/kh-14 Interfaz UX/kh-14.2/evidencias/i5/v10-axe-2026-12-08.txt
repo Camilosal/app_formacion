@@ -1,0 +1,29 @@
+# V10 — barrido axe automatizado (HU-15-01)
+sha=e540317735274a9163303156cff6dea8da645966 (dist construido con los arreglos a11y en el árbol)  node=v22.23.4  chrome=Chromium 158.0.8127.36 snap
+comando=node scripts/a11y-v10.mjs  fixture=harness aislado (estudiante magic-link + operador admin)
+harness aislado · chrome=/usr/bin/google-chrome · anchos_publico=320,390,768,1280 anchos_operacion=1280,390
+estudiante=sí operador=sí
+cargas=48 · analizadas_con_axe=48 · con_violaciones=0 · no_render/no_autenticado=0
+violaciones_criticas_o_graves=0
+
+## superficies analizadas con 0 violaciones
+- /
+- /explorar
+- /rutas
+- /ayuda
+- /comunidad
+- /portafolio
+- /auth/login
+- /verificar/PRUEBA
+- /mi-aprendizaje
+- /rutas/ruta-v10-viable
+- /operacion
+- /operacion/cursos
+- /operacion/recursos
+- /operacion/gobernanza
+
+## superficies con violaciones
+(ninguna)
+
+## no renderizadas / sin sesión (registradas tal cual; NO cuentan como PASS)
+(ninguna)

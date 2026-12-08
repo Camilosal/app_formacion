@@ -1,0 +1,386 @@
+[
+  {
+    "ruta": "/",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/explorar",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/ayuda",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/comunidad",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/portafolio",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/auth/login",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/verificar/PRUEBA",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/explorar",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/ayuda",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/comunidad",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/portafolio",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/auth/login",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/verificar/PRUEBA",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/explorar",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/ayuda",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/comunidad",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/portafolio",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/auth/login",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/verificar/PRUEBA",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/explorar",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/ayuda",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/comunidad",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/portafolio",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/auth/login",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/verificar/PRUEBA",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/mi-aprendizaje",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas/ruta-v10-viable",
+    "width": 320,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/mi-aprendizaje",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas/ruta-v10-viable",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/mi-aprendizaje",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas/ruta-v10-viable",
+    "width": 768,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/mi-aprendizaje",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/rutas/ruta-v10-viable",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion/cursos",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion/recursos",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion/gobernanza",
+    "width": 1280,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion/cursos",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion/recursos",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  },
+  {
+    "ruta": "/operacion/gobernanza",
+    "width": 390,
+    "status": 200,
+    "violaciones": 0,
+    "ids": [],
+    "detalle": []
+  }
+]

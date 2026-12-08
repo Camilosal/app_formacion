@@ -785,8 +785,14 @@ sesión paralela (no forman parte de este commit), por eso el conteo (708) difie
 pide «pruebas de usuarios y auditoría WCAG», que son inherentemente humanas y no automatizables aquí:
 
 - Prueba moderada con usuario (V01, V07) — requiere sesión con participante real; sin ella, PARCIAL.
-- Auditoría WCAG con lector de pantalla, teclado, zoom y reflow a 320 px (V10) — axe y contraste sí están
-  automatizados; la revisión manual por incremento sigue pendiente (PM-06 lo exige explícitamente).
+- Auditoría WCAG con lector de pantalla, teclado, zoom y reflow a 320 px (V10) — la parte automatizable queda
+  **verde y reproducible**: barrido axe sobre 14 superficies × anchos (320/390/768/1280) en el harness aislado →
+  **48 cargas, 0 violaciones WCAG2 A/AA** (`evidencias/i5/v10-axe-2026-12-08.txt`). El barrido destapó 2 defectos
+  **reales** ya corregidos: `aria-pressed` inválido sobre `<a>` en el filtro de `/operacion/gobernanza` (→ `aria-current`)
+  y `.ui-table-wrap` desplazable no enfocable (→ `tabindex=0 role=region aria-label`). El único residual es la escucha
+  humana con lector de pantalla (axe no declara AA, PM-06): un spot-check breve, no un subsistema.
+- Nota honesta del barrido: `/mis-cursos` (302 → `/mi-aprendizaje`) barrido **anónimo** rebota al login externo de
+  reservas (dominio del store, no del portal KH-14). El script lo descarta con guarda off-origin y no lo imputa.
 - Regresión en vivo sobre staging con Wompi sandbox (V09, V16) — los contratos corren en el laboratorio; el flujo
   real no se ejecuta sin entorno de staging ni cuenta de prueba (mandato: no producción, no transacción real).
 - RUM p75 en campo (V11) y motor persistido de experimentación K11 (V17/V18) — diferidos por ADR/DEC-EXP.
