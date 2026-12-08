@@ -9,50 +9,97 @@
 @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/source-serif-4-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/source-serif-4-latin-700-normal.woff2") format("woff2"); }
 
-/* Primitive and semantic tokens. Components must consume the semantic layer. */
+/* ── IDS v0.1.0 — Primitive tokens (aligned with IC-UX-005 prototype) ── */
 :root {
-  --forest-950: #10281c;
-  --forest-900: #14532d;
-  --forest-700: #166534;
-  --forest-100: #dcfce7;
-  --clay-600: #b45309;
-  --ink-900: #17211b;
-  --ink-700: #3f4b43;
-  --ink-500: #5f6b63; /* ≥4.5:1 sobre --color-surface-muted (AA texto) */
-  --paper: #f7f8f4;
-  --white: #ffffff;
-  --color-surface: var(--paper);
-  --color-surface-raised: var(--white);
-  --color-surface-muted: #eef1eb;
-  --color-text: var(--ink-900);
-  --color-text-muted: var(--ink-500);
-  --color-border: #dce2da;
-  --color-brand: var(--brand-primary, var(--forest-900));
-  --color-brand-hover: color-mix(in srgb, var(--color-brand) 86%, black);
-  --color-on-brand: var(--brand-on-primary, #ffffff);
-  --color-brand-soft: var(--brand-soft, #eaf3ec);
-  --color-brand-border: var(--brand-border, #c8ddcd);
-  --color-accent: var(--brand-accent, var(--clay-600));
-  --color-focus: var(--focus-ring, #0b6bcb);
-  --color-success: #166534;
-  --color-success-soft: #ecfdf3;
-  --color-warning: #92400e;
-  --color-warning-soft: #fffbeb;
-  --color-danger: #b42318;
-  --color-danger-soft: #fff1f0;
-  --color-info: #075985;
-  --color-info-soft: #f0f9ff;
-  /* Capa de imagen de fondo: el tinte sólido garantiza texto legible aunque la foto no cargue. */
+  /* Palette primitives */
+  --ids-color-paper: #F5F3EB;
+  --ids-color-white: #FFFFFF;
+  --ids-color-ink: #262C29;
+  --ids-color-forest: #294C38;
+  --ids-color-sage: #829477;
+  --ids-color-clay: #BA7858;
+  --ids-color-sand: #D9C9A7;
+  --ids-color-muted: #59665A;
+  --ids-color-clay-deep: #8C4B32;
+  --ids-color-border: #758371;
+  --ids-color-link: #375E47;
+  --ids-color-success: #356044;
+  --ids-color-warning: #795210;
+  --ids-color-danger: #9D3432;
+  --ids-color-info: #315E78;
+  --ids-color-forest-hover: #203C2C;
+  --ids-color-forest-pressed: #183124;
+  --ids-color-soft-green: #E3E9DE;
+  --ids-color-soft-warm: #EDE4D4;
+  --ids-color-soft-red: #F8E7E5;
+  --ids-color-soft-blue: #E8EFF4;
+
+  /* Legacy tokens (kept for backward compat, mapped to IDS) */
+  --forest-950: #183124;
+  --forest-900: #294C38;
+  --forest-700: #375E47;
+  --forest-100: #E3E9DE;
+  --clay-600: #BA7858;
+  --ink-900: #262C29;
+  --ink-700: #59665A;
+  --ink-500: #59665A;
+  --paper: #F5F3EB;
+  --white: #FFFFFF;
+
+  /* Semantic surface */
+  --color-surface: var(--ids-color-paper);
+  --color-surface-raised: var(--ids-color-white);
+  --color-surface-muted: var(--ids-color-soft-green);
+  --color-surface-selected: var(--ids-color-soft-green);
+  --color-surface-annotation: var(--ids-color-soft-warm);
+
+  /* Semantic text */
+  --color-text: var(--ids-color-ink);
+  --color-text-muted: var(--ids-color-muted);
+  --color-text-brand: var(--ids-color-forest);
+  --color-text-link: var(--ids-color-link);
+  --color-text-accent: var(--ids-color-clay-deep);
+
+  /* Semantic borders & focus */
+  --color-border: var(--ids-color-border);
+  --color-border-control: var(--ids-color-border);
+
+  /* Brand system */
+  --color-brand: var(--brand-primary, var(--ids-color-forest));
+  --color-brand-hover: var(--ids-color-forest-hover);
+  --color-brand-pressed: var(--ids-color-forest-pressed);
+  --color-on-brand: var(--brand-on-primary, var(--ids-color-white));
+  --color-brand-soft: var(--brand-soft, var(--ids-color-soft-green));
+  --color-brand-border: var(--brand-border, #b9c5b4);
+  --color-accent: var(--brand-accent, var(--ids-color-clay));
+  --color-focus: var(--focus-ring, var(--ids-color-forest));
+
+  /* Status */
+  --color-success: var(--ids-color-success);
+  --color-success-soft: var(--ids-color-soft-green);
+  --color-warning: var(--ids-color-warning);
+  --color-warning-soft: var(--ids-color-soft-warm);
+  --color-danger: var(--ids-color-danger);
+  --color-danger-soft: var(--ids-color-soft-red);
+  --color-info: var(--ids-color-info);
+  --color-info-soft: var(--ids-color-soft-blue);
+
+  /* Image hero */
   --color-image-backdrop: #0c1f16;
   --color-on-image: #ffffff;
   --hero-scrim-strong: 0.86;
   --hero-scrim-soft: 0.34;
-  --font-sans: "Inter", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+  /* Typography — editorial = Source Serif 4 (Fraunces fallback), UI = Inter (Manrope fallback) */
+  --font-sans: "Inter", "Manrope", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Source Serif 4", "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-editorial: var(--font-display);
+  --font-ui: var(--font-sans);
+
+  /* Text scale */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  /* Escala única y monotónica: Tailwind consume estos nombres, así que cualquier hueco deja volver a su valor estático. */
   --text-lg: clamp(1.05rem, 1rem + 0.35vw, 1.1875rem);
   --text-xl: clamp(1.15rem, 1.05rem + 0.45vw, 1.375rem);
   --text-2xl: clamp(1.4rem, 1.25rem + 0.6vw, 1.625rem);
@@ -60,6 +107,9 @@
   --text-4xl: clamp(1.8rem, 1.5rem + 1.4vw, 2.375rem);
   --text-5xl: clamp(2rem, 1.7rem + 1.8vw, 2.75rem);
   --text-6xl: clamp(2.25rem, 1.9rem + 2.2vw, 3rem);
+  --text-editorial: clamp(2.25rem, 1.5rem + 3.5vw, 4.5rem);
+
+  /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -68,18 +118,28 @@
   --space-6: 2rem;
   --space-7: 3rem;
   --space-8: 4rem;
+
+  /* Layout */
   --container-sm: 40rem;
   --container-md: 48rem;
   --container-lg: 64rem;
   --container-xl: 76rem;
-  --container-page: 76rem; /* ancho de hoja uniforme: todas las páginas usan el de la página de inicio */
+  --container-page: 85rem; /* 1360px — wider per prototype */
+
+  /* Radius */
   --radius-sm: 0.5rem;
-  --radius-md: 0.85rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.75rem;
-  --shadow-sm: 0 1px 2px rgb(16 40 28 / 0.06);
-  --shadow-md: 0 12px 32px -18px rgb(16 40 28 / 0.28);
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgb(38 44 41 / 0.06);
+  --shadow-md: 0 8px 24px rgb(41 76 56 / 0.08);
+
+  /* Controls */
   --control-height: 2.75rem;
-  --motion-fast: 140ms;
-  --motion-normal: 220ms;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
 }

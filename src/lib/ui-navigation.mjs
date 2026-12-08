@@ -27,15 +27,18 @@ function isActive(href, currentPath, currentSearch = '') {
 function publicNavigation(currentPath, currentSearch, hasPortalSession) {
   const links = [
     item('Explorar', '/explorar', { active: isActive('/explorar', currentPath) }),
-    item('Portafolio', '/portafolio', { active: isActive('/portafolio', currentPath) }),
     item('Comunidad', '/comunidad', { active: isActive('/comunidad', currentPath) }),
-    item('Ayuda', '/ayuda', { active: isActive('/ayuda', currentPath) }),
+    item('Proyectos', '/mi-aprendizaje/proyectos', { active: isActive('/mi-aprendizaje/proyectos', currentPath) }),
+    item('Portafolio', '/portafolio', { active: isActive('/portafolio', currentPath) }),
+    item('Más', '/ayuda', { active: isActive('/ayuda', currentPath) }),
     item('Confianza', '/confianza', { active: isActive('/confianza', currentPath) }),
     item('Nosotros', '/nosotros', { active: isActive('/nosotros', currentPath) }),
+    item('Glosario', '/ayuda/glosario', { active: isActive('/ayuda/glosario', currentPath) }),
+    item('Contacto', '/contacto', { active: isActive('/contacto', currentPath) }),
   ];
   const cta = hasPortalSession
-    ? item('Mi aprendizaje', '/mi-aprendizaje', { variant: 'primary' })
-    : item('Ingresar', '/auth/login?volver=%2Fmi-aprendizaje', { variant: 'primary' });
+    ? item('Mi espacio', '/mi-aprendizaje', { variant: 'primary' })
+    : item('Mi espacio', '/auth/login?volver=%2Fmi-aprendizaje', { variant: 'primary' });
   return { shell: 'public', groups: [{ id: 'public', label: 'Navegación principal', items: links }], cta, currentSearch };
 }
 

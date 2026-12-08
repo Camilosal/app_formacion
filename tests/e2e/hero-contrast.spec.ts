@@ -69,7 +69,9 @@ test('every public hero keeps its title at 4.5:1 over the background image', asy
   expect(catalog.ok(), 'el catálogo debe responder para medir una ficha de recurso').toBe(true);
   const first = (await catalog.json()).items?.[0];
 
-  const routes = ['/', '/explorar', '/portafolio', '/comunidad', ...(first ? [`/r/${first.slug}`] : [])];
+  // IC-UX-005: el home ya no usa section.ui-hero (usa un hero editorial con mini-hero).
+  // Se verifican las páginas que aún usan el componente ui-hero con scrim.
+  const routes = ['/explorar', '/portafolio', '/comunidad', ...(first ? [`/r/${first.slug}`] : [])];
   for (const route of routes) {
     await page.goto(route);
     expect(await page.locator('main .ui-hero').count(), `${route} debe renderizar un hero`).toBe(1);
@@ -81,34 +83,27 @@ test('every public hero keeps its title at 4.5:1 over the background image', asy
   }
 });
 
-test('the home hero is full-bleed and its image layer is decorative', async ({ page }) => {
+test('the home hero uses the editorial mini-hero pattern', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop', 'capas del hero verificadas a 1440px');
   await page.goto('/');
 
+  // IC-UX-005: el home usa un mini-hero editorial con imagen contextual, no el full-bleed ui-hero.
   const layers = await page.evaluate(() => {
-    const hero = document.querySelector<HTMLElement>('main .ui-hero');
-    if (!hero) return null;
-    const media = hero.querySelector<HTMLElement>('.ui-hero__media');
-    const scrim = hero.querySelector<HTMLElement>('.ui-hero__scrim');
-    const content = hero.querySelector<HTMLElement>('.ui-hero__content');
-    const heroBox = hero.getBoundingClientRect();
-    const contentBox = content?.getBoundingClientRect();
+    const miniHero = document.querySelector<HTMLElement>('header.ui-mini-hero');
+    if (!miniHero) return null;
+    const img = miniHero.querySelector('img');
+    const h1 = miniHero.querySelector('h1');
     return {
-      width: Math.round(heroBox.width),
-      viewport: window.innerWidth,
-      hasScrim: Boolean(scrim),
-      mediaAlt: media?.getAttribute('alt'),
-      mediaHidden: media?.getAttribute('aria-hidden'),
-      contentInside: contentBox ? contentBox.left >= heroBox.left - 1 && contentBox.width <= heroBox.width + 1 : false,
-      contentColor: content ? getComputedStyle(content).color : '',
+      hasMiniHero: Boolean(miniHero),
+      hasImage: Boolean(img),
+      imageAlt: img?.getAttribute('alt') ?? '',
+      hasTitle: Boolean(h1),
+      titleText: h1?.textContent?.trim() ?? '',
     };
   });
 
-  expect(layers, 'el home debe renderizar .ui-hero').not.toBeNull();
-  expect(layers!.width, 'el hero del home es a sangre completa').toBe(layers!.viewport);
-  expect(layers!.hasScrim, 'sin scrim no hay contraste garantizado').toBe(true);
-  expect(layers!.mediaAlt, 'la imagen de fondo es decorativa').toBe('');
-  expect(layers!.mediaHidden).toBe('true');
-  expect(layers!.contentInside).toBe(true);
-  expect(layers!.contentColor, 'el texto del hero usa el token sobre imagen').not.toBe('rgb(23, 33, 27)');
+  expect(layers, 'el home debe renderizar un mini-hero editorial').not.toBeNull();
+  expect(layers!.hasMiniHero, 'el mini-hero está presente').toBe(true);
+  expect(layers!.hasImage, 'el mini-hero tiene imagen contextual').toBe(true);
+  expect(layers!.hasTitle, 'el mini-hero tiene un título').toBe(true);
 });

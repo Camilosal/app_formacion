@@ -7,9 +7,9 @@ const ROOT = resolve(import.meta.dirname, '..');
 
 describe('KH-13.8 — Navegación, SEO, accesibilidad y privacidad', () => {
   describe('KH-13.8.01: shell y navegación', () => {
-    it('ui-navigation.mjs incluye Ayuda, Confianza, Nosotros en navegación pública', async () => {
+    it('ui-navigation.mjs incluye Más, Confianza, Nosotros en navegación pública', async () => {
       const navSrc = readFileSync(resolve(ROOT, 'src/lib/ui-navigation.mjs'), 'utf8');
-      assert.ok(navSrc.includes("item('Ayuda', '/ayuda'"), 'Missing Ayuda link');
+      assert.ok(navSrc.includes("item('Más', '/ayuda'"), 'Missing Más link');
       assert.ok(navSrc.includes("item('Confianza', '/confianza'"), 'Missing Confianza link');
       assert.ok(navSrc.includes("item('Nosotros', '/nosotros'"), 'Missing Nosotros link');
     });

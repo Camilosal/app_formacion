@@ -2,19 +2,18 @@
 interface Props { currentPath: string; }
 const { currentPath } = Astro.props;
 const links = [
-  { label: 'Mi aprendizaje', href: '/mi-aprendizaje' },
+  { label: 'Mi biblioteca', href: '/mi-aprendizaje' },
+  { label: 'Proyectos', href: '/mi-aprendizaje/proyectos' },
   { label: 'Agenda', href: '/mi-aprendizaje/agenda' },
   { label: 'Acompañamiento', href: '/mi-aprendizaje/acompanamiento' },
-  { label: 'Proyectos', href: '/mi-aprendizaje/proyectos' },
   { label: 'Licencias', href: '/mi-aprendizaje/licencias' },
 ];
 ---
-<nav aria-label="Navegación de Mi Aprendizaje" class="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
+<nav aria-label="Navegación de Mi espacio" class="ui-space-nav">
   {links.map((link) => (
     <a
       href={link.href}
       aria-current={currentPath === link.href || (link.href !== '/mi-aprendizaje' && currentPath.startsWith(link.href)) ? 'page' : undefined}
-      class="ui-nav-link"
     >{link.label}</a>
   ))}
 </nav>

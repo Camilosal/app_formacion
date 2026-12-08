@@ -1,0 +1,388 @@
+---
+/**
+ * GinaQuestionnaire — Cuestionario de orientación "¿En qué momento estás?".
+ *
+ * Componente reutilizable que presenta un diálogo con 4 preguntas (una a la vez),
+ * calcula el momento recomendado mediante evaluarGina() y muestra el resultado
+ * con CTA hacia recursos reales del catálogo.
+ *
+ * Props:
+ *   id — ID único para el <dialog> (default: 'gina-dialog').
+ *   categoriaSlug — Si existe, se conserva como contexto temático en los destinos.
+ */
+import {
+  GINA_PREGUNTAS,
+  MOMENTO_GINA_LABEL,
+  MOMENTO_GINA_ICONO,
+  MOMENTO_GINA_ORIENTACION,
+  MOMENTO_GINA_RECURSOS,
+  MOMENTO_GINA_DESTINO,
+  MOMENTO_GINA_CTA_LABEL,
+  MOMENTO_GINA_FACETA,
+} from '../../lib/gina-orientacion-core.mjs';
+
+const { id = 'gina-dialog', categoriaSlug = '' } = Astro.props;
+
+const preguntasJson = JSON.stringify(GINA_PREGUNTAS);
+const momentosJson = JSON.stringify({
+  labels: MOMENTO_GINA_LABEL,
+  iconos: MOMENTO_GINA_ICONO,
+  orientaciones: MOMENTO_GINA_ORIENTACION,
+  recursos: MOMENTO_GINA_RECURSOS,
+  destinos: MOMENTO_GINA_DESTINO,
+  ctaLabels: MOMENTO_GINA_CTA_LABEL,
+  facetas: MOMENTO_GINA_FACETA,
+});
+---
+
+<dialog id={id} class="gina-dialog" aria-label="Gina — Encuentra tu punto de partida">
+  <div class="gina-shell">
+    <!-- Header -->
+    <div class="gina-header">
+      <div class="gina-header-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
+        </svg>
+      </div>
+      <div class="gina-header-text">
+        <h2 class="gina-header-title">Gina · Encuentra tu punto de partida</h2>
+        <p class="gina-header-subtitle">Orientación en cuatro preguntas</p>
+      </div>
+      <button type="button" class="gina-close" data-action="close" aria-label="Cerrar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+      </button>
+    </div>
+
+    <!-- Progress -->
+    <div class="gina-progress" data-step="progress" hidden>
+      <div class="gina-progress-label" data-el="progress-label">Pregunta 1 de 4</div>
+      <div class="gina-progress-segments" data-el="progress-segments">
+        <div class="gina-segment" data-seg="0"></div>
+        <div class="gina-segment" data-seg="1"></div>
+        <div class="gina-segment" data-seg="2"></div>
+        <div class="gina-segment" data-seg="3"></div>
+      </div>
+    </div>
+
+    <!-- Question area -->
+    <div class="gina-body" data-el="body">
+      <!-- Se inyecta por JS -->
+    </div>
+
+    <!-- Navigation -->
+    <div class="gina-nav" data-step="nav" hidden>
+      <button type="button" class="gina-btn-outline" data-action="prev" data-el="btn-prev" disabled>← Anterior</button>
+      <button type="button" class="gina-btn-outline gina-btn-next" data-action="next" data-el="btn-next" disabled>Continuar →</button>
+    </div>
+
+    <!-- Result area (hidden until evaluation) -->
+    <div class="gina-result" data-el="result" hidden>
+      <div class="gina-result-header">
+        <div class="gina-result-icon" data-el="result-icon"></div>
+        <div>
+          <p class="gina-result-eyebrow">Tu momento recomendado</p>
+          <h3 class="gina-result-moment" data-el="result-moment"></h3>
+          <p class="gina-result-orientacion" data-el="result-orientacion"></p>
+        </div>
+      </div>
+      <p class="gina-result-explicacion" data-el="result-explicacion"></p>
+      <div class="gina-result-recursos">
+        <strong>Recursos sugeridos:</strong>
+        <span data-el="result-recursos"></span>
+      </div>
+      <div class="gina-result-actions">
+        <a href="#" class="gina-btn-primary" data-el="result-cta"></a>
+        <button type="button" class="gina-btn-outline" data-action="restart">Repetir cuestionario</button>
+        <button type="button" class="gina-btn-link" data-action="choose">Elegir otro momento</button>
+      </div>
+    </div>
+
+    <!-- Moment chooser -->
+    <div class="gina-chooser" data-el="chooser" hidden>
+      <p class="gina-chooser-hint">Selecciona el momento que mejor se ajuste a tu necesidad:</p>
+      <div class="gina-chooser-grid" data-el="chooser-grid"></div>
+      <button type="button" class="gina-btn-outline" data-action="back-result">← Volver al resultado</button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .gina-dialog {
+    position: fixed; inset: 0; margin: auto;
+    max-width: 36rem; width: min(94vw, 36rem);
+    max-height: 92vh; overflow-y: auto;
+    border: 0; border-radius: 1rem;
+    background: #fff;
+    color: #1a1a1a;
+    box-shadow: 0 20px 60px rgba(0,0,0,.15);
+    padding: 0;
+  }
+  .gina-dialog::backdrop { background: rgba(38,44,41,.45); }
+  .gina-shell { padding: 2rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+  /* Header */
+  .gina-header { display: flex; align-items: center; gap: 1rem; }
+  .gina-header-icon {
+    width: 3rem; height: 3rem; border-radius: 50%;
+    background: var(--ids-color-forest);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .gina-header-icon svg { width: 1.5rem; height: 1.5rem; }
+  .gina-header-text { flex: 1; min-width: 0; }
+  .gina-header-title { font-size: 1.125rem; font-weight: 700; line-height: 1.3; color: #1a1a1a; margin: 0; }
+  .gina-header-subtitle { font-size: 0.875rem; color: #6b7280; margin: 0.125rem 0 0; }
+  .gina-close {
+    width: 2.5rem; height: 2.5rem; border-radius: 50%;
+    border: 1px solid #e5e7eb; background: #fff;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: #6b7280;
+  }
+  .gina-close:hover { background: #f3f4f6; color: #1a1a1a; }
+
+  /* Progress */
+  .gina-progress { display: flex; flex-direction: column; gap: 0.5rem; }
+  .gina-progress-label { font-size: 0.8125rem; color: #6b7280; font-weight: 500; }
+  .gina-progress-segments { display: flex; gap: 0.375rem; }
+  .gina-segment { flex: 1; height: 6px; border-radius: 3px; background: #e5e7eb; transition: background 0.3s ease; }
+  .gina-segment.active { background: var(--ids-color-forest); }
+
+  /* Body / Question (dynamic content — needs :global) */
+  .gina-body { min-height: 10rem; }
+  :global(.gina-question) { font-size: 1.375rem; font-weight: 700; line-height: 1.35; color: #1a1a1a; margin: 0 0 1.5rem; }
+  :global(.gina-options) { display: flex; flex-direction: column; gap: 0; }
+  :global(.gina-option) {
+    display: flex; align-items: flex-start; gap: 0.875rem;
+    padding: 0.875rem 0;
+    border: none; border-bottom: 1px solid #f0f0f0;
+    background: transparent; cursor: pointer;
+    text-align: left; font-size: 1rem; line-height: 1.5; color: #374151;
+    width: 100%; transition: color 0.15s;
+  }
+  :global(.gina-option:last-child) { border-bottom: none; }
+  :global(.gina-option:hover) { color: var(--ids-color-forest); }
+  :global(.gina-option[aria-checked="true"]) { color: var(--ids-color-forest); font-weight: 600; }
+  :global(.gina-radio) {
+    width: 1.375rem; height: 1.375rem; border-radius: 50%;
+    border: 2px solid #d1d5db; flex-shrink: 0; margin-top: 0.1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s;
+  }
+  :global(.gina-option[aria-checked="true"] .gina-radio) { border-color: var(--ids-color-forest); }
+  :global(.gina-option[aria-checked="true"] .gina-radio::after) {
+    content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%;
+    background: var(--ids-color-forest);
+  }
+
+  /* Nav */
+  .gina-nav { display: flex; justify-content: space-between; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #f0f0f0; }
+  .gina-btn-outline {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 2.75rem; padding: 0 1.25rem;
+    border-radius: 0.5rem; background: #fff;
+    color: #374151; font-size: 0.875rem; font-weight: 600;
+    border: 1px solid #d1d5db; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .gina-btn-outline:hover:not(:disabled) { background: #f9fafb; border-color: #9ca3af; }
+  .gina-btn-outline:disabled { opacity: 0.35; cursor: not-allowed; }
+  .gina-btn-next { background: var(--ids-color-forest); color: #fff; border-color: var(--ids-color-forest); }
+  .gina-btn-next:hover:not(:disabled) { background: var(--ids-color-forest-hover, #2d5a3d); border-color: var(--ids-color-forest-hover, #2d5a3d); }
+
+  /* Result */
+  .gina-result { display: flex; flex-direction: column; gap: 1rem; }
+  .gina-result-header { display: flex; align-items: flex-start; gap: 1rem; }
+  .gina-result-icon {
+    width: 3.5rem; height: 3.5rem; border-radius: 50%;
+    background: var(--ids-color-soft-green); color: var(--ids-color-forest);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .gina-result-eyebrow { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin: 0 0 0.25rem; }
+  .gina-result-moment { font-size: 1.375rem; font-weight: 700; color: var(--ids-color-forest); line-height: 1.3; margin: 0; }
+  .gina-result-orientacion { font-size: 0.9rem; color: #6b7280; margin: 0.25rem 0 0; }
+  .gina-result-explicacion { font-size: 0.9rem; line-height: 1.6; padding: 1rem 1.25rem; background: #f0f7f1; border-radius: 0.625rem; color: #374151; margin: 0; }
+  .gina-result-recursos { font-size: 0.9rem; line-height: 1.5; color: #374151; }
+  .gina-result-recursos strong { color: var(--ids-color-forest); }
+  .gina-result-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; padding-top: 0.75rem; border-top: 1px solid #f0f0f0; align-items: center; }
+  .gina-btn-primary {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 2.75rem; padding: 0 1.5rem;
+    border-radius: 0.5rem; background: var(--ids-color-forest); color: #fff;
+    font-size: 0.875rem; font-weight: 600; border: 0; cursor: pointer; text-decoration: none;
+  }
+  .gina-btn-primary:hover { background: var(--ids-color-forest-hover, #2d5a3d); }
+  .gina-btn-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 2.75rem; padding: 0 1rem;
+    background: transparent; color: var(--ids-color-forest);
+    font-size: 0.8125rem; font-weight: 600; border: 0; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+
+  /* Chooser (dynamic content — needs :global) */
+  .gina-chooser { display: flex; flex-direction: column; gap: 0.75rem; }
+  .gina-chooser-hint { font-size: 0.875rem; color: #6b7280; margin: 0; }
+  .gina-chooser-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+  :global(.gina-chooser-item) {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.75rem 1rem; border: 1px solid #e5e7eb; border-radius: 0.5rem;
+    background: #fff; cursor: pointer; text-align: left;
+    font-size: 0.875rem; font-weight: 600; color: #374151; text-decoration: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  :global(.gina-chooser-item:hover) { border-color: var(--ids-color-forest); background: #f0f7f1; }
+  :global(.gina-chooser-item svg) { width: 1.125rem; height: 1.125rem; flex-shrink: 0; color: var(--ids-color-forest); }
+
+  @media (max-width: 640px) {
+    .gina-shell { padding: 1.5rem; }
+    :global(.gina-question) { font-size: 1.2rem; }
+    .gina-chooser-grid { grid-template-columns: 1fr; }
+    .gina-result-actions { flex-direction: column; align-items: stretch; }
+  }
+</style>
+
+<script define:vars={{ preguntasJson, momentosJson, dialogId: id, categoriaCtx: categoriaSlug }}>
+  (() => {
+    const PREGUNTAS = JSON.parse(preguntasJson);
+    const M = JSON.parse(momentosJson);
+    const dialog = document.getElementById(dialogId);
+    if (!dialog) return;
+
+    const body = dialog.querySelector('[data-el="body"]');
+    const progressLabel = dialog.querySelector('[data-el="progress-label"]');
+    const segments = dialog.querySelectorAll('.gina-segment');
+    const btnPrev = dialog.querySelector('[data-el="btn-prev"]');
+    const btnNext = dialog.querySelector('[data-el="btn-next"]');
+    const progressSection = dialog.querySelector('[data-step="progress"]');
+    const navSection = dialog.querySelector('[data-step="nav"]');
+    const resultSection = dialog.querySelector('[data-el="result"]');
+    const chooserSection = dialog.querySelector('[data-el="chooser"]');
+
+    let currentStep = 0;
+    const respuestas = [null, null, null, null];
+
+    function showQuestion(idx) {
+      currentStep = idx;
+      const q = PREGUNTAS[idx];
+      progressSection.hidden = false;
+      navSection.hidden = false;
+      body.hidden = false;
+      resultSection.hidden = true;
+      chooserSection.hidden = true;
+
+      // Progress
+      progressLabel.textContent = 'Pregunta ' + (idx + 1) + ' de ' + PREGUNTAS.length;
+      segments.forEach((seg, i) => { seg.classList.toggle('active', i <= idx); });
+
+      // Question + options
+      body.innerHTML = '<h3 class="gina-question">' + q.enunciado + '</h3><div class="gina-options" role="radiogroup">' +
+        q.opciones.map((o) =>
+          '<button type="button" class="gina-option" role="radio" aria-checked="' + (respuestas[idx] === o.valor) + '" data-valor="' + o.valor + '">' +
+          '<span class="gina-radio"></span>' +
+          '<span>' + o.texto + '</span></button>'
+        ).join('') + '</div>';
+
+      body.querySelectorAll('.gina-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          respuestas[idx] = Number(btn.getAttribute('data-valor'));
+          body.querySelectorAll('.gina-option').forEach((b) => b.setAttribute('aria-checked', 'false'));
+          btn.setAttribute('aria-checked', 'true');
+          btnNext.disabled = false;
+        });
+      });
+
+      btnPrev.disabled = idx === 0;
+      btnNext.disabled = respuestas[idx] === null;
+      btnNext.textContent = idx === PREGUNTAS.length - 1 ? 'Ver resultado →' : 'Continuar →';
+    }
+
+    function showResult() {
+      const r = { proposito: respuestas[0], conocimiento: respuestas[1], preparacion: respuestas[2], experiencia: respuestas[3] };
+      const resultado = evaluarGina(r);
+      progressSection.hidden = true;
+      navSection.hidden = true;
+      body.hidden = true;
+      resultSection.hidden = false;
+      chooserSection.hidden = true;
+
+      const iconContainer = dialog.querySelector('[data-el="result-icon"]');
+      iconContainer.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + (M.iconos[resultado.momento] || '') + '" /></svg>';
+      dialog.querySelector('[data-el="result-moment"]').textContent = resultado.label;
+      dialog.querySelector('[data-el="result-orientacion"]').textContent = resultado.orientacion;
+      dialog.querySelector('[data-el="result-explicacion"]').textContent = resultado.explicacion;
+      dialog.querySelector('[data-el="result-recursos"]').textContent = resultado.recursos;
+
+      const cta = dialog.querySelector('[data-el="result-cta"]');
+      let href = resultado.destino;
+      if (categoriaCtx && href.startsWith('/explorar')) {
+        const url = new URL(href, location.origin);
+        url.searchParams.set('categoria', categoriaCtx);
+        href = url.pathname + url.search;
+      }
+      cta.href = href;
+      cta.textContent = resultado.ctaLabel + ' →';
+    }
+
+    function showChooser() {
+      body.hidden = true;
+      resultSection.hidden = true;
+      chooserSection.hidden = false;
+      const grid = dialog.querySelector('[data-el="chooser-grid"]');
+      grid.innerHTML = Object.entries(M.labels).map(([key, label]) =>
+        '<a class="gina-chooser-item" href="' + buildChooserHref(key) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + (M.iconos[key] || '') + '" /></svg>' +
+        '<span>' + label + '</span></a>'
+      ).join('');
+    }
+
+    function buildChooserHref(momento) {
+      const destinos = { explorar: '/explorar', comprender: '/explorar?tipo=curso', preparar: '/explorar?tipo=formato', experimentar: '/explorar?tipo=protocolo', implementar: '/explorar?tab=rutas', compartir: '/comunidad' };
+      let href = destinos[momento] || '/explorar';
+      if (categoriaCtx && href.startsWith('/explorar')) {
+        const url = new URL(href, location.origin);
+        url.searchParams.set('categoria', categoriaCtx);
+        href = url.pathname + url.search;
+      }
+      return href;
+    }
+
+    function reset() {
+      currentStep = 0;
+      respuestas.fill(null);
+      showQuestion(0);
+    }
+
+    function evaluarGina(r) {
+      if (r.proposito === 0) return buildResult('explorar', 'Aún estás definiendo tu propósito. Lo mejor es explorar posibilidades antes de comprometerte con una dirección.');
+      if (r.experiencia === 4 && r.proposito >= 2) return buildResult('compartir', 'Ya tienes resultados documentados y un propósito claro. Es momento de organizar tus evidencias y transmitir lo aprendido.');
+      if (r.proposito === 1 || r.conocimiento === 0) return buildResult('comprender', 'Necesitas fortalecer tu comprensión del tema antes de avanzar. Cursos y guías te darán la base necesaria.');
+      if (r.conocimiento === 1 && r.experiencia === 0) return buildResult('comprender', 'Tienes información pero aún con dudas y sin práctica. Comprender a fondo te dará la confianza para actuar.');
+      if (r.experiencia === 3) return buildResult('implementar', 'Ya estás implementando y quieres mejorar. Enfócate en llevar tu solución a escala con los requisitos adecuados.');
+      if (r.preparacion <= 1) return buildResult('preparar', 'Te falta organizar recursos y condiciones. Dedica tiempo a preparar antes de experimentar o implementar.');
+      if (r.experiencia === 1) return buildResult('experimentar', 'Has hecho pruebas pero necesitas ajustar. Realiza experimentos acotados para refinar tu enfoque.');
+      if (r.experiencia === 2 && r.preparacion === 2) return buildResult('preparar', 'Tienes resultados a pequeña escala y un plan parcial. Refuerza tu preparación antes de dar el salto a la implementación.');
+      if (r.experiencia === 2 && r.preparacion === 3) return buildResult('implementar', 'Tienes resultados sólidos y las condiciones dadas. Es momento de implementar en pleno.');
+      if (r.experiencia === 0 && r.preparacion === 2) return buildResult('experimentar', 'Tienes un plan pero aún sin práctica. Haz una prueba acotada para validar tus suposiciones.');
+      if (r.experiencia === 0 && r.preparacion === 3) return buildResult('implementar', 'Tienes las condiciones listas aunque sin práctica previa. Puedes avanzar directamente a implementar con seguimiento.');
+      return buildResult('preparar', 'Tu perfil sugiere que organizar recursos y condiciones es el siguiente paso antes de avanzar.');
+    }
+
+    function buildResult(momento, explicacion) {
+      return { momento, label: M.labels[momento], orientacion: M.orientaciones[momento], recursos: M.recursos[momento], destino: M.destinos[momento], ctaLabel: M.ctaLabels[momento], facetas: M.facetas[momento], explicacion };
+    }
+
+    dialog.addEventListener('click', (e) => {
+      const action = e.target.closest('[data-action]')?.getAttribute('data-action');
+      if (action === 'close') { dialog.close(); return; }
+      if (action === 'next') { if (currentStep < PREGUNTAS.length - 1) showQuestion(currentStep + 1); else showResult(); return; }
+      if (action === 'prev') { if (currentStep > 0) showQuestion(currentStep - 1); return; }
+      if (action === 'restart') { reset(); return; }
+      if (action === 'choose') { showChooser(); return; }
+      if (action === 'back-result') { showResult(); return; }
+    });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('showModal', () => { reset(); });
+    const origShowModal = dialog.showModal.bind(dialog);
+    dialog.showModal = () => { reset(); origShowModal(); };
+  })();
+</script>

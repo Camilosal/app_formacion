@@ -1,65 +1,168 @@
 ---
 import OperacionSidebar from '../OperacionSidebar.astro';
-interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; }
-const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav } = Astro.props;
+interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; brandName?: string; }
+const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav, brandName = 'Formación Hub' } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
 const headerLinks = shell === 'operations'
   ? navigation.groups.filter((g) => !g.collapsed && g.id !== 'curso-actual').flatMap((g) => g.items).slice(0, 5)
   : links;
 const cta = navigation.cta || null;
 const isApp = shell === 'operations' || shell === 'learning';
+// Grouped navigation for public shell (aligned with IC-UX-005 prototype)
+const publicNavGroups = shell === 'public' ? [
+  { label: 'Explorar', href: '/explorar', pages: ['/explorar'] },
+  { label: 'Comunidad', href: '/comunidad', pages: ['/comunidad'] },
+  { label: 'Proyectos', href: '/mi-aprendizaje/proyectos', pages: ['/mi-aprendizaje/proyectos'] },
+  { label: 'Más', pages: ['/ayuda', '/confianza', '/nosotros', '/ayuda/glosario', '/contacto'], children: [
+    { label: 'Centro de Ayuda', href: '/ayuda' },
+    { label: 'Derechos y condiciones', href: '/confianza' },
+    { label: 'Conoce Iwagé', href: '/nosotros' },
+    { label: 'Glosario', href: '/ayuda/glosario' },
+    { label: 'Contacto', href: '/contacto' },
+  ]},
+] : [];
+function isGroupActive(group: { pages: string[] }) {
+  return group.pages.some(p => currentPath === p || currentPath.startsWith(p + '/'));
+}
 ---
 <a href="#main-content" class="skip-link">Saltar al contenido</a>
-<header class="ui-shell-chrome sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-surface-raised)]/95 backdrop-blur">
-  <div class="ui-container flex h-16 items-center justify-between gap-3">
-    <div class="flex min-w-0 items-center gap-2">
-      {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-sidebar" aria-label="Abrir menú operativo" class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border)]" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
-      <a href="/" class="flex min-h-11 min-w-0 items-center gap-2 font-semibold tracking-tight">
-        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand)] font-bold text-[var(--color-on-brand)]" aria-hidden="true">F</span>
-        <span class="truncate">Formación <span class="hidden font-normal text-[var(--color-text-muted)] sm:inline">Hub</span></span>
-      </a>
-      {shell === 'operations' && <span class="hidden rounded-full bg-[var(--color-surface-muted)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)] sm:inline">Operación</span>}
-    </div>
-    {shell !== 'auth' && shell !== 'learning' && <nav class="hidden items-center gap-1 lg:flex" aria-label="Navegación principal">
-      {headerLinks.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class={`ui-nav-link ${link.primary ? 'ml-1 bg-[var(--color-brand)] font-semibold text-[var(--color-on-brand)] hover:opacity-95' : link.variant === 'secondary' ? 'ml-2 border border-[var(--color-border)]' : ''}`}>{link.label}</a>)}
-    </nav>}
+<header class="ui-shell-chrome sticky top-0 z-30 border-b border-[#aeb8a9] bg-[var(--color-surface-raised)]/95 backdrop-blur">
+  <div class="ui-container flex items-center justify-between gap-4 py-2.5">
+    <!-- Brand -->
+    <a href="/" class="flex flex-col leading-none no-underline text-[var(--ids-color-forest)] min-w-[125px]" aria-label="Iwagé Conocimiento, inicio">
+      <strong class="font-[var(--font-display)] text-[32px] tracking-[-2px]">iwagé.</strong>
+      <span class="text-[10px] tracking-[2px] mt-1 uppercase">CONOCIMIENTO</span>
+    </a>
+
+    <!-- Desktop navigation -->
+    {shell === 'public' && (
+      <nav class="hidden lg:flex items-center gap-4 flex-nowrap flex-1 justify-end" aria-label="Navegación principal">
+        {publicNavGroups.map((group) => {
+          const active = isGroupActive(group);
+          if (group.children) {
+            const isGrid = group.children.length > 5;
+            return (
+              <details class="relative group-nav" data-pages={group.pages.join(',')}>
+                <summary class="ui-nav-link cursor-pointer list-none gap-1.5" class:list={{ 'border-[var(--ids-color-forest)]!': active }} aria-current={active ? 'page' : undefined}>
+                  {group.label} <span aria-hidden="true" class="text-[10px] opacity-60">▾</span>
+                </summary>
+                <div class="absolute right-0 top-full z-20 bg-white border border-[#aeb8a9] rounded-lg shadow-[0_8px_24px_rgb(41_76_56_/_0.07)]" class:list={{ 'min-w-[225px] p-2': !isGrid, 'min-w-[420px] p-4': isGrid }}>
+                  {isGrid && <p class="text-xs font-semibold text-[var(--ids-color-muted)] uppercase tracking-wide mb-2 px-1">Algunos de nuestros recursos</p>}
+                  <div class={isGrid ? 'grid grid-cols-4 gap-1' : ''}>
+                    {group.children.map((child) => (
+                      <a href={child.href} class="block px-3 py-2.5 text-sm rounded hover:bg-[var(--ids-color-soft-green)] no-underline text-[var(--ids-color-forest)]" class:list={{ 'text-center': isGrid }}>{child.label}</a>
+                    ))}
+                  </div>
+                </div>
+              </details>
+            );
+          }
+          return (
+            <a href={group.href} class="ui-nav-link" aria-current={active ? 'page' : undefined}>{group.label}</a>
+          );
+        })}
+        <!-- Inline search -->
+        <form method="get" action="/explorar" class="hidden md:flex items-center gap-1.5 bg-white border border-[#aeb8a9] rounded-full px-3 py-1.5 min-w-[180px] max-w-[240px]">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--ids-color-muted)] shrink-0"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <label for="header-search-q" class="sr-only">Buscar</label>
+          <input id="header-search-q" type="search" name="q" placeholder="Buscar…" class="bg-transparent border-0 outline-none text-sm w-full min-w-0 text-[var(--color-text)] placeholder-[var(--ids-color-muted)]" />
+        </form>
+        <!-- Mi espacio CTA -->
+        <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="ui-button bg-[var(--ids-color-forest)] text-white border-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)]">{cta?.label || 'Mi espacio'}</a>
+      </nav>
+    )}
+
+    <!-- Learning shell nav -->
+    {shell === 'learning' && (
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Secciones de aprendizaje">
+        {headerLinks.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class="ui-nav-link">{link.label}</a>)}
+      </nav>
+    )}
+
+    <!-- Right side controls -->
     <div class="flex items-center gap-2">
       {shell === 'operations' && <button id="toggle-inline-help-btn" type="button" aria-pressed="true" class="ui-button-secondary hidden text-xs xl:inline-flex">Ayuda inline: ON</button>}
-      {cta?.href && <a href={cta.href} class={cta.variant === 'ghost' ? 'ui-button-ghost hidden text-xs sm:inline-flex' : 'ui-button hidden sm:inline-flex'}>{cta.label}</a>}
-      {cta?.action === 'logout' && <button id="shell-logout-btn" type="button" class="ui-button-ghost hidden text-xs sm:inline-flex">{cta.label}</button>}
-      {(shell === 'public' || shell === 'learning') && <button id="shell-menu-open" type="button" aria-expanded="false" aria-controls="shell-mobile-menu" aria-label="Abrir menú de navegación" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border)] lg:hidden"><span aria-hidden="true">☰</span></button>}
+      {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-sidebar" aria-label="Abrir menú operativo" class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)]" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
+      {(shell === 'public' || shell === 'learning') && <button id="shell-menu-open" type="button" aria-expanded="false" aria-controls="shell-mobile-menu" aria-label="Abrir menú de navegación" class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] lg:hidden"><span aria-hidden="true">☰</span></button>}
     </div>
   </div>
-  {shell === 'learning' && <nav class="border-t border-[var(--color-border)] bg-[var(--color-surface)]" aria-label="Secciones de aprendizaje"><div class="ui-container flex gap-1 overflow-x-auto py-2">{links.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class="ui-nav-link shrink-0">{link.label}</a>)}</div></nav>}
 </header>
-{(shell === 'public' || shell === 'learning') && <div id="shell-menu-backdrop" class="fixed inset-0 z-40 hidden bg-[#10281c]/50 lg:hidden" aria-hidden="true"></div>}
+
+<!-- Mobile menu backdrop + drawer -->
+{(shell === 'public' || shell === 'learning') && <div id="shell-menu-backdrop" class="fixed inset-0 z-40 hidden bg-[#262c29]/50 lg:hidden" aria-hidden="true"></div>}
 {(shell === 'public' || shell === 'learning') && <div id="shell-mobile-menu" role="dialog" aria-modal="true" aria-label="Menú de navegación" class="ui-drawer hidden lg:hidden">
-  <div class="mb-6 flex items-center justify-between"><p class="font-semibold">Navegación</p><button id="shell-menu-close" type="button" aria-label="Cerrar menú" class="h-11 w-11 rounded-xl border border-[var(--color-border)]">✕</button></div>
-  <nav aria-label="Navegación móvil" class="space-y-1">{links.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class="ui-nav-link w-full justify-between">{link.label}<span aria-hidden="true">→</span></a>)}{cta?.href && <a href={cta.href} class="ui-nav-link w-full justify-between">{cta.label}<span aria-hidden="true">→</span></a>}</nav>
+  <div class="mb-6 flex items-center justify-between"><p class="font-semibold">Navegación</p><button id="shell-menu-close" type="button" aria-label="Cerrar menú" class="h-11 w-11 rounded-lg border border-[var(--color-border)]">✕</button></div>
+  <nav aria-label="Navegación móvil" class="space-y-1">
+    {shell === 'public' && publicNavGroups.map((group) => {
+      if (group.children) {
+        return group.children.map((child) => (
+          <a href={child.href} class="ui-nav-link w-full justify-between">{child.label}<span aria-hidden="true">→</span></a>
+        ));
+      }
+      return <a href={group.href} class="ui-nav-link w-full justify-between" aria-current={isGroupActive(group) ? 'page' : undefined}>{group.label}<span aria-hidden="true">→</span></a>;
+    })}
+    {shell === 'learning' && links.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined} class="ui-nav-link w-full justify-between">{link.label}<span aria-hidden="true">→</span></a>)}
+    {cta?.href && <a href={cta.href} class="ui-nav-link w-full justify-between">{cta.label || 'Mi espacio'}<span aria-hidden="true">→</span></a>}
+  </nav>
 </div>}
+
 <div class={`flex-1 ${shell === 'operations' ? 'flex' : ''}`}>
   {shell === 'operations' && <OperacionSidebar currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} navigation={navigation} operatorName={operatorName} />}
   <main id="main-content" tabindex="-1" class="min-w-0 flex-1"><slot /></main>
 </div>
-{shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-16 border-t border-[var(--color-border)] bg-[var(--color-surface-raised)]">
-  <div class="ui-container flex flex-col justify-between gap-5 py-8 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-start">
-    <div><p class="font-semibold text-[var(--color-text)]">Conocimiento abierto, aplicación real.</p><p class="mt-1">Ecosistema Iwagé · Formación para campo, taller y territorio.</p></div>
-    <nav class="flex flex-col gap-3" aria-label="Enlaces del pie">
-      <div class="flex flex-wrap gap-1">
-        <a href="/explorar" class="inline-flex min-h-11 items-center px-2 hover:underline">Explorar</a>
-        <a href="/portafolio" class="inline-flex min-h-11 items-center px-2 hover:underline">Portafolio</a>
-        <a href="/comunidad" class="inline-flex min-h-11 items-center px-2 hover:underline">Comunidad</a>
-        {links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a>}
+
+{shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-16 border-t border-[#aeb8a9] bg-[var(--color-surface-raised)]">
+  <div class="ui-container py-8">
+    <div class="flex flex-col gap-8 lg:flex-row lg:justify-between">
+      <!-- Brand -->
+      <div class="flex flex-col gap-2 max-w-xs">
+        <a href="/" class="flex flex-col leading-none no-underline text-[var(--ids-color-forest)]" aria-label="Iwagé Conocimiento, inicio">
+          <strong class="font-[var(--font-display)] text-[28px] tracking-[-2px]">iwagé.</strong>
+          <span class="text-[10px] tracking-[2px] mt-1 uppercase">CONOCIMIENTO</span>
+        </a>
+        <p class="font-[var(--font-display)] text-lg italic text-[var(--ids-color-forest)] mt-2">Del saber al campo. De la idea a la obra.</p>
       </div>
-      <div class="flex flex-wrap gap-1 border-t border-[var(--color-border)] pt-3">
-        <a href="/ayuda" class="inline-flex min-h-11 items-center px-2 hover:underline">Ayuda</a>
-        <a href="/confianza" class="inline-flex min-h-11 items-center px-2 hover:underline">Confianza</a>
-        <a href="/nosotros" class="inline-flex min-h-11 items-center px-2 hover:underline">Nosotros</a>
-        <a href="/contacto" class="inline-flex min-h-11 items-center px-2 hover:underline">Contacto</a>
-      </div>
-    </nav>
+      <!-- Links -->
+      <nav class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-sm" aria-label="Enlaces del pie">
+        <a href="/explorar" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Explorar</a>
+        <a href="/comunidad" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Comunidad</a>
+        <a href="/mi-aprendizaje/proyectos" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Proyectos</a>
+        <a href="/portafolio" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Portafolio</a>
+        {links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Mi espacio</a>}
+        <a href="/ayuda" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Más</a>
+        <a href="/confianza" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Confianza</a>
+        <a href="/nosotros" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Conoce Iwagé</a>
+        <a href="/contacto" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Contacto</a>
+      </nav>
+    </div>
+    <p class="text-xs text-[var(--ids-color-muted)] mt-6 pt-4 border-t border-[#d5dbcf]">Ilustraciones originales esquemáticas; no fotografías del territorio.</p>
   </div>
 </footer>}
+
+<!-- Gina FAB — contextual guidance -->
+{shell === 'public' && (
+  <button type="button" id="gina-fab" class="ui-gina-fab" aria-label="Gina, orientación contextual">
+    ✳ Gina
+  </button>
+)}
+
+<!-- Gina dialog -->
+{shell === 'public' && (
+  <dialog id="gina-dialog" aria-labelledby="gina-title" class="max-w-[480px] w-[calc(100%-2rem)] border border-[var(--color-border)] rounded-xl p-6 text-[var(--color-text)] bg-[var(--color-surface)]">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="gina-title" class="text-lg font-semibold m-0">Gina · Tu orientadora</h2>
+      <button type="button" data-close-dialog="gina-dialog" class="border-0 bg-transparent text-lg cursor-pointer">Cerrar</button>
+    </div>
+    <p>¿Qué quieres comprender, resolver o construir hoy?</p>
+    <p class="text-sm text-[var(--ids-color-muted)]">Orientación contextual hacia recursos, rutas y ayuda del portal.</p>
+    <div class="mt-4 space-y-2">
+      <a href="/explorar" class="flex items-center justify-between py-3 border-b border-[#d5dbcf] text-[var(--ids-color-forest)] font-semibold no-underline hover:bg-[var(--ids-color-soft-green)] px-2 rounded">Encontrar recursos <span aria-hidden="true">→</span></a>
+      <a href="/rutas" class="flex items-center justify-between py-3 border-b border-[#d5dbcf] text-[var(--ids-color-forest)] font-semibold no-underline hover:bg-[var(--ids-color-soft-green)] px-2 rounded">Explorar rutas por objetivos <span aria-hidden="true">→</span></a>
+      <a href="/ayuda" class="flex items-center justify-between py-3 border-b border-[#d5dbcf] text-[var(--ids-color-forest)] font-semibold no-underline hover:bg-[var(--ids-color-soft-green)] px-2 rounded">Resolver una duda <span aria-hidden="true">→</span></a>
+    </div>
+  </dialog>
+)}
+
 <script is:inline>
   (function () {
     const panel = document.getElementById('shell-mobile-menu');
@@ -84,6 +187,38 @@ const isApp = shell === 'operations' || shell === 'learning';
     document.getElementById('shell-logout-btn')?.addEventListener('click', async () => {
       await fetch('/api/auth/logout', { method: 'POST' });
       window.location.href = '/auth/login';
+    });
+
+    // Grouped nav: close other dropdowns when one opens
+    document.querySelectorAll('.group-nav').forEach(g => {
+      g.addEventListener('toggle', () => {
+        if (g.open) document.querySelectorAll('.group-nav').forEach(other => { if (other !== g) other.open = false; });
+      });
+    });
+    // Close dropdowns on outside click
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.group-nav')) document.querySelectorAll('.group-nav[open]').forEach(g => g.open = false);
+    });
+    // Escape closes dropdowns
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const open = document.querySelector('.group-nav[open]');
+        if (open) { open.open = false; open.querySelector('summary')?.focus(); }
+      }
+    });
+
+    // Gina FAB
+    const ginaFab = document.getElementById('gina-fab');
+    const ginaDialog = document.getElementById('gina-dialog');
+    if (ginaFab && ginaDialog) {
+      ginaFab.addEventListener('click', () => ginaDialog.showModal());
+    }
+    // Close dialogs via data-close-dialog
+    document.querySelectorAll('[data-close-dialog]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dialog = document.getElementById(btn.getAttribute('data-close-dialog'));
+        if (dialog) dialog.close();
+      });
     });
   })();
 </script>

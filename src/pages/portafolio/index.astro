@@ -1,10 +1,8 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
-import Hero from '../../components/ui/Hero.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
-import ActionLink from '../../components/ui/ActionLink.astro';
 import Icon from '../../components/ui/Icon.astro';
 import {
   PORTFOLIO_SORT_OPTIONS,
@@ -55,15 +53,22 @@ const hasActiveFilters = Boolean(q || marca || programa || soloDestacados || con
 ---
 
 <PortalLayout title="Portafolio Abierto de Evidencias · Iwagé Conocimiento" activeNav="portafolio">
-  <Hero
-    size="band"
-    image="/images/cursos/frente-investigacion.webp"
-    eyebrow="Portafolio abierto · Consentimiento revocable"
-    title="Portafolio Abierto de Aplicaciones Reales"
-    description="Ejemplos documentados en campo, finca o taller, aprobados bajo rúbrica de 4 niveles y publicados únicamente con autorización expresa y revocable de cada autor."
-  >
-    <ActionLink slot="actions" href="/mi-aprendizaje/proyectos" variant="secondary">Gestionar mi privacidad →</ActionLink>
-  </Hero>
+  <Container class="pt-6 pb-2">
+    <header class="ui-mini-hero">
+      <div>
+        <p class="ui-eyebrow">Iwagé Conocimiento</p>
+        <h1>Portafolio Abierto de Aplicaciones Reales</h1>
+        <p class="ui-lead">Ejemplos documentados en campo, finca o taller, aprobados bajo rúbrica de 4 niveles y publicados con autorización expresa y revocable de cada autor.</p>
+      </div>
+      <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
+        <img src="/images/cursos/frente-investigacion.webp" alt="" class="w-full h-full object-cover" style="min-height:115px;max-height:160px;" loading="eager" />
+      </div>
+    </header>
+    <div class="flex flex-wrap gap-2 mt-4">
+      <a href="/explorar" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)]">Explorar portafolio de contenidos</a>
+      <a href="/mi-aprendizaje/proyectos" class="ui-button-secondary">Gestionar mi privacidad</a>
+    </div>
+  </Container>
 
   <Container class="py-10 sm:py-14 space-y-6">
     {allCards.length === 0 ? (

@@ -1,27 +1,27 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
-import Breadcrumb from '../../components/ui/Breadcrumb.astro';
 import Container from '../../components/ui/Container.astro';
-import Hero from '../../components/ui/Hero.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import { loadPublishedRoutesCatalog } from '../../lib/kh12-routes-loader';
 import { CATEGORIA_BY_SLUG } from '../../lib/tema-marca';
 
 const rutas = await loadPublishedRoutesCatalog();
 ---
-<PortalLayout title="Rutas de Conocimiento Aplicado · Iwagé Conocimiento" activeNav="explorar">
-  <Hero
-    size="band"
-    image="/images/cursos/hero-naturaleza.webp"
-    eyebrow="Rutas por objetivo"
-    title="Colecciones organizadas para lograr resultados concretos"
-    description="Cada ruta articula cursos, talleres, guías, acompañamientos, insumos de tienda e hitos reales de campo hasta publicar tu logro."
-  >
-    <a slot="actions" href="/explorar" class="ui-button-secondary">Ver recursos individuales</a>
-  </Hero>
+<PortalLayout title="Rutas de Conocimiento Aplicado · Iwagé Conocimiento" activeNav="rutas">
+  <Container class="pt-6 pb-2">
+    <header class="ui-mini-hero">
+      <div>
+        <p class="ui-eyebrow">Iwagé Conocimiento</p>
+        <h1>Rutas por objetivo</h1>
+        <p class="ui-lead">Colecciones organizadas para lograr resultados concretos. Cada ruta articula cursos, talleres, guías, acompañamientos, insumos e hitos reales de campo.</p>
+      </div>
+      <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
+        <img src="/images/cursos/hero-naturaleza.webp" alt="" class="w-full h-full object-cover" style="min-height:115px;max-height:160px;" loading="eager" />
+      </div>
+    </header>
+  </Container>
 
-  <Container as="section" class="py-8 sm:py-10">
-    <Breadcrumb items={[{ label: 'Explorar', href: '/explorar' }, { label: 'Rutas' }]} class="mb-6" />
+  <Container class="pb-12">
     {rutas.length === 0 ? (
       <EmptyState
         title="Aún no hay rutas publicadas"
@@ -30,24 +30,24 @@ const rutas = await loadPublishedRoutesCatalog();
         actionLabel="Explorar catálogo"
       />
     ) : (
-      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rutas.map((ruta) => {
           const etapas = Array.isArray(ruta.etapas) ? ruta.etapas : [];
           const totalNodos = etapas.reduce((acc: number, e: any) => acc + (Array.isArray(e?.nodos) ? e.nodos.length : 0), 0);
           const categoria = ruta.categoria_slug ? CATEGORIA_BY_SLUG[ruta.categoria_slug] : null;
           return (
-            <article class="ui-card flex flex-col justify-between p-6">
-              <div class="space-y-3">
+            <article class="ui-card flex flex-col justify-between p-5">
+              <div class="space-y-2.5">
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                   <span class="ui-badge" data-tone="brand">Ruta aplicada</span>
-                  {categoria && <span class="text-[var(--color-text-muted)]">{categoria.nombreCorto}</span>}
+                  {categoria && <span class="text-[var(--ids-color-muted)]">{categoria.nombreCorto}</span>}
                 </div>
-                <h2 class="text-xl font-bold text-[var(--color-text)]">{ruta.titulo}</h2>
-                {ruta.subtitulo && <p class="text-sm font-medium text-[var(--color-text-muted)]">{ruta.subtitulo}</p>}
-                <p class="text-sm leading-relaxed text-[var(--color-text-muted)]">{ruta.objetivo_central}</p>
+                <h2 class="text-lg font-bold text-[var(--ids-color-forest)] leading-snug">{ruta.titulo}</h2>
+                {ruta.subtitulo && <p class="text-sm font-medium text-[var(--ids-color-muted)]">{ruta.subtitulo}</p>}
+                <p class="text-sm leading-relaxed text-[var(--ids-color-muted)] line-clamp-3">{ruta.objetivo_central}</p>
               </div>
-              <div class="mt-5 space-y-3 border-t border-[var(--color-border)] pt-4">
-                <div class="flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)]">
+              <div class="mt-4 space-y-3 border-t border-[#d5dbcf] pt-3">
+                <div class="flex flex-wrap gap-3 text-xs text-[var(--ids-color-muted)]">
                   <span><strong>{etapas.length}</strong> {etapas.length === 1 ? 'etapa' : 'etapas'}</span>
                   <span>·</span>
                   <span><strong>{totalNodos}</strong> {totalNodos === 1 ? 'elemento' : 'elementos'}</span>
@@ -58,7 +58,7 @@ const rutas = await loadPublishedRoutesCatalog();
                     </>
                   )}
                 </div>
-                <a href={`/rutas/${ruta.slug}`} class="ui-button w-full justify-center">
+                <a href={`/rutas/${ruta.slug}`} class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] w-full justify-center text-sm">
                   Ver mapa de la ruta →
                 </a>
               </div>

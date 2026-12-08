@@ -23,10 +23,10 @@ export interface MarcaTheme {
 }
 
 export const DEFAULT_HUB_THEME: MarcaTheme = {
-  primary: '#14532d',
-  accent: '#d97706',
-  surface: '#f8fafc',
-  badgeText: '#14532d',
+  primary: '#294C38',
+  accent: '#BA7858',
+  surface: '#F5F3EB',
+  badgeText: '#294C38',
 };
 
 export const BRAND_THEMES: Record<string, MarcaTheme> = {

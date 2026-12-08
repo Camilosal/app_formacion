@@ -15,17 +15,17 @@ interface Props {
   description?: string;
   theme?: MarcaTheme;
   brandName?: string;
-  activeNav?: 'explorar' | 'portafolio' | 'comunidad' | 'mi-aprendizaje' | 'operacion';
+  activeNav?: 'explorar' | 'rutas' | 'portafolio' | 'comunidad' | 'ayuda' | 'confianza' | 'nosotros' | 'mi-aprendizaje' | 'operacion';
   loadKatex?: boolean;
   canonical?: string;
   ogImage?: string;
   noindex?: boolean;
 }
 const {
-  title = 'Formación Hub Iwagé — Cursos, Talleres y Rutas Aplicadas',
-  description = 'Portal centralizador de formación del Hub: talleres presenciales, rutas de campo IwaGranja, carpintería consciente y guías técnicas.',
+  title = 'Iwagé Conocimiento · Aprender haciendo',
+  description = 'Herramientas, experiencias y personas para pasar de una inquietud a una solución en el territorio. Rutas, guías y talleres para aprender haciendo.',
   theme = DEFAULT_HUB_THEME,
-  brandName = 'Formación Hub',
+  brandName = 'Iwagé Conocimiento',
   activeNav = 'explorar',
   loadKatex = false,
   canonical,
@@ -72,7 +72,7 @@ const Shell = { public: PublicShell, learning: LearningShell, operations: Operat
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_CO" />
-    <meta property="og:site_name" content="Formación Hub Iwagé" />
+    <meta property="og:site_name" content="Iwagé Conocimiento" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />

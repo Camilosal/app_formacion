@@ -76,7 +76,7 @@ test('todo destino del modelo de navegación resuelve a una ruta existente', () 
 test('la puerta de acceso del visitante es la página real del portal de usuario', () => {
   const nav = buildNavigation({ currentPath: '/' });
   assert.ok(nav.cta, 'el shell público debe exponer un CTA de acceso');
-  assert.equal(nav.cta.label, 'Ingresar');
+  assert.equal(nav.cta.label, 'Mi espacio');
   assert.equal(nav.cta.href, '/auth/login?volver=%2Fmi-aprendizaje');
   assert.ok(resolves(nav.cta.href), 'el CTA de acceso apunta a una ruta existente');
 });
@@ -84,7 +84,7 @@ test('la puerta de acceso del visitante es la página real del portal de usuario
 test('un usuario con sesión ve el acceso a su página de usuario, no "Ingresar"', () => {
   const nav = buildNavigation({ currentPath: '/explorar', portalSession: { nombre: 'Ana', entitlements: [] } });
   assert.equal(nav.shell, 'public');
-  assert.equal(nav.cta?.label, 'Mi aprendizaje');
+  assert.equal(nav.cta?.label, 'Mi espacio');
   assert.equal(nav.cta?.href, '/mi-aprendizaje');
   const labels = nav.groups.flatMap((group) => group.items.map((item) => item.label));
   assert.ok(!labels.includes('Ingresar'), 'no debe quedar un enlace de ingreso para usuarios autenticados');
@@ -110,8 +110,8 @@ test('el shell de aprendizaje no repite sus destinos en dos barras', () => {
   const shell = read(join('src', 'components', 'shells', 'ShellFrame.astro'));
   assert.match(
     shell,
-    /\{shell !== 'auth' && shell !== 'learning' && <nav class="hidden items-center gap-1 lg:flex"/,
-    'la barra de secciones de aprendizaje ya contiene los destinos; la navegación principal no debe duplicarlos',
+    /\{shell === 'public' && \(\s*<nav class="hidden lg:flex items-center gap-4/,
+    'la navegación principal solo se pinta para el shell público; el shell de aprendizaje tiene su propia barra',
   );
 });
 

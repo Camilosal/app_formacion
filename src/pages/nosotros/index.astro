@@ -1,0 +1,158 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import { INS_PAGES } from '../../lib/kh13-institucional-data';
+import { strapiFetch } from '../../lib/strapi';
+import { proyeccionPermitida } from '../../lib/kh13-editorial-core.mjs';
+
+const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+// Todas las páginas institucionales excepto INS-16 (contacto, tiene ruta propia /contacto).
+// INS-01 (¿Qué es Iwagé?) se incluye aunque su slug esté vacío: es la página principal del catálogo.
+const subpages = INS_PAGES.filter((p) => p.id !== 'INS-16');
+const principal = INS_PAGES.find((p) => p.id === 'INS-01')!;
+
+const vigentes: Record<string, any> = {};
+if (publicEnabled) {
+  try {
+    const res = await strapiFetch<Record<string, any>>('revisiones-articulo', {
+      filters: {
+        $and: [
+          { estado: 'publicada' },
+          { es_vigente: true },
+          { articulo: { familia: 'institucional' } },
+        ],
+      },
+      fields: ['numero', 'titulo', 'resumen', 'digest', 'publicada_at', 'estado', 'es_vigente'],
+      populate: { articulo: { fields: ['clave', 'slug', 'titulo'] } },
+      pagination: { pageSize: 200 },
+    });
+    for (const rev of res.data || []) {
+      if (!proyeccionPermitida({ publicEnabled, revision: rev }).ok) continue;
+      const clave = String(rev.articulo?.clave || '');
+      if (clave) vigentes[clave] = rev;
+    }
+  } catch (err) {
+    console.error('[nosotros] no se pudo leer la versión publicada:', err);
+  }
+}
+
+const tarjetas = subpages.map((page) => {
+  const rev = vigentes[page.id];
+  return {
+    ...page,
+    href: rev?.articulo?.slug ? `/nosotros/${String(rev.articulo.slug).toLowerCase()}` : page.ruta,
+    titulo: rev?.titulo || page.titulo,
+    resumen: rev?.resumen || page.mensaje,
+    publicada: Boolean(rev),
+    numero: rev?.numero,
+  };
+});
+
+// Topic groups del prototipo v0.7 (insGroups)
+const INS_GROUPS: Array<{ label: string; ids: string[] }> = [
+  { label: 'Identidad y propósito', ids: ['INS-02', 'INS-03', 'INS-13', 'INS-10'] },
+  { label: 'Cómo aprendemos', ids: ['INS-04', 'INS-05', 'INS-06', 'INS-11', 'INS-12'] },
+  { label: 'Territorio y ecosistema', ids: ['INS-07', 'INS-08', 'INS-15'] },
+  { label: 'Personas y colaboración', ids: ['INS-09', 'INS-14'] },
+];
+
+// Filtro por tema (sidebar topic filter)
+const temaParam = (Astro.url.searchParams.get('tema') || '').trim();
+const visibleTarjetas = temaParam
+  ? tarjetas.filter((t) => {
+      const group = INS_GROUPS.find((g) => g.ids.includes(t.id));
+      return group && group.label === temaParam;
+    })
+  : tarjetas;
+---
+
+<PortalLayout title="Nosotros · Iwagé Conocimiento" activeNav="nosotros">
+  <Container class="pt-6 pb-2">
+    <header class="ui-mini-hero">
+      <div>
+        <p class="ui-eyebrow">Iwagé Conocimiento</p>
+        <h1>Conoce Iwagé</h1>
+        <p class="ui-lead">{principal.mensaje}</p>
+      </div>
+      <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
+        <img src="/images/cursos/hero-paisa.webp" alt="" class="w-full h-full object-cover" style="min-height:115px;max-height:160px;" loading="eager" />
+      </div>
+    </header>
+  </Container>
+
+  <Container class="pb-12">
+    {!publicEnabled && (
+      <div class="ui-notice" data-tone="warning">
+        <p class="font-semibold">Contenido institucional en preparación</p>
+        <p class="mt-1">
+          El catálogo completo de artículos institucionales será publicado próximamente.
+          La estructura de navegación ya está disponible.
+        </p>
+      </div>
+    )}
+
+    <p class="text-sm text-[var(--ids-color-muted)] max-w-2xl mb-4">
+      Iwagé es una plataforma de aprendizaje para la gestión del territorio y la biodiversidad.
+      Explora nuestra identidad, modelo educativo y los proyectos que impulsan la formación biocultural.
+    </p>
+
+    <form method="get" action="/nosotros" class="ui-knowledge-search">
+      <label for="nosotros-q" class="block text-sm font-semibold mb-2">Buscar en Conoce Iwagé</label>
+      <div class="flex gap-2 items-center">
+        <input id="nosotros-q" type="search" name="q" value={Astro.url.searchParams.get('q') || ''} class="ui-control flex-1" placeholder="Ej. misión, modelo educativo, territorio" />
+        <button type="submit" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] shrink-0">Buscar</button>
+        {Astro.url.searchParams.get('q') && <a href="/nosotros" class="ui-button-secondary shrink-0">Limpiar</a>}
+      </div>
+    </form>
+
+    <div class="ui-reference-layout">
+      <aside class="ui-reference-nav">
+        <h2>Temas</h2>
+        <a href="/nosotros" class="ui-topic-filter" aria-current={temaParam === ''}>Todos los temas</a>
+        {INS_GROUPS.map((group) => {
+          const groupCards = tarjetas.filter((t) => group.ids.includes(t.id));
+          return groupCards.length > 0 ? (
+            <a href={`/nosotros?tema=${encodeURIComponent(group.label)}`} class="ui-topic-filter" aria-current={temaParam === group.label}>
+              {group.label}
+            </a>
+          ) : null;
+        })}
+      </aside>
+
+      <div class="ui-reference-body">
+        {visibleTarjetas.length === 0 ? (
+          <div class="ui-notice">
+            <p>No encontramos páginas{temaParam ? ` para "${temaParam}"` : ''}. Prueba con otro tema o limpia los filtros.</p>
+          </div>
+        ) : (
+          <ul class="ui-reference-list">
+            {visibleTarjetas.map((page) => (
+              <li>
+                <a href={page.href} class="ui-reference-link">
+                  <span>
+                    <strong>{page.titulo}</strong>
+                    {page.resumen && <span class="ui-reference-desc">{page.resumen}</span>}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+
+    <div class="ui-support-band">
+      <div>
+        <h3 class="text-base font-semibold mb-1">¿Quieres saber más?</h3>
+        <p>Explora los recursos, la ayuda o los canales de contacto.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/explorar" class="ui-button-secondary text-sm">Explorar recursos</a>
+        <a href="/ayuda" class="ui-button-secondary text-sm">Centro de Ayuda</a>
+        <a href="/confianza" class="ui-button-secondary text-sm">Centro de Confianza</a>
+        <a href="/contacto" class="ui-button-secondary text-sm">Contacto</a>
+      </div>
+    </div>
+  </Container>
+</PortalLayout>

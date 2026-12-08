@@ -5,6 +5,6 @@ const { eyebrow, title, description, class: className = '' } = Astro.props;
 <header class={`space-y-3 ${className}`}>
   {eyebrow && <p class="ui-eyebrow">{eyebrow}</p>}
   <h1 class="ui-title">{title}</h1>
-  {description && <p class="max-w-3xl text-base leading-relaxed text-[var(--color-text-muted)]">{description}</p>}
+  {description && <p class="ui-lead">{description}</p>}
   <slot />
 </header>

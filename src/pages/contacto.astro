@@ -12,61 +12,108 @@ const legado = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true'
 if (legado) return Astro.redirect(legado, 301);
 ---
 
-<PortalLayout title="Contacto — Formación Hub Iwagé">
-  <Container size="md" class="px-4 py-8 space-y-8">
+<PortalLayout title="Contacto · Iwagé Conocimiento" activeNav="ayuda">
+  <Container class="pt-6 pb-2">
     <header>
-      <h1 class="ui-title">Contacto</h1>
-      <p class="mt-2 text-lg text-[var(--color-text-muted)]">
-        Canales oficiales de la plataforma de formación.
-      </p>
+      <p class="ui-eyebrow">Iwagé Conocimiento</p>
+      <h1 class="font-[var(--font-display)] text-[clamp(1.875rem,3vw,3rem)] font-normal text-[var(--ids-color-forest)] leading-[1.06] tracking-[-0.035em] mb-2">Contacto</h1>
+      <p class="ui-lead">Estamos para orientarte. Elige el motivo de tu consulta y el canal que prefieras.</p>
     </header>
+  </Container>
 
-    <section class="space-y-6">
-      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <h2 class="ui-section-title mb-3">Soporte y ayuda</h2>
-        <dl class="space-y-3 text-sm">
-          <div>
-            <dt class="font-medium text-[var(--color-text)]">Centro de Ayuda</dt>
-            <dd class="text-[var(--color-text-muted)]">
-              <a href="/ayuda" class="text-[var(--color-primary)] hover:underline">Consultar guías y tutoriales</a>
-            </dd>
+  <Container class="pb-12">
+    <div class="ui-contact-layout">
+      <section class="ui-card p-5">
+        <h2 class="ui-card-title mb-2">Escríbenos</h2>
+        <p class="text-sm text-[var(--ids-color-muted)] mb-4">Prepara tu mensaje y ábrelo en tu aplicación de correo. No se envía desde esta página.</p>
+        <form id="contactForm">
+          <div class="grid gap-4 sm:grid-cols-2 mb-4">
+            <div>
+              <label for="contactName" class="block text-sm font-semibold mb-1">Nombre</label>
+              <input id="contactName" type="text" autocomplete="name" required class="ui-control" placeholder="Tu nombre" />
+            </div>
+            <div>
+              <label for="contactEmail" class="block text-sm font-semibold mb-1">Correo de respuesta</label>
+              <input id="contactEmail" type="email" autocomplete="email" required class="ui-control" placeholder="nombre@correo.com" />
+            </div>
           </div>
-          <div>
-            <dt class="font-medium text-[var(--color-text)]">Correo de apoyo</dt>
-            <dd class="text-[var(--color-text-muted)]">
-              <a href="mailto:apoyo@iwage.co" class="text-[var(--color-primary)] hover:underline">apoyo@iwage.co</a>
-            </dd>
+          <div class="mb-4">
+            <label for="contactTopic" class="block text-sm font-semibold mb-1">¿En qué podemos ayudarte?</label>
+            <select id="contactTopic" required class="ui-control">
+              <option value="">Selecciona el motivo</option>
+              <option>Soporte técnico o dudas del portal</option>
+              <option>Compras y acceso a recursos</option>
+              <option>Acompañamiento y reservas</option>
+              <option>Retracto, devoluciones o reclamaciones</option>
+              <option>Derechos de datos personales</option>
+              <option>Vinculación como autor, especialista o aliado</option>
+              <option>Consulta institucional o comercial</option>
+              <option>Seguridad</option>
+              <option>Otro asunto</option>
+            </select>
           </div>
-        </dl>
-      </div>
+          <div class="mb-4">
+            <label for="contactSubject" class="block text-sm font-semibold mb-1">Asunto</label>
+            <input id="contactSubject" type="text" required maxlength="120" class="ui-control" placeholder="Resume tu solicitud" />
+          </div>
+          <div class="mb-4">
+            <label for="contactMessage" class="block text-sm font-semibold mb-1">Mensaje</label>
+            <textarea id="contactMessage" required maxlength="2000" class="ui-control" style="min-height:130px" placeholder="Cuéntanos qué necesitas. No incluyas contraseñas ni información bancaria."></textarea>
+          </div>
+          <p class="text-xs text-[var(--ids-color-muted)] mb-3">La información se incorporará al borrador de tu correo. Consulta las condiciones en <a href="/confianza" class="text-[var(--ids-color-forest)] hover:underline">Derechos y condiciones</a>.</p>
+          <button type="submit" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)]">Abrir correo para enviar →</button>
+          <p id="contactStatus" class="text-xs text-[var(--ids-color-muted)] mt-2" role="status"></p>
+        </form>
+      </section>
 
-      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <h2 class="ui-section-title mb-3">Asuntos institucionales</h2>
-        <dl class="space-y-3 text-sm">
-          <div>
-            <dt class="font-medium text-[var(--color-text)]">Centro de Confianza</dt>
-            <dd class="text-[var(--color-text-muted)]">
-              <a href="/confianza" class="text-[var(--color-primary)] hover:underline">Políticas, términos y transparencia</a>
-            </dd>
-          </div>
-          <div>
-            <dt class="font-medium text-[var(--color-text)]">Información institucional</dt>
-            <dd class="text-[var(--color-text-muted)]">
-              <a href="/nosotros" class="text-[var(--color-primary)] hover:underline">Nosotros</a>
-            </dd>
-          </div>
-        </dl>
-      </div>
+      <aside class="space-y-5">
+        <div class="ui-contact-block">
+          <h2 class="text-lg font-semibold mb-2">Canales de atención</h2>
+          <p class="ui-meta mb-1">Contacto institucional</p>
+          <p class="text-sm mb-2"><a href="mailto:info@iwage.co" class="text-[var(--ids-color-forest)] hover:underline">info@iwage.co</a></p>
+          <p class="ui-meta mb-1">Soporte del portal</p>
+          <p class="text-sm mb-2"><a href="mailto:apoyo@iwage.co" class="text-[var(--ids-color-forest)] hover:underline">apoyo@iwage.co</a></p>
+          <p class="ui-meta mb-1">Teléfono</p>
+          <p class="text-sm mb-2"><a href="tel:+573026693366" class="text-[var(--ids-color-forest)] hover:underline">+57 302 669 3366</a></p>
+          <p class="ui-meta mb-1">Horario de atención</p>
+          <p class="text-sm">Lunes a viernes, 7:00 a. m. a 6:00 p. m.<br />Hora de Colombia · Jornada continua</p>
+        </div>
+        <div class="ui-contact-block">
+          <h2 class="text-lg font-semibold mb-2">Información del operador</h2>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+            <dt class="text-[var(--ids-color-muted)]">Operador</dt>
+            <dd>Estrategias Orion</dd>
+            <dt class="text-[var(--ids-color-muted)]">NIT</dt>
+            <dd>830109907-6</dd>
+            <dt class="text-[var(--ids-color-muted)]">Representante legal</dt>
+            <dd>Manuel Camilo Saldarriaga</dd>
+            <dt class="text-[var(--ids-color-muted)]">Ubicación</dt>
+            <dd>Ibagué, Tolima, Colombia</dd>
+          </dl>
+        </div>
+      </aside>
+    </div>
 
-      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <h2 class="ui-section-title mb-3">Derechos y reclamaciones</h2>
-        <p class="text-sm text-[var(--color-text-muted)]">
-          Para ejercer derechos como consumidor o presentar reclamaciones, consulta el
-          <a href="/confianza" class="text-[var(--color-primary)] hover:underline">Centro de Confianza</a>
-          donde encontrarás los procedimientos vigentes, o escribe a
-          <a href="mailto:apoyo@iwage.co" class="text-[var(--color-primary)] hover:underline">apoyo@iwage.co</a>.
-        </p>
+    <section class="border-t border-[#aeb8a9] mt-6 pt-5">
+      <h2 class="text-lg font-semibold mb-2">Seguimiento a tu solicitud</h2>
+      <p class="text-sm text-[var(--ids-color-muted)]">Si recibes un número de radicado o acuse de recepción, consérvalo para consultar el estado. Los plazos aplicables deben confirmarse en las políticas vigentes.</p>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <a href="/ayuda" class="ui-button-secondary text-sm">Consultar Centro de Ayuda</a>
+        <a href="/confianza" class="ui-button-secondary text-sm">Derechos y reclamaciones</a>
+        <a href="/nosotros" class="ui-button-secondary text-sm">Conoce Iwagé</a>
       </div>
     </section>
   </Container>
+
+  <script is:inline>
+    document.getElementById('contactForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const topic = document.getElementById('contactTopic').value;
+      const recipient = topic === 'Soporte técnico o dudas del portal' ? 'apoyo@iwage.co' : 'info@iwage.co';
+      const subject = topic + ' — ' + document.getElementById('contactSubject').value;
+      const body = 'Nombre: ' + document.getElementById('contactName').value + '\nCorreo: ' + document.getElementById('contactEmail').value + '\nMotivo: ' + topic + '\n\n' + document.getElementById('contactMessage').value;
+      document.getElementById('contactStatus').textContent = 'Se solicitó abrir tu aplicación de correo. Revisa el borrador y envíalo allí.';
+      location.href = 'mailto:' + recipient + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    });
+  </script>
 </PortalLayout>

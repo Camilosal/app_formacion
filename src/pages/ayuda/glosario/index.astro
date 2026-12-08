@@ -7,10 +7,8 @@ import { proyeccionPermitida } from '../../../lib/kh13-editorial-core.mjs';
 
 const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 const searchQuery = new URL(Astro.request.url).searchParams.get('q') || '';
+const letterFilter = (new URL(Astro.request.url).searchParams.get('letra') || '').trim().toUpperCase();
 
-// El glosario estático y el núcleo editorial comparten la clave (GLO-01..GLO-35), pero no siempre el
-// slug: 4 términos publicados tienen otro slug, y la URL canónica de la familia es la del núcleo. Las
-// tarjetas enlazan por tanto al slug publicado cuando existe.
 const vigentes: Record<string, any> = {};
 if (publicEnabled) {
   try {
@@ -54,85 +52,132 @@ const filtered = searchQuery
     )
   : entradas;
 
-const porFase = filtered.reduce((acc, e) => {
-  if (!acc[e.fase]) acc[e.fase] = [];
-  acc[e.fase].push(e);
+// Alphabetical letters present in the entries
+const letrasPresentes = [...new Set(
+  entradas.map((e) => e.termino.charAt(0).toUpperCase()).filter((c) => /[A-Z]/.test(c))
+)].sort((a, b) => a.localeCompare(b, 'es'));
+
+const porLetra = filtered.reduce((acc: Record<string, any[]>, e) => {
+  const letra = e.termino.charAt(0).toUpperCase();
+  if (!/[A-Z]/.test(letra)) return acc;
+  if (!acc[letra]) acc[letra] = [];
+  acc[letra].push(e);
   return acc;
 }, {});
 
-const faseOrden = ['L0', 'TAX/F2', 'L1'];
-const faseLabel = { L0: 'Núcleo base (L0)', 'TAX/F2': 'Taxonomía y Fase 2', L1: 'Ampliación (L1)' };
+const letrasOrdenadas = Object.keys(porLetra).sort((a, b) => a.localeCompare(b, 'es'));
+const totalResultados = filtered.length;
 ---
 
-<PortalLayout title="Glosario — Centro de Ayuda">
-  <Container class="px-4 py-8 space-y-8">
-    <header>
-      <h1 class="ui-title">Glosario</h1>
-      <p class="mt-2 text-[var(--color-text-muted)]">
-        Definiciones canónicas de términos de la plataforma. Cada término tiene fuente, alcance y relaciones verificadas.
-      </p>
+<PortalLayout title="Glosario · Iwagé Conocimiento" activeNav="ayuda">
+  <Container class="pt-6 pb-2">
+    <header class="ui-mini-hero">
+      <div>
+        <p class="ui-eyebrow">Centro de Ayuda</p>
+        <h1>Glosario</h1>
+        <p class="ui-lead">Definiciones canónicas de términos de la plataforma. Cada término tiene fuente, alcance y relaciones verificadas.</p>
+      </div>
+      <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
+        <img src="/images/cursos/hero-semillas.webp" alt="" class="w-full h-full object-cover" style="min-height:115px;max-height:160px;" loading="eager" />
+      </div>
     </header>
+  </Container>
 
+  <Container class="pb-12">
     {!publicEnabled && (
-      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+      <div class="ui-notice" data-tone="warning">
         <p class="font-semibold">Glosario en preparación</p>
         <p class="mt-1">Los términos se publicarán tras validar nomenclatura y definición.</p>
       </div>
     )}
 
-    <form method="get" action="/ayuda/glosario">
-      <div class="flex gap-2">
-        <input
-          type="search"
-          name="q"
-          value={searchQuery}
-          placeholder="Buscar término..."
-          class="flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
-        />
-        <button
-          type="submit"
-          class="rounded-lg bg-[var(--color-primary)] px-6 py-2 font-semibold text-white transition hover:bg-[var(--color-primary)]/90"
-        >
-          Buscar
-        </button>
+    <form method="get" action="/ayuda/glosario" class="ui-knowledge-search">
+      <label for="glo-q" class="block text-sm font-semibold mb-2">Buscar un término</label>
+      <div class="flex gap-2 items-center">
+        <input id="glo-q" type="search" name="q" value={searchQuery} class="ui-control flex-1" placeholder="Ej. biocorral, lección, ruta, modalidad" />
+        <button type="submit" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] shrink-0">Buscar</button>
+        {(searchQuery || letterFilter) && <a href="/ayuda/glosario" class="ui-button-secondary shrink-0">Limpiar</a>}
       </div>
     </form>
 
     {searchQuery && (
-      <p class="text-sm text-[var(--color-text-muted)]">
-        {filtered.length} resultado{filtered.length !== 1 ? 's' : ''} para "{searchQuery}"
-      </p>
+      <p class="ui-meta mb-3">{totalResultados} resultado{totalResultados !== 1 ? 's' : ''} para &ldquo;{searchQuery}&rdquo;</p>
     )}
 
-    {faseOrden.map((fase) => {
-      const entries = porFase[fase];
-      if (!entries || entries.length === 0) return null;
-      return (
-        <section>
-          <h2 class="ui-section-title mb-4">{faseLabel[fase] || fase}</h2>
-          <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {entries.map((entry) => (
-              <a
-                href={entry.href}
-                class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition hover:border-[var(--color-primary)] hover:shadow-md"
-              >
-                <h3 class="ui-card-title group-hover:text-[var(--color-primary)]">
-                  {entry.termino}
-                </h3>
-                <p class="mt-1 text-sm text-[var(--color-text-muted)] line-clamp-2">{entry.definicion}</p>
-                <p class="mt-2 text-xs text-[var(--color-text-muted)]">
-                  {entry.id}
-                  {entry.publicada && <span class="ml-1 rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-1.5 py-0.5 text-[var(--color-success,green)]">Publicada</span>}
-                </p>
-              </a>
-            ))}
-          </div>
-        </section>
-      );
-    })}
+    {/* Letter navigation */}
+    {!searchQuery && letrasPresentes.length > 0 && (
+      <nav class="ui-letter-nav" aria-label="Filtro alfabético">
+        <button
+          type="button"
+          aria-pressed={letterFilter === '' ? 'true' : 'false'}
+          onclick="document.querySelectorAll('.ui-letter-nav button').forEach(b=>b.setAttribute('aria-pressed','false'));this.setAttribute('aria-pressed','true');document.querySelectorAll('[data-letra-section]').forEach(s=>s.style.display='');window.history.replaceState({},'',location.pathname)"
+          class="ui-button-secondary text-xs"
+          style={letterFilter === '' ? 'background:var(--ids-color-forest);color:white;border-color:var(--ids-color-forest)' : ''}
+        >
+          Todas
+        </button>
+        {letrasPresentes.map((l) => (
+          <button
+            type="button"
+            aria-pressed={letterFilter === l ? 'true' : 'false'}
+            onclick={`document.querySelectorAll('.ui-letter-nav button').forEach(b=>b.setAttribute('aria-pressed','false'));this.setAttribute('aria-pressed','true');document.querySelectorAll('[data-letra-section]').forEach(s=>s.style.display=s.dataset.letra==='${l}'?'':'none');window.history.replaceState({},'',location.pathname+'?letra=${l}')`}
+            style={letterFilter === l ? 'background:var(--ids-color-forest);color:white;border-color:var(--ids-color-forest)' : ''}
+          >
+            {l}
+          </button>
+        ))}
+      </nav>
+    )}
 
-    <nav class="text-sm text-[var(--color-text-muted)]">
-      <a href="/ayuda" class="text-[var(--color-primary)] hover:underline">← Volver al Centro de Ayuda</a>
-    </nav>
+    {letrasOrdenadas.length === 0 ? (
+      <div class="ui-card p-6 text-center">
+        <p class="text-[var(--ids-color-muted)]">
+          {searchQuery ? `Ningún término coincide con "${searchQuery}".` : 'No hay términos disponibles.'}
+        </p>
+      </div>
+    ) : (
+      <div class="space-y-6 mt-4">
+        {letrasOrdenadas.map((letra) => {
+          const entries = porLetra[letra];
+          if (letterFilter && letterFilter !== letra) return null;
+          return (
+            <section data-letra-section data-letra={letra}>
+              <h2 class="text-lg font-semibold text-[var(--ids-color-forest)] pb-1.5 mb-3 border-b border-[#aeb8a9]">
+                {letra}
+                <span class="ml-2 text-xs font-normal text-[var(--ids-color-muted)]">{entries.length} término{entries.length !== 1 ? 's' : ''}</span>
+              </h2>
+              <ul class="ui-reference-list">
+                {entries.map((entry) => (
+                  <li>
+                    <a href={entry.href} class="ui-reference-link">
+                      <span>
+                        <strong>{entry.termino}</strong>
+                        {entry.definicion && <span class="ui-reference-desc">{entry.definicion}</span>}
+                        <span class="ui-reference-desc">
+                          <span class="font-mono text-[11px]">{entry.id}</span>
+                          {entry.publicada && <span class="ml-2 text-[var(--ids-color-success)]">· Publicada</span>}
+                        </span>
+                      </span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    )}
+
+    <div class="ui-support-band">
+      <div>
+        <h3 class="text-base font-semibold mb-1">¿Necesitas más contexto?</h3>
+        <p>Explora la ayuda o contacta con el equipo.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/ayuda" class="ui-button-secondary text-sm">Centro de Ayuda</a>
+        <a href="/contacto" class="ui-button-secondary text-sm">Contactar</a>
+      </div>
+    </div>
   </Container>
 </PortalLayout>

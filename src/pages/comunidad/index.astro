@@ -1,7 +1,6 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
-import Hero from '../../components/ui/Hero.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
 import Alert from '../../components/ui/Alert.astro';
@@ -174,17 +173,18 @@ const recursosOptions = recRes.data || [];
 ---
 
 <PortalLayout title="Comunidad Práctica y Encuentros · Iwagé Conocimiento" activeNav="comunidad">
-  <Hero
-    size="band"
-    image="/images/cursos/col-espacios.webp"
-    eyebrow="Comunidad de práctica"
-    title="Encuentros, Clínica de Campo y Red Territorial"
-    description="Conecta tus cursos con encuentros presenciales, dudas técnicas resueltas en comunidad y red territorial voluntaria sin métricas competitivas."
-  >
-    <ActionLink slot="actions" href="/portafolio" variant="secondary">
-      Ver casos reales en el Portafolio →
-    </ActionLink>
-  </Hero>
+  <Container class="pt-6 pb-2">
+    <header class="ui-mini-hero">
+      <div>
+        <p class="ui-eyebrow">Comunidad de práctica</p>
+        <h1>Encuentros, Clínica de Campo y Red Territorial</h1>
+        <p class="ui-lead">Conecta tus cursos con encuentros presenciales, dudas técnicas resueltas en comunidad y red territorial voluntaria.</p>
+      </div>
+      <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
+        <img src="/images/cursos/col-espacios.webp" alt="" class="w-full h-full object-cover" style="min-height:115px;max-height:160px;" loading="eager" />
+      </div>
+    </header>
+  </Container>
 
   <Container class="py-8 sm:py-12 space-y-6">
     <aside
@@ -225,14 +225,14 @@ const recursosOptions = recRes.data || [];
         </ActionLink>
       </div>
     </aside>
-    <nav aria-label="Secciones de Comunidad" class="flex flex-wrap gap-2 border-b border-[var(--color-border)] pb-3">
+    <nav aria-label="Secciones de Comunidad" class="flex flex-wrap gap-1 border-b border-[#aeb8a9] pb-0 mb-4">
       {COMUNIDAD_TAB_META.map((tab) => {
         const current = activeTab === tab.key;
         return (
           <a
             href={tab.key === 'encuentros' ? '/comunidad' : `/comunidad?tab=${tab.key}`}
             aria-current={current ? 'page' : undefined}
-            class={`ui-nav-link text-xs sm:text-sm ${current ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}
+            class={`inline-flex items-center min-h-[2.75rem] px-4 text-sm font-semibold no-underline rounded-t-md border-b-2 -mb-[1px] ${current ? 'border-[var(--ids-color-forest)] text-[var(--ids-color-forest)] bg-[var(--ids-color-soft-green)]' : 'border-transparent text-[var(--ids-color-muted)] hover:text-[var(--ids-color-forest)] hover:bg-[var(--ids-color-soft-green)]/50'}`}
           >
             {tab.label} ({tabCounts[tab.key] ?? 0})
           </a>
@@ -382,14 +382,14 @@ const recursosOptions = recRes.data || [];
         )}
 
         <section class="space-y-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="/comunidad?tab=clinica" class={`ui-nav-link ${!tipoFilter ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}>
+          <div class="flex flex-wrap items-center gap-1 border-b border-[#aeb8a9] pb-0 mb-4">
+            <a href="/comunidad?tab=clinica" class={`inline-flex items-center min-h-[2.5rem] px-3 text-xs font-semibold no-underline rounded-t-md border-b-2 -mb-[1px] ${!tipoFilter ? 'border-[var(--ids-color-forest)] text-[var(--ids-color-forest)] bg-[var(--ids-color-soft-green)]' : 'border-transparent text-[var(--ids-color-muted)] hover:text-[var(--ids-color-forest)]'}`}>
               Todos ({items.length})
             </a>
             {Object.entries(CONTRIBUTION_TYPE_LABELS).map(([k, lbl]) => (
               <a
                 href={`/comunidad?tab=clinica&tipo=${encodeURIComponent(k)}`}
-                class={`ui-nav-link ${tipoFilter === k ? '!bg-[var(--color-brand)] !text-[var(--color-on-brand)]' : ''}`}
+                class={`inline-flex items-center min-h-[2.5rem] px-3 text-xs font-semibold no-underline rounded-t-md border-b-2 -mb-[1px] ${tipoFilter === k ? 'border-[var(--ids-color-forest)] text-[var(--ids-color-forest)] bg-[var(--ids-color-soft-green)]' : 'border-transparent text-[var(--ids-color-muted)] hover:text-[var(--ids-color-forest)]'}`}
               >
                 {lbl}
               </a>
