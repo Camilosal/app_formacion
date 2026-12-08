@@ -1,0 +1,42 @@
+# KH-13.10 — attest estructurado por pieza (169 piezas × 16 reglas)
+# fecha: 2026-12-08 | rama: main (base 83c85d8 + congelación de inventario y cierre del defecto 10) | entorno: repositorio + volcado de solo-lectura de la base formacion (producción)
+# entradas: docs/kh-13/contenidos/**/*.md, docs/kh-13/importacion/{articulos,revisiones}.json, docs/kh-13/03-matriz-maestra-contenidos.md, docs/kh-13/attest/nucleo.json
+# ejecutar: node scripts/kh13-attest-piezas.mjs --check   (omite --check para regenerar)
+
+[kh13-attest] vigente — 169 piezas, 169 sellos reproducibles
+
+== Reglas ==
+regla                            PASS  PARCIAL  FALLA    NA
+clave_y_familia                   169       0     0     0
+contenido_no_vacio                169       0     0     0
+criterio_aceptacion_declarado     134      35     0     0
+estado_coherente                  169       0     0     0
+fuentes_declara                   154      15     0     0
+identidad_registrada              169       0     0     0
+inventario_declarado              169       0     0     0
+lote_trazado                      169       0     0     0
+responsable_declarado             134      35     0     0
+ruta_canonica                     169       0     0     0
+ruta_declarada_coherente           15       0     0   154
+sello_reproducible                169       0     0     0
+slug_conforme                     169       0     0     0
+titulo_coherente                  169       0     0     0
+trazabilidad_de_ejecucion         169       0     0     0
+vigencia_única                    169       0     0     0
+
+== Estado agregado ==
+{"PASS":119,"PARCIAL":50}
+familias {"ayuda":107,"politica":12,"glosario":35,"institucional":15}
+lotes {"A":19,"B":24,"C":6,"H":12,"D":8,"E":14,"F":8,"G":78}
+estado corpus {"publicada":169} | estado núcleo {"publicada":169}
+origen de fuentes {"revision_y_matriz":154,"matriz":15}
+
+== Reconciliación con la matriz ==
+piezas sin fila en matriz: []
+declaradas en matriz sin pieza: ["INS-13"]
+
+== Piezas FALLA ==
+(ninguna): las 169 piezas pasan las reglas duras tras la congelación y el cierre del defecto 10
+
+== Piezas con fuentes solo en la matriz (15) ==
+CF-03, CF-06, CF-07, CF-09, CF-12, INS-02, INS-03, INS-04, INS-05, INS-06, INS-07, INS-08, INS-09, INS-10, INS-16

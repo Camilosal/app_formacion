@@ -371,3 +371,47 @@ cuyo barrido pausado devuelve 200 en las 179 sin un solo redirect ni 4xx, y cero
 doce 301 del catálogo renumerado no cambiaron el comportamiento observado porque la rama de legado de
 E-13E-42 ya los servía; lo que cambia es quién los declara, que ahora es el mapa de identidad y no una
 tabla de traducción. Detalle en E-13E-45.
+
+## KH-13.10 cerrada con attest por pieza — 2026-12-08
+
+**Qué se construyó.** Un attest estructurado por pieza, no un conteo. `scripts/kh13-attest-piezas.mjs`
+reconstruye para cada una de las 169 piezas del corpus dieciséis condiciones (identidad, clave y familia,
+slug, ruta canónica, título, contenido, sello, vigencia, fila de inventario en la matriz, fuentes,
+responsable, criterio de aceptación, ruta declarada, lote, coherencia de estado y trazabilidad de ejecución),
+guarda el resultado en `docs/kh-13/attest/attest-piezas.json` y `tests/kh13-attest-piezas.test.mjs` (8/8)
+convence al repositorio de que el artefacto es lo que producen sus entradas: si alguien mueve el corpus, los
+fixtures o el volcado del núcleo sin regenerar, la suite falla. El estado del núcleo entra como dato de
+solo-lectura (`attest/nucleo.json`, volcado de la base `formacion`), nunca como inferencia.
+
+**Qué mostró.** Trece reglas limpias en 169 de 169, incluido el hecho duro: el sello `kh13.digest.v1` de cada
+pieza se recalcula desde el repositorio y coincide con el almacenado, así que el contenido servido en
+producción es carácter por carácter el contenido del repo. El inventario de la matriz está completo: 169 de
+169 piezas producidas tienen fila con fuente. Restan tres huecos nombrados: 15 piezas con fuentes solo en la
+matriz, 35 entradas de glosario sin responsable ni criterio porque la tabla §6 de la matriz no tiene esas
+columnas, y `INS-13` declarada sin pieza producida.
+
+**Defecto 10, descubierto por el attest y cerrado en el mismo incremento.** INS-01 vivía en
+`/nosotros/nosotros` con la página legada aún en `/nosotros`, e INS-16 en `/nosotros/contacto` frente a
+`/contacto`: cuatro URLs en 200, cada una declarándose canónica y las cuatro en el sitemap. Se aplicó la
+regla que ya regía para el resto del corpus —`resolverLegadoEditorial` con `301` en
+`src/pages/nosotros.astro` y `src/pages/contacto.astro`, y `LEGADO_POR_RUTA` en `src/pages/sitemap.xml.ts`
+para no enlistar una ruta cuya clave ya publica el núcleo— y la matriz pasó a declarar las canónicas
+reales. Con eso el attest queda en 119 PASS íntegro, 50 PARCIAL y 0 FALLA, y `estado_coherente` sube a
+169 PASS tras congelar el inventario por orden de Dirección.
+
+**Corrección al registro de la sesión.** Dos afirmaciones circulaban sin sustento en este árbol y se retiran:
+`scripts/kh13r1-lote-produccion.mjs` con lotes de publicación no existe en el repositorio ni en el historial
+de la rama, y la distribución «124 publicadas y 45 en borrador» no es la de la base, que reporta 169
+publicadas y vigentes. El lote A–H sí es verificable: vive en el frontmatter de las piezas y lo comprueba la
+regla `lote_trazado`. Detalle en E-13E-47 a E-13E-49 y en [25-acta](25-acta-cierre-kh13-10.md).
+
+**Veredicto de la fase.** KH-13.10 **CERRADA con tres huecos nombrados**: .01 cerrado (inventario congelado
+y coherente con el núcleo), .02 .03 .04 y .05 PARCIAL por los motivos medidos en
+[25-acta](25-acta-cierre-kh13-10.md). La validación que sustenta publicar es la cadena interna de revisión
+(auditoría independiente KH-13.1, revalidación R1 con los diez hallazgos cerrados, attest por pieza); el
+dictamen de abogado externo no se contrató y Dirección no lo condiciona al cierre de la fase, y la bitácora
+de publicación lo registra así: `revision_editorial: cadena_kh13_completa`, `attest_juridico: no_consultado`.
+Cobro en línea encendido en Reservas (`WOMPI_ONLINE_ENABLED=true`) con claves de prueba, sandbox de WOMPI.
+Los dos incrementos que faltan por construir son KH-13.11, gate integral y liberación progresiva (donde
+entran el chequeo periódico de enlaces y la caducidad por pieza), y KH-13.12, asistente de ayuda
+fundamentado.

@@ -7,7 +7,7 @@ audiencias: [autor, curador]
 tipo_documental: procedimiento
 lote: E
 prioridad: P0
-estado: borrador
+estado: publicada
 version_contenido: 0.1.0
 ---
 

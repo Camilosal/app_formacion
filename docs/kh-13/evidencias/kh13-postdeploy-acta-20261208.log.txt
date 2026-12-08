@@ -1,0 +1,43 @@
+# KH-13.10 — barrido sobre el artefacto desplegado (re-ejecución del día del acta)
+# fecha: 2026-12-08 | artefacto: negocio-formacion_app @ e540317 | entorno: producción 127.0.0.1:4328, KH13_EDITORIAL_PUBLIC_ENABLED=true
+# ejecutar: bash kh13-postdeploy.sh
+
+sha desplegado: e540317
+PASS · 301 /confianza/transparencia-y-cambios · -> /confianza/terminos (200)
+PASS · 301 /confianza/terminos-y-condiciones · -> /confianza/terminos (200)
+PASS · 301 /confianza/privacidad-y-datos-personales · -> /confianza/tratamiento-datos (200)
+PASS · 301 /confianza/consentimientos-y-autorizaciones · -> /confianza/tratamiento-datos (200)
+PASS · 301 /confianza/derechos-consumidor-y-retracto · -> /confianza/retracto-devoluciones (200)
+PASS · 301 /confianza/acompanamiento-especializado · -> /confianza/acompanamientos (200)
+PASS · 301 /confianza/certificaciones-y-constancias · -> /confianza/calidad-evaluacion (200)
+PASS · 301 /confianza/portafolio-y-evidencias · -> /confianza/evidencias-proyectos (200)
+PASS · 301 /confianza/propiedad-intelectual-y-licencias · -> /confianza/autoria-propiedad-intelectual (200)
+PASS · 301 /confianza/conducta-comunitaria · -> /confianza/comunidad-moderacion (200)
+PASS · 301 /confianza/ia-responsable-e-interoperabilidad · -> /confianza/seguridad-ia (200)
+PASS · 301 /confianza/aliados-y-terceros · -> /confianza/accesibilidad (200)
+PASS · 200 con sello /confianza/terminos
+PASS · 200 con sello /confianza/tratamiento-datos
+PASS · 200 con sello /confianza/cookies
+PASS · 200 con sello /confianza/condiciones-de-compra
+PASS · 200 con sello /confianza/retracto-devoluciones
+PASS · 200 con sello /confianza/acompanamientos
+PASS · 200 con sello /confianza/calidad-evaluacion
+PASS · 200 con sello /confianza/evidencias-proyectos
+PASS · 200 con sello /confianza/autoria-propiedad-intelectual
+PASS · 200 con sello /confianza/comunidad-moderacion
+PASS · 200 con sello /confianza/seguridad-ia
+PASS · 200 con sello /confianza/accesibilidad
+PASS · sello con esquema en /ayuda/abrir-guia-y-usarla-contexto
+PASS · sello con esquema en /ayuda/glosario/aliado
+PASS · sello con esquema en /nosotros/calidad
+PASS · sello con esquema en /articulos/ayuda/abrir-guia-y-usarla-contexto
+PASS · 200 /
+PASS · 200 /confianza
+PASS · 200 /ayuda
+PASS · 200 /nosotros
+PASS · 200 /ayuda/glosario
+PASS · 200 /sitemap.xml
+sitemap: 179 locs, 12 de /confianza
+PASS · sitemap con las rutas del núcleo · 179 locs
+
+[kh13-postdeploy] ok=35 fallos=0

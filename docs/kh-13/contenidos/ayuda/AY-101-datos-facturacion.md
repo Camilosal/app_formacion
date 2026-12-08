@@ -7,7 +7,7 @@ audiencias: [comprador]
 tipo_documental: procedimiento
 lote: H
 prioridad: P2
-estado: borrador
+estado: publicada
 version_contenido: 0.1.0
 ---
 

@@ -7,7 +7,7 @@ audiencias: [beneficiario]
 tipo_documental: tutorial
 lote: G
 prioridad: P1
-estado: borrador
+estado: publicada
 version_contenido: 0.1.0
 ---
 

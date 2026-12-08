@@ -7,7 +7,7 @@ audiencias: [visitante, autor]
 tipo_documental: definicion
 lote: G
 prioridad: P1
-estado: borrador
+estado: publicada
 version_contenido: 0.1.0
 ---
 

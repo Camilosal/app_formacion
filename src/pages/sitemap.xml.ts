@@ -20,6 +20,8 @@ const STATIC_PAGES = [
   { url: '/contacto', priority: '0.5', changefreq: 'yearly' },
 ];
 
+const LEGADO_POR_RUTA: Record<string, string> = { '/nosotros': 'INS-01', '/contacto': 'INS-16' };
+
 function escapeXml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
@@ -100,6 +102,11 @@ export const GET: APIRoute = async () => {
   }
 
   for (const page of STATIC_PAGES) {
+    // Defecto 10: `/nosotros` y `/contacto` son superficie del catálogo Y del núcleo (INS-01, INS-16).
+    // Publicada la clave, la página responde 301 a la canónica del núcleo, así que enlistar la legada
+    // sería indexar un redirect. Misma regla que las tablas del catálogo con `clavesPublicadas`.
+    const claveLegada = LEGADO_POR_RUTA[page.url];
+    if (claveLegada && clavesPublicadas.has(claveLegada)) continue;
     add(page.url, now, page.changefreq, page.priority);
   }
 

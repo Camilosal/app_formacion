@@ -1,6 +1,15 @@
 ---
 import PortalLayout from '../components/PortalLayout.astro';
 import Container from '../components/ui/Container.astro';
+import { resolverLegadoEditorial } from '../lib/kh13-legado';
+
+// Defecto 10: INS-16 se publica en `/nosotros/contacto` con los canales reales (correo, teléfono,
+// radicación, ubicación) y esta página seguía en 200 auto-declarándose canónica. Publicada la clave,
+// manda la canónica del núcleo; sin ella la página conserva su respaldo estático.
+const legado = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true'
+  ? await resolverLegadoEditorial('INS-16', Astro.url.pathname)
+  : null;
+if (legado) return Astro.redirect(legado, 301);
 ---
 
 <PortalLayout title="Contacto — Formación Hub Iwagé">

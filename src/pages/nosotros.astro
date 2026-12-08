@@ -4,10 +4,17 @@ import Container from '../components/ui/Container.astro';
 import { insSubpages, INS_PAGES } from '../lib/kh13-institucional-data';
 import { strapiFetch } from '../lib/strapi';
 import { proyeccionPermitida } from '../lib/kh13-editorial-core.mjs';
+import { resolverLegadoEditorial } from '../lib/kh13-legado';
 
 const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 const subpages = insSubpages();
 const principal = INS_PAGES.find((p) => p.id === 'INS-01')!;
+
+// Defecto 10: esta ruta era a la vez el índice del catálogo y la superficie de INS-01, así que
+// `/nosotros` y `/nosotros/nosotros` respondían 200 declarándose cada una canónica. Publicada la
+// clave en el núcleo, su canónica es la única; el propio artículo enlaza las páginas hermanas.
+const legado = publicEnabled ? await resolverLegadoEditorial('INS-01', Astro.url.pathname) : null;
+if (legado) return Astro.redirect(legado, 301);
 
 // El catálogo de KH-13.3 fija la estructura de navegación. La revisión publicada y vigente, si
 // existe, aporta el título, el resumen y el número de versión que se muestran en la tarjeta.

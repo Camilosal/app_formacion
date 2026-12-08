@@ -7,7 +7,7 @@ audiencias: [beneficiario]
 tipo_documental: explicacion
 lote: D
 prioridad: P0
-estado: borrador
+estado: publicada
 version_contenido: 0.1.0
 ---
 

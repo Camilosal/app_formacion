@@ -7,7 +7,7 @@ audiencias: [aliado]
 tipo_documental: guia
 lote: H
 prioridad: P2
-estado: borrador
+estado: publicada
 version_contenido: 0.1.0
 ---
 

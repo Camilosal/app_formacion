@@ -263,7 +263,7 @@ El White Paper es fuente de identidad, no una autorización de publicación. Usa
 
 | ID | Página | Ruta propuesta | Estructura / mensaje | Fuente | Responsable | Criterio de aceptación | Enlaces |
 |---|---|---|---|---|---|---|---|
-| INS-01 | Qué es Iwagé Conocimiento | `/nosotros/` | Presentación y propuesta de valor; cuatro verbos y CTA explorar | WP §§1,4–5,20,22 | DIR/ED | Fundador aprueba definición; navegación y CTA válidos | AY-01, INS-03 |
+| INS-01 | Qué es Iwagé Conocimiento | `/nosotros/nosotros/` | Presentación y propuesta de valor; cuatro verbos y CTA explorar | WP §§1,4–5,20,22 | DIR/ED | Fundador aprueba definición; navegación y CTA válidos | AY-01, INS-03 |
 | INS-02 | Nuestro origen | `/nosotros/origen/` | Origen, motivaciones y evolución; hitos solo con fuente | WP §2,22.3; bitácoras y cronología verificadas | DIR/ED | No fechas, cifras ni historias no comprobadas | INS-07, INS-08 |
 | INS-03 | Filosofía y manifiesto | `/nosotros/filosofia/` | Principios, manifiesto, autonomía, responsabilidad, sostenibilidad y colaboración | WP §§5–7,20 | DIR/ED | Aprobación institucional; distingue aspiración y obligación | INS-04, CF-07 |
 | INS-04 | Modelo pedagógico | `/nosotros/modelo-pedagogico/` | Ciclo comprender–contextualizar–experimentar–aplicar–evaluar–compartir; no lineal | WP §§7–8,10; KH-PED-01 | PED/ED | Diagrama y explicación coherentes; no inferir competencia por consumo | INS-05, CF-07 |
@@ -278,7 +278,7 @@ El White Paper es fuente de identidad, no una autorización de publicación. Usa
 | INS-13 | Manifiesto ampliado | `/nosotros/manifiesto/` | Compromisos y razones; extensión de INS-03, no réplica | WP §6.1 y aprobación institucional | DIR/ED | Texto diferenciado; si no aporta contenido único, redirigir a INS-03 | INS-03 |
 | INS-14 | Autores y especialistas | `/nosotros/autores-y-especialistas/` | Perfiles, contribuciones, habilitaciones y contacto autorizado | WP §§11,14; perfiles vigentes y consentidos | COMU/ED | No mostrar datos privados ni credenciales no verificadas | INS-09, AY-34 |
 | INS-15 | Impacto y aprendizajes | `/nosotros/impacto/` | Teoría de cambio, casos, indicadores y límites; distinguir metas y resultados | WP §18; datos y casos autorizados | DIR/PED | Métricas con período, método, denominador y límites; si no hay evidencia, diferir | INS-06, INS-07 |
-| INS-16 | Contacto institucional | `/contacto/` | Operador jurídico, canales oficiales, horarios si verificados y reclamaciones | Operador confirmado, CF-01/02/05, soporte | SOP/JUR | Canales accesibles y prueba de recepción; P0 operativo aunque se enlace desde INS-10 | AY-35, CF-05 |
+| INS-16 | Contacto institucional | `/nosotros/contacto/` | Operador jurídico, canales oficiales, horarios si verificados y reclamaciones | Operador confirmado, CF-01/02/05, soporte | SOP/JUR | Canales accesibles y prueba de recepción; P0 operativo aunque se enlace desde INS-10 | AY-35, CF-05 |
 
 ### 5.1. Equivalencia de identificadores del White Paper y benchmark
 

@@ -90,8 +90,10 @@ async function transicion(documentId, lockVersion, patch, accion, estadoAnterior
         origen: 'kh13-publicar-editorial',
         transicion: accion,
         numero: NUMERO,
-        // Attest que pide 11-diseno-kh13-1-nucleo-editorial.md:131 — registrar un attest NO
-        // equivale a dictamen jurídico; las condiciones 2 y 8 del gate siguen abiertas (GN-3).
+        // Registro honesto de la cadena de revisión aplicada a la pieza. No afirma dictamen de
+        // abogado externo: la validación del núcleo es la cadena KH-13.1-R1 + auditoría + attest por
+        // pieza (docs/kh-13/25-acta-cierre-kh13-10.md), y esa cadena es la que sustenta publicar.
+        revision_editorial: 'cadena_kh13_completa',
         attest_juridico: 'no_consultado',
       },
     }),

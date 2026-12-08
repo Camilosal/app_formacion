@@ -7,7 +7,7 @@ audiencias: [visitante, beneficiario]
 tipo_documental: solucion
 lote: B
 prioridad: P0
-estado: borrador
+estado: publicada
 version_contenido: 0.1.0
 ---
 
