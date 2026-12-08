@@ -288,3 +288,74 @@ KH-13.2.02); pero 0 de los 169 artículos de `docs/kh-13/importacion/articulos.j
 `contexto` y las 169 filas tienen la columna en NULL. El importador reenvía el objeto del corpus sin
 recortarlo, así que en cuanto el contenido se autoría llega al lector sin tocar código. El cuerpo
 narrativo sí se publica completo.
+
+## Defecto 9 cerrado y recorrido completo con el flag encendido — 2026-12-08
+
+**Defecto 9 cerrado en código (`a81771b`), no con una decisión diferida.** Las doce entradas de
+`kh13-politicas-framework.ts` toman ahora título, `slugPropuesto`, conceptos POL, controles MCN y
+revisor de las tres fuentes autorativas que se leían en desacuerdo: `03-matriz-maestra-contenidos.md`
+§4.1, `04-matriz-cumplimiento-normativo.md` §5 y los doce ficheros del corpus
+`docs/kh-13/contenidos/confianza/CF-NN-*.md`. Las cinco entradas cuyo asunto era otro (CF-01, CF-03,
+CF-04, CF-07, CF-12) dejan de prometer lo que no son; las siete restantes se alinean por el mismo
+criterio, porque la corrección parcial habría dejado el catálogo otra vez sin una sola invariant. Los
+doce slugs del mapa de trabajo anterior no se borran: pasan a `SLUGS_JUBILADOS` y
+`confianza/[slug].astro` los clausura con 301 hacia la entrada que hoy lleva su asunto, así que una URL
+que ya se enlazó no cae en 404. La prueba `tests/kh13-politicas-matriz-identidad.test.mjs` (10 casos)
+es la guarda: parsea matriz, normativa y corpus y falla si el catálogo vuelve a divergir, si dos
+identificadores colisionan en la URL canónica, o si un slug jubilado apunta a una entrada muerta.
+Efecto lateral corregido de paso: `kh13-ayuda-resolver.mjs` derivaba el enlace de política de cinco
+`politicaSlug` mantenidos a mano en `kh13-ayuda-contextos.mjs`; ahora se lee del catálogo, que es quien
+conoce la identidad CF, y esas cinco líneas quedan eliminadas.
+
+**Defecto nuevo, encontrado por el recorrido y no por una prueba (`c6428da`).** Cuatro páginas lectoras
+(`articulos/[familia]/[slug]`, `ayuda/[slug]`, `ayuda/glosario/[slug]`, `nosotros/[slug]`) imprimían la
+huella con `String(digest).slice(0, 12)`. Sobre `kh13.digest.v1:<sha256>` eso corta justo en
+`kh13.digest.` y borra el `v1`: el lector veía una etiqueta que no distingue el sello verificable del
+legado v0, que es la diferencia que VE-03 obliga a mostrar. Se centraliza en `etiquetaSello()` —recorta
+solo el hash y etiqueta los digest sin prefijo con su esquema— con caso propio en
+`tests/kh13-editorial-core.test.mjs`. El resto de las superficies ya mostraba el sello completo, así
+que el defecto era de presentación y no de verificación: ninguna página servía contenido con un sello
+roto.
+
+**Recorrido completo con `KH13_EDITORIAL_PUBLIC_ENABLED=true` fuera del entorno de usuarios
+(107/107).** Entorno: red `kh13_lab` con `kh13_lab_db` (Postgres 16, datos restaurados desde un volcado
+de la base de Formación, leído una vez y nunca escrito), `kh13_lab_strapi` (el checkout construido y
+`strapi start`, 127.0.0.1:1343), `kh13_lab_redis` (sesiones de operador, 127.0.0.1:5437) y el `dist/`
+del host sirviendo en 127.0.0.1:4331. Producción intacta: cero escrituras sobre `sostenibilidad_db`,
+`formacion_web` y `formacion_strapi`, verificado por contenedor y por puerto de destino de cada llamada.
+El ciclo de vida se manejó por la superficie de producto —sesión real de operador y endpoints Studio—,
+no por las rutas crudas de Strapi, porque estas últimas no validan la máquina de estados: autoría,
+capability, motivo obligatorio, anti-autoaprobación, `lock_version` y sello se ejercitan donde los ve
+una editora real. El recorrido cubre las diez fases: sesión y permisos (401 credencial, 401 sin sesión,
+403 por capability); identidad del artículo (201, 409 `conflicto_identidad_canonica`); lector cerrado
+antes de publicar; ciclo completo `borrador → en_revision → aprobada → publicada` con 409 de
+concurrencia, 422 por motivo vacío **sin mutar estado**, `revision_inmutable` sobre fila sellada y
+`promover-vigente` por la ruta real de publicación; lectura (página, API pública, sitemap, una sola
+vigente por artículo); manipulación directa por SQL (los tres rechazos del trigger); segunda revisión
+numerada por máximo y rotación de la vigente; `ARCHIVE` con 404 posterior y archivada terminal;
+bitácora (`registros-editoriales` con actor, acción y estados del asiento para las cinco acciones);
+autoaprobación de un superautor (403) y, en la fase de integridad, un sello ilegible inyectado por SQL
+que hace fallar las tres puertas: la página no sirve contenido (404), la API responde 503
+`integridad_no_verificable` y transicionar devuelve 409 `sello_no_verificable`. Artefacto reproducible:
+[evidencias/kh13-viaje-laboratorio.mjs](evidencias/kh13-viaje-laboratorio.mjs) con su salida en
+[kh13-viaje-laboratorio-20261208.log.txt](evidencias/kh13-viaje-laboratorio-20261208.log.txt).
+
+**Barrido de superficies lectoras sobre el mismo artefacto (38/38).**
+[evidencias/kh13-superficies-laboratorio.mjs](evidencias/kh13-superficies-laboratorio.mjs): tres
+artículos publicados al azar por familia sirven 200 con su título y el sello con esquema visible en
+`/confianza`, `/ayuda`, `/ayuda/glosario` y `/nosotros`; los doce slugs jubilados responden 301 y el
+destino 200; `/sitemap.xml` y los cinco índices en 200; la API pública devuelve la vigente con su sello
+y 404 limpio para slug inexistente. Medición honesta de un supuesto que el código no puede cumplir:
+la familia `novedad` tiene **cero** artículos publicados en el corpus (0 en la base de producción y 0
+en la réplica), porque el prefijo NV está en el esquema pero la matriz KH-13 no le asigna contenido en
+esta fase; lo verificable ahí es que la ruta responde 404 coherente, y el ciclo de vida de una novedad
+real sí se ejercitó en el recorrido (NV-98 publicada, leída con sello, archivada y luego 404).
+
+**Regresión sobre el árbol de estos dos commits:** suite completa `node --test tests/*.test.mjs` =
+**719 pruebas, 719 pasan, 0 fallan, 0 canceladas**; subconjunto KH-13 = **338/338**; `npm run build`
+exit 0. Las siete cancelaciones que arrastraban las filas anteriores (y la línea base desde E-13E-15)
+tienen ahora causa y remedio medidos: el runner hereda un `TMPDIR` bajo el directorio runtime de la
+sesión del agente y Chromium no puede crear su `SingletonLock` (`Permission denied (13)`), lo que
+cancelaba cinco suites de navegador. Con `TMPDIR` escribible (`/tmp/pw-profile`) esas mismas suites
+pasan — se verificó primero con un wrapper aislado y luego con la corrida completa —, así que el número
+deja de ser un diferido ambiental y pasa a ser verde.

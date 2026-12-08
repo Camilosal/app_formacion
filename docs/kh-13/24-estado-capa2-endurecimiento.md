@@ -194,3 +194,32 @@ entradas, no editar código.
 - Habilitar `KH13_EDITORIAL_PUBLIC_ENABLED=true`
 - Autorizar acceso de operadores al Studio
 - Monitorear logs de `[kh13][transicion]` y `[kh13][publico]` para detectar intentos de concurrencia o inconsistencias de sello
+
+## Refresco — defecto 9 cerrado y recorrido en laboratorio (2026-12-08, `c6428da`)
+
+**Suite completa:** 719 pruebas — 719 pasan, 0 fallan, **0 canceladas**. La corrección de las
+cancelaciones es de entorno, no de código: el runner heredaba un `TMPDIR` bajo el directorio runtime de
+la sesión del agente y Chromium no podía crear su `SingletonLock` (`Permission denied (13)`). Con un
+`TMPDIR` escribible (`/tmp/pw-profile`) las mismas cinco suites de navegador pasan, verificado primero
+en un wrapper aislado y luego en la corrida completa. Esta es la línea base a partir de ahora; las filas
+E-13E-15 a E-13E-42 quedan con sus 5–7 cancelaciones tal como se midieron.
+**Subconjunto KH-13:** 338 pruebas (327 + 10 del contrato de identidad `kh13-politicas-matriz-identidad`
++ 1 de `etiquetaSello`). **Build:** correcto (`astro build`, salida `server`).
+
+**Defecto 9: cerrado, con dueño técnico.** La opción era jubilar o renumerar las cinco entradas y se
+ejecutó la segunda sobre las doce, porque un catálogo parcialmente corregido no declara ninguna
+invariant. `a81771b` alinea el mapa con matriz, normativa y corpus, jubila los doce slugs del mapa
+anterior con 301 y `tests/kh13-politicas-matriz-identidad.test.mjs` impide que vuelvan a divergir. El
+301 está medido en laboratorio (12/12 con destino 200), no en producción.
+
+**Recorrido completo con el flag encendido en entorno aislado:** 107/107 de ciclo de vida por la
+superficie de producto (sesión de operador + Studio + `promover-vigente` real + SQL solo para simular
+manipulación) y 38/38 de superficies lectoras. Encontró y cerró un defecto de presentación del sello
+(`c6428da`): cuatro páginas lo recortaban a `kh13.digest.` y borraban el `v1` que lo distingue del
+legado. Artefactos y límites en `GATE-KH-13-EVIDENCIAS.md` (E-13E-43, E-13E-44) y en
+`CHANGELOG.md` (§»Defecto 9 cerrado y recorrido completo con el flag encendido»).
+
+**Pendiente que deja este refresco:** los dos commits (`a81771b`, `c6428da`) están en `main` local y
+todavía no en el contenedor. Para que producción sirva los 301 del catálogo renumerado y el sello con
+esquema hay que reconstruir `formacion_app` desde este árbol y recrear el servicio; es orden de
+Dirección, no un paso técnico abierto.

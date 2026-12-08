@@ -1,0 +1,44 @@
+# KH-13 — Barrido de superficies lectoras sobre el artefacto construido (flag encendido, laboratorio)
+# fecha: 2026-12-08 | revisión del árbol: c6428da | entorno: kh13_lab, Astro 127.0.0.1:4331
+# ejecutar: node kh13-superficies-laboratorio.mjs
+
+PASS · S-politica · existe contenido publicado vigente para la superficie · 3 filas
+PASS · S-politica · /confianza/accesibilidad responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-politica · /confianza/acompanamientos responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-politica · /confianza/autoria-propiedad-intelectual responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-ayuda · existe contenido publicado vigente para la superficie · 3 filas
+PASS · S-ayuda · /ayuda/abrir-guia-y-usarla-contexto responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-ayuda · /ayuda/actividades-y-entregas responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-ayuda · /ayuda/actualizar-datos-facturacion responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-glosario · existe contenido publicado vigente para la superficie · 3 filas
+PASS · S-glosario · /ayuda/glosario/acompanamiento-especializado responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-glosario · /ayuda/glosario/aliado responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-glosario · /ayuda/glosario/asesoria-tecnica responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-institucional · existe contenido publicado vigente para la superficie · 3 filas
+PASS · S-institucional · /nosotros/arquitectura-conocimiento responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-institucional · /nosotros/autores-y-especialistas responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-institucional · /nosotros/calidad responde 200 con título y sello legible · HTTP 200 título=sí sello=v1
+PASS · S-novedad · sin contenido vigente, la ruta responde 404 sin romper · HTTP 404 · 0 filas publicadas en corpus
+PASS · S-frente · /confianza responde 200 · HTTP 200
+PASS · S-frente · /ayuda responde 200 · HTTP 200
+PASS · S-frente · /nosotros responde 200 · HTTP 200
+PASS · S-frente · /ayuda/glosario responde 200 · HTTP 200
+PASS · S-frente · / responde 200 · HTTP 200
+PASS · S-frente · /sitemap.xml responde 200 · HTTP 200
+PASS · S-jubilados · hay slugs jubilados registrados en el framework · 12 entradas
+PASS · S-jubilados · /confianza/transparencia-y-cambios (CF-01) redirige 301 y el destino responde · HTTP 301 -> /confianza/terminos (200)
+PASS · S-jubilados · /confianza/terminos-y-condiciones (CF-01) redirige 301 y el destino responde · HTTP 301 -> /confianza/terminos (200)
+PASS · S-jubilados · /confianza/privacidad-y-datos-personales (CF-02) redirige 301 y el destino responde · HTTP 301 -> /confianza/tratamiento-datos (200)
+PASS · S-jubilados · /confianza/consentimientos-y-autorizaciones (CF-02) redirige 301 y el destino responde · HTTP 301 -> /confianza/tratamiento-datos (200)
+PASS · S-jubilados · /confianza/derechos-consumidor-y-retracto (CF-05) redirige 301 y el destino responde · HTTP 301 -> /confianza/retracto-devoluciones (200)
+PASS · S-jubilados · /confianza/acompanamiento-especializado (CF-06) redirige 301 y el destino responde · HTTP 301 -> /confianza/acompanamientos (200)
+PASS · S-jubilados · /confianza/certificaciones-y-constancias (CF-07) redirige 301 y el destino responde · HTTP 301 -> /confianza/calidad-evaluacion (200)
+PASS · S-jubilados · /confianza/portafolio-y-evidencias (CF-08) redirige 301 y el destino responde · HTTP 301 -> /confianza/evidencias-proyectos (200)
+PASS · S-jubilados · /confianza/propiedad-intelectual-y-licencias (CF-09) redirige 301 y el destino responde · HTTP 301 -> /confianza/autoria-propiedad-intelectual (200)
+PASS · S-jubilados · /confianza/conducta-comunitaria (CF-10) redirige 301 y el destino responde · HTTP 301 -> /confianza/comunidad-moderacion (200)
+PASS · S-jubilados · /confianza/ia-responsable-e-interoperabilidad (CF-11) redirige 301 y el destino responde · HTTP 301 -> /confianza/seguridad-ia (200)
+PASS · S-jubilados · /confianza/aliados-y-terceros (CF-12) redirige 301 y el destino responde · HTTP 301 -> /confianza/accesibilidad (200)
+PASS · S-api · la API pública sirve la vigente con su sello · HTTP 200
+PASS · S-api · una slug inexistente responde 404 limpio · HTTP 404
+
+[kh13-superficies] pasos=38 ok=38 fallos=0

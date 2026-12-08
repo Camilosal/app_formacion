@@ -1,0 +1,126 @@
+# KH-13 — Recorrido completo del núcleo editorial con KH13_EDITORIAL_PUBLIC_ENABLED=true
+# fecha: 2026-12-08 | revisión del árbol: c6428da | entorno: laboratorio kh13_lab (kh13_lab_db :5435, kh13_lab_strapi :1343, kh13_lab_redis :5437, Astro dist/server en el host :4331)
+# producción intacta: ninguna escritura contra sostenibilidad_db, formacion_web ni formacion_strapi
+# ejecutar: node --env-file=<env del laboratorio> kh13-viaje-laboratorio.mjs
+
+
+== A · sesión y permisos ==
+PASS · A1 · sesión de autor_productor
+PASS · A2 · sesión de revisor
+PASS · A3 · sesión de superadmin
+PASS · A4 · credencial inválida → 401
+PASS · A5 · Studio sin sesión → 401
+PASS · A6 · rol sin capability no puede crear → 403 · HTTP 403
+
+== politica · CF-98 / politica ==
+PASS · B1 · alta de identidad por Studio → 201 · HTTP 201
+PASS · B2 · identidad persistida · CF-98 (CF-098)
+PASS · B3 · reintentar la misma identidad → 409 conflicto_identidad_canonica
+PASS · B4 · lectura Studio del artículo → 200
+PASS · C1 · lector público 404 con solo la identidad
+PASS · C2 · API pública 404 con solo la identidad
+PASS · D1 · la revisión nace en borrador · HTTP 201
+PASS · D2 · borrador sin sello y lock 0
+PASS · D3 · el borrador sí es editable
+PASS · D4 · lock_version ajeno → 409 conflicto_concurrencia
+PASS · D5 · SUBMIT_REVISION → en_revision
+PASS · D6 · autor sin capability de aprobar → 403 capability_denegada · HTTP 403
+PASS · D7 · RETURN del revisor devuelve el borrador a autoría
+PASS · D8 · reenvío tras el retorno
+PASS · D9 · APPROVE sin motivo → 422 motivo_requerido
+PASS · D10 · el rechazo no mutó el estado
+PASS · D11 · APPROVE fija aprobada y sello kh13.digest.v1 · kh13.digest.v1:4df6dc510dc
+PASS · D12 · el sello verifica contra el contenido aprobado
+PASS · D13 · editar una revisión sellada → 409 revision_inmutable
+PASS · D14 · aprobada y sin publicar: el lector sigue en 404
+PASS · D15 · PUBLISH → publicada
+PASS · D16 · la revisión publicada es la vigente
+PASS · E1 · lector 200 con sello visible · HTTP 200
+PASS · E2 · el cuerpo publicado se renderiza
+PASS · E3 · API pública sirve la vigente · HTTP 200
+PASS · E4 · el sitemap anuncia la canónica publicada
+PASS · E5 · exactamente una vigente en la base de datos · 1
+PASS · F1 · el trigger rechaza alterar el cuerpo por SQL · ERROR:  Las revisiones publicadas/archivadas/aprobadas con digest son inmutables
+PASS · F2 · el trigger rechaza revertir el estado por SQL · ERROR:  La revisión (estado: publicada) solo puede avanzar a publicada o archiva
+PASS · F3 · el trigger rechaza borrar la revisión publicada · ERROR:  Las revisiones publicadas/archivadas/aprobadas con digest son inmutables
+PASS · G1 · la revisión nueva se numera por máximo (no por conteo) · numero 10
+PASS · G2 · revisión 2 a en_revision
+PASS · G3 · revisión 2 aprobada y sellada
+PASS · G4 · revisión 2 publicada
+PASS · G5 · promover la 2 archiva la 1 y deja una sola vigente · rev1 archivada/false rev2 publicada/true
+PASS · G6 · el lector sirve la revisión 2 · HTTP 200
+PASS · H1 · ARCHIVE retira la vigente
+PASS · H2 · retirada la vigente, el lector vuelve a 404
+PASS · H3 · la API pública también la retira
+PASS · H4 · archivada es terminal incluso por SQL · ERROR:  La revisión archivada es terminal: ARTICLE_TRANSITIONS no declara ningun
+PASS · I1 · la bitácora encadena toda la vida del documento · 43 asientos
+PASS · I2 · el asiento de publicación guarda actor, estados y fecha · aprobada→publicada
+
+== novedad · NV-98 / novedad ==
+PASS · B1 · alta de identidad por Studio → 201 · HTTP 201
+PASS · B2 · identidad persistida · NV-98 (NV-098)
+PASS · B3 · reintentar la misma identidad → 409 conflicto_identidad_canonica
+PASS · B4 · lectura Studio del artículo → 200
+PASS · C1 · lector público 404 con solo la identidad
+PASS · C2 · API pública 404 con solo la identidad
+PASS · D1 · la revisión nace en borrador · HTTP 201
+PASS · D2 · borrador sin sello y lock 0
+PASS · D3 · el borrador sí es editable
+PASS · D4 · lock_version ajeno → 409 conflicto_concurrencia
+PASS · D5 · SUBMIT_REVISION → en_revision
+PASS · D6 · autor sin capability de aprobar → 403 capability_denegada · HTTP 403
+PASS · D9 · APPROVE sin motivo → 422 motivo_requerido
+PASS · D10 · el rechazo no mutó el estado
+PASS · D11 · APPROVE fija aprobada y sello kh13.digest.v1 · kh13.digest.v1:f6d96c26a9c
+PASS · D12 · el sello verifica contra el contenido aprobado
+PASS · D13 · editar una revisión sellada → 409 revision_inmutable
+PASS · D14 · aprobada y sin publicar: el lector sigue en 404
+PASS · D15 · PUBLISH → publicada
+PASS · D16 · la revisión publicada es la vigente
+PASS · E1 · lector 200 con sello visible · HTTP 200
+PASS · E2 · el cuerpo publicado se renderiza
+PASS · E3 · API pública sirve la vigente · HTTP 200
+PASS · E5 · exactamente una vigente en la base de datos · 1
+PASS · F1 · el trigger rechaza alterar el cuerpo por SQL · ERROR:  Las revisiones publicadas/archivadas/aprobadas con digest son inmutables
+PASS · F2 · el trigger rechaza revertir el estado por SQL · ERROR:  La revisión (estado: publicada) solo puede avanzar a publicada o archiva
+PASS · F3 · el trigger rechaza borrar la revisión publicada · ERROR:  Las revisiones publicadas/archivadas/aprobadas con digest son inmutables
+PASS · G1 · la revisión nueva se numera por máximo (no por conteo) · numero 6
+PASS · G2 · revisión 2 a en_revision
+PASS · G3 · revisión 2 aprobada y sellada
+PASS · G4 · revisión 2 publicada
+PASS · G5 · promover la 2 archiva la 1 y deja una sola vigente · rev1 archivada/false rev2 publicada/true
+PASS · G6 · el lector sirve la revisión 2 · HTTP 200
+PASS · H1 · ARCHIVE retira la vigente
+PASS · H2 · retirada la vigente, el lector vuelve a 404
+PASS · H3 · la API pública también la retira
+PASS · H4 · archivada es terminal incluso por SQL · ERROR:  La revisión archivada es terminal: ARTICLE_TRANSITIONS no declara ningun
+PASS · I1 · la bitácora encadena toda la vida del documento · 27 asientos
+PASS · I2 · el asiento de publicación guarda actor, estados y fecha · aprobada→publicada
+
+== L · un actor no se aprueba a sí mismo ==
+PASS · L0 · revisión firmada por la propia superadministradora
+PASS · L1 · la revisión se envía a revisión
+PASS · L2 · superautor que se aprueba a sí mismo → 403 · 403 autoaprobacion_prohibida
+PASS · L3 · la misma revisión sale adelante cuando aprueba otra persona
+
+== J · sello alterado: la superficie se cierra ==
+PASS · J0 · la revisión llega a en_revision
+PASS · J1 · el laboratorio inyecta un sello que no corresponde al contenido
+PASS · J2 · la fila llega a publicada+vigente (simula corrupción posterior)
+PASS · J3 · con sello ilegible la página no sirve contenido · HTTP 404
+PASS · J4 · la API pública responde 503 integridad_no_verificable · HTTP 503
+PASS · J5 · transitar sobre una fila con sello ilegible se rechaza en lectura · 409 sello_no_verificable
+PASS · J6 · la superficie vuelve a 404 tras limpiar el laboratorio
+
+== K · lectoras con el flag encendido ==
+PASS · K · /confianza responde 200 · HTTP 200
+PASS · K · /ayuda responde 200 · HTTP 200
+PASS · K · /nosotros responde 200 · HTTP 200
+PASS · K · /ayuda/glosario responde 200 · HTTP 200
+PASS · K · / responde 200 · HTTP 200
+PASS · K1 · toda publicación vigente lleva sello v1 verificable · 169 selladas, 0 sin sello
+PASS · K2 · el sello de cada publicación vigente verifica en lectura · 169 revisadas, 0 rotas
+PASS · K3 · ningún artículo tiene dos revisiones vigentes · 0
+PASS · K4 · sitemap generado y sin URLs muertas del núcleo · 179 locs, 12 de /confianza
+
+[kh13-viaje] pasos=107 ok=107 fallos=0
