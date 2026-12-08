@@ -94,18 +94,35 @@ export default {
     // VE-01: el índice de identidad canónica es crítico — sin él, `AY-01` y `AY-001`
     // pueden coexistir como dos documentos y su fallo NO se degrada a un warn silencioso.
     const ddlCriticas = [/ux_articulos_editoriales_clave_canonica(?!\w)/];
-    for (const sql of ddlStatements) {
+    const esDdlCritica = (sql: string) => ddlCriticas.some((re) => re.test(sql));
+    // R1/Important-3: las sentencias secundarias se intentan PRIMERO y la crítica AL FINAL,
+    // y el aborto se lanza al acumular el fallo, nunca en mitad del bucle. Así un entorno
+    // degradado pero arranqueable — `relation "articulos_editoriales" does not exist`, medido
+    // en E-13E-19 — no deja sin aplicar los otros DDL de KH-13 (los dos uq_revisiones_articulo_*
+    // y el CHECK de relaciones_recurso). No se distingue «unicidad imposible por datos
+    // duplicados» de «falta la tabla»: el error de PostgreSQL llega envuelto por knex, y en
+    // ambos casos se lanza al terminar, de modo que un duplicado real sigue abortando el arranque.
+    for (const sql of ddlStatements.filter((s) => !esDdlCritica(s))) {
       try {
         await knex.raw(sql);
       } catch (err: any) {
-        if (ddlCriticas.some((re) => re.test(sql))) {
-          strapi.log.error(
-            `[kh-13 bootstrap] DDL CRÍTICO falló: la unicidad canónica de articulos_editoriales queda sin garantizar. ${err?.message || err}`,
-          );
-          throw err;
-        }
         strapi.log.warn(`[kh-02 bootstrap] DDL omitido o pendiente: ${err?.message || err}`);
       }
+    }
+    const erroresCriticosDdl: any[] = [];
+    for (const sql of ddlStatements.filter((s) => esDdlCritica(s))) {
+      try {
+        await knex.raw(sql);
+      } catch (err: any) {
+        strapi.log.error(
+          `[kh-13 bootstrap] DDL CRÍTICO falló: la unicidad canónica de articulos_editoriales queda sin garantizar. ${err?.message || err}`,
+        );
+        erroresCriticosDdl.push(err);
+      }
+    }
+    if (erroresCriticosDdl.length > 0) {
+      const err = erroresCriticosDdl[0];
+      throw err;
     }
 
     const tokenActionGrants = [

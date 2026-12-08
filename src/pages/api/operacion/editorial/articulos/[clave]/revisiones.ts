@@ -52,20 +52,27 @@ export const POST: APIRoute = async ({ request, params }) => {
   if (!auth.ok) return auth.response;
   const denied = assertArticleCapability(auth.session, ARTICLE_CAPABILITIES.CREATE_DRAFT);
   if (denied) return denied;
-  const clave = String(params.clave || '').trim().toUpperCase();
+  const clavePedido = String(params.clave || '').trim().toUpperCase();
   let body: Record<string, any>;
   try { body = await request.json(); } catch { return opJson({ ok: false, error: 'JSON inválido' }, 400); }
   try {
-    let arts = await strapiFetch('articulos-editoriales', { filters: { clave } });
+    let arts = await strapiFetch('articulos-editoriales', { filters: { clave: clavePedido } });
     let art: any = arts.data?.[0];
-    // VE-01: sin coincidencia exacta, buscar por identidad canónica (AY-001 encuentra
-    // a la fila guardada como AY-01 y al revés) para no desdoblar el documento.
-    const canon = canonizarClaveEditorial(clave);
-    if (!art && canon && canon !== clave) {
+    // VE-01: sin coincidencia exacta, buscar por identidad canónica para no desdoblar el
+    // documento. R1/Minor-2: la vuelta corre también cuando la grafía pedida ya es canónica
+    // (`AY-042` sobre la fila `AY-42`); la condición `canon !== clave` dejaba ese caso en 404.
+    const canon = canonizarClaveEditorial(clavePedido);
+    if (!art && canon) {
       arts = await strapiFetch('articulos-editoriales', { filters: { clave_canonica: canon } });
       art = arts.data?.[0];
     }
     if (!art) return opJson({ ok: false, error: 'Artículo no encontrado' }, 404);
+    // R1/Important-1: la bitácora y la revisión se escriben con la forma externa ALMACENADA
+    // (`art.clave`), no con la grafía del llamante. Un `POST /articulos/AY-001` sobre la fila
+    // `AY-01` resolvía canónicamente bien pero dejaba `recurso_slug: 'AY-001'` y
+    // `event_key: kh13:AY-001:…`: el mismo documento con dos identidades en la bitácora.
+    // Esto no canoniza la bitácora — deja de copiar en ella lo que tecleó el cliente.
+    const clave = String(art.clave || clavePedido).trim().toUpperCase();
     // Secuencia por MÁXIMO, no por conteo: la lista trae página de 50 y el conteo
     // reproduciría un numero ya usado (unique (articulo, numero), spec §2.2).
     const ultimas = await strapiFetch('revisiones-articulo', {
@@ -93,7 +100,7 @@ export const POST: APIRoute = async ({ request, params }) => {
     if (esViolacionDeUnicidad(err)) {
       // El mensaje crudo va al log (recortado) y nunca al cliente.
       console.error('[kh13][revisiones] carrera perdida contra uq_revisiones_articulo_numero', {
-        clave,
+        clave: clavePedido,
         error: String(err?.message || err).slice(0, 500),
       });
       return opJson({

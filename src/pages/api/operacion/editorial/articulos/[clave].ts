@@ -6,11 +6,16 @@ import { strapiFetch } from '../../../../../lib/strapi';
 
 async function buscarArticulo(clave: string) {
   // VE-01: la coincidencia exacta resuelve la forma externa; si falla, se busca por
-  // identidad canónica para que `AY-001` encuentre a la fila almacenada como `AY-01`.
+  // identidad canónica. R1/Minor-2: la segunda vuelta corre SIEMPRE que la exacta falló,
+  // también cuando la grafía pedida ya es canónica (`AY-042`): la condición antigua
+  // (`canon !== clave`) dejaba en 404 la variante de tres dígitos de una fila guardada
+  // como `AY-42`, que es exactamente el caso de la Matriz Maestra. El costo extra es
+  // cero en el caso dominante: solo se consulta un segundo `find` cuando el primero
+  // no trajo nada.
   const arts = await strapiFetch('articulos-editoriales', { filters: { clave } });
   if (arts.data?.[0]) return arts.data[0];
   const canon = canonizarClaveEditorial(clave);
-  if (!canon || canon === clave) return null;
+  if (!canon) return null;
   const porCanonica = await strapiFetch('articulos-editoriales', { filters: { clave_canonica: canon } });
   return porCanonica.data?.[0] || null;
 }

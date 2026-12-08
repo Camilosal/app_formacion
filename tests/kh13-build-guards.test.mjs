@@ -226,6 +226,23 @@ test('VE-01: la regla de clave del lifecycle de Strapi es idéntica a la del val
   assert.equal(regexDe(lifecycles), regexDe(taxonomia), 'la regex de clave del lifecycle divergió del validador');
   assert.match(taxonomia, /canonizarClaveEditorial/, 'el validador debe exponer la forma canónica');
   assert.match(lifecycles, /data\.clave_canonica\s*=\s*canon/, 'beforeCreate debe mantener la columna canónica');
+  // R1/Minor-1: hasta aquí la guarda comparaba SOLO el regex, y la derivación canónica estaba
+  // escrita dos veces dentro del validador. Las dos copias podían divergir en la anchura del
+  // relleno sin que nada se enterara. Se compara también la derivación: un literal por árbol y
+  // idéntico entre ambos. La paridad de SALIDA (muestra + inventario real de la AMC) se prueba
+  // ejecutando los dos módulos en tests/kh13-lifecycles-articulo.test.mjs.
+  const derivacion = /`\$\{m\[1\]\}-\$\{m\[2\]\.padStart\(3, '0'\)}`/g;
+  const enTaxonomia = taxonomia.match(derivacion) || [];
+  const enLifecycle = lifecycles.match(derivacion) || [];
+  assert.equal(enTaxonomia.length, 1, `la derivación canónica debe aparecer UNA vez en el validador (hubo ${enTaxonomia.length})`);
+  assert.equal(enLifecycle.length, 1, `la derivación canónica debe aparecer UNA vez en el lifecycle (hubo ${enLifecycle.length})`);
+  assert.equal(enLifecycle[0], enTaxonomia[0], 'la derivación canónica del lifecycle divergió del validador');
+  // R1/Important-2: en el UPDATE la columna se recalcula, no se borra del payload.
+  assert.match(
+    lifecycles,
+    /data\.clave_canonica\s*=\s*canon[\s\S]{0,400}?beforeUpdate|beforeUpdate[\s\S]{0,1500}?data\.clave_canonica\s*=\s*canon/,
+    'beforeUpdate debe recalcular clave_canonica (no solo beforeCreate)',
+  );
 });
 
 test('VE-01: el índice canónico es crítico en el bootstrap (su fallo no se degrada a warn)', () => {
@@ -234,9 +251,22 @@ test('VE-01: el índice canónico es crítico en el bootstrap (su fallo no se de
     /ddlCriticas[\s\S]{0,200}ux_articulos_editoriales_clave_canonica/,
     'ux_articulos_editoriales_clave_canonica debe estar marcado como DDL crítica',
   );
+  // R1/Important-3: el `throw` ya no se ejecuta EN MEDIO del bucle. La rama crítica registra
+  // el error, ACUMULA el fallo y el arranque se aborta al terminar el recorrido, para que las
+  // demás sentencias de KH-13 se intenten aunque la crítica falle (con el bucle anterior, un
+  // entorno degradado tipo E-13E-19 dejaba sin aplicar los dos uq_revisiones_articulo_* y el
+  // CHECK de relaciones_recurso). Que el aborto ocurre de verdad, que se intentan TODAS y que
+  // la crítica va la última está probado EN EJECUCION en tests/kh13-bootstrap-ddl.test.mjs;
+  // esta guarda fija la forma estática, que es lo que se rompe sin tocar la otra suite.
   assert.match(
     bootstrap,
-    /ddlCriticas\.some[\s\S]{0,400}?strapi\.log\.error[\s\S]{0,200}?throw err;/,
-    'la rama crítica debe registrar el error y abortar el bootstrap (nunca degradar a warn)',
+    /strapi\.log\.error[\s\S]{0,600}?[cC]riticos[\s\S]{0,120}?\.push\(err\)[\s\S]{0,400}?\.length[\s\S]{0,200}?throw err;/,
+    'la rama crítica debe registrar el error, acumularlo y abortar el bootstrap al terminar (nunca degradar a warn)',
+  );
+  // Y el camino no crítico sigue degradando a warn: el fix no puede convertirse en un aborto global.
+  assert.match(
+    bootstrap,
+    /!\w*[cC]ritica\(s\)[\s\S]{0,500}?strapi\.log\.warn/,
+    'las sentencias secundarias deben seguir omitiéndose con warn, sin abortar el arranque',
   );
 });

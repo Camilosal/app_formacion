@@ -48,7 +48,11 @@ if (typeof total === 'number' && total > existentes.length) {
 }
 const plan = planImport({ items, existentes });
 
-console.log(`[kh13-importar] crear=${plan.crear.length} omitir=${plan.omitir.length} conflictos=${plan.conflictos.length}`);
+console.log(`[kh13-importar] crear=${plan.crear.length} omitir=${plan.omitir.length} variantes=${plan.variantes.length} conflictos=${plan.conflictos.length}`);
+// R1/Minor-4: una variante NO se crea (la forma almacenada manda y no se renumera), pero
+// antes era invisible: un lote con `AY-001` sobre la fila `AY-01` reportaba omitir=1 y la
+// desviación respecto de la Matriz no aparecía en ninguna parte. Ahora se lista.
+for (const v of plan.variantes) console.log(`  variante: ${v.clave} → la fila almacenada es ${v.almacenada} (canónica ${v.clave_canonica})`);
 for (const c of plan.conflictos) console.log(`  conflicto: ${c.clave} → ${c.motivo}`);
 
 if (dryRun) {

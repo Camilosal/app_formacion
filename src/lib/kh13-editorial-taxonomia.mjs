@@ -54,7 +54,12 @@ export function validarClaveEditorial(clave, familia) {
   if (familia && clean(familia).toLowerCase() !== famDerivada) {
     return { ok: false, error: `la clave "${c}" no corresponde a la familia "${familia}"` };
   }
-  return { ok: true, clave: c, clave_canonica: `${m[1]}-${m[2].padStart(3, '0')}`, familia: famDerivada };
+  // R1/Minor-1: la derivación canónica existe en UN solo sitio (canonizarClaveEditorial);
+  // repetirla aquí era un segundo `padStart` que podía divergir de la función sin que
+  // nadie lo viera. `canon` no puede ser null: la regex y el prefijo ya validaron arriba.
+  const canon = canonizarClaveEditorial(c);
+  if (!canon) return { ok: false, error: `clave inválida; no se pudo derivar la identidad canónica de "${c}"` };
+  return { ok: true, clave: c, clave_canonica: canon, familia: famDerivada };
 }
 
 export function validarSlugEditorial(slug) {

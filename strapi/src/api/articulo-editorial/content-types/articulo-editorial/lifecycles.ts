@@ -40,16 +40,31 @@ export default {
   },
   async beforeUpdate(event: any) {
     const data = event.params?.data || {};
-    delete data.clave_canonica; // la mantiene este lifecycle; ningún payload la fija
+    const where = event.params?.where;
+    // R1/Important-2: la fila actual se lee SIEMPRE (no solo cuando el payload trae `clave`),
+    // porque la columna canónica se recalcula en toda actualización.
+    const current = where
+      ? await strapi.db.query(UID).findOne({ where, select: ['clave'] })
+      : null;
     // clave es inmutable tras la creación. VE-01: la inmutabilidad se compara en
     // forma canónica — `AY-001` sobre una fila `AY-01` es la MISMA identidad y se
     // acepta como no-op, conservando la forma externa almacenada (nunca renumerar).
     if ('clave' in data) {
-      const current = await strapi.db.query(UID).findOne({ where: event.params.where, select: ['clave'] });
       if (current && canonizarClave(String(data.clave)) !== canonizarClave(String(current.clave))) {
         throwValidation('La clave editorial es inmutable.');
       }
       if (current) data.clave = String(current.clave).trim().toUpperCase();
+    }
+    // R1/Important-2: se RECALCULA en vez de borrar. Un `delete data.clave_canonica` dejaba
+    // la fila con la columna en NULL invisible para el índice único parcial para siempre
+    // (filas anteriores a VE-01, o escritas con knex/SQL crudo): el invariante dependería de
+    // cuántas filas haya hoy, no del código. Si no hay clave legible de ningún lado, el
+    // payload nunca fija la columna (se descarta) y la fila conserva lo que ya tuviera.
+    const canon = canonizarClave(String((current && current.clave) || data.clave || ''));
+    if (canon) {
+      data.clave_canonica = canon;
+    } else {
+      delete data.clave_canonica;
     }
   },
 };

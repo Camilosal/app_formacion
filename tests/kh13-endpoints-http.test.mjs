@@ -18,6 +18,7 @@ import {
   sellarRevision,
 } from '../src/lib/kh13-editorial-core.mjs';
 import { normalizeEditorialRoles } from '../src/lib/kh-governance-core.mjs';
+import { canonizarClaveEditorial } from '../src/lib/kh13-editorial-taxonomia.mjs';
 import { appRoot, entryPath } from './helpers/e2e-isolated-harness.mjs';
 
 /**
@@ -227,8 +228,9 @@ function buildSeedStore() {
   const sello = (clave, numero, titulo, resumen, cuerpo) => sellarRevision({
     clave, numero, titulo, resumen, cuerpo, fuentes: null,
   });
-  return {
-    'articulos-editoriales': [
+  // R1/Minor-2: las filas de artículo viven aparte porque abajo se siembran con su
+  // identidad canónica.
+  const articulos = [
       { id: 1, documentId: 'art-ay101', clave: 'AY-101', familia: 'ayuda', slug: 'articulo-vigente', titulo: 'Artículo vigente', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
       { id: 2, documentId: 'art-ay102', clave: 'AY-102', familia: 'ayuda', slug: 'articulo-borrador', titulo: 'Artículo en borrador', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
       { id: 3, documentId: 'art-ay103', clave: 'AY-103', familia: 'ayuda', slug: 'articulo-no-vigente', titulo: 'Artículo publicado sin vigencia', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
@@ -239,7 +241,18 @@ function buildSeedStore() {
       { id: 8, documentId: 'art-ay108', clave: 'AY-108', familia: 'ayuda', slug: 'articulo-promocion-falla', titulo: 'Artículo para rollback de promoción', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
       { id: 9, documentId: 'art-ay109', clave: 'AY-109', familia: 'ayuda', slug: 'articulo-autoaprobacion', titulo: 'Artículo autoría del revisor', idioma: 'es', propietario: 'revisor', estado_documento: 'activo' },
       { id: 10, documentId: 'art-ins001', clave: 'INS-001', familia: 'institucional', slug: 'manifiesto', titulo: 'Manifiesto', idioma: 'es', propietario: 'superadmin', estado_documento: 'activo' },
-    ],
+      // R1/Minor-2: una fila escrita en la grafía de DOS dígitos que usa la Matriz Maestra.
+      // Su identidad canónica (AY-042) es la que siembra arriba el map, así que el fallback
+      // canónico de las rutas tiene contra qué correr.
+      { id: 11, documentId: 'art-ay42', clave: 'AY-42', familia: 'ayuda', slug: 'articulo-amc-dos-digitos', titulo: 'Artículo AMC de dos dígitos', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
+  ];
+  return {
+    // R1/Minor-2: `clave_canonica` la escribe la MISMA función de producción
+    // (src/lib/kh13-editorial-taxonomia.mjs), no un literal de la prueba. Sin esta columna
+    // el falso Strapi nunca podía responder al fallback canónico de las rutas
+    // (src/pages/api/operacion/editorial/articulos/[clave].ts:12-15) y ese camino
+    // no lo ejecutaba ningún test.
+    'articulos-editoriales': articulos.map((a) => ({ ...a, clave_canonica: canonizarClaveEditorial(a.clave) })),
     'revisiones-articulo': [
       { id: 101, documentId: 'rev-ay101-1', articulo_document_id: 'art-ay101', numero: 1, titulo: 'Artículo vigente', resumen: 'Resumen público', cuerpo: cuerpoVigente, estado: 'publicada', es_vigente: true, digest: sello('AY-101', 1, 'Artículo vigente', 'Resumen público', cuerpoVigente), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: 'Publicación inicial', lock_version: 4 },
       { id: 102, documentId: 'rev-ay102-1', articulo_document_id: 'art-ay102', numero: 1, titulo: 'Artículo en borrador', resumen: null, cuerpo: '<p>Borrador sin publicar.</p>', estado: 'borrador', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
@@ -290,6 +303,9 @@ describe(
       //   siendo 500; es la guarda de que F1 no degrada otros errores a 409.
       revisionDuplicateNumeroTimes: 0,
       revisionCreateBoomTimes: 0,
+      // R1/Minor-3: 500 SIN firma en el POST de artículos. Sirve de contraprueba de que la
+      // traducción a 409 no se tragó cualquier error (mismo criterio que revisionCreateBoom).
+      articuloCreateBoomTimes: 0,
     };
     /** Todas las respuestas observadas por la suite, para el invariante no-store. */
     let observedResponses = 0;
@@ -489,9 +505,41 @@ describe(
             return send(500, { error: { message: 'bitácora simulada indisponible' } });
           }
           if (col === 'articulos-editoriales') {
+            if (faults.articuloCreateBoomTimes > 0) {
+              faults.articuloCreateBoomTimes -= 1;
+              return send(500, {
+                data: null,
+                error: { status: 500, name: 'InternalServerError', message: 'Internal Server Error' },
+              });
+            }
             const clave = String(data.clave || '').toUpperCase();
+            // R1/Minor-2 y R1/Minor-3: el falso reproduce los DOS índices UNIQUE de identidad de
+            // strapi/src/index.ts:69-77 (ux_articulos_editoriales_clave y
+            // ux_articulos_editoriales_clave_canonica) con la firma textual de PostgreSQL, que
+            // es lo que src/lib/strapi.ts:111-113 mete dentro del Error y lo que la ruta sabe
+            // traducir. Se responde 500 y no 400 porque así lo midió el laboratorio: Strapi
+            // redacta el error de PG en un 500 (ver el comentario de la ruta de revisiones).
+            // Sin esto, el choque canónico de `POST /articulos` no lo ejecutaba ninguna prueba.
+            const canon = String(data.clave_canonica || canonizarClaveEditorial(clave) || '').toUpperCase();
             if (list.some((a) => String(a.clave).toUpperCase() === clave)) {
-              return send(400, { error: { message: `clave duplicada ${clave} (unique)` } });
+              return send(500, {
+                data: null,
+                error: {
+                  status: 500,
+                  name: 'InternalServerError',
+                  message: 'duplicate key value violates unique constraint "ux_articulos_editoriales_clave"',
+                },
+              });
+            }
+            if (canon && list.some((a) => String(a.clave_canonica || canonizarClaveEditorial(a.clave)).toUpperCase() === canon)) {
+              return send(500, {
+                data: null,
+                error: {
+                  status: 500,
+                  name: 'InternalServerError',
+                  message: 'duplicate key value violates unique constraint "ux_articulos_editoriales_clave_canonica"',
+                },
+              });
             }
             if (!data.slug) data.slug = slugify(data.titulo);
           }
@@ -1581,6 +1629,112 @@ describe(
         method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar tras restaurar', lock_version: antes.lock_version },
       });
       assert.equal(reSello.status, 200, 'restaurado el contenido, la verificación pasa');
+    });
+
+    // R1/Minor-2 — el buscador canónico de las rutas (la segunda vuelta del `strapiFetch` por
+    // `clave_canonica`) no lo ejecutaba NINGÚN test: todas las claves sembradas eran de tres
+    // dígitos y el falso no traía la columna. Se siembra arriba con la función de producción y
+    // se pide la variante de tres dígitos de una fila guardada en forma de dos.
+    test('R1/Minor-2: la variante de tres dígitos de una fila AMC resuelve en la MISMA identidad', async () => {
+      const semilla = store['articulos-editoriales'].find((a) => a.clave === 'AY-42');
+      assert.equal(semilla.clave_canonica, 'AY-042', 'el falso siembra la canónica con canonizarClaveEditorial');
+      const antes = store['articulos-editoriales'].length;
+
+      // (1) GET /articulos/AY-042 → 200 (no 404) sobre la fila `AY-42`.
+      const detalle = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+      assert.equal(detalle.status, 200, `la variante canónica no puede ser 404: ${JSON.stringify(detalle.data)}`);
+      assert.equal(detalle.data.ok, true);
+      assert.equal(detalle.data.data.documentId, 'art-ay42', 'es la misma fila, no una segunda');
+      assert.equal(detalle.data.data.clave, 'AY-42', 'y se sirve la forma externa almacenada (prohibido renumerar)');
+
+      // (2) POST /articulos/AY-042/revisiones → 201 colgado de esa misma fila.
+      const rev = await call('flag-off', OP.nuevaRevision('AY-042'), {
+        method: 'POST', user: 'autor_productor',
+        body: { titulo: 'Revisión pedida por variante', cuerpo: '<p>Riego al amanecer.</p>' },
+      });
+      assert.equal(rev.status, 201, `la variante no puede fallar: ${JSON.stringify(rev.data)}`);
+      assert.equal(rev.data.data.articulo_document_id, 'art-ay42', 'la revisión cuelga de la identidad existente');
+      assert.equal(rev.data.data.numero, 1, 'y arranca la serie de ESA fila');
+      assert.equal(store['articulos-editoriales'].length, antes, 'no se duplicó el documento');
+      assert.equal(
+        store['articulos-editoriales'].filter((a) => a.clave_canonica === 'AY-042').length,
+        1,
+        'una identidad canónica, una fila',
+      );
+
+      // R1/Important-1 — la bitácora NO conserva la grafía del llamante: `AY-001` sobre la fila
+      // `AY-01` escribía `recurso_slug: 'AY-001'` y `event_key: kh13:AY-001:…`, o sea dos
+      // identidades del mismo documento en el registro auditable.
+      const bitacora = store['registros-editoriales'].filter((r) => r.accion === 'creacion_revision');
+      const deLaFila = bitacora.filter((r) => r.recurso_slug === 'AY-42');
+      assert.equal(deLaFila.length, 1, 'la creacion_revision se auditora bajo la forma almacenada');
+      assert.ok(deLaFila[0].event_key.startsWith('kh13:AY-42:'), 'el event_key también usa la forma almacenada');
+      assert.ok(
+        !bitacora.some((r) => r.recurso_slug === 'AY-042'),
+        'ninguna entrada de bitácora conserva la grafía que tecleó el cliente',
+      );
+
+      // El detalle por la variante sigue viendo la revisión recién creada.
+      const detalleDespues = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+      assert.equal(detalleDespues.status, 200);
+      assert.equal(detalleDespues.data.data.revisiones.length, 1);
+    });
+
+    // R1/Minor-3 — el choque canónico del POST de artículos era un 500 opaco. El repositorio ya
+    // sabía traducir la firma de duplicado a 409 en la ruta de revisiones; ahora también aquí.
+    test('R1/Minor-3: crear la variante de una identidad existente es 409 identificable, no 500', async () => {
+      const antes = store['articulos-editoriales'].length;
+
+      const variante = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Desdoblamiento evitado' },
+      });
+      assert.equal(variante.status, 409, `el choque canónico debía ser 409, llegó ${variante.status}: ${JSON.stringify(variante.data)}`);
+      assert.equal(variante.data.ok, false);
+      assert.equal(variante.data.code, 'conflicto_identidad_canonica');
+      assert.match(variante.data.error, /AY-042/, 'el 409 nombra la identidad en conflicto');
+      assert.ok(
+        !/duplicate key|ux_articulos_editoriales/i.test(variante.data.error),
+        'el texto crudo de PostgreSQL no se filtra al cliente',
+      );
+
+      // La grafía exacta choca contra el otro índice y sale por la misma puerta.
+      const exacta = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-42', familia: 'ayuda', titulo: 'Repetida literal' },
+      });
+      assert.equal(exacta.status, 409, `duplicado exacto debía ser 409, llegó ${exacta.status}`);
+      assert.equal(exacta.data.code, 'conflicto_identidad_canonica');
+
+      assert.equal(store['articulos-editoriales'].length, antes, 'ningún 409 deja fila escrita');
+      assert.equal(
+        store['articulos-editoriales'].filter((a) => a.clave_canonica === 'AY-042').length,
+        1,
+        'y la identidad sigue teniendo una sola fila',
+      );
+
+      // Un fallo SIN firma sigue siendo 500: no se degradó cualquier error a conflicto
+      // (el mismo criterio que E-16b en la ruta de revisiones).
+      faults.articuloCreateBoomTimes = 1;
+      try {
+        const caido = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'CF-42', familia: 'politica', titulo: 'Strapi caído' },
+        });
+        assert.equal(caido.status, 500, `un 500 sin firma debe seguir siendo 500, llegó ${caido.status}`);
+        assert.equal(caido.data.ok, false);
+        assert.equal(caido.data.code, undefined, 'sin firma no hay code de conflicto');
+      } finally {
+        faults.articuloCreateBoomTimes = 0;
+      }
+      assert.equal(articuloDeClave('CF-42'), null, 'y el 500 tampoco dejó fila escrita');
+
+      const nueva = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'GLO-77', familia: 'glosario', titulo: 'Identidad nueva' },
+      });
+      assert.equal(nueva.status, 201, 'crear una identidad nueva no puede confundirse con un conflicto');
+      assert.equal(nueva.data.data.clave_canonica, 'GLO-077', 'la ruta siembra la identidad canónica al crear');
     });
 
     test('E-18 invariante transversal: toda respuesta observada llevó Cache-Control: no-store', () => {

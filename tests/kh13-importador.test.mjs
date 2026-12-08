@@ -40,12 +40,44 @@ test('planImport: duplicados dentro del mismo lote no se crean dos veces', () =>
 // VE-01 (KH-13.1-R1): `AY-01` y `AY-001` son la misma identidad canónica. La
 // comparación con lo existente y entre el propio lote se hace en forma canónica,
 // de modo que las variantes COLISIONAN en vez de coexistir como dos documentos.
-test('VE-01: variante externa de una identidad existente se omite, no se duplica', () => {
+// R1/Minor-4: la variante contra una fila existente ya no se omite en silencio —
+// sale al cubo `variantes`. La decisión (no crear) es la misma; lo que cambia es
+// que la desviación de la Matriz es visible.
+test('VE-01: variante externa de una identidad existente no se duplica y se reporta como variante', () => {
   const existentes = [{ clave: 'AY-001', estado_documento: 'activo' }];
   const plan = planImport({ items: [{ clave: 'AY-01', familia: 'ayuda', titulo: 'misma identidad' }], existentes });
   assert.equal(plan.crear.length, 0, 'AY-01 no puede crear un segundo documento junto a AY-001');
-  assert.equal(plan.omitir.length, 1);
-  assert.equal(plan.omitir[0].clave, 'AY-001', 'se conserva la forma externa ya almacenada');
+  assert.equal(plan.variantes.length, 1, 'la desviación de grafía queda en su propio cubo');
+  assert.equal(plan.variantes[0].clave, 'AY-01', 'se reporta la grafía del lote');
+  assert.equal(plan.variantes[0].almacenada, 'AY-001', 'y la forma externa almacenada, que no se renumera');
+  assert.equal(plan.variantes[0].clave_canonica, 'AY-001', 'con la identidad canónica compartida a la vista');
+  assert.equal(plan.omitir.length, 0, 'ya no se confunde con un omitido ordinario');
+  assert.equal(plan.conflictos.length, 0, 'no es un conflicto de inventario: la fila existente manda');
+});
+
+test('VE-01: R1/Minor-4 todo ítem del lote cae en exactamente un cubo', () => {
+  const plan = planImport({
+    items: [
+      { clave: 'AY-01', familia: 'ayuda', titulo: 'existente con otra grafía' },
+      { clave: 'AY-02', familia: 'ayuda', titulo: 'nuevo' },
+      { clave: 'GLO-05', familia: 'glosario', titulo: 'idéntico al existente' },
+      { clave: 'AY-002', familia: 'ayuda', titulo: 'variante dentro del lote' },
+      { clave: 'AY-1', familia: 'ayuda', titulo: 'malformado' },
+    ],
+    existentes: [{ clave: 'AY-001' }, { clave: 'GLO-05' }],
+  });
+  assert.deepEqual(
+    [plan.crear.length, plan.omitir.length, plan.variantes.length, plan.conflictos.length],
+    [1, 1, 1, 2],
+    'los cinco ítems se reparten sin que ninguno se pierda ni se cuente dos veces',
+  );
+  assert.equal(plan.crear[0].clave, 'AY-02');
+  assert.equal(plan.crear[0].clave_canonica, 'AY-002');
+  assert.equal(plan.omitir[0].clave, 'GLO-05');
+  assert.equal(plan.variantes[0].clave, 'AY-01', 'variante contra fila existente → variantes');
+  assert.equal(plan.variantes[0].almacenada, 'AY-001');
+  assert.ok(plan.conflictos.some((c) => c.clave === 'AY-002' && /can[oó]nica/.test(c.motivo)), 'variante dentro del lote → conflicto');
+  assert.ok(plan.conflictos.some((c) => c.clave === 'AY-1' && /PREFIJO/.test(c.motivo)), 'la malformada se nombra con su motivo');
 });
 
 test('VE-01: dos variantes en el mismo lote es conflicto de inventario', () => {
