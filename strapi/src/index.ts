@@ -81,6 +81,29 @@ export default {
       `CREATE UNIQUE INDEX IF NOT EXISTS uq_revisiones_articulo_unica_vigente
        ON revisiones_articulo (articulo_document_id)
        WHERE es_vigente = true AND articulo_document_id IS NOT NULL`,
+      // T02 (KH-13.1-R1): trigger de inmutabilidad a nivel de base de datos.
+      // Las revisiones publicadas o aprobadas con sello son inmutables incluso por SQL crudo.
+      // El trigger rechaza UPDATE/DELETE con un RAISE EXCEPTION que knex traduce a error.
+      `CREATE OR REPLACE FUNCTION fn_revision_inmutable_guard() RETURNS TRIGGER AS $$
+       BEGIN
+         IF TG_OP = 'UPDATE' THEN
+           IF (OLD.estado = 'publicada') OR (OLD.estado = 'aprobada' AND OLD.digest IS NOT NULL AND OLD.digest <> '') THEN
+             IF NEW.estado IS DISTINCT FROM OLD.estado OR NEW.cuerpo IS DISTINCT FROM OLD.cuerpo OR NEW.titulo IS DISTINCT FROM OLD.titulo OR NEW.resumen IS DISTINCT FROM OLD.resumen OR NEW.fuentes_json IS DISTINCT FROM OLD.fuentes_json THEN
+               RAISE EXCEPTION 'Las revisiones publicadas/aprobadas con digest son inmutables (estado: %, digest: %)', OLD.estado, OLD.digest;
+             END IF;
+           END IF;
+         ELSIF TG_OP = 'DELETE' THEN
+           IF (OLD.estado = 'publicada') OR (OLD.estado = 'aprobada' AND OLD.digest IS NOT NULL AND OLD.digest <> '') THEN
+             RAISE EXCEPTION 'Las revisiones publicadas/aprobadas con digest son inmutables (estado: %, digest: %)', OLD.estado, OLD.digest;
+           END IF;
+         END IF;
+         RETURN COALESCE(NEW, OLD);
+       END;
+       $$ LANGUAGE plpgsql`,
+      `DROP TRIGGER IF EXISTS trg_revision_inmutable_guard ON revisiones_articulo`,
+      `CREATE TRIGGER trg_revision_inmutable_guard
+       BEFORE UPDATE OR DELETE ON revisiones_articulo
+       FOR EACH ROW EXECUTE FUNCTION fn_revision_inmutable_guard()`,
       `DO $$
        BEGIN
          ALTER TABLE relaciones_recurso
