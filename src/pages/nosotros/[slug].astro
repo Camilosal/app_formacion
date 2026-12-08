@@ -42,12 +42,16 @@ if (publicEnabled && slug) {
 }
 
 const publicada = Boolean(revision && !error);
-if (!publicada && !estatica) {
-  return Astro.redirect('/nosotros');
+// Sin revisión vigente y sin catálogo estático no hay nada que servir. El 302 al índice era un soft
+// 404: contradecía a /api/public/articulos/institucional/<slug>, que ya responde 404. Mismo contrato
+// que /ayuda/<slug> (d2bf36a): 404 cuando no existe, y también cuando el documento fue retirado.
+const sinContenido = !publicada && !estatica;
+if (sinContenido || error === 'no_encontrado') {
+  Astro.response.status = 404;
 }
 
-const titulo = publicada ? revision.titulo || articulo.titulo : estatica!.titulo;
-const identificador = publicada ? articulo.clave || estatica?.id : estatica!.id;
+const titulo = publicada ? revision.titulo || articulo.titulo : estatica?.titulo || 'Página no encontrada';
+const identificador = publicada ? articulo.clave || estatica?.id : estatica?.id || '';
 ---
 
 <PortalLayout title={`${titulo} — Nosotros`}>
@@ -59,7 +63,9 @@ const identificador = publicada ? articulo.clave || estatica?.id : estatica!.id;
     </nav>
 
     <header>
-      <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{identificador}</p>
+      {identificador && (
+        <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{identificador}</p>
+      )}
       <h1 class="ui-title">{titulo}</h1>
       {publicada && revision.resumen && (
         <p class="mt-2 text-lg text-[var(--color-text-muted)]">{revision.resumen}</p>
@@ -86,18 +92,27 @@ const identificador = publicada ? articulo.clave || estatica?.id : estatica!.id;
 
     {publicada && !error && <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />}
 
-    {!publicada && (
+    {sinContenido && (
       <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <p class="text-[var(--color-text)]">{estatica!.mensaje}</p>
+        <h2 class="ui-card-title">Página no encontrada</h2>
+        <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+          Esta página institucional no existe o fue retirada del sitio.
+        </p>
+      </div>
+    )}
+
+    {!publicada && estatica && (
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <p class="text-[var(--color-text)]">{estatica.mensaje}</p>
         <dl class="mt-4 space-y-2 text-sm">
           <div class="flex gap-2">
             <dt class="font-medium text-[var(--color-text-muted)]">Fuente:</dt>
-            <dd class="text-[var(--color-text)]">{estatica!.fuente}</dd>
+            <dd class="text-[var(--color-text)]">{estatica.fuente}</dd>
           </div>
           <div class="flex gap-2">
             <dt class="font-medium text-[var(--color-text-muted)]">Fase:</dt>
             <dd>
-              {estatica!.fase === 'L0' ? (
+                            {estatica.fase === 'L0' ? (
                 <span class="rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-2 py-0.5 text-[var(--color-success,green)]">Núcleo base</span>
               ) : (
                 <span class="rounded bg-[var(--color-warning-soft)] px-2 py-0.5 text-[var(--color-warning)]">En preparación</span>
@@ -108,7 +123,7 @@ const identificador = publicada ? articulo.clave || estatica?.id : estatica!.id;
       </div>
     )}
 
-    {!publicada && error !== 'integridad_no_verificable' && (
+    {!publicada && estatica && error !== 'integridad_no_verificable' && (
       <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
         <p class="font-semibold">Contenido en desarrollo editorial</p>
         <p class="mt-1">

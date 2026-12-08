@@ -145,16 +145,25 @@ saliente desde `archivada` — sin tocar los avances legítimos `aprobada → pu
 
 En la base de producción no existía ninguna fila `archivada` al aplicar (0 de 169), así que el cambio de
 trigger no requirió migración de datos. Strapi re-instala la función en cada arranque (`CREATE OR REPLACE
-FUNCTION`), por lo que la guarda entró viva con el reinicio del contenedor.
+FUNCTION`), por lo que la guarda entra viva con el reinicio del contenedor; la verificación sobre la base
+real, con cada probe dentro de una transacción revertida, está registrada en [GATE](GATE-KH-13-EVIDENCIAS.md)
+como E-13E-39.
 
 ## Pruebas
 
-**Suite completa (merged `main`):** 674 pruebas — 669 pasan, 0 fallan, 5 canceladas. Las canceladas
-son las cuatro suites Playwright (`e2e-portal-ux`, `e2e-studio`, `kh11-r1-adenda`, `kh12-routes`) y
+**Suite completa (línea base del merged `main`):** 674 pruebas — 669 pasan, 0 fallan, 5 canceladas. Las
+canceladas son las cuatro suites Playwright (`e2e-portal-ux`, `e2e-studio`, `kh11-r1-adenda`,
+`kh12-routes`) y
 fallan en el hook de arranque por `Failed to create a ProcessSingleton for your profile directory`:
 otro Chromium del entorno mantiene el perfil bloqueado. Misma firma que la línea base previa al
 merge; no es regresión de código.
-**Subconjunto KH-13:** 278 pruebas sobre el árbol mergeado.
+
+**Suite completa (árbol con el residual del trigger cerrado y la superficie pública corregida,
+`f772baa`):** 689 pruebas — 682 pasan, 0 fallan, 7 canceladas. Las dos canceladas adicionales son
+suites Playwright agregadas en paralelo para HU-14-02, con la misma firma de perfil bloqueado; ninguna
+cancelación proviene del código de este incremento.
+**Subconjunto KH-13:** 316 pruebas sobre el árbol actual (278 en la línea base del merge; +1 del guard
+T02-R del trigger y +6 del contrato de canónicas del sitemap).
 **Build:** correcto (`astro build`, salida `server`).
 
 ## Recomendación

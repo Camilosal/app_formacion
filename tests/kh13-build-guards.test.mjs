@@ -683,3 +683,26 @@ test('T02-R: una revisión archivada conserva contenido congelado y estado termi
     'desde archivada no hay avance de estado permitido: el flujo la declara terminal',
   );
 });
+
+// Cuatro familias, una sola respuesta ante lo que no existe. Con `output: 'server'` un
+// Astro.redirect en el camino de no-encontrado produce un soft 404: el rastreador registra la URL
+// como viva y la página contradice a /api/public/articulos/<familia>/<slug>, que ya responde 404.
+// MEDIDO antes de esta guarda: /nosotros/no-existe, /ayuda/glosario/no-existe y
+// /confianza/no-existe respondían 302; /ayuda/no-existe ya daba 404 (d2bf36a).
+test('las cuatro páginas de detalle editorial fijan 404 en vez de redirigir al índice', () => {
+  const detalle = [
+    'src/pages/ayuda/[slug].astro',
+    'src/pages/nosotros/[slug].astro',
+    'src/pages/ayuda/glosario/[slug].astro',
+    'src/pages/confianza/[slug].astro',
+  ];
+  for (const rel of detalle) {
+    const src = read(rel);
+    assert.doesNotMatch(
+      src,
+      /return Astro\.redirect\(['"]\/(ayuda\/glosario|ayuda|nosotros|confianza)['"]\)/,
+      `${rel} sigue redirigiendo al índice cuando no hay nada que servir`,
+    );
+    assert.match(src, /Astro\.response\.status = 404/, `${rel} debe responder 404 explícito`);
+  }
+});

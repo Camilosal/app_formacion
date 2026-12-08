@@ -44,12 +44,15 @@ if (publicEnabled && slug) {
 }
 
 const publicada = Boolean(revision && !error);
-if (!publicada && !estatico) {
-  return Astro.redirect('/ayuda/glosario');
+// Mismo contrato que /ayuda/<slug> y /nosotros/<slug>: sin revisión vigente y sin entrada estática no
+// hay nada que servir, y un 302 al índice es un soft 404 frente a /api/public/articulos/glosario/...
+const sinContenido = !publicada && !estatico;
+if (sinContenido || error === 'no_encontrado') {
+  Astro.response.status = 404;
 }
 
-const termino = publicada ? revision.titulo || articulo.titulo : estatico!.termino;
-const identificador = publicada ? articulo.clave || estatico?.id : estatico!.id;
+const termino = publicada ? revision.titulo || articulo.titulo : estatico?.termino || 'Término no encontrado';
+const identificador = publicada ? articulo.clave || estatico?.id : estatico?.id || '';
 ---
 
 <PortalLayout title={`${termino} — Glosario`}>
@@ -64,9 +67,11 @@ const identificador = publicada ? articulo.clave || estatico?.id : estatico!.id;
 
     <article class="space-y-6">
       <header>
-        <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
-          {identificador}{!publicada && estatico ? ` · ${estatico.fase}` : ''}
-        </p>
+        {identificador && (
+          <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+            {identificador}{!publicada && estatico ? ` · ${estatico.fase}` : ''}
+          </p>
+        )}
         <h1 class="ui-title">{termino}</h1>
         {publicada && revision.resumen && (
           <p class="mt-2 text-[var(--color-text-muted)]">{revision.resumen}</p>
@@ -88,23 +93,29 @@ const identificador = publicada ? articulo.clave || estatico?.id : estatico!.id;
 
       <section>
         <h2 class="ui-section-title mb-2">Definición</h2>
-        {publicada ? (
+        {publicada && (
           <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />
-        ) : (
-          <p class="text-[var(--color-text)]">{estatico!.definicion}</p>
+        )}
+        {!publicada && estatico && (
+          <p class="text-[var(--color-text)]">{estatico.definicion}</p>
+        )}
+        {sinContenido && (
+          <p class="text-[var(--color-text-muted)]">
+            Este término no existe en el glosario. Puede que aún no se publique o que se haya retirado.
+          </p>
         )}
       </section>
 
-      {!publicada && (
+      {!publicada && estatico && (
         <>
           <section>
             <h2 class="ui-card-title mb-2">Fuente y criterio de revisión</h2>
-            <p class="text-sm text-[var(--color-text-muted)]">{estatico!.fuente}</p>
+            <p class="text-sm text-[var(--color-text-muted)]">{estatico.fuente}</p>
           </section>
 
           <section>
             <h2 class="ui-card-title mb-2">Relaciones</h2>
-            <p class="text-sm text-[var(--color-text-muted)]">{estatico!.relacion}</p>
+            <p class="text-sm text-[var(--color-text-muted)]">{estatico.relacion}</p>
           </section>
 
           <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">

@@ -46,8 +46,12 @@ if (publicEnabled && sv.ok) {
 const politica = findPoliticaBySlug(slug) || (articulo?.clave ? findPolitica(articulo.clave) : undefined);
 const publicada = Boolean(revision && !error);
 
-if (!publicada && !politica) {
-  return Astro.redirect('/confianza');
+// Sin revisión vigente y sin política del catálogo no hay nada que servir: 404 explícito, el mismo
+// contrato que /ayuda/<slug>, /nosotros/<slug> y /api/public/articulos/politica/<slug>. El 302 al
+// índice era un soft 404 que el rastreador registra como página existente.
+const sinContenido = !publicada && !politica;
+if (sinContenido || error === 'no_encontrado') {
+  Astro.response.status = 404;
 }
 
 function clasificacionTexto(clasificacion?: string): string {
@@ -58,7 +62,7 @@ function clasificacionTexto(clasificacion?: string): string {
   }
 }
 
-const titulo = publicada ? revision.titulo || articulo.titulo : politica!.titulo;
+const titulo = publicada ? revision.titulo || articulo.titulo : politica?.titulo || 'Política no encontrada';
 const parrafos = !publicada && politica ? String(politica.contenido).split('\n\n') : [];
 const trazabilidad = politica?.trazabilidadMCN ?? [];
 const conceptos = politica?.conceptosPol ?? [];
@@ -76,17 +80,18 @@ const conceptos = politica?.conceptosPol ?? [];
           {politica?.id && (
             <span class="font-mono rounded bg-[var(--color-surface-muted)] px-2 py-1">{politica.id}</span>
           )}
-          {publicada ? (
+          {publicada && (
             <>
               <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión {revision.numero}</span>
               <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
                 Publicada: {String(revision.publicada_at || revision.createdAt || '').slice(0, 10)}
               </span>
             </>
-          ) : (
+          )}
+          {!publicada && politica && (
             <>
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">v{politica!.version}</span>
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Autorizada: {politica!.autorizadaEn}</span>
+              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">v{politica.version}</span>
+              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Autorizada: {politica.autorizadaEn}</span>
             </>
           )}
           {politica?.responsablePropuesto && (
