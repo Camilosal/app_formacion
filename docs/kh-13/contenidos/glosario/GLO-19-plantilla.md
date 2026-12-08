@@ -38,7 +38,7 @@ Una plantilla de registro de gastos para un proyecto productivo incluye columnas
 
 - [Curso](/glosario/curso/) (GLO-17)
 - [Guía](/glosario/guia/) (GLO-18)
-- [Recurso de conocimiento](/glosario/recurso-conocimiento/) (GLO-01)
+- [Recurso de conocimiento](/glosario/recurso-de-conocimiento/) (GLO-01)
 
 ## Nota sobre taxonomía
 

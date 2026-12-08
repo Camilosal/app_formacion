@@ -35,5 +35,5 @@ Sin cuenta puedes:
 
 ## Enlaces relacionados
 
-- [Crear cuenta](/ayuda/crear-cuenta/) (AY-04)
+- [Crear cuenta](/ayuda/crear-cuenta-iniciar-sesion/) (AY-04)
 - [Qué es el portal](/ayuda/que-es-el-portal/) (AY-01)

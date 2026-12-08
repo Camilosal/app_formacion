@@ -39,4 +39,4 @@ En la ficha del recurso, si el historial de versiones está disponible, verás:
 ## Enlaces relacionados
 
 - [Comprender vigencia y licencias](/ayuda/comprender-vigencia-y-licencias/) (AY-15)
-- [Descargar y acceder](/ayuda/descargar-y-acceder-a-recursos/) (AY-14)
+- [Descargar y acceder](/ayuda/descargar-acceder-recurso/) (AY-14)

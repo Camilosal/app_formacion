@@ -44,4 +44,4 @@ La plantilla tiene una licencia que indica cómo puedes usarla. Consulta [Compre
 ## Enlaces relacionados
 
 - [Tipos de recursos](/ayuda/tipos-de-recursos/) (AY-02)
-- [Descargar y acceder a recursos](/ayuda/descargar-y-acceder-a-recursos/) (AY-14)
+- [Descargar y acceder a recursos](/ayuda/descargar-acceder-recurso/) (AY-14)

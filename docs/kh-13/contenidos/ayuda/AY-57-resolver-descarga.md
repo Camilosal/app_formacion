@@ -46,5 +46,5 @@ No puedes descargar un recurso o el archivo descargado no se abre.
 
 ## Enlaces relacionados
 
-- [Descargar y acceder a recursos](/ayuda/descargar-y-acceder-a-recursos/) (AY-14)
+- [Descargar y acceder a recursos](/ayuda/descargar-acceder-recurso/) (AY-14)
 - [Contactar soporte](/ayuda/contactar-soporte/) (AY-35)
