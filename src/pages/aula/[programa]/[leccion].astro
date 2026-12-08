@@ -309,7 +309,7 @@ const aulaDraftKey = buildAulaDraftKey({
             >
               <span>Temario</span>
               <span class="rounded-full bg-[var(--color-surface-raised)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-brand)]">
-                {matricula ? `${matricula.progreso_pct ?? 0}%` : `${modulos.length} mód.`}
+                {matricula ? (matricula.progreso_pct != null ? `${matricula.progreso_pct}%` : 'Sin registrar') : `${modulos.length} mód.`}
               </span>
             </button>
             <span
@@ -340,6 +340,37 @@ const aulaDraftKey = buildAulaDraftKey({
                 Copiloto de estudio
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {matricula && (
+        <div class="ui-card px-4 py-3 space-y-2" aria-label="Desglose de progreso de la lección">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Tu avance en esta lección</p>
+          <div class="grid grid-cols-3 gap-3 text-xs">
+            <div class="rounded-lg bg-[var(--color-surface-muted)] p-2.5">
+              <p class="font-semibold text-[var(--color-text-muted)]">Aprendizaje</p>
+              <p class="text-base font-bold text-[var(--color-text)] mt-0.5">
+                {savedQuizScore !== null ? `${savedQuizScore}/100` : '—'}
+              </p>
+              <p class="text-[10px] text-[var(--color-text-muted)]">{savedQuizScore !== null ? 'pts evaluados' : 'Sin evaluar'}</p>
+            </div>
+            <div class="rounded-lg bg-[var(--color-surface-muted)] p-2.5">
+              <p class="font-semibold text-[var(--color-text-muted)]">Ejecución</p>
+              <p class="text-base font-bold text-[var(--color-text)] mt-0.5">
+                {savedChecklist.size > 0 ? `${savedChecklist.size}/${est.reto.pasos?.length || '?'}` : '—'}
+              </p>
+              <p class="text-[10px] text-[var(--color-text-muted)]">{savedChecklist.size > 0 ? 'pasos completados' : 'Sin iniciar'}</p>
+            </div>
+            <div class="rounded-lg bg-[var(--color-surface-muted)] p-2.5">
+              <p class="font-semibold text-[var(--color-text-muted)]">Verificación</p>
+              <p class="text-base font-bold text-[var(--color-text)] mt-0.5">
+                {entregaActual?.estado_revision === 'aprobada' ? '1/1' : entregaActual ? '0/1' : '—'}
+              </p>
+              <p class="text-[10px] text-[var(--color-text-muted)]">
+                {entregaActual?.estado_revision === 'aprobada' ? 'Aprobada' : entregaActual ? 'En revisión' : 'Sin entrega'}
+              </p>
+            </div>
           </div>
         </div>
       )}

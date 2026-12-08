@@ -25,7 +25,8 @@ const {
   completadasSet,
   inDrawer = false,
 } = Astro.props;
-const progreso = progresoPct ?? 0;
+// Estado desconocido no es 0: si no hay dato, mostrar "Sin registrar" en vez de 0%.
+const progreso = progresoPct ?? null;
 ---
 <div class="space-y-1.5">
   <a href={`/p/${publicProgramaSlug}`} class="text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] block">
@@ -37,7 +38,7 @@ const progreso = progresoPct ?? 0;
     </a>
   )}
 </div>
-{progresoPct !== null && (
+{progresoPct !== null && progreso !== null && (
   <div class="ui-card p-3.5">
     <div class="flex items-center justify-between text-xs text-[var(--color-text-muted)] mb-1.5">
       <span>Tu progreso</span>
