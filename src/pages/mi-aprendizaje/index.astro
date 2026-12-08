@@ -40,6 +40,7 @@ let legacyExtraMatriculas: Array<Record<string, any>> = [];
 let userCollections: Array<Record<string, any>> = [];
 let qrByMatriculaCode = new Map<string, string>();
 let firstLessonByProgSlug = new Map<string, string>();
+let nextLessonByProgSlug = new Map<string, string>();
 let pendingTasks: Array<Record<string, any>> = [];
 let pulsoSemanal = computeSustainableWeeklyPulse({});
 let insigniasCount = 0;
@@ -147,13 +148,35 @@ try {
     entregas: allEntregas,
     proyectos: rawProyectos,
   });
+
+  // Construir mapa de siguiente lección no completada por programa
+  for (const m of mRes.data || []) {
+    const progSlug = m.programa?.slug;
+    if (!progSlug || nextLessonByProgSlug.has(progSlug)) continue;
+    const modulos = Array.isArray(m.programa?.modulos) ? m.programa.modulos : [];
+    const completadas = new Set<string>(
+      (Array.isArray(m.progresos) ? m.progresos : [])
+        .filter((p: any) => p.estado === 'completada' && p.leccion?.documentId)
+        .map((p: any) => p.leccion.documentId),
+    );
+    for (const mod of modulos) {
+      const lecciones = Array.isArray(mod.lecciones) ? mod.lecciones : [];
+      for (const lec of lecciones) {
+        if (lec.documentId && !completadas.has(lec.documentId) && lec.slug) {
+          nextLessonByProgSlug.set(progSlug, lec.slug);
+          break;
+        }
+      }
+      if (nextLessonByProgSlug.has(progSlug)) break;
+    }
+  }
 } catch {
   // graceful fallback
 }
 
 const activeGrantsItems = libraryItems.filter((item) => item.accesoVigente);
 const historicalItems = libraryItems.filter((item) => !item.accesoVigente);
-const highlights = getLearningHighlights({ items: libraryItems, firstLessonByProgSlug, pendingTasks });
+const highlights = getLearningHighlights({ items: libraryItems, firstLessonByProgSlug, pendingTasks, nextLessonByProgSlug });
 
 try {
   const [routeSources, publishedRoutes] = await Promise.all([
@@ -215,7 +238,7 @@ const formatBytes = (bytes?: number | null) => {
             <div>
               <p class="ui-eyebrow"><Icon name="aprendizaje" class="h-4 w-4 shrink-0" />Tu siguiente paso</p>
               <h2 id="continue-learning-title" class="mt-2 text-2xl font-bold tracking-tight text-[var(--color-text)]">{highlights.continueLearning.title}</h2>
-              <p class="mt-2 text-sm text-[var(--color-text-muted)]">Retoma exactamente donde lo dejaste. Tu progreso se guarda automáticamente.</p>
+              <p class="mt-2 text-sm text-[var(--color-text-muted)]">{highlights.continueLearning.motivo || 'Retoma exactamente donde lo dejaste. Tu progreso se guarda automáticamente.'}</p>
             </div>
             <div>
               <div class="mb-2 flex items-center justify-between text-sm"><span class="text-[var(--color-text-muted)]">Progreso del programa</span><strong>{highlights.continueLearning.progress}%</strong></div>
@@ -250,7 +273,11 @@ const formatBytes = (bytes?: number | null) => {
         </section>
         <section class="ui-card p-5" aria-labelledby="pending-title">
           <p class="ui-eyebrow"><Icon name="requisitos" class="h-4 w-4 shrink-0" />Pendientes</p>
-          <h2 id="pending-title" class="mt-1.5 text-base font-bold text-[var(--color-text)]">{highlights.pendingTasks.length ? 'Entregas por revisar' : 'Todo al día'}</h2>
+          <h2 id="pending-title" class="mt-1.5 text-base font-bold text-[var(--color-text)]">
+            {highlights.pendingTasks.length
+              ? (highlights.ajustesPendientes > 0 ? 'Entregas con ajustes pendientes' : 'Entregas por revisar')
+              : 'Todo al día'}
+          </h2>
           {highlights.pendingTasks.length ? (
             <ul class="mt-3 space-y-2">
               {highlights.pendingTasks.map((task) => (
