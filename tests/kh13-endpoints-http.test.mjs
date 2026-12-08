@@ -2011,5 +2011,80 @@ describe(
     test('E-18 invariante transversal: toda respuesta observada llevó Cache-Control: no-store', () => {
       assert.ok(observedResponses >= 60, `se esperaban ≥60 respuestas auditadas y se observaron ${observedResponses}`);
     });
+
+    // KH-13.12 — asistente fundamentado sobre la ruta real. El core ya demuestra la selección en
+    // memoria (tests/kh13-asistente.test.mjs); aquí se prueba que la ruta sirve el corpus vigente,
+    // cita en texto plano, se abstiene sin cobertura y NO filtra un borrador.
+    //
+    // El fixture lleva `articulo` poblado en la propia fila porque el Strapi simulado no hidrata
+    // esa relación (hydrate no tiene rama para 'revisiones-articulo'); Strapi real sí la devuelve
+    // así con `populate`, que es lo que ya consumen /ayuda y el sitemap.
+    test('KH-13.12 /api/ayuda/asistente cita el corpus vigente y se abstiene sin cobertura', async () => {
+      const on = baseFor('flag-on');
+      const antes = store['revisiones-articulo'].length;
+      store['revisiones-articulo'].push(
+        {
+          id: 901, documentId: 'rev-asist-vigente', numero: 1,
+          articulo: { documentId: 'art-asist', clave: 'AY-901', familia: 'ayuda', slug: 'corral-de-cosecha' },
+          titulo: 'Corral de cosecha de agua', resumen: 'Cómo se usa el corral.',
+          cuerpo: '<p>Un corral de cosecha de agua recoge la lluvia del techo para reutilizarla en el huerto urbano de la casa.</p>',
+          estado: 'publicada', es_vigente: true, publicada_at: '2026-12-01T00:00:00.000Z',
+        },
+        {
+          id: 902, documentId: 'rev-asist-borrador', numero: 1,
+          articulo: { documentId: 'art-asist-2', clave: 'AY-902', familia: 'ayuda', slug: 'apunte-privado' },
+          titulo: 'Apunte en borrador', resumen: null,
+          cuerpo: '<p>El zigurat de platino cuántico se regula con licencias.</p>',
+          estado: 'borrador', es_vigente: false, publicada_at: null,
+        },
+      );
+
+      try {
+        const golpe = await fetch(`${on.baseUrl}/api/ayuda/asistente?q=corral%20de%20cosecha%20de%20agua`);
+        assert.equal(golpe.status, 200);
+        const respondida = await golpe.json();
+        assert.equal(respondida.ok, true);
+        assert.equal(respondida.tipo, 'fundamentada', JSON.stringify(respondida));
+        assert.ok(respondida.total_corpus >= 1, 'el corpus debe leer revisiones publicada+vigente');
+        const claves = respondida.fuentes.map((f) => f.clave);
+        assert.ok(claves.length >= 1);
+        assert.ok(!claves.includes('AY-902'), 'una revisión en borrador nunca puede citarse');
+        for (const f of respondida.fuentes) {
+          assert.match(f.canonical, /^\/ayuda\//, 'la fuente apunta a la canónica publicada');
+          assert.doesNotMatch(f.cita, /[<>]/, 'la cita sale en texto plano');
+          assert.match(f.cita, /corral de cosecha de agua/);
+        }
+
+        // El único texto con esas palabras está en un borrador: citar sería filtrar contenido
+        // no publicado. La abstención es el resultado correcto.
+        const filtracion = await (await fetch(`${on.baseUrl}/api/ayuda/asistente?q=zigurat%20de%20platino%20cuantico`)).json();
+        assert.equal(filtracion.tipo, 'abstencion');
+        assert.equal(filtracion.fuentes.length, 0);
+        assert.ok(filtracion.texto.length > 0, 'la abstención debe declararse');
+        assert.ok(Array.isArray(filtracion.escalamiento) && filtracion.escalamiento.length >= 2);
+
+        const porPost = await fetch(`${on.baseUrl}/api/ayuda/asistente`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pregunta: 'corral de cosecha de agua' }),
+        });
+        assert.equal(porPost.status, 200);
+        assert.equal((await porPost.json()).tipo, 'fundamentada');
+
+        const sinPregunta = await fetch(`${on.baseUrl}/api/ayuda/asistente`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        assert.equal(sinPregunta.status, 400, 'una pregunta vacía no puede responderse con abstención a 200');
+
+        // Flag apagado: la superficie editorial no está publicada y el asistente no la filtra.
+        const off = await (await fetch(`${baseFor('flag-off').baseUrl}/api/ayuda/asistente?q=corral%20de%20cosecha`)).json();
+        assert.equal(off.tipo, 'no_disponible');
+        assert.equal(off.fuentes.length, 0);
+      } finally {
+        store['revisiones-articulo'].length = antes;
+      }
+    });
   },
 );

@@ -13,6 +13,8 @@ import {
   groupHelpByFamilia,
   projectHelpArticle,
 } from '../../lib/kh13-help-core.mjs';
+import { responderPregunta } from '../../lib/kh13-asistente-core.mjs';
+import { cargarCorpusAsistente } from '../../lib/kh13-asistente-corpus.mjs';
 import { sanitizeRedirectPath } from '../../lib/hmac.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
@@ -29,6 +31,17 @@ const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 
 let grupos: Array<Record<string, any>> = [];
 let consultError = false;
+
+// Asistente fundamentado (KH-13.12): la misma consulta que filtra la lista también se responde
+// citando el corpus vigente. Aquí no se redacta: se devuelven párrafos literales o abstención.
+let asistente: Record<string, any> | null = null;
+if (publicEnabled && busqueda) {
+  try {
+    asistente = responderPregunta({ pregunta: busqueda, piezas: await cargarCorpusAsistente() });
+  } catch {
+    asistente = null;
+  }
+}
 
 if (publicEnabled) {
   const condiciones: Record<string, any>[] = [
@@ -113,6 +126,35 @@ const totalArticulos = grupos.reduce((acc, g) => acc + g.items.length, 0);
         y resolver dudas frecuentes. Todo lo que ves aquí está revisado y publicado.
       </p>
     </header>
+
+    {asistente && (
+      <section class="mt-6 rounded-lg border border-[#aeb8a9] bg-[var(--ids-color-soft-green)] p-4" aria-label="Respuesta fundamentada">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-[var(--ids-color-forest)] mb-2">
+          {asistente.tipo === 'fundamentada' ? 'Respuesta fundamentada' : 'El corpus publicado no cubre esa pregunta'}
+        </h2>
+        <p class="text-sm mb-3">{asistente.texto}</p>
+        {asistente.tipo === 'fundamentada' && (
+          <ol class="space-y-3">
+            {asistente.fuentes.map((f: any, i: number) => (
+              <li>
+                <a href={`${f.canonical}${volverQuery}`} class="text-sm font-semibold text-[var(--ids-color-forest)] hover:underline">
+                  {i + 1}. {f.titulo}
+                </a>
+                <blockquote class="mt-1 pl-3 border-l-2 border-[#aeb8a9] text-sm text-[var(--ids-color-muted)]">
+                  {f.cita}
+                </blockquote>
+              </li>
+            ))}
+          </ol>
+        )}
+        {asistente.tipo === 'abstencion' && (
+          <div class="flex flex-wrap gap-2">
+            <a href="/contacto" class="ui-button-secondary text-sm">Contactar al equipo</a>
+            <a href="/pqr" class="ui-button-secondary text-sm">Radicar una petición</a>
+          </div>
+        )}
+      </section>
+    )}
 
     <Alert tone="info" title="Orientación, no sustitución del criterio experto">
       {HELP_TRUST_NOTE}
