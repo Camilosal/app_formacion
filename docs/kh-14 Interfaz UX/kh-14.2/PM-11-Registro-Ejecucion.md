@@ -94,12 +94,15 @@ que apunta a rutas de este host.
 - **GI06:** propuesta **PASS con los tres puntos abiertos de §6** en `ACTA-I0.6.md`. Requiere la firma
   del promotor (Técnica + QA + promotor, PM-09) antes de abrir I1.
 - **Publicación:** se empuja **solo la rama** `kh14.2-i06` (`kh14.2-i05` ya está en `origin`). `main`
-  **no** se empujó: al cierre va **27** commits por delante de `origin/main`, en su mayoría
-  documentación de KH-13 que su propio ciclo aún no emite; empujar `main` publicaría trabajo ajeno a
-  esta autorización. La integración local ya está hecha (§6, P1) y queda a decisión del promotor emitir
-  `main`.
+  **no** se empujó: al cierre va **29** commits por delante de `origin/main` (medido tras el merge
+  `4fa4442`; la cifra sube con cada commit del ciclo KH-13), en su mayoría documentación de KH-13 que
+  su propio ciclo aún no emite; empujar `main` publicaría trabajo ajeno a esta autorización. La
+  integración local ya está hecha (§6, P1) y queda a decisión del promotor emitir `main`.
+- **Emitido, con las refs exactas:** `origin/kh14.2-i06` = **`04111da`** (nueva rama remota); merge local
+  en `main` = **`4fa4442`** (`--no-ff`, solo toca `docs/kh-14 Interfaz UX/kh-14.2/`); `origin/main` sigue
+  en **`c5926c9`**, sin empujar. Comprobado tras el push.
 - **Aviso que este cierre no puede omitir:** `kh14.2-i06` arranca sobre `69d4432`, que ya estaba sobre
-  `main`. Al empujar la rama, `git rev-list --count origin/main..kh14.2-i06` = **20** commits llegan al
+  `main`. Al empujar la rama, `git rev-list --count origin/main..kh14.2-i06` = **21** commits llegan al
   remoto, y **7** de ellos son documentación de KH-13 (`43a3b53`, `0678b7a`, `a81a3da`, `a124e66`,
   `1675439`, `545e132`, `97f7450`) que su ciclo aún no había emitido. Publicar una rama no los fusiona
   a `main`, pero los hace visibles en el remoto. Es consecuencia de la decisión del promotor («integrar

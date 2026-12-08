@@ -99,8 +99,11 @@ nuevos frentes ni generes documentación extensa».
   NOT_RUN/NA registrado como tal — no como PASS.
 - Las limitaciones quedan en §3 y §5.
 - **I1 permanece bloqueado hasta que el promotor firme esta acta** y decida sobre BH-I06-02 (aprobar o
-  rechazar el aprovisionamiento del índice en el bootstrap) y sobre emitir `main` (27 commits por
-  delante de `origin/main`, en su mayoría documentación de KH-13 que su ciclo aún no emite).
+  rechazar el aprovisionamiento del índice en el bootstrap) y sobre emitir `main`. Lo emitido hasta
+  ahora: la rama `origin/kh14.2-i06` = `04111da`; `main` local va **29** commits por delante de
+  `origin/main` (`c5926c9`) y **no** se empujó, en su mayoría documentación de KH-13 que su ciclo aún no
+  emite. Al empujar la rama llegaron además **7** commits de documentación KH-13 ya mencionados en
+  `PM-11` §7: publicar una rama no los fusiona a `main`, pero los hace visibles en el remoto.
 
 | Rol | Nombre | Decisión | Fecha |
 |---|---|---|---|
