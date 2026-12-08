@@ -586,7 +586,7 @@ Como equipo de Iwagé, necesitamos cierre DEC-EXP y propuesta discovery para cum
 
 ### I4 — Espacio personal, bitácora y continuidad transaccional (completado)
 
-Una sola historia requirió cambios de código; las siete restantes se verificaron contra los criterios de
+Una sola historia requirió cambios de código; las nueve restantes se verificaron contra los criterios de
 aceptación y se cerraron sin tocar el código, dejando evidencia de la capacidad real que ya existía.
 
 **HU-10-01 — Mi espacio y siguiente acción (implementada)**
@@ -610,6 +610,8 @@ aceptación y se cerraron sin tocar el código, dejando evidencia de la capacida
 | HU-12-01 | `src/pages/mi-aprendizaje/acompanamiento.astro` | Oferta, modalidad y saldos por adquisición; reserva gobernada por `KH11_BOOKING_ENABLED`; `en_revision` ≠ `confirmada`; fallo de agenda degrada a aviso sin crear cita ficticia; reconciliación disponible |
 | HU-12-02 | `src/lib/portal-auth.ts`, `src/lib/hmac.mjs`, `src/pages/api/auth/ir-portal.ts` | SSO firmado con nonce anti-replay; `sanitizeRedirectPath()` rechaza rutas absolutas, `//` y `\`; `upsertEstudiante()` + `resolveIdentityCandidate()` evitan cuenta duplicada; recuperación por magic link |
 | HU-12-03 | `src/pages/api/checkout/iniciar.ts`, `src/lib/kh11-commerce-core.mjs` | Gate de readiness y de oferta en servidor; preventa y acompañamientos bloqueados por flag; snapshot KH-11 firmado con HMAC; reserva creada como solicitud, no como confirmación |
+| HU-13-01 | `src/pages/comunidad/index.astro`, `src/lib/comunidad-tabs-core.mjs`, `src/lib/kh-comunidad-core.mjs` | Disponibilidad real (`cuposDisponibles` solo se muestra si no es `null`); tres `EmptyState` honestos con alternativa real (encuentros, contribuciones, directorio); rutas hacia encuentros reales con `externalBooking`; contenido solo de colecciones reales filtradas por moderación/publicación — sin comunidad inventada |
+| HU-13-02 | `src/lib/kh-portfolio-core.mjs`, `src/pages/portafolio/[id].astro` | `isEntregaPublicPortfolioEligible()` exige privacidad autorizada, consentimiento otorgado y **no revocado** (`revokedAt >= grantedAt` invalida), por lo que la despublicación es efectiva en el core y no solo en el filtro de consulta; autoría diferenciada (anónimo / alias / nombre); vacío útil; la versión del recurso se consulta en la ficha enlazada (`/p/{programaSlug}`) |
 
 - Suite: 452/452 pruebas sin fallos (`npm test`, `node --test tests/*.test.mjs`)
 - Build: `npx astro build` completo sin errores
