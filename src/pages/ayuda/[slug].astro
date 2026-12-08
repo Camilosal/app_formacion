@@ -1,0 +1,87 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { strapiFetch } from '../../lib/strapi';
+import { validarSlugEditorial } from '../../lib/kh13-editorial-taxonomia.mjs';
+import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
+
+export async function getStaticPaths() {
+  return [];
+}
+
+const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+const slug = String(Astro.params.slug || '').trim().toLowerCase();
+const sv = validarSlugEditorial(slug);
+
+let articulo: any = null;
+let error: string | null = null;
+
+if (!publicEnabled) {
+  error = 'no_disponible';
+} else if (!sv.ok) {
+  error = 'no_encontrado';
+} else {
+  try {
+    const res = await strapiFetch('revisiones-articulo', {
+      filters: { estado: 'publicada', es_vigente: true, articulo: { familia: 'ayuda', slug } },
+      populate: ['articulo'],
+      pagination: { pageSize: 1 },
+    });
+    const revision: any = res.data?.[0] || null;
+    if (!revision) {
+      error = 'no_encontrado';
+    } else {
+      const sello = verificarSelloRevision(revision, revision.articulo?.clave);
+      if (!sello.ok) {
+        error = 'integridad_no_verificable';
+        console.error('[ayuda][slug] sello no verificado:', { slug, code: sello.code });
+      } else {
+        articulo = revision.articulo;
+      }
+    }
+  } catch (err) {
+    console.error('[ayuda][slug] error:', err);
+    error = 'error_carga';
+  }
+}
+---
+
+<PortalLayout title={articulo ? articulo.titulo : 'Ayuda'}>
+  <div class="mx-auto max-w-3xl px-4 py-8">
+    {error && (
+      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-6 text-center">
+        <p class="font-semibold text-[var(--color-warning)]">
+          {error === 'no_disponible' && 'Contenido en preparación'}
+          {error === 'no_encontrado' && 'Artículo no encontrado'}
+          {error === 'integridad_no_verificable' && 'Contenido no verificable'}
+          {error === 'error_carga' && 'Error cargando el artículo'}
+        </p>
+        <p class="mt-2 text-sm text-[var(--color-text-muted)]">
+          {error === 'no_disponible' && 'El contenido editorial será publicado próximamente.'}
+          {error === 'no_encontrado' && 'El artículo solicitado no existe o fue retirado.'}
+          {error === 'integridad_no_verificable' && 'El contenido no pasó la verificación de integridad.'}
+          {error === 'error_carga' && 'Ocurrió un error cargando el artículo. Intenta más tarde.'}
+        </p>
+        <a href="/ayuda" class="mt-4 inline-block text-sm text-[var(--color-primary)] hover:underline">
+          ← Volver al Centro de Ayuda
+        </a>
+      </div>
+    )}
+
+    {articulo && (
+      <article>
+        <header class="mb-6">
+          <h1 class="text-3xl font-bold text-[var(--color-text)]">{articulo.titulo}</h1>
+          {articulo.resumen && (
+            <p class="mt-2 text-lg text-[var(--color-text-muted)]">{articulo.resumen}</p>
+          )}
+        </header>
+        <div class="prose prose-sm max-w-none" set:html={articulo.cuerpo} />
+        <footer class="mt-8 border-t border-[var(--color-border)] pt-4">
+          <a href="/ayuda" class="text-sm text-[var(--color-primary)] hover:underline">
+            ← Volver al Centro de Ayuda
+          </a>
+        </footer>
+      </article>
+    )}
+  </div>
+</PortalLayout>

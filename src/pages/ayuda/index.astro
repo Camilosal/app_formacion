@@ -1,0 +1,69 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import { strapiFetch } from '../../lib/strapi';
+import { validarSlugEditorial } from '../../lib/kh13-editorial-taxonomia.mjs';
+
+const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+
+let articulos: any[] = [];
+if (publicEnabled) {
+  try {
+    const res = await strapiFetch('revisiones-articulo', {
+      filters: { estado: 'publicada', es_vigente: true, articulo: { familia: 'ayuda' } },
+      populate: ['articulo'],
+      sort: ['articulo.titulo:asc'],
+      pagination: { pageSize: 50 },
+    });
+    articulos = (res.data || []).map((rev: any) => ({
+      titulo: rev.articulo?.titulo || 'Sin título',
+      slug: rev.articulo?.slug || '',
+      resumen: rev.articulo?.resumen || '',
+      familia: rev.articulo?.familia || 'ayuda',
+    }));
+  } catch (err) {
+    console.error('[ayuda] error cargando artículos:', err);
+  }
+}
+---
+
+<PortalLayout title="Centro de Ayuda">
+  <div class="mx-auto max-w-4xl px-4 py-8">
+    <header class="mb-8">
+      <h1 class="text-3xl font-bold text-[var(--color-text)]">Centro de Ayuda</h1>
+      <p class="mt-2 text-[var(--color-text-muted)]">
+        Guías, tutoriales y respuestas a preguntas frecuentes sobre la plataforma de formación.
+      </p>
+    </header>
+
+    {!publicEnabled && (
+      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+        <p class="font-semibold">Centro de ayuda en preparación</p>
+        <p class="mt-1">El contenido editorial está en revisión y será publicado próximamente.</p>
+      </div>
+    )}
+
+    {publicEnabled && articulos.length === 0 && (
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-6 text-center text-[var(--color-text-muted)]">
+        <p>No hay artículos de ayuda publicados todavía.</p>
+      </div>
+    )}
+
+    {publicEnabled && articulos.length > 0 && (
+      <div class="grid gap-4 md:grid-cols-2">
+        {articulos.map((art) => (
+          <a
+            href={`/ayuda/${art.slug}`}
+            class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition hover:border-[var(--color-primary)] hover:shadow-md"
+          >
+            <h2 class="text-lg font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)]">
+              {art.titulo}
+            </h2>
+            {art.resumen && (
+              <p class="mt-2 text-sm text-[var(--color-text-muted)] line-clamp-3">{art.resumen}</p>
+            )}
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+</PortalLayout>
