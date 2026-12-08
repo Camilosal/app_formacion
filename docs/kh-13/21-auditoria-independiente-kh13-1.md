@@ -35,6 +35,16 @@ Diez hallazgos: **cuatro P0** (VE-01, VE-02, VE-04, VE-05), un **P0 condicionado
 
 **Verificación:** confirmada en las dos copias del predicado — `strapi/src/api/revision-articulo/content-types/revision-articulo/lifecycles.ts:26-32` y `src/lib/kh13-editorial-core.mjs:131-137`: `archivada` no aparece, por lo que devuelve `false`. Y la promoción a vigente **archiva automáticamente** la fila anterior (`controllers/revision-articulo.ts:37-42`), de modo que el caso no es exótico: es el flujo normal de toda política reemplazada. Agrava el cuadro que `lifecycles.ts:12-19` incluya `estado` entre las claves mutables de una fila inmutable: dos peticiones consecutivas (primero `estado=borrador`, luego el contenido) reescriben una fila publicada sin violar ninguna guarda. Dato útil para la corrección: `publicada_at` **sí** es un hecho durable (`transicion.ts:68` lo escribe; `:86` lo preserva en la reversión), así que el predicado puede apoyarse en él sin cambiar el esquema.
 
+**Ejecutado en laboratorio (2026-12-08, Strapi 5 + PostgreSQL 16 efímeros, `scripts/kh13r1-lab-pg.mjs`).** Se sembró una fila `estado=publicada` con `digest` y `lock_version=3` y se probó por los tres caminos:
+
+| Camino | Resultado medido |
+| --- | --- |
+| `PUT /api/revisiones-articulo/{documentId}` con `cuerpo` | **400** «Las revisiones publicadas/aprobadas con digest son inmutables.» |
+| El mismo `PUT` cambiando solo `estado` a `borrador` | **400** el mismo rechazo; la fila no cambió |
+| `UPDATE` y `DELETE` directos en PostgreSQL | **admitidos**: el cuerpo quedó alterado con `digest` y `lock_version` intactos; la segunda fila publicada se borró |
+
+Dos consecuencias, y van en direcciones opuestas. **Se refuta XC-01** tal como estaba escrito: la elusión en dos peticiones **no reproduce** contra el servidor real, porque la guarda comprueba la fila actual y no la lista de claves de la petición; retirar `estado` del allowlist sigue siendo higiene que hay que hacer, pero no era una brecha explotable. **Se confirma VE-02 en su alcance exacto**: la inmutabilidad aguanta en el content API y en los lifecycles y **cede a nivel de persistencia**, así que la corrección no puede limitarse al código de la aplicación — necesita una guarda en la propia base de datos.
+
 ### VE-03 · P0 antes de KH-13.4 · Trazabilidad — digest integral
 **El auditor:** el digest se calcula solo sobre el cuerpo y normaliza espacios y saltos; no incluye título, resumen, fuentes ni identidad de la revisión. Propone sellar un objeto canónico (`clave`, `numero`, `titulo`, `resumen`, `cuerpo`, `fuentes`, `version_canonicalizacion`, `digest`) y que la canonicalización no borre diferencias que modifican el significado de Markdown, tablas, bloques de código o texto normativo.
 
@@ -81,7 +91,7 @@ Se numeran aparte para no atribuir al auditor lo que no escribió, y se tratan c
 
 | ID | Hallazgo | Evidencia | VA en |
 |---|---|---|---|
-| XC-01 | El allowlist de claves mutables incluye `estado`, lo que hace eludible la inmutabilidad en dos peticiones | `lifecycles.ts:12-19`; el propio `revertir()` (`transicion.ts:79-94`) depende de ese permiso | Task 2 |
+| XC-01 | El allowlist de claves mutables incluye `estado`. **Rectificado por medición**: la elusión en dos peticiones no reproduce contra Strapi real (400 en ambos intentos, ver VE-02); queda como permiso innecesario que hay que retirar, no como brecha | `lifecycles.ts:12-19`; `revertir()` (`transicion.ts:79-94`) depende de ese permiso | Task 2 |
 | XC-02 | `fuentes_json` entra crudo: ni saneado ni hasheado, siendo el campo del que depende la trazabilidad | `…/revisiones.ts:76` | Tasks 3 y 6 |
 | XC-03 | La bitácora editorial es mutable por REST: sin `lifecycles` y con CRUD de core expuesto | `strapi/src/api/registro-editorial/**`; `schema.json:8` afirma «append-only» | Task 5 |
 | XC-04 | La creación de artículo y la edición de borrador no dejan rastro | `articulos.ts:37`; `revisiones/[id].ts` | Task 5 |
