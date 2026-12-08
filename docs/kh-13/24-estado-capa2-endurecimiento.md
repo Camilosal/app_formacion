@@ -162,8 +162,13 @@ merge; no es regresión de código.
 `f772baa`):** 689 pruebas — 682 pasan, 0 fallan, 7 canceladas. Las dos canceladas adicionales son
 suites Playwright agregadas en paralelo para HU-14-02, con la misma firma de perfil bloqueado; ninguna
 cancelación proviene del código de este incremento.
-**Subconjunto KH-13:** 316 pruebas sobre el árbol actual (278 en la línea base del merge; +1 del guard
-T02-R del trigger y +6 del contrato de canónicas del sitemap).
+
+**Suite completa (árbol desplegado, con el legado canónico cerrado en `163592a`):** 700 pruebas — 693
+pasan, 0 fallan, 7 canceladas. Las siete son Playwright con la misma firma (`ProcessSingleton` de
+Chromium ocupado por sesiones concurrentes en esta máquina); las +10 pruebas son el contrato nuevo de
+`tests/kh13-legado-canonical.test.mjs`.
+**Subconjunto KH-13:** 327 pruebas sobre el árbol actual (278 en la línea base del merge; +1 del guard
+T02-R del trigger, +6 del contrato de canónicas del sitemap y +10 del legado del catálogo estático).
 **Build:** correcto (`astro build`, salida `server`).
 
 ## Recomendación
@@ -171,6 +176,12 @@ T02-R del trigger y +6 del contrato de canónicas del sitemap).
 Los diez hallazgos VE-01..VE-10 están cerrados con verificación en código y pruebas sobre el árbol
 mergeado, incluido el hueco residual del trigger para filas `archivada`. Resta una sola cosa fuera del
 alcance técnico: la aceptación formal de Dirección.
+
+Con la superficie pública ya abierta en producción aparecieron dos pendientes que este documento no
+tenía: el defecto 8 (canónicas duplicadas del catálogo) está cerrado y medido en E-13E-42; el defecto 9
+queda **abierto y sin dueño técnico** —CF-01, CF-03, CF-04, CF-07 y CF-12 del mapa KH-13.4 contradicen
+a `03-matriz-maestra-contenidos.md` y al núcleo publicado, y su cierre es jubilar o renumerar esas
+entradas, no editar código.
 
 **Para KH-14:**
 - El núcleo editorial está hardened contra los hallazgos P0; la concurrencia optimista es una de ellas
