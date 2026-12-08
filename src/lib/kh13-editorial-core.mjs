@@ -33,18 +33,81 @@ export function hasArticleCapability(roles, capability) {
   return list.some((r) => (ARTICLE_ROLE_CAPABILITIES[r] || []).includes(capability));
 }
 
+// T06 (KH-13.1-R1): saneador parser+allowlist. Reemplaza la sanitización por regex (lista negra)
+// con un allowlist explícito de etiquetas y atributos seguros. Todo lo que no está en el allowlist
+// se elimina. Esto previene XSS de forma más robusta que intentar bloquear patrones peligrosos.
+const ALLOWED_TAGS = new Set([
+  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'a', 'ul', 'ol', 'li',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'code', 'pre',
+  'span', 'div', 'hr', 'sub', 'sup', 'img',
+]);
+const ALLOWED_ATTRS = {
+  a: new Set(['href', 'title', 'target']),
+  img: new Set(['src', 'alt', 'title']),
+  '*': new Set(['class']),
+};
+const ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
+
+function sanitizeAttributes(tag, attrs) {
+  const allowed = new Set([...(ALLOWED_ATTRS[tag] || []), ...(ALLOWED_ATTRS['*'] || [])]);
+  return attrs.filter((attr) => {
+    const name = attr.name.toLowerCase();
+    if (!allowed.has(name)) return false;
+    if (name === 'href' || name === 'src') {
+      const value = attr.value.trim().toLowerCase();
+      if (value.startsWith('javascript:') || value.startsWith('data:')) return false;
+      if (value.startsWith('/') || value.startsWith('#')) return true;
+      // Solo validar protocolo si hay uno (hay colon en el valor)
+      if (value.includes(':')) {
+        const protocol = value.split(':')[0];
+        if (protocol && !ALLOWED_PROTOCOLS.has(protocol + ':')) return false;
+      }
+    }
+    if (name.startsWith('on')) return false;
+    return true;
+  });
+}
+
 export function sanitizeCuerpo(raw) {
-  let s = typeof raw === 'string' ? raw : '';
-  // Elimina elementos <script>...</script> y <style>...</style> con contenido.
-  s = s.replace(/<\s*(script|style)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
-  // Elimina cualquier etiqueta script/style huérfana.
-  s = s.replace(/<\s*\/?\s*(script|style)\b[^>]*>/gi, '');
-  // Elimina atributos de evento on*="...". El separador admite barra para cerrar el
-  // vector <svg/onload=…> y variantes (<a href=x/onerror=…>), donde no hay espacio.
-  s = s.replace(/[\s/]on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  // Neutraliza URLs peligrosas en href/src.
-  s = s.replace(/(href|src)\s*=\s*("|')?\s*(javascript|data)\s*:[^"'>\s]*("|')?/gi, '$1="#"');
-  return s.trim();
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  // Parser simple basado en regex que identifica etiquetas y atributos.
+  // No es un parser HTML completo, pero es suficiente para contenido editorial Markdown→HTML.
+  let result = '';
+  let lastIndex = 0;
+  const tagRegex = /<\/?([a-z0-9]+)([^>]*)>/gi;
+  let match;
+  while ((match = tagRegex.exec(raw)) !== null) {
+    const [fullMatch, tagName, attrString] = match;
+    const tag = tagName.toLowerCase();
+    const isClosing = fullMatch.startsWith('</');
+    const isSelfClosing = fullMatch.endsWith('/>');
+    // Agregar texto antes de la etiqueta
+    result += raw.slice(lastIndex, match.index);
+    lastIndex = match.index + fullMatch.length;
+    // Validar etiqueta
+    if (!ALLOWED_TAGS.has(tag)) continue;
+    // Parsear atributos
+    const attrRegex = /([a-z0-9_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/gi;
+    const attrs = [];
+    let attrMatch;
+    while ((attrMatch = attrRegex.exec(attrString)) !== null) {
+      attrs.push({
+        name: attrMatch[1],
+        value: attrMatch[2] || attrMatch[3] || attrMatch[4] || '',
+      });
+    }
+    const safeAttrs = sanitizeAttributes(tag, attrs);
+    const attrStr = safeAttrs.map((a) => ` ${a.name}="${a.value.replace(/"/g, '&quot;')}"`).join('');
+    if (isClosing) {
+      result += `</${tag}>`;
+    } else if (isSelfClosing) {
+      result += `<${tag}${attrStr}/>`;
+    } else {
+      result += `<${tag}${attrStr}>`;
+    }
+  }
+  result += raw.slice(lastIndex);
+  return result.trim();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
