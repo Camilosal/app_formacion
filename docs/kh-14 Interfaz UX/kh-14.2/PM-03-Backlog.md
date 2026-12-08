@@ -561,3 +561,56 @@ Como equipo de Iwagé, necesitamos cierre DEC-EXP y propuesta discovery para cum
 - Reversión: No se implementa subsistema ni se modifica repo de otro producto
 - Responsable sugerido: QA + Diseño/Dominio
 - Evidencia: SHA, comando/fixture, resultado esperado/observado, captura o log sanitizado, decisión de gate.
+
+---
+
+# Apéndice A — Dependencias KH-13 verificadas en ejecución
+
+Medido el 2026-12-08 sobre la rama `kh14.2-i1` (commit 7f3277c). KH-13 está en 2 de 13 fases
+(`docs/kh-13/README.md:15`): 13.0 y 13.1 ejecutadas, 13.2–13.12 no iniciadas. Este apéndice no abre
+subsistema ni reconciliación nueva: fija qué se puede consumir hoy y qué historia queda bloqueada.
+
+**Frontera de archivos para evitar colisión con `kh13-1-r1-endurecimiento`** (35 archivos en su diff,
+verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 no edita
+`src/lib/kh13-*`, `src/lib/editorial-auth.ts`, `src/pages/api/**/editorial/**`,
+`src/pages/api/public/articulos/**`, `src/components/editorial/**`,
+`strapi/src/api/{articulo,revision}-articulo/**` ni `tests/kh13-*.test.mjs`.
+
+| Capacidad | Estado verificado | Evidencia | Consecuencia en KH-14.2 |
+| --- | --- | --- | --- |
+| Modelo, ciclo de vida, ACL y auditoría editorial (13.1) | Disponible | `node --test tests/kh13-*.test.mjs` → 63/63; `src/lib/kh13-editorial-core.mjs` (203 L) | Se reutiliza el contrato; no se reimplementa |
+| Contenido editorial publicado | **Cero** | `select count(*)` en la BD Strapi de producción: `articulos_editoriales=0`, `revisiones_articulo=0` | EP-04/05/06 no tienen datos editoriales que mostrar: vacío honesto, nunca relleno |
+| Lector público `/articulos/{familia}/{slug}` | **No existe la página** | `canonicalUrl()` en `kh13-editorial-taxonomia.mjs:46`; sin ruta equivalente en `src/pages` | KH-14.2 no enlaza artículos: la URL canónica es pendiente de KH-13 |
+| Proyección API de un artículo | Existe pero apagada | `KH13_EDITORIAL_PUBLIC_ENABLED=false` en `formacion_web`, `.env.example:24`, `docker-compose.staging.yml:117` | Ningún flujo KH-14 depende de la API pública editorial |
+| Colección, facetas y búsqueda editorial (13.2) | **No implementada** | Solo `api/public/articulos/[familia]/[slug].ts`; no hay endpoint de lista | Explorador y buscador se construyen sobre el catálogo KH-12 |
+| Ayuda contextual (13.3) | Parcial, sobre KH-12 | `api/public/contextual-guides.ts` lee `recursos-conocimiento`; `InlineHelp.astro`, `src/lib/operacion-help.mjs` | HU-07-01 entrega interfaz y respaldo; el contenido canónico publicado sigue en KH-13 |
+| Confianza (13.4), Identidad (13.6), PQR (13.9), Producción de contenidos (13.10), Gates (13.11), IA (13.12) | No iniciadas | `docs/kh-13/README.md:15` | Los criterios de aceptación que las citan no se declaran superados |
+| Catálogo de conocimiento (KH-12) | Disponible | `loadPublicCatalog()` + `api/public/recursos` con `q`, `categoria`, `tipo`, `total`, `facets` | Fuente autorizada para EP-05, EP-06 y HU-03-04 |
+
+## A.1 — Disposición por historia
+
+- **Continúan (independientes de KH-13):** HU-02-01 (cerrada en 7f3277c), HU-02-02, HU-03-01,
+  HU-03-02, HU-03-03, HU-03-04, HU-05-01, HU-05-02, HU-06-03, HU-08-01, HU-08-02, HU-09-01,
+  HU-09-02, HU-09-03, HU-10-01, HU-10-02, HU-10-03, HU-12-01, HU-12-02, HU-12-03, HU-13-01,
+  HU-13-02, HU-14-01, HU-14-02.
+- **Parciales, con estado no disponible explícito:** HU-04-01 (se compone con rutas y recursos
+  reales; el bloque editorial queda en vacío verificable, sin cifras ficticias), HU-06-01
+  (licencia, versión y madurez salen del contrato KH-12; la procedencia editorial no se inventa),
+  HU-06-02 (vacío honesto cuando no hay relación autorizada), HU-07-01 (interfaz y respaldo; la
+  ayuda canónica depende de 13.2), HU-11-01 y HU-11-02 (solo con capacidades existentes).
+- **Difieren por dependencia efectiva:** HU-04-02 (activos con autoría y licencia reales corresponden
+  a 13.10; no se sustituyen con material de relleno), HU-15-01 en su tramo de cobertura editorial,
+  HU-15-02 y HU-15-03: la liberación exige las dependencias KH-13 pendientes y los controles de
+  comercio aplicables (GN-4), más los pendientes obligatorios de I0.6.
+
+## A.2 — Defectos y mejoras registrados sin detener el ciclo
+
+- D-14-01 (KH-13): `src/components/editorial/ArticleCard.astro` enlaza `/articulos/...`, que hoy
+  resuelve en 404, y usa paleta `neutral-*` al margen del IDS. No se interviene: es superficie KH-13.
+- D-14-02 (KH-14): `--color-border` (1.24:1 sobre la hoja) delimitaba controles; corregido en
+  7f3277c con `--color-border-control`. Quedan 662 usos de `var(--color-border)` en 59 archivos,
+  todos separadores decorativos; se re-examinan con EP-14.
+- D-14-03 (KH-14): 3 033 referencias `var(--token)` inline en páginas y componentes frente a 62
+  tokens distintos; la migración a primitivas del IDS se hace por épica y por consumidor real.
+- D-14-04 (KH-14): `--shadow-lg` estaba referenciado en 4 componentes y nunca declarado; declarado
+  en la capa de tokens.
