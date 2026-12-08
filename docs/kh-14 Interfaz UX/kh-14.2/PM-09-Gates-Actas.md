@@ -29,7 +29,8 @@ Los GI son puertas internas propuestas, no sustituyen G014-*. PASS requiere evid
 > formales que imponerse a uno mismo—: dogfooding de los flujos (V01/V07), escucha puntual con lector de pantalla
 > (V10), una compra live en staging con Wompi sandbox (V09/V16) y RUM p75 en campo (V11, diferido por ADR).
 > NOT_RUN ≠ PASS: G014-4 pasa a PASS al ejecutarlos (o excluirlos con una nota breve), que es un repaso corto del
-> propio responsable, no un subsistema nuevo ni un comité.
+> propio responsable, no un subsistema nuevo ni un comité. Rúbrica con los pasos y casillas a rellenar:
+> `evidencias/i5/rubrica-cierre-g014-4.md` (3 repasos ejecutables + V11 como exclusión documentada).
 
 ## Plantilla de acta por franja
 

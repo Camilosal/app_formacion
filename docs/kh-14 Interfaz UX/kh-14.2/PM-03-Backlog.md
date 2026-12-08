@@ -802,6 +802,11 @@ los tramos manuales quedan como acción explícita del responsable QA+Técnica a
 cierre total de HU-15-01 exige que el promotor ejecute (o excluya formalmente con justificación) los cuatro
 residuales; hasta entonces la historia queda **en implementación**, coherente con «NOT_RUN y NA no son PASS».
 
+Los residuales están convertidos en una rúbrica breve de repasos propios de release (no comités ni subsistemas)
+en `evidencias/i5/rubrica-cierre-g014-4.md`: 3 comprobaciones ejecutables (dogfooding V01/V07, escucha con lector
+V10, compra live sandbox V09/V16) + V11 confirmado como exclusión por `BASELINE.md` §6. Al marcarlas con fecha y
+sin críticos, G014-4 pasa a PASS y HU-15-01 a «Aceptada».
+
 ### Correcciones aplicadas en esta reconciliación
 
 - **HU-11-01** — `aula/[programa]/[leccion].astro` ahora muestra origen y visibilidad de la entrega junto a la confirmación, con enlace de gestión a `/mi-aprendizaje/proyectos`. Se añadió `ENTREGA_ORIGEN_LABELS` y se reutiliza `ENTREGA_PRIVACY_LABELS` de `kh-portfolio-core.mjs`.
