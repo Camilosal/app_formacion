@@ -99,9 +99,19 @@ export default {
     // y el aborto se lanza al acumular el fallo, nunca en mitad del bucle. Así un entorno
     // degradado pero arranqueable — `relation "articulos_editoriales" does not exist`, medido
     // en E-13E-19 — no deja sin aplicar los otros DDL de KH-13 (los dos uq_revisiones_articulo_*
-    // y el CHECK de relaciones_recurso). No se distingue «unicidad imposible por datos
-    // duplicados» de «falta la tabla»: el error de PostgreSQL llega envuelto por knex, y en
-    // ambos casos se lanza al terminar, de modo que un duplicado real sigue abortando el arranque.
+    // y el CHECK de relaciones_recurso). En ambos casos se lanza al terminar, de modo que un
+    // duplicado real sigue abortando el arranque.
+    // R1/Minor-7 (KH-13.1-R1): la frase que había aquí —«no se distingue unicidad imposible por
+    // datos duplicados de falta la tabla: el error llega envuelto por knex»— era FALSA y así queda
+    // rectificada sin borrar el hecho operativo. MEDIDO en el laboratorio (scripts/kh13r1-lab-pg.mjs
+    // · D7, Strapi del repositorio + PostgreSQL 16 sobre el esquema sincronizado): los códigos de
+    // `pg` atraviesan knex intactos — `err.code === '23505'` en el duplicado de identidad y
+    // `err.code === '42P01'` en la relación ausente—, de modo que SÍ se pueden distinguir, y el
+    // 23505 nombra el índice real que crean las sentencias de abajo. Lo que NO cambia es la
+    // DECISIÓN: esta rama sigue degradando a warn por igual y la crítica sigue abortando al final,
+    // porque distinguir sin aún haber decidido una política de remediación (RH del ciclo) solo
+    // añade una bifurcación sin dueño. Dicho con el código en la mano: se puede distinguir, no se
+    // distingue todavía.
     for (const sql of ddlStatements.filter((s) => !esDdlCritica(s))) {
       try {
         await knex.raw(sql);

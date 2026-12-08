@@ -1717,6 +1717,9 @@ describe(
 
     // R1/Minor-3 — el choque canónico del POST de artículos era un 500 opaco. El repositorio ya
     // sabía traducir la firma de duplicado a 409 en la ruta de revisiones; ahora también aquí.
+    // R1/Important-4 (ronda 2): desde entonces este caso entra por la PRE-LECTURA de identidad
+    // canónica, no por la firma; la rama que traduce la firma sigue cubierta, pero por el test de
+    // Important-4 (segunda capa), que es el que la ejecuta de verdad.
     test('R1/Minor-3: crear la variante de una identidad existente es 409 identificable, no 500', async () => {
       const antes = store['articulos-editoriales'].length;
 
@@ -1820,6 +1823,26 @@ describe(
         faults.filtroCanonicaFallan = false;
         faults.articuloCreateBoomTimes = 0;
       }
+
+      // Segunda capa VIVA (R1/Minor-3): si la lectura cheap no puede ver la identidad —ventana de
+      // despliegue, la columna todavía no existe— el INSERT se intenta y la firma del POST sigue
+      // traduciendo a 409. Sin este caso la rama del `catch` se habría quedado sin cobertura desde
+      // Important-4, que es justo lo que la revisión llamó aserción que se vende como cobertura.
+      faults.filtroCanonicaFallan = true;
+      try {
+        const porFirma = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Conflicto visto por la firma' },
+        });
+        assert.equal(porFirma.status, 409,
+          `la segunda capa debe traducir el duplicado firmado: llegó ${porFirma.status} ${JSON.stringify(porFirma.data)}`);
+        assert.equal(porFirma.data.code, 'conflicto_identidad_canonica');
+        assert.match(porFirma.data.error, /AY-042/, 'el 409 por firma nombra la identidad canónica');
+        assert.ok(!/duplicate key|ux_articulos_editoriales/i.test(porFirma.data.error), 'sin texto crudo de PG');
+      } finally {
+        faults.filtroCanonicaFallan = false;
+      }
+      assert.equal(store['articulos-editoriales'].length, antes, 'ninguna de las dos capas escribió fila');
     });
 
     // R1/Important-5 (KH-13.1-R1) — el patrón de la ruta usaba la firma GENÉRICA de PostgreSQL, así

@@ -486,6 +486,91 @@ async function faseStrapi() {
   });
 }
 
+// ───────────────────────── knex sobre el esquema sincronizado: códigos de error y nombres reales
+// R1/Minor-7 y R1/Important-5 (KH-13.1-R1). Dos afirmaciones que en el repo estaban escritas de
+// oídas se miden aquí contra el esquema que Strapi sincroniza de verdad:
+//  1) que un 23505 (duplicado) y un 42P01 (falta la relación) llegan al JavaScript CON su `code`
+//     intacto a través de knex — el comentario de strapi/src/index.ts afirmaba que no se podía
+//     distinguir «duplicado real» de «falta la tabla» porque el error venía envuelto;
+//  2) el literal exacto que PostgreSQL pone en `duplicate key value violates unique constraint "…"`,
+//     que es lo que ancla el patrón de src/lib/kh13-editorial-core.mjs. Un regex con un nombre de
+//     índice inventado daría verde en las pruebas y jamás dispararía en producción.
+// Se corre DENTRO del contenedor del CMS (mismo netns, node_modules del repo montado en ro), sin
+// publicar puertos y sin escribir nada permanente: las filas de sonda se borran al final.
+async function faseErroresPg() {
+  console.log('\n[3b/4] knex contra el esquema sincronizado: códigos de error y nombres de índice');
+  if (!resultados.some((r) => r.id === 'D3' && r.estado === 'PASS')) {
+    return void registrar('D7', 'knex + pg (códigos e índices)', 'SKIP', 'no hay Strapi sincronizado en esta corrida');
+  }
+  const insercion = (docId, clave, canon, slug) =>
+    `INSERT INTO articulos_editoriales (document_id, clave, clave_canonica, familia, slug, titulo, estado_documento) `
+    + `VALUES ('${docId}', '${clave}', '${canon}', 'ayuda', '${slug}', 'sonda kh13r1', 'activo')`;
+  const sonda = `
+const knex = require('knex')({
+  client: 'pg',
+  connection: { host: '127.0.0.1', port: 5432, user: 'postgres', password: 'lab', database: ${JSON.stringify(BD_CMS)}, ssl: false },
+  pool: { min: 0, max: 2 },
+});
+const out = { indices: [], sondas: {} };
+const capturar = async (nombre, fn) => {
+  try { await fn(); out.sondas[nombre] = { ok: true }; }
+  catch (err) {
+    out.sondas[nombre] = {
+      code: err && err.code ? String(err.code) : null,
+      constraint: err && err.constraint ? String(err.constraint) : null,
+      message: String((err && err.message) || err).slice(0, 220),
+    };
+  }
+};
+// Un .cjs no permite await en nivel superior (medido: SyntaxError en el arranque del hijo).
+(async () => {
+  try {
+    const idx = await knex.raw("select tablename, indexname from pg_indexes where schemaname='public' and tablename in ('articulos_editoriales','revisiones_articulo') order by 1,2");
+    out.indices = idx.rows.map((r) => r.tablename + '.' + r.indexname);
+    await capturar('insert_bien', () => knex.raw(${JSON.stringify(insercion('labd1', 'AY-01', 'AY-001', 'kh13r1-lab-d1'))}));
+    await capturar('dup_clave', () => knex.raw(${JSON.stringify(insercion('labd2', 'AY-01', 'AY-011', 'kh13r1-lab-d2'))}));
+    await capturar('dup_canonica', () => knex.raw(${JSON.stringify(insercion('labd3', 'AY-02', 'AY-001', 'kh13r1-lab-d3'))}));
+    await capturar('tabla_falta', () => knex('kh13r1_tabla_que_no_existe').select('*'));
+    await knex.raw("DELETE FROM articulos_editoriales WHERE document_id IN ('labd1','labd2','labd3')");
+  } catch (err) {
+    out.error = String((err && err.message) || err).slice(0, 200);
+  } finally {
+    console.log('LABPG' + JSON.stringify(out));
+    await knex.destroy();
+  }
+})();
+`;
+  fs.writeFileSync(path.join(COPIA_STRAPI, 'sonda-pg.cjs'), sonda, { mode: 0o600 });
+  let salida = '';
+  try {
+    salida = docker(['exec', C_STRAPI, 'node', '/app/sonda-pg.cjs'], { timeout: 60_000, tolerarFallo: true }).salida;
+  } catch (err) {
+    return void registrar('D7', 'knex + pg (códigos e índices)', 'FAIL', String(err?.detalle ?? err?.message).slice(0, 200));
+  }
+  const linea = salida.split('\n').find((l) => l.startsWith('LABPG'));
+  if (!linea) return void registrar('D7', 'knex + pg (códigos e índices)', 'FAIL', `la sonda no devolvió JSON: ${salida.slice(0, 400)}`);
+  let datos;
+  try { datos = JSON.parse(linea.slice(5)); } catch (err) {
+    return void registrar('D7', 'knex + pg (códigos e índices)', 'FAIL', `JSON ilegible: ${String(err?.message).slice(0, 120)}`);
+  }
+  registrar('D8', 'nombres de índice reales en las tablas del núcleo', 'PASS', datos.indices.join(', '));
+  probar('D7', 'los códigos de pg sobreviven a knex y el 23505 nombra el índice real', () => {
+    const dupCanon = datos.sondas.dup_canonica || {};
+    const dupClave = datos.sondas.dup_clave || {};
+    const falta = datos.sondas.tabla_falta || {};
+    afirmar(!datos.error, `la sonda murió: ${datos.error}`);
+    afirmar(dupCanon.code === '23505', `el duplicado canónico no llegó como 23505 a través de knex: ${JSON.stringify(dupCanon)}`);
+    afirmar(falta.code === '42P01', `la relación ausente no llegó como 42P01 a través de knex: ${JSON.stringify(falta)}`);
+    const textoDup = `${dupCanon.constraint || ''} ${dupCanon.message || ''}`;
+    afirmar(/ux_articulos_editoriales_clave_canonica/.test(textoDup),
+      `el error de duplicado no nombra el índice del bootstrap: ${JSON.stringify(dupCanon)}`);
+    const textoClave = `${dupClave.constraint || ''} ${dupClave.message || ''}`;
+    afirmar(/ux_articulos_editoriales_clave\b/.test(textoClave),
+      `el duplicado de clave no nombra ux_articulos_editoriales_clave: ${JSON.stringify(dupClave)}`);
+    return `dup_canonica=23505/${dupCanon.constraint}, dup_clave=23505/${dupClave.constraint}, tabla_falta=42P01 — 23505 y 42P01 son distinguibles en JS`;
+  });
+}
+
 // ──────────────────────────────────────────────────────────── 4. código real de Astro contra el CMS
 async function faseAstro() {
   console.log('\n[4/4] src/lib/strapi.ts compilado contra el CMS del laboratorio');
@@ -539,6 +624,7 @@ async function main() {
   arrancarPg();
   await pgCrudo();
   await faseStrapi();
+  await faseErroresPg();
   await faseAstro();
   limpiar();
 

@@ -488,7 +488,9 @@ export function proyeccionPermitida({ publicEnabled, revision }) {
  * `uq_revisiones_articulo_unica_vigente` los crea el DDL crudo del bootstrap
  * (strapi/src/index.ts:69-84) con esos literales; `db.schema.sync()` no añade restricción por el
  * `"unique": true` del esquema (docs/kh-13/GATE-KH-13-EVIDENCIAS.md, errátum de E-13E-18), así que
- * el índice que parta en un INSERT KH-13 lleva uno de estos nombres.
+ * el índice que parta en un INSERT KH-13 lleva uno de estos nombres. Contra PostgreSQL 16 y el
+ * esquema sincronizado del propio repositorio lo confirma scripts/kh13r1-lab-pg.mjs (D7/D8): el
+ * error de duplicado cita el literal del bootstrap, con las comillas escapadas dentro del JSON.
  *
  * El `\b` tras el nombre importa: `ux_articulos_editoriales_clave` no debe casar con
  * `…_clave_canonica` por prefijo (sería un falso positivo de nombre, no de índice).
