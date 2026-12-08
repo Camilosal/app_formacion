@@ -160,8 +160,9 @@ integración.
 ## Superficie pública con el flag encendido — 2026-12-08
 
 `KH13_EDITORIAL_PUBLIC_ENABLED=true` quedó activo en `/home/ubuntu/negocio/.env` y en el contenedor
-`formacion_app`. Abrir la puerta expuso siete defectos que con el flag apagado eran invisibles; los
-siete se corrigieron en este incremento:
+`formacion_app`. Abrir la puerta expuso nueve defectos que con el flag apagado eran invisibles: ocho se
+corrigieron en este incremento y el noveno queda registrado porque su cierre es una decisión editorial,
+no una línea de código:
 
 1. **Cuatro páginas leían el flag con `import.meta.env`** (`ayuda/[slug]`, `nosotros`,
    `ayuda/glosario/index`, `sitemap.xml.ts`). Con `output: 'server'` y sin esquema de variables en
@@ -183,11 +184,16 @@ siete se corrigieron en este incremento:
    patrón de puerta, sello y saneado) y el índice muestra `Publicada rev. N` o `En preparación` según
    corresponda.
 
-5. **`/ayuda/<slug>` respondía 200 con un artículo inexistente.** El error `no_encontrado` se pintaba
-   en pantalla pero no fijaba el código HTTP, así que el sitemap publicaba URLs suaves de 404 y la
-   página contradecía a `/api/public/articulos/...`, que ya devuelve 404. Ahora `no_encontrado` e
-   `integridad_no_verificable` responden 404 y `error_carga` 503; `no_disponible` (flag apagado)
-   conserva 200 con su nota, que es el comportamiento documentado del interruptor.
+5. **Las cuatro páginas de detalle respondían 200 o 302 con contenido inexistente.** En
+   `ayuda/[slug]` el error `no_encontrado` se pintaba en pantalla pero no fijaba el código HTTP, así
+   que el sitemap publicaba URLs suaves de 404 y la página contradecía a
+   `/api/public/articulos/...`, que ya devuelve 404; en `nosotros/[slug]`,
+   `ayuda/glosario/[slug]` y `confianza/[slug]` la rama de "no encontrado" era un `Astro.redirect`
+   al índice, que un rastreador registra como página existente. Ahora las cuatro fijan 404 cuando
+   no hay revisión vigente ni respaldo estático, `integridad_no_verificable` también es 404 en la
+   ruta retirada, y `no_disponible` (flag apagado) conserva 200 con su nota, que es el
+   comportamiento documentado del interruptor. Un guard estático falla si alguna de las cuatro
+   vuelve a redirigir al índice o deja de fijar 404.
 
 Además, `ayuda/[slug].astro` mostraba `set:html={revision.cuerpo}` sin saneado —agujero VE-05 en la
 ruta de lectura, dado que los ciclos de vida no sanean al escribir—; pasa por `renderRichHtmlForAula`
@@ -213,6 +219,39 @@ editoriales cite un saneador.
    canónica declarada `/nosotros/novedades/<slug>` no tiene página (decisión provisional, KH-13.6) y 0
    artículos; enlazarla sería publicar un 404.
 
+8. **Dieciséis URLs del catálogo duplicaban la canónica de lo que el núcleo ya publica.** MEDIDO con el
+   flag encendido sobre la imagen desplegada (`94e742f`): 12 URLs de `/confianza/<slugPropuesto>` y 4 de
+   `/ayuda/glosario/<slug>` respondían 200 y se auto-declaraban `rel="canonical"` frente a la revisión
+   publicada de la misma pieza, que vive en otro slug. Dos de ellas anunciaban además «Término en
+   validación» un término ya publicado. La regla ya existía en el sitemap (`clavesPublicadas`, filtro
+   por clave); lo que faltaba era que las páginas la aplicaran: el respaldo estaba indexado por slug y
+   la autoridad del núcleo es la clave. `src/lib/kh13-legado.ts` consulta ahora la revisión vigente por
+   `clave` y la ruta legada cede con 301 hacia `canonicalUrl`; si la clave no está publicada, el
+   catálogo conserva su borrador, y si Strapi cae la página sigue sirviendo en vez de convertir el
+   legado en 5xx. La decisión es pura y probada en `tests/kh13-legado-canonical.test.mjs`, incluido el
+   caso que evita el bucle de 301 cuando ambos slugs ya coinciden.
+
+   Corrección de alcance sobre el conteo, para que la evidencia no se lea peor de lo que es: el primer
+   barrido midió códigos de estado sobre los 61 slugs del catálogo y reportó «61 duplicados». Estaba mal.
+   El álgebra de conjuntos contra la base muestra 13 de 14 slugs institucionales y 31 de 35 de glosario
+   **iguales** en catálogo y núcleo, así que esas 44 rutas sirven la revisión publicada y nunca fueron
+   duplicadas. El duplicado real era el slug que difiere: 12 + 4 = 16. DESPUÉS del fix, medido en
+   producción (`163592a`): las 16 responden 301 y el destino responde 200; ninguna canónica del núcleo se
+   redirige a sí misma ni encadena.
+
+9. **Cinco claves de política tienen identidad conflictiva entre el mapa de trabajo y la matriz.** Al
+   aplicar el 301 por clave apareció un defecto de datos anterior a este incremento: en
+   `kh13-politicas-framework.ts` (KH-13.4) las entradas CF-01, CF-03, CF-04, CF-07 y CF-12 llevan
+   `titulo` y `contenido` que no son los que declaran `03-matriz-maestra-contenidos.md` y el núcleo
+   publicado. Matriz y las 12 revisiones publicadas coinciden entre sí (CF-01 «Términos generales y
+   condiciones de uso», CF-12 «Accesibilidad, inclusión y participación»); el mapa de trabajo dice
+   «Transparencia y cambios» y «Aliados y terceros». Consecuencia medida: `/confianza/aliados-y-terceros`
+   ahora redirige a `/confianza/accesibilidad` —identidad correcta por clave, pero el lector llega a otro
+   asunto del que anunciaba la URL—. Esto no se arregla con código en este incremento: exige decisión
+   editorial sobre si esas cinco entradas se jubilan o se renumeran. Mientras se decide, el catálogo
+   sigue siendo no-autorativo, como ya lo declaraba E-13E-35 («estructura de trabajo, no contenido
+   aprobado»).
+
 **Evidencia de render SSR contra el Strapi real (flag encendido):** `/confianza` lista 12 tarjetas
 con `Publicada rev. 1` y enlaces al slug publicado (`terminos`, `accesibilidad`, …);
 `/confianza/terminos` muestra el sello `kh13.digest.v1`; `/nosotros` marca 13 publicadas y una sola
@@ -220,9 +259,21 @@ con `Publicada rev. 1` y enlaces al slug publicado (`terminos`, `accesibilidad`,
 cuerpo publicado con huella de versión, y `/nosotros/manifiesto` —sin publicación— conserva el respaldo
 estático; `/ayuda/actualizar-perfil` muestra `Revisión #N` y su huella; `/ayuda/glosario` lista los 35
 términos enlazando al slug del núcleo. `/sitemap.xml` exporta 179 URLs, 179 distintas, y un barrido
-sobre las 179 devuelve 200 en todas —antes: 215 con duplicados y cero entradas de `/confianza/<slug>`.
-Con el flag apagado el sitemap vuelve a 58 URLs sin ningún slug editorial, el cuerpo publicado no
-aparece en ninguna de esas rutas y `/confianza/terminos` y `/ayuda/glosario/activo-vital` redirigen.
+sobre las 179 devuelve 200 en todas —antes: 215 con duplicados y cero entradas de `/confianza/<slug>`—.
+Composición exacta de esas 179, verificada contra la base: 169 revisiones publicadas y vigentes (169 =
+107 ayuda + 35 glosario + 15 institucional + 12 política, una vigente por artículo) + 9 páginas estáticas
++ `/nosotros/manifiesto`, que aporta el catálogo porque INS-13 no existe como artículo en el núcleo
+(publicadas: INS-01…INS-12, INS-14, INS-15, INS-16). Cero rutas del núcleo quedaron fuera.
+Tras el fix del legado (`163592a`): las 16 URLs duplicadas responden 301 y el destino 200; las 44 rutas
+con slug compartido siguen sirviendo la revisión publicada sin redirigir, y `/nosotros/manifiesto` sigue
+200 por su propia cuenta. Suite sobre el árbol final: 700 pruebas, 693 pasan, 0 fallan, 7 canceladas —
+todas de Playwright, por `browserType.launch: Failed to create a ProcessSingleton` (perfil de Chromium
+ocupado por otra sesión en esta máquina compartida); subconjunto KH-13 327/327; `astro build` exit 0.
+Con el flag apagado el sitemap vuelve a 58 URLs —todas estáticas o del catálogo previo a KH-13, ni una
+canónica del núcleo— y, verificado sobre la imagen desplegada en una réplica con el entorno del servicio
+(E-13E-41), el marcador «Huella de la versión» no aparece en ninguna de las 179 rutas: el cuerpo publicado
+no se filtra. El modo apagado tampoco publica enlaces rotos: su `/confianza` enlaza los 12 slugs de
+`slugPropuesto` y los 12 responden 200.
 Suite completa sobre el árbol final (`f772baa`): 689 pruebas, 682 pasan, 0 fallan, 7 canceladas —todas
 de Playwright, por el perfil de Chromium ocupado en esta máquina compartida; la línea base tenía 5 de la
 misma clase y ningún cancelado nuevo es de este incremento.
