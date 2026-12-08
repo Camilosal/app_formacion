@@ -583,3 +583,33 @@ Como equipo de Iwagé, necesitamos cierre DEC-EXP y propuesta discovery para cum
 - Commit: `7db613e` — KH-14.2 HU-08-02: criticidad visible en nodos del mapa de ruta
 - Commit: `661c452` — KH-14.2 HU-09-01/02/03: aula con tres medidas de progreso (aprendizaje/ejecución/verificación), estado desconocido no es 0%
 - Suite: 452/452 pruebas sin fallos
+
+### I4 — Espacio personal, bitácora y continuidad transaccional (completado)
+
+Una sola historia requirió cambios de código; las siete restantes se verificaron contra los criterios de
+aceptación y se cerraron sin tocar el código, dejando evidencia de la capacidad real que ya existía.
+
+**HU-10-01 — Mi espacio y siguiente acción (implementada)**
+- Commit: `e474712`
+- `src/lib/learning-dashboard.mjs`: `getLearningHighlights()` ahora recibe `nextLessonByProgSlug` y resuelve la
+  siguiente lección **no completada** (antes enlazaba siempre a la primera). Añade `motivo` contextual
+  (comienza/retoma/completado) y `ajustesPendientes`.
+- `src/pages/mi-aprendizaje/index.astro`: construye el mapa `nextLessonByProgSlug` recorriendo módulos/lecciones y
+  descartando las que ya figuran como `estado === 'completada'` en `progresos`. El título de pendientes distingue
+  «Entregas con ajustes pendientes» (estado interrumpido, V15).
+- Criterio «no CTA que exceda derechos»: el enlace se deriva de matrículas con `accesoVigente`.
+
+**Historias verificadas sin cambios (capacidad ya existente)**
+
+| Historia | Superficie verificada | Criterio confirmado |
+| --- | --- | --- |
+| HU-10-02 | `src/pages/mi-aprendizaje/licencias.astro` | Distingue guardado / adquirido / vigente / expirado; descarga condicionada a autorización; estado vacío propio |
+| HU-10-03 | `src/pages/mi-aprendizaje/proyectos.astro` | Tablero de 5 etapas diferenciadas, hitos, pulso semanal e insignias; avance de implementación separado de avance de aprendizaje |
+| HU-11-01 | `src/pages/api/aula/entregas.ts` + `src/lib/private-storage.mjs` | Campos `evidenciaTexto`, `errorObservadoEmt`, `reflexionMetacognitiva`, `externalPracticeRef` y adjunto; ACL 401/403 por matrícula y estado; evento xAPI; sin persistencia nueva |
+| HU-11-02 | `api/mi-aprendizaje/evidencias/consentimiento.ts`, `api/portafolio/evidencias/[entregaId]/archivo.ts`, `portafolio/[id].astro` | Entrega / revisión / autorización / publicación separadas; revocación efectiva (el portafolio filtra por `privacidad` + `estado_revision` y el endpoint de adjunto responde 403 al revocarse); almacenamiento privado; validación de titularidad |
+| HU-12-01 | `src/pages/mi-aprendizaje/acompanamiento.astro` | Oferta, modalidad y saldos por adquisición; reserva gobernada por `KH11_BOOKING_ENABLED`; `en_revision` ≠ `confirmada`; fallo de agenda degrada a aviso sin crear cita ficticia; reconciliación disponible |
+| HU-12-02 | `src/lib/portal-auth.ts`, `src/lib/hmac.mjs`, `src/pages/api/auth/ir-portal.ts` | SSO firmado con nonce anti-replay; `sanitizeRedirectPath()` rechaza rutas absolutas, `//` y `\`; `upsertEstudiante()` + `resolveIdentityCandidate()` evitan cuenta duplicada; recuperación por magic link |
+| HU-12-03 | `src/pages/api/checkout/iniciar.ts`, `src/lib/kh11-commerce-core.mjs` | Gate de readiness y de oferta en servidor; preventa y acompañamientos bloqueados por flag; snapshot KH-11 firmado con HMAC; reserva creada como solicitud, no como confirmación |
+
+- Suite: 452/452 pruebas sin fallos (`npm test`, `node --test tests/*.test.mjs`)
+- Build: `npx astro build` completo sin errores
