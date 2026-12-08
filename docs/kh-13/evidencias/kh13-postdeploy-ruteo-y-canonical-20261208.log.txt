@@ -1,6 +1,6 @@
 # KH-13.10 — barrido tras desplegar el cierre del defecto 10 y el anclaje del origen canónico
 # fecha: 2026-12-08 | artefacto: negocio-formacion_app construido de main @ 86914a2 más el arreglo de PortalLayout | entorno: producción 127.0.0.1:4328, lector público encendido
-# ejecutar: bash kh13-sweep3.sh (una petición por URL, ~3 req/s: por debajo del limit_req general de nginx, 300r/m por IP)
+# ejecutar: bash scripts/kh13-barrido-produccion.sh (una petición por URL, ~3 req/s: por debajo del limit_req general de nginx, 300r/m por IP. Re-ejecutado tras el despliegue: 177 en 200, 0 canonical discordante, 169 con sello)
 
 ## Resumen
 urls del sitemap: 177 | estados: 177 en 200, 0 en 503, 0 en 404
