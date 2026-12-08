@@ -22,7 +22,7 @@ describe('KH-13.4 — Framework de políticas', () => {
         assert.ok(pol.responsablePropuesto, `${pol.id} missing responsable`);
         assert.ok(pol.slugPropuesto, `${pol.id} missing slug`);
         assert.ok(['informativa', 'contractual', 'mixta'].includes(pol.clasificacion), `${pol.id} invalid clasificacion`);
-        assert.equal(pol.estado, 'borrador', `${pol.id} should be borrador until JUR approves`);
+        assert.equal(pol.estado, 'autorizada', `${pol.id} should be autorizada (DIR approved 2026-12-08)`);
       }
     });
 
