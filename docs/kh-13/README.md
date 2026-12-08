@@ -29,6 +29,14 @@ El usuario adoptó KH-13 como nombre del programa editorial en su solicitud. La 
 - [KH-13.0 — Reconciliación](05-informe-reconciliacion-kh-13-0.md)
 - [Registro de centralización y equivalencias](CHANGELOG.md)
 
+**Convención de numeración (documentada porque sorprende):** el prefijo numérico es la posición del
+documento dentro de su propia serie, no un identificador global del directorio. De ahí las tres
+coincidencias existentes — `20-acta` / `20-plan`, `21-acta` / `21-informe`, `22-acta` /
+`22-correcciones` —, resueltas siempre por el tipo que declara el H1 de cada fichero (`# 21-acta —`,
+`# 21-informe —). Los documentos firmados o citados por evidencias (actas, informe de auditoría) no se
+renumera: su identidad incluye el número que firmó el titular del gate. Para una pieza nueva sin serie
+propia, continuar desde `25-`.
+
 ## 1. Propósito y resultado
 
 Implementar dentro del Hub existente tres centros públicos —Ayuda, Confianza y Nosotros— sobre un núcleo editorial compartido, con mecanismos privados de aceptación, autorización, atención y trazabilidad de cumplimiento. El resultado no es un nuevo LMS, ni un marketplace, ni un centro jurídico paralelo. Debe permitir al visitante comprender el portal, resolver necesidades, conocer condiciones y derechos y escalar a atención humana; al operador publicar información verificable y ejecutar los procedimientos que comunica.

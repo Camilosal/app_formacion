@@ -204,6 +204,11 @@ incluidas las editoriales. Con el flag apagado, el cuerpo publicado no aparece e
 Suite completa sobre el árbol final: 676 pruebas, 671 pasan, 0 fallan, 5 canceladas por el perfil de
 Chromium ocupado (sin cambio frente a la línea base).
 
-**Límite honesto:** `contexto_json` (pasos, precondiciones, escalamiento de KH-13.2.02) no forma
-parte del esquema actual de `articulo-editorial`; la columna existe en la base pero está vacía en las
-169 revisiones, así que esas secciones no se renderizan. El cuerpo del artículo sí se publica completo.
+**Límite honesto:** las secciones estructuradas de KH-13.2.02 (pasos, precondiciones, escalamiento) no se
+renderizan porque el corpus no las autoría, no por falta de infraestructura. MEDIDO: `contexto_json` está
+declarado en el esquema de `articulo-editorial` (`type: json`), existe como columna `jsonb` en
+`articulos_editoriales` y el lector ya lo parsea con prueba propia (`kh13-centro-ayuda.test.mjs`,
+KH-13.2.02); pero 0 de los 169 artículos de `docs/kh-13/importacion/articulos.json` traen la clave
+`contexto` y las 169 filas tienen la columna en NULL. El importador reenvía el objeto del corpus sin
+recortarlo, así que en cuanto el contenido se autoría llega al lector sin tocar código. El cuerpo
+narrativo sí se publica completo.

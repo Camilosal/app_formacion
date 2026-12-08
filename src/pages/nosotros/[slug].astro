@@ -1,14 +1,10 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
-import { findInsBySlug, insSubpages } from '../../lib/kh13-institucional-data';
+import { findInsBySlug } from '../../lib/kh13-institucional-data';
 import { strapiFetch } from '../../lib/strapi';
 import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
 import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
-
-export async function getStaticPaths() {
-  return insSubpages().map((p) => ({ params: { slug: p.slug } }));
-}
 
 // La URL canónica de un artículo institucional es /nosotros/<slug> (kh13-editorial-taxonomia).
 // Con el flag KH-13 encendido esa URL debe servir la revisión publicada y vigente del núcleo

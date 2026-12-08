@@ -2,16 +2,57 @@
 import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
 import { GLO_ENTRIES } from '../../../lib/kh13-glosario-data';
+import { strapiFetch } from '../../../lib/strapi';
+import { proyeccionPermitida } from '../../../lib/kh13-editorial-core.mjs';
 
 const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 const searchQuery = new URL(Astro.request.url).searchParams.get('q') || '';
 
+// El glosario estático y el núcleo editorial comparten la clave (GLO-01..GLO-35), pero no siempre el
+// slug: 4 términos publicados tienen otro slug, y la URL canónica de la familia es la del núcleo. Las
+// tarjetas enlazan por tanto al slug publicado cuando existe.
+const vigentes: Record<string, any> = {};
+if (publicEnabled) {
+  try {
+    const res = await strapiFetch<Record<string, any>>('revisiones-articulo', {
+      filters: {
+        $and: [
+          { estado: 'publicada' },
+          { es_vigente: true },
+          { articulo: { familia: 'glosario' } },
+        ],
+      },
+      fields: ['numero', 'titulo', 'resumen', 'publicada_at', 'estado', 'es_vigente'],
+      populate: { articulo: { fields: ['clave', 'slug', 'titulo'] } },
+      pagination: { pageSize: 200 },
+    });
+    for (const rev of res.data || []) {
+      if (!proyeccionPermitida({ publicEnabled, revision: rev }).ok) continue;
+      const clave = String(rev.articulo?.clave || '');
+      if (clave) vigentes[clave] = rev;
+    }
+  } catch (err) {
+    console.error('[glosario] no se pudo leer la versión publicada:', err);
+  }
+}
+
+const entradas = GLO_ENTRIES.map((e) => {
+  const rev = vigentes[e.id];
+  return {
+    ...e,
+    href: `/ayuda/glosario/${String(rev?.articulo?.slug || e.slug).toLowerCase()}`,
+    termino: rev?.titulo || e.termino,
+    definicion: rev?.resumen || e.definicion,
+    publicada: Boolean(rev),
+  };
+});
+
 const filtered = searchQuery
-  ? GLO_ENTRIES.filter((e) =>
+  ? entradas.filter((e) =>
       e.termino.toLowerCase().includes(searchQuery.toLowerCase()) ||
       e.definicion.toLowerCase().includes(searchQuery.toLowerCase())
     )
-  : GLO_ENTRIES;
+  : entradas;
 
 const porFase = filtered.reduce((acc, e) => {
   if (!acc[e.fase]) acc[e.fase] = [];
@@ -72,14 +113,17 @@ const faseLabel = { L0: 'Núcleo base (L0)', 'TAX/F2': 'Taxonomía y Fase 2', L1
           <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {entries.map((entry) => (
               <a
-                href={`/ayuda/glosario/${entry.slug}`}
+                href={entry.href}
                 class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition hover:border-[var(--color-primary)] hover:shadow-md"
               >
                 <h3 class="ui-card-title group-hover:text-[var(--color-primary)]">
                   {entry.termino}
                 </h3>
                 <p class="mt-1 text-sm text-[var(--color-text-muted)] line-clamp-2">{entry.definicion}</p>
-                <p class="mt-2 text-xs text-[var(--color-text-muted)]">{entry.id}</p>
+                <p class="mt-2 text-xs text-[var(--color-text-muted)]">
+                  {entry.id}
+                  {entry.publicada && <span class="ml-1 rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-1.5 py-0.5 text-[var(--color-success,green)]">Publicada</span>}
+                </p>
               </a>
             ))}
           </div>

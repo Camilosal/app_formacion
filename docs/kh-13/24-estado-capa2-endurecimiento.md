@@ -131,14 +131,21 @@ revalidación. La aceptación de Dirección sigue siendo acto aparte.
 
 **Completados:** 10/10 · **Bloqueados:** 0 · **Pendientes:** 0
 
-### Hueco residual conocido (no cerrado)
+### Hueco residual conocido → CERRADO (2026-12-08, `16850cf`)
 
-La guarda de inmutabilidad condiciona por `OLD.estado IN ('publicada') O ('aprobada' con digest)`.
-Una revisión ya `archivada` queda fuera del predicado: su contenido podría editarse por SQL crudo
-sin que el trigger se active. La solución es una línea (sumar `archivada` al predicado de contenido
-congelado), pero no se aplicó aquí porque cambiar el trigger de producción exige reconstruir la
-imagen de Strapi y volver a validar el flujo de publicación. Queda como decisión de Dirección con
-evidencia medida.
+La guarda de inmutabilidad condicionaba por `OLD.estado = 'publicada'` o `aprobada` con digest, y dejaba
+`archivada` fuera del predicado: una revisión ya archivada admitía editar su contenido por SQL crudo.
+**MEDIDO antes del arreglo**, en la base real dentro de una transacción revertida: pasar la fila a
+`archivada` y luego `SET cuerpo='REPRO-…', digest=NULL` devolvía `UPDATE 1` dos veces y borraba el sello;
+la misma edición sobre la fila en `publicada` moría con la excepción de la guarda. El arreglo es el que
+esa medición indicaba: `archivada` entra al congelado de contenido e identidad en ambas ramas (UPDATE y
+DELETE) y queda como estado terminal, que es lo que `ARTICLE_TRANSITIONS` declara — ninguna arista
+saliente desde `archivada` — sin tocar los avances legítimos `aprobada → publicada` y
+`publicada → archivada`. La guarda estática T02-R en `tests/kh13-build-guards.test.mjs` fijó el predicado.
+
+En la base de producción no existía ninguna fila `archivada` al aplicar (0 de 169), así que el cambio de
+trigger no requirió migración de datos. Strapi re-instala la función en cada arranque (`CREATE OR REPLACE
+FUNCTION`), por lo que la guarda entró viva con el reinicio del contenedor.
 
 ## Pruebas
 
@@ -153,12 +160,14 @@ merge; no es regresión de código.
 ## Recomendación
 
 Los diez hallazgos VE-01..VE-10 están cerrados con verificación en código y pruebas sobre el árbol
-mergeado. Restan solo dos cosas fuera del alcance técnico: el hueco residual del trigger para filas
-`archivada` y la aceptación formal de Dirección.
+mergeado, incluido el hueco residual del trigger para filas `archivada`. Resta una sola cosa fuera del
+alcance técnico: la aceptación formal de Dirección.
 
 **Para KH-14:**
-- El núcleo editorial está hardened contra los hallazgos P0 excepto concurrencia óptima
-- T04/T05 pueden diferirse a KH-13.2 con la mitigación del trigger de T02
+- El núcleo editorial está hardened contra los hallazgos P0; la concurrencia optimista es una de ellas
+  (T04 cerrada: `aplicar-transicion` compara `lock_version` y responde 409 `conflicto_concurrencia`)
+- T04 y T05 quedaron cerradas en este ciclo, no diferidas: auditoría en la misma transacción knex que el
+  UPDATE con `lock_version`
 - KH-14 puede proceder con las capacidades de Help Center, Trust Center, Studio Editorial e identidad institucional ya implementadas
 
 **Para producción:**

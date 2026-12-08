@@ -6,10 +6,6 @@ import { validarSlugEditorial, canonicalUrl } from '../../lib/kh13-editorial-tax
 import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
 import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
 
-export async function getStaticPaths() {
-  return [];
-}
-
 const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 const slug = String(Astro.params.slug || '').trim().toLowerCase();
 const sv = validarSlugEditorial(slug);

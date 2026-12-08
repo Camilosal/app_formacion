@@ -1,57 +1,126 @@
 ---
 import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
-import { GLO_ENTRIES, findGloBySlug } from '../../../lib/kh13-glosario-data';
+import { findGloBySlug } from '../../../lib/kh13-glosario-data';
+import { strapiFetch } from '../../../lib/strapi';
+import { verificarSelloRevision } from '../../../lib/kh13-editorial-core.mjs';
+import { renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
 
-export async function getStaticPaths() {
-  return GLO_ENTRIES.map((e) => ({ params: { slug: e.slug } }));
+// La taxonomía fija glosario → /ayuda/glosario/<slug> como URL canónica (kh13-editorial-taxonomia).
+// Con el flag KH-13 encendido esa ruta debe servir la revisión publicada del núcleo editorial; el
+// glosario estático de KH-13.2 queda como respaldo y para los términos aún sin publicar. MEDIDO: 4 de
+// los 35 términos publicados tienen un slug que no existe en GLO_ENTRIES, así que su canónica
+// redirigía al índice.
+const slug = String(Astro.params.slug || '').trim().toLowerCase();
+const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+
+const estatico = findGloBySlug(slug);
+let revision: any = null;
+let articulo: any = null;
+let error: string | null = null;
+
+if (publicEnabled && slug) {
+  try {
+    const res = await strapiFetch('revisiones-articulo', {
+      filters: { estado: 'publicada', es_vigente: true, articulo: { familia: 'glosario', slug } },
+      populate: ['articulo'],
+      pagination: { pageSize: 1 },
+    });
+    revision = res.data?.[0] || null;
+    if (revision) {
+      articulo = revision.articulo || {};
+      const sello = verificarSelloRevision(revision, articulo.clave);
+      if (!sello.ok) {
+        error = 'integridad_no_verificable';
+        console.error('[glosario][slug] sello no verificado:', { slug, code: sello.code });
+      } else if (articulo.estado_documento && articulo.estado_documento !== 'activo') {
+        error = 'no_encontrado';
+      }
+    }
+  } catch (err) {
+    console.error('[glosario][slug] error cargando:', err);
+    error = 'error_carga';
+  }
 }
 
-const slug = String(Astro.params.slug || '').trim();
-const entry = findGloBySlug(slug);
-
-if (!entry) {
+const publicada = Boolean(revision && !error);
+if (!publicada && !estatico) {
   return Astro.redirect('/ayuda/glosario');
 }
+
+const termino = publicada ? revision.titulo || articulo.titulo : estatico!.termino;
+const identificador = publicada ? articulo.clave || estatico?.id : estatico!.id;
 ---
 
-<PortalLayout title={`${entry.termino} — Glosario`}>
+<PortalLayout title={`${termino} — Glosario`}>
   <Container size="md" class="px-4 py-8 space-y-8">
     <nav aria-label="Migas de ruta" class="text-sm text-[var(--color-text-muted)]">
       <a href="/ayuda" class="hover:underline">Ayuda</a>
       <span aria-hidden="true"> → </span>
       <a href="/ayuda/glosario" class="hover:underline">Glosario</a>
       <span aria-hidden="true"> → </span>
-      <span>{entry.termino}</span>
+      <span>{termino}</span>
     </nav>
 
     <article class="space-y-6">
       <header>
-        <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{entry.id} · {entry.fase}</p>
-        <h1 class="ui-title">{entry.termino}</h1>
+        <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+          {identificador}{!publicada && estatico ? ` · ${estatico.fase}` : ''}
+        </p>
+        <h1 class="ui-title">{termino}</h1>
+        {publicada && revision.resumen && (
+          <p class="mt-2 text-[var(--color-text-muted)]">{revision.resumen}</p>
+        )}
+        {publicada && (
+          <div class="mt-3 flex flex-wrap gap-2 text-xs text-[var(--color-text-muted)]">
+            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión {revision.numero}</span>
+            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+              Publicada: {String(revision.publicada_at || '').slice(0, 10)}
+            </span>
+            {revision.digest && (
+              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+                Huella de la versión: <code class="font-mono">{String(revision.digest).slice(0, 12)}</code>
+              </span>
+            )}
+          </div>
+        )}
       </header>
 
       <section>
         <h2 class="ui-section-title mb-2">Definición</h2>
-        <p class="text-[var(--color-text)]">{entry.definicion}</p>
+        {publicada ? (
+          <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />
+        ) : (
+          <p class="text-[var(--color-text)]">{estatico!.definicion}</p>
+        )}
       </section>
 
-      <section>
-        <h2 class="ui-card-title mb-2">Fuente y criterio de revisión</h2>
-        <p class="text-sm text-[var(--color-text-muted)]">{entry.fuente}</p>
-      </section>
+      {!publicada && (
+        <>
+          <section>
+            <h2 class="ui-card-title mb-2">Fuente y criterio de revisión</h2>
+            <p class="text-sm text-[var(--color-text-muted)]">{estatico!.fuente}</p>
+          </section>
 
-      <section>
-        <h2 class="ui-card-title mb-2">Relaciones</h2>
-        <p class="text-sm text-[var(--color-text-muted)]">{entry.relacion}</p>
-      </section>
+          <section>
+            <h2 class="ui-card-title mb-2">Relaciones</h2>
+            <p class="text-sm text-[var(--color-text-muted)]">{estatico!.relacion}</p>
+          </section>
 
-      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
-        <p class="font-semibold">Término en validación</p>
-        <p class="mt-1">
-          Este término tiene definición de trabajo. No se publica hasta validar nomenclatura y definición completas.
+          <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+            <p class="font-semibold">Término en validación</p>
+            <p class="mt-1">
+              Este término tiene definición de trabajo. No se publica hasta validar nomenclatura y definición completas.
+            </p>
+          </div>
+        </>
+      )}
+
+      {error === 'integridad_no_verificable' && (
+        <p class="rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-soft,rgba(220,38,38,0.1))] p-4 text-sm text-[var(--color-danger)]">
+          La revisión publicada no pudo verificarse; se muestra la definición del glosario de trabajo.
         </p>
-      </div>
+      )}
     </article>
 
     <footer class="border-t border-[var(--color-border)] pt-4">
