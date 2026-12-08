@@ -10,16 +10,18 @@
   "options": { "draftAndPublish": false },
   "attributes": {
     "clave": { "type": "string", "required": true, "unique": true },
+    "clave_canonica": { "type": "string", "unique": true },
     "familia": {
       "type": "enumeration",
       "enum": ["ayuda", "institucional", "glosario", "politica", "novedad"],
       "required": true
     },
     "idioma": { "type": "string", "default": "es" },
-    "slug": { "type": "uid", "targetField": "titulo", "required": true },
+    "slug": { "type": "string" },
     "titulo": { "type": "string", "required": true },
     "alias_json": { "type": "json" },
     "audiencia": { "type": "string" },
+    "categoria": { "type": "string" },
     "contexto_json": { "type": "json" },
     "propietario": { "type": "string" },
     "estado_documento": {

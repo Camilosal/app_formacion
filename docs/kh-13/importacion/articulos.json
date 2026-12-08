@@ -1,0 +1,1185 @@
+[
+  {
+    "clave": "AY-01",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "¿Qué es el portal y cómo empezar?",
+    "slug": "que-es-el-portal"
+  },
+  {
+    "clave": "AY-02",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Tipos de recursos y cómo elegir",
+    "slug": "tipos-de-recursos"
+  },
+  {
+    "clave": "AY-03",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Recursos gratuitos y de pago",
+    "slug": "recursos-gratuitos-y-de-pago"
+  },
+  {
+    "clave": "AY-04",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Crear cuenta e iniciar sesión",
+    "slug": "crear-cuenta-iniciar-sesion"
+  },
+  {
+    "clave": "AY-05",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Recuperar acceso",
+    "slug": "recuperar-acceso"
+  },
+  {
+    "clave": "AY-06",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Actualizar perfil y preferencias",
+    "slug": "actualizar-perfil"
+  },
+  {
+    "clave": "AY-07",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar precio, alcance y condiciones",
+    "slug": "consultar-precio-alcance-condiciones"
+  },
+  {
+    "clave": "AY-08",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Realizar una adquisición",
+    "slug": "realizar-una-adquisicion"
+  },
+  {
+    "clave": "AY-09",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Pago pendiente, fallido o duplicado",
+    "slug": "pago-pendiente-fallido-duplicado"
+  },
+  {
+    "clave": "AY-10",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Pago aprobado sin recurso visible",
+    "slug": "pago-aprobado-sin-recurso"
+  },
+  {
+    "clave": "AY-100",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Comprar para otra persona, si se habilita",
+    "slug": "comprar-para-otra-persona"
+  },
+  {
+    "clave": "AY-101",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Actualizar datos de facturación",
+    "slug": "actualizar-datos-facturacion"
+  },
+  {
+    "clave": "AY-102",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar cambios de versión",
+    "slug": "consultar-cambios-de-version"
+  },
+  {
+    "clave": "AY-103",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Participar en conversaciones y grupos",
+    "slug": "participar-conversaciones-y-grupos"
+  },
+  {
+    "clave": "AY-104",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Encontrar personas con intereses afines",
+    "slug": "encontrar-personas-intereses-afines"
+  },
+  {
+    "clave": "AY-105",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Solicitar corrección de una constancia",
+    "slug": "solicitar-correccion-constancia"
+  },
+  {
+    "clave": "AY-106",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Proponer un espacio de práctica o actividad de campo",
+    "slug": "proponer-espacio-practica-o-campo"
+  },
+  {
+    "clave": "AY-107",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar estado del servicio y novedades",
+    "slug": "consultar-estado-del-servicio"
+  },
+  {
+    "clave": "AY-11",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Facturación y comprobantes",
+    "slug": "facturacion-y-comprobantes"
+  },
+  {
+    "clave": "AY-12",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Solicitar retracto, devolución o reversión según corresponda",
+    "slug": "retracto-devolucion-reversion"
+  },
+  {
+    "clave": "AY-13",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Encontrar recursos en Mi Aprendizaje",
+    "slug": "encontrar-recursos-mi-aprendizaje"
+  },
+  {
+    "clave": "AY-14",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Descargar, acceder y actualizar un recurso",
+    "slug": "descargar-acceder-recurso"
+  },
+  {
+    "clave": "AY-15",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Comprender vigencia y licencias",
+    "slug": "comprender-vigencia-y-licencias"
+  },
+  {
+    "clave": "AY-16",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Utilizar el aula y consultar progreso",
+    "slug": "utilizar-aula-y-consultar-progreso"
+  },
+  {
+    "clave": "AY-17",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Actividades y entregas",
+    "slug": "actividades-y-entregas"
+  },
+  {
+    "clave": "AY-18",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Uso offline y límites de acceso",
+    "slug": "uso-offline-y-limites-acceso"
+  },
+  {
+    "clave": "AY-19",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Qué es el acompañamiento y cómo adquirirlo",
+    "slug": "que-es-el-acompanamiento"
+  },
+  {
+    "clave": "AY-20",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar sesiones disponibles y vencimiento",
+    "slug": "consultar-sesiones-y-vencimiento"
+  },
+  {
+    "clave": "AY-21",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Agendar y seleccionar especialista",
+    "slug": "agendar-y-seleccionar-especialista"
+  },
+  {
+    "clave": "AY-22",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Reprogramar, cancelar e inasistencia",
+    "slug": "reprogramar-cancelar-e-inasistencia"
+  },
+  {
+    "clave": "AY-23",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Ingresar a un encuentro y resolver problemas",
+    "slug": "ingresar-a-un-encuentro"
+  },
+  {
+    "clave": "AY-24",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar acuerdos y seguimiento",
+    "slug": "consultar-acuerdos-y-seguimiento"
+  },
+  {
+    "clave": "AY-25",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Crear proyecto y gestionar hitos",
+    "slug": "crear-proyecto-y-gestionar-hitos"
+  },
+  {
+    "clave": "AY-26",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Registrar evidencias y proteger su visibilidad",
+    "slug": "registrar-evidencias-y-proteger-visibilidad"
+  },
+  {
+    "clave": "AY-27",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Insignias, constancias y competencias",
+    "slug": "insignias-constancias-competencias"
+  },
+  {
+    "clave": "AY-28",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Participar en la comunidad y directorio",
+    "slug": "participar-comunidad-y-directorio"
+  },
+  {
+    "clave": "AY-29",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Reportar contenido o conducta inadecuada",
+    "slug": "reportar-contenido-o-conducta"
+  },
+  {
+    "clave": "AY-30",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Crear un recurso en Studio",
+    "slug": "crear-recurso-en-studio"
+  },
+  {
+    "clave": "AY-31",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Revisar, publicar y versionar",
+    "slug": "revisar-publicar-y-versionar"
+  },
+  {
+    "clave": "AY-32",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Gestión de talleres y asistencia",
+    "slug": "gestion-talleres-y-asistencia"
+  },
+  {
+    "clave": "AY-33",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Preparación, agenda y expediente",
+    "slug": "preparacion-agenda-y-expediente"
+  },
+  {
+    "clave": "AY-34",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Cómo participar como autor, especialista o aliado",
+    "slug": "participar-como-autor-especialista-o-aliado"
+  },
+  {
+    "clave": "AY-35",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Contactar soporte y seguir una solicitud",
+    "slug": "contactar-soporte"
+  },
+  {
+    "clave": "AY-36",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Qué es una ruta de conocimiento aplicado",
+    "slug": "que-es-una-ruta-de-conocimiento-aplicado"
+  },
+  {
+    "clave": "AY-37",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Elegir una ruta según un objetivo o proyecto",
+    "slug": "elegir-ruta-segun-objetivo"
+  },
+  {
+    "clave": "AY-38",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Iniciar y recorrer una ruta aplicada",
+    "slug": "iniciar-y-recorrer-una-ruta"
+  },
+  {
+    "clave": "AY-39",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Reconocer recursos y sesiones ya adquiridos",
+    "slug": "reconocer-recursos-y-sesiones-adquiridos"
+  },
+  {
+    "clave": "AY-40",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Crear o revisar una ruta en Studio",
+    "slug": "crear-o-revisar-ruta-studio"
+  },
+  {
+    "clave": "AY-41",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Evaluar resultados de una ruta y evidencias del proyecto",
+    "slug": "evaluar-resultados-ruta-y-proyecto"
+  },
+  {
+    "clave": "AY-42",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Qué puedo hacer sin registrarme",
+    "slug": "que-puedo-hacer-sin-registrarme"
+  },
+  {
+    "clave": "AY-43",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Elegir según experiencia, necesidad y tiempo",
+    "slug": "elegir-segun-experiencia-necesidad-tiempo"
+  },
+  {
+    "clave": "AY-44",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Buscar y filtrar recursos",
+    "slug": "buscar-y-filtrar-recursos"
+  },
+  {
+    "clave": "AY-45",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Cerrar sesión y proteger mi cuenta",
+    "slug": "cerrar-sesion-y-proteger-cuenta"
+  },
+  {
+    "clave": "AY-46",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Solicitar acceso, actualización o eliminación de datos",
+    "slug": "solicitar-acceso-actualizacion-eliminacion-datos"
+  },
+  {
+    "clave": "AY-47",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Gestionar preferencias de comunicaciones",
+    "slug": "gestionar-preferencias-comunicaciones"
+  },
+  {
+    "clave": "AY-48",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Resolver problemas de inicio de sesión",
+    "slug": "resolver-problemas-inicio-sesion"
+  },
+  {
+    "clave": "AY-49",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Comparar variantes de una oferta",
+    "slug": "comparar-variantes-de-oferta"
+  },
+  {
+    "clave": "AY-50",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar el estado de una orden",
+    "slug": "consultar-estado-de-orden"
+  },
+  {
+    "clave": "AY-51",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Diferenciar compra, reserva y matrícula",
+    "slug": "diferenciar-compra-reserva-matricula"
+  },
+  {
+    "clave": "AY-52",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar una solicitud de devolución",
+    "slug": "consultar-solicitud-devolucion"
+  },
+  {
+    "clave": "AY-53",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Abrir una guía y usarla en contexto",
+    "slug": "abrir-guia-y-usarla-contexto"
+  },
+  {
+    "clave": "AY-54",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Descargar y completar una plantilla",
+    "slug": "descargar-y-completar-plantilla"
+  },
+  {
+    "clave": "AY-55",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Interpretar formatos y protocolos",
+    "slug": "interpretar-formatos-y-protocolos"
+  },
+  {
+    "clave": "AY-56",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Utilizar una calculadora o herramienta",
+    "slug": "utilizar-calculadora-o-herramienta"
+  },
+  {
+    "clave": "AY-57",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Resolver descarga o archivo incompatible",
+    "slug": "resolver-descarga-archivo-incompatible"
+  },
+  {
+    "clave": "AY-58",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Reanudar una lección o actividad",
+    "slug": "reanudar-leccion-o-actividad"
+  },
+  {
+    "clave": "AY-59",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Entender las estaciones pedagógicas",
+    "slug": "entender-estaciones-pedagogicas"
+  },
+  {
+    "clave": "AY-60",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar evaluaciones y retroalimentación",
+    "slug": "consultar-evaluaciones-y-retroalimentacion"
+  },
+  {
+    "clave": "AY-61",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Participar en talleres presenciales",
+    "slug": "participar-talleres-presenciales"
+  },
+  {
+    "clave": "AY-62",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Preparar materiales para una actividad práctica",
+    "slug": "preparar-materiales-actividad-practica"
+  },
+  {
+    "clave": "AY-63",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Resolver problemas de sincronización del progreso",
+    "slug": "resolver-problemas-sincronizacion"
+  },
+  {
+    "clave": "AY-64",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Elegir modalidad y especialista de acompañamiento",
+    "slug": "elegir-modalidad-y-especialista"
+  },
+  {
+    "clave": "AY-65",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Prepararse para una sesión de acompañamiento",
+    "slug": "prepararse-para-una-sesion"
+  },
+  {
+    "clave": "AY-66",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Qué sucede si el especialista cancela",
+    "slug": "que-sucede-si-especialista-cancela"
+  },
+  {
+    "clave": "AY-67",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Qué hacer si no encuentro disponibilidad",
+    "slug": "que-hacer-si-no-encuentro-disponibilidad"
+  },
+  {
+    "clave": "AY-68",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Sesión ausente o enlace desactualizado",
+    "slug": "sesion-ausente-o-enlace-desactualizado"
+  },
+  {
+    "clave": "AY-69",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Comprar sesiones adicionales",
+    "slug": "comprar-sesiones-adicionales"
+  },
+  {
+    "clave": "AY-70",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Definir objetivos de un proyecto aplicado",
+    "slug": "definir-objetivos-proyecto-aplicado"
+  },
+  {
+    "clave": "AY-71",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Registrar línea base y avances del proyecto",
+    "slug": "registrar-linea-base-y-avances"
+  },
+  {
+    "clave": "AY-72",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Construir mi portafolio de aplicación",
+    "slug": "construir-portafolio-aplicacion"
+  },
+  {
+    "clave": "AY-73",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Compartir una evidencia con un especialista",
+    "slug": "compartir-evidencia-especialista"
+  },
+  {
+    "clave": "AY-74",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Interpretar resultados y límites de un proyecto",
+    "slug": "interpretar-resultados-y-limites"
+  },
+  {
+    "clave": "AY-75",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Configurar visibilidad en el directorio territorial",
+    "slug": "configurar-visibilidad-directorio"
+  },
+  {
+    "clave": "AY-76",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Publicar una contribución en comunidad",
+    "slug": "publicar-contribucion-comunidad"
+  },
+  {
+    "clave": "AY-77",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Retirar una publicación o solicitar moderación",
+    "slug": "retirar-publicacion-o-solicitar-moderacion"
+  },
+  {
+    "clave": "AY-78",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar y verificar una insignia",
+    "slug": "consultar-y-verificar-insignia"
+  },
+  {
+    "clave": "AY-79",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Preparar evidencias de una competencia",
+    "slug": "preparar-evidencias-competencia"
+  },
+  {
+    "clave": "AY-80",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Organizar lecciones y estaciones en un curso",
+    "slug": "organizar-lecciones-estaciones-curso"
+  },
+  {
+    "clave": "AY-81",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Crear guías y plantillas en Studio",
+    "slug": "crear-guias-plantillas-studio"
+  },
+  {
+    "clave": "AY-82",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Definir objetivos y criterios de evaluación",
+    "slug": "definir-objetivos-y-criterios-evaluacion"
+  },
+  {
+    "clave": "AY-83",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Documentar fuentes y referencias de un recurso",
+    "slug": "documentar-fuentes-y-referencias"
+  },
+  {
+    "clave": "AY-84",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Configurar licencias y atribución",
+    "slug": "configurar-licencias-y-atribucion"
+  },
+  {
+    "clave": "AY-85",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Configurar una oferta y sus condiciones",
+    "slug": "configurar-oferta-y-condiciones"
+  },
+  {
+    "clave": "AY-86",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Solicitar revisión y resolver observaciones",
+    "slug": "solicitar-revision-y-resolver-observaciones"
+  },
+  {
+    "clave": "AY-87",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Retirar o corregir un recurso publicado",
+    "slug": "retirar-o-corregir-recurso"
+  },
+  {
+    "clave": "AY-88",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Gestionar calendario y asignaciones del facilitador",
+    "slug": "gestionar-calendario-asignaciones"
+  },
+  {
+    "clave": "AY-89",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Registrar asistencia y gestionar incidencias",
+    "slug": "registrar-asistencia-e-incidencias"
+  },
+  {
+    "clave": "AY-90",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Gestionar mi habilitación y disponibilidad",
+    "slug": "gestionar-habilitacion-y-disponibilidad"
+  },
+  {
+    "clave": "AY-91",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Registrar cierre y acuerdos de un encuentro",
+    "slug": "registrar-cierre-y-acuerdos"
+  },
+  {
+    "clave": "AY-92",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Consultar liquidación y resolver diferencias",
+    "slug": "consultar-liquidacion-y-resolver-diferencias"
+  },
+  {
+    "clave": "AY-93",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Vincular una organización o aliado",
+    "slug": "vincular-organizacion-o-aliado"
+  },
+  {
+    "clave": "AY-94",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Reportar un problema técnico o de seguridad",
+    "slug": "reportar-problema-tecnico-o-seguridad"
+  },
+  {
+    "clave": "AY-95",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Solicitar alternativa de accesibilidad",
+    "slug": "solicitar-alternativa-accesibilidad"
+  },
+  {
+    "clave": "AY-96",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Compartir un recurso o enlace público",
+    "slug": "compartir-recurso-o-enlace-publico"
+  },
+  {
+    "clave": "AY-97",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Cambiar idioma o formatos disponibles",
+    "slug": "cambiar-idioma-o-formatos"
+  },
+  {
+    "clave": "AY-98",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Solicitar cambio o corrección de perfil",
+    "slug": "solicitar-cambio-o-correccion-perfil"
+  },
+  {
+    "clave": "AY-99",
+    "familia": "ayuda",
+    "idioma": "es",
+    "titulo": "Aplicar descuentos o promociones disponibles",
+    "slug": "aplicar-descuentos-o-promociones"
+  },
+  {
+    "clave": "CF-01",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Términos generales y condiciones de uso",
+    "slug": "terminos"
+  },
+  {
+    "clave": "CF-02",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Política de tratamiento de datos y aviso de privacidad",
+    "slug": "tratamiento-datos"
+  },
+  {
+    "clave": "CF-03",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Cookies, almacenamiento y preferencias",
+    "slug": "cookies"
+  },
+  {
+    "clave": "CF-04",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Condiciones de compra y acceso",
+    "slug": "condiciones-de-compra"
+  },
+  {
+    "clave": "CF-05",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Retracto, devoluciones, reversión y reclamaciones",
+    "slug": "retracto-devoluciones"
+  },
+  {
+    "clave": "CF-06",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Acompañamientos, cancelación y reprogramación",
+    "slug": "acompanamientos"
+  },
+  {
+    "clave": "CF-07",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Calidad, evaluación y reconocimientos",
+    "slug": "calidad-evaluacion"
+  },
+  {
+    "clave": "CF-08",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Evidencias, proyectos y portafolio",
+    "slug": "evidencias-proyectos"
+  },
+  {
+    "clave": "CF-09",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Autoría, propiedad intelectual y licencias",
+    "slug": "autoria-propiedad-intelectual"
+  },
+  {
+    "clave": "CF-10",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Comunidad, moderación y prestadores",
+    "slug": "comunidad-moderacion"
+  },
+  {
+    "clave": "CF-11",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Seguridad, IA e interoperabilidad",
+    "slug": "seguridad-ia"
+  },
+  {
+    "clave": "CF-12",
+    "familia": "politica",
+    "idioma": "es",
+    "titulo": "Accesibilidad, inclusión y participación",
+    "slug": "accesibilidad"
+  },
+  {
+    "clave": "INS-01",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "¿Qué es Iwagé Conocimiento?",
+    "slug": "nosotros"
+  },
+  {
+    "clave": "INS-02",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Nuestro origen",
+    "slug": "origen"
+  },
+  {
+    "clave": "INS-03",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Filosofía y manifiesto",
+    "slug": "filosofia"
+  },
+  {
+    "clave": "INS-04",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Modelo pedagógico",
+    "slug": "modelo-pedagogico"
+  },
+  {
+    "clave": "INS-05",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Metodología y tipos de recursos",
+    "slug": "metodologia"
+  },
+  {
+    "clave": "INS-06",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Calidad, curaduría y validación",
+    "slug": "calidad"
+  },
+  {
+    "clave": "INS-07",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Laboratorio vivo",
+    "slug": "laboratorio-vivo"
+  },
+  {
+    "clave": "INS-08",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Ecosistema Iwagé",
+    "slug": "ecosistema"
+  },
+  {
+    "clave": "INS-09",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Comunidad, autores y especialistas",
+    "slug": "comunidad-y-aliados"
+  },
+  {
+    "clave": "INS-10",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Nuestro futuro y contacto",
+    "slug": "futuro"
+  },
+  {
+    "clave": "INS-11",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Arquitectura del conocimiento",
+    "slug": "arquitectura-conocimiento"
+  },
+  {
+    "clave": "INS-12",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Tipos de conocimiento",
+    "slug": "tipos-de-conocimiento"
+  },
+  {
+    "clave": "INS-14",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Autores y especialistas",
+    "slug": "autores-y-especialistas"
+  },
+  {
+    "clave": "INS-15",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Impacto y aprendizajes",
+    "slug": "impacto"
+  },
+  {
+    "clave": "INS-16",
+    "familia": "institucional",
+    "idioma": "es",
+    "titulo": "Contacto institucional",
+    "slug": "contacto"
+  },
+  {
+    "clave": "GLO-01",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Recurso de conocimiento",
+    "slug": "recurso-de-conocimiento"
+  },
+  {
+    "clave": "GLO-02",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Versión",
+    "slug": "version"
+  },
+  {
+    "clave": "GLO-03",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Licencia",
+    "slug": "licencia"
+  },
+  {
+    "clave": "GLO-04",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Concesión de acceso",
+    "slug": "concesion-acceso"
+  },
+  {
+    "clave": "GLO-05",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Oferta comercial",
+    "slug": "oferta-comercial"
+  },
+  {
+    "clave": "GLO-06",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Derecho de acompañamiento",
+    "slug": "derecho-de-acompanamiento"
+  },
+  {
+    "clave": "GLO-07",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Sesión",
+    "slug": "sesion"
+  },
+  {
+    "clave": "GLO-08",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Especialista habilitado",
+    "slug": "especialista-habilitado"
+  },
+  {
+    "clave": "GLO-09",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Conocimiento adquirido",
+    "slug": "conocimiento-adquirido"
+  },
+  {
+    "clave": "GLO-10",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Conocimiento aplicado",
+    "slug": "conocimiento-aplicado"
+  },
+  {
+    "clave": "GLO-11",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Proyecto",
+    "slug": "proyecto"
+  },
+  {
+    "clave": "GLO-12",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Hito",
+    "slug": "hito"
+  },
+  {
+    "clave": "GLO-13",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Evidencia",
+    "slug": "evidencia"
+  },
+  {
+    "clave": "GLO-14",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Insignia",
+    "slug": "insignia"
+  },
+  {
+    "clave": "GLO-15",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Constancia",
+    "slug": "constancia"
+  },
+  {
+    "clave": "GLO-16",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Ruta de conocimiento aplicado",
+    "slug": "ruta-de-conocimiento-aplicado"
+  },
+  {
+    "clave": "GLO-17",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Curso",
+    "slug": "curso"
+  },
+  {
+    "clave": "GLO-18",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Guía",
+    "slug": "guia"
+  },
+  {
+    "clave": "GLO-19",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Plantilla",
+    "slug": "plantilla"
+  },
+  {
+    "clave": "GLO-20",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Objetivo",
+    "slug": "objetivo"
+  },
+  {
+    "clave": "GLO-21",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Formato",
+    "slug": "formato"
+  },
+  {
+    "clave": "GLO-22",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Protocolo",
+    "slug": "protocolo"
+  },
+  {
+    "clave": "GLO-23",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Curaduría",
+    "slug": "curaduria"
+  },
+  {
+    "clave": "GLO-24",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Competencia",
+    "slug": "competencia"
+  },
+  {
+    "clave": "GLO-25",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Misión Viva",
+    "slug": "mision-viva"
+  },
+  {
+    "clave": "GLO-26",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Laboratorio vivo",
+    "slug": "laboratorio-vivo"
+  },
+  {
+    "clave": "GLO-27",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Acompañamiento especializado",
+    "slug": "acompanamiento-especializado"
+  },
+  {
+    "clave": "GLO-28",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Mentoría",
+    "slug": "mentoria"
+  },
+  {
+    "clave": "GLO-29",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Asesoría técnica",
+    "slug": "asesoria-tecnica"
+  },
+  {
+    "clave": "GLO-30",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Prestador",
+    "slug": "prestador"
+  },
+  {
+    "clave": "GLO-31",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Aliado",
+    "slug": "aliado"
+  },
+  {
+    "clave": "GLO-32",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Portafolio",
+    "slug": "portafolio"
+  },
+  {
+    "clave": "GLO-33",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Retracto",
+    "slug": "retracto"
+  },
+  {
+    "clave": "GLO-34",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Reversión del pago",
+    "slug": "reversion-del-pago"
+  },
+  {
+    "clave": "GLO-35",
+    "familia": "glosario",
+    "idioma": "es",
+    "titulo": "Iwagé Conecta",
+    "slug": "iwage-conecta"
+  }
+]

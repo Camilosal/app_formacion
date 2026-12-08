@@ -12,7 +12,7 @@
 | Fecha de corte | 2026-12-06 |
 | ADR rector | ADR-011 v0.1.0 — propuesta |
 | Diagnóstico | KH-13.0 v0.1.0 |
-| Estado | **2 de 13 fases ejecutadas**: KH-13.0 (reconciliación) y KH-13.1 (núcleo editorial, desplegado). **KH-13.2 a KH-13.12 no iniciadas** (57 sub-ítems). Advertencia de lenguaje: decir "KH-13 está completo / listo" sin nombrar la fase es ambiguo y no describe este programa; quien reporte estado debe decir la fase |
+| Estado | **6 de 13 fases en ejecución**: KH-13.0 (reconciliación), KH-13.1 (núcleo editorial, desplegado), KH-13.2 (Centro de Ayuda), KH-13.3 (ayuda contextual), KH-13.6 (portal institucional y glosario, estructura y datos) y KH-13.8 (navegación, SEO, accesibilidad y privacidad, metadatos y sitemap). **KH-13.4, KH-13.5, KH-13.7, KH-13.9 a KH-13.12 no iniciadas** (49 sub-ítems). Advertencia de lenguaje: decir "KH-13 está completo / listo" sin nombrar la fase es ambiguo y no describe este programa; quien reporte estado debe decir la fase |
 | Gate actual | GN-1 y GN-2 firmadas **con límite** para el núcleo ([18-acta](18-acta-go-produccion-kh13-1.md)); despliegue aditivo de esquema verificado en base; lector desplegado con `KH13_EDITORIAL_PUBLIC_ENABLED=false`. **GN-3 (publicar) y GN-4 (comercializar) sin firmar**; cobro en línea apagado por declaración explícita (E-13E-30) |
 | Repositorios de evidencia | Formación `ce0d287c98f8b5cc695f50c9d9da171ae7b3c7e1`; Reservas `10b181579f579980d75f821c4cc15683b5dd364d` |
 | Ubicación propuesta | `docs/kh-13/README.md` (plan maestro) |

@@ -1,0 +1,370 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import Container from '../../../components/ui/Container.astro';
+import { getAdminSession, getAdminSessionToken } from '../../../lib/auth';
+import { strapiFetch } from '../../../lib/strapi';
+import { canonicalUrl } from '../../../lib/kh13-editorial-taxonomia.mjs';
+
+const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
+if (!session) {
+  return Astro.redirect('/operacion/login');
+}
+
+const { clave } = Astro.params;
+let articulo: any = null;
+let revisiones: any[] = [];
+
+try {
+  const artRes = await strapiFetch('articulos-editoriales', {
+    filters: { clave: { $eq: clave } },
+    populate: [],
+    pagination: { pageSize: 1 },
+  });
+  articulo = artRes.data?.[0] || null;
+
+  if (articulo) {
+    const revRes = await strapiFetch('revisiones-articulo', {
+      filters: { articulo: { clave: { $eq: clave } } },
+      populate: [],
+      sort: ['numero:desc'],
+      pagination: { pageSize: 50 },
+    });
+    revisiones = revRes.data || [];
+  }
+} catch (err) {
+  console.error('[studio/articulos/clave] error:', err);
+}
+
+if (!articulo) {
+  return Astro.redirect('/operacion/articulos');
+}
+
+const urlCanonica = canonicalUrl({ familia: articulo.familia, slug: articulo.slug });
+const revisionVigente = revisiones.find((r: any) => r.es_vigente && r.estado === 'publicada');
+const ultimaRevision = revisiones[0] || null;
+
+const TRANSICIONES: Record<string, { accion: string; label: string; siguiente: string; exigeMotivo: boolean }[]> = {
+  borrador: [{ accion: 'SUBMIT_REVISION', label: 'Enviar a revisión', siguiente: 'en_revision', exigeMotivo: false }],
+  en_revision: [
+    { accion: 'APPROVE', label: 'Aprobar', siguiente: 'aprobada', exigeMotivo: true },
+    { accion: 'RETURN', label: 'Devolver', siguiente: 'borrador', exigeMotivo: true },
+  ],
+  aprobada: [
+    { accion: 'PUBLISH', label: 'Publicar', siguiente: 'publicada', exigeMotivo: true },
+    { accion: 'ARCHIVE', label: 'Archivar', siguiente: 'archivada', exigeMotivo: true },
+  ],
+  publicada: [{ accion: 'ARCHIVE', label: 'Archivar', siguiente: 'archivada', exigeMotivo: true }],
+};
+
+function estadoColor(estado: string): string {
+  switch (estado) {
+    case 'borrador': return 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]';
+    case 'en_revision': return 'bg-[var(--color-info-soft)] text-[var(--color-info)]';
+    case 'aprobada': return 'bg-[var(--color-success-soft)] text-[var(--color-success)]';
+    case 'publicada': return 'bg-[var(--color-success)] text-white';
+    case 'archivada': return 'bg-[var(--color-text-muted)] text-white';
+    default: return 'bg-[var(--color-surface-muted)]';
+  }
+}
+---
+
+<PortalLayout title={`Studio — ${articulo.clave}`}>
+  <Container class="px-4 py-8">
+    <a href="/operacion/articulos" class="text-sm text-[var(--color-primary)] hover:underline">
+      ← Volver a artículos
+    </a>
+
+    <header class="mt-2 mb-6">
+      <h1 class="ui-title">{articulo.titulo}</h1>
+      <div class="mt-2 flex flex-wrap gap-2 text-xs">
+        <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1 font-mono">{articulo.clave}</span>
+        <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Familia: {articulo.familia}</span>
+        {articulo.audiencia && (
+          <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Audiencia: {articulo.audiencia}</span>
+        )}
+        <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+          URL: <code class="text-[10px]">{urlCanonica}</code>
+        </span>
+      </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="lg:col-span-2 space-y-6">
+        <section>
+          <h2 class="ui-section-title mb-3">Revisiones ({revisiones.length})</h2>
+
+          <button
+            id="btn-nueva-revision"
+            class="mb-4 inline-flex items-center gap-2 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-primary)]/90"
+          >
+            + Nueva revisión
+          </button>
+
+          <div id="form-revision-wrapper" class="hidden mb-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+            <h3 class="text-sm font-semibold mb-3">Crear revisión</h3>
+            <form id="form-revision" class="space-y-3">
+              <div>
+                <label for="rev-titulo" class="block text-xs font-semibold">Título</label>
+                <input id="rev-titulo" type="text" value={articulo.titulo} class="mt-1 w-full rounded border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label for="rev-resumen" class="block text-xs font-semibold">Resumen</label>
+                <textarea id="rev-resumen" rows="2" class="mt-1 w-full rounded border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2 py-1.5 text-sm"></textarea>
+              </div>
+              <div>
+                <label for="rev-cuerpo" class="block text-xs font-semibold">Cuerpo (HTML)</label>
+                <textarea id="rev-cuerpo" rows="10" required class="mt-1 w-full rounded border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2 py-1.5 font-mono text-xs"></textarea>
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" class="rounded bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white">Crear borrador</button>
+                <button type="button" id="btn-cancel-revision" class="rounded border border-[var(--color-border)] px-3 py-1.5 text-xs">Cancelar</button>
+              </div>
+              <div id="rev-error" class="hidden text-xs text-red-600"></div>
+            </form>
+          </div>
+
+          {revisiones.length === 0 && (
+            <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-6 text-center text-sm text-[var(--color-text-muted)]">
+              No hay revisiones. Crea la primera para empezar el flujo editorial.
+            </div>
+          )}
+
+          <div class="space-y-3">
+            {revisiones.map((rev: any) => {
+              const transiciones = TRANSICIONES[rev.estado] || [];
+              return (
+                <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p class="font-semibold">Revisión #{rev.numero}</p>
+                      <p class="text-xs text-[var(--color-text-muted)]">
+                        {rev.createdAt ? new Date(rev.createdAt).toLocaleString('es-CO') : '—'}
+                        {rev.autor && ` · Autor: ${rev.autor}`}
+                      </p>
+                      {rev.titulo && <p class="mt-1 text-sm">{rev.titulo}</p>}
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <span class={`rounded px-2 py-1 text-xs font-semibold ${estadoColor(rev.estado)}`}>
+                        {rev.estado}
+                      </span>
+                      {rev.es_vigente && (
+                        <span class="rounded bg-[var(--color-success-soft)] px-2 py-1 text-xs text-[var(--color-success)]">vigente</span>
+                      )}
+                      {rev.digest && (
+                        <span class="rounded bg-[var(--color-info-soft)] px-2 py-1 text-xs text-[var(--color-info)]" title={rev.digest}>
+                          sellada
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {rev.observaciones && (
+                    <p class="mt-2 text-sm text-[var(--color-text-muted)]">{rev.observaciones}</p>
+                  )}
+
+                  {transiciones.length > 0 && (
+                    <div class="mt-3 flex flex-wrap gap-2" data-rev-id={rev.documentId} data-rev-estado={rev.estado} data-rev-lock={rev.lock_version}>
+                      {transiciones.map((t) => (
+                        <button
+                          class={`btn-transicion rounded px-3 py-1.5 text-xs font-semibold ${
+                            t.accion === 'RETURN' ? 'border border-[var(--color-warning)] text-[var(--color-warning)]' :
+                            t.accion === 'ARCHIVE' ? 'border border-[var(--color-text-muted)] text-[var(--color-text-muted)]' :
+                            'bg-[var(--color-primary)] text-white'
+                          }`}
+                          data-accion={t.accion}
+                          data-exige-motivo={t.exigeMotivo}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div class="transicion-feedback hidden mt-2 text-xs"></div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <aside class="space-y-4">
+        <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+          <h3 class="text-sm font-semibold mb-2">Metadatos</h3>
+          <dl class="space-y-2 text-xs">
+            <div><dt class="font-semibold text-[var(--color-text-muted)]">Clave canónica</dt><dd class="font-mono">{articulo.clave_canonica || '—'}</dd></div>
+            <div><dt class="font-semibold text-[var(--color-text-muted)]">Slug</dt><dd class="font-mono">{articulo.slug || '—'}</dd></div>
+            <div><dt class="font-semibold text-[var(--color-text-muted)]">Idioma</dt><dd>{articulo.idioma || 'es'}</dd></div>
+            <div><dt class="font-semibold text-[var(--color-text-muted)]">Propietario</dt><dd>{articulo.propietario || '—'}</dd></div>
+            <div><dt class="font-semibold text-[var(--color-text-muted)]">Estado doc.</dt><dd>{articulo.estado_documento || 'activo'}</dd></div>
+            <div><dt class="font-semibold text-[var(--color-text-muted)]">Creado</dt><dd>{articulo.createdAt ? new Date(articulo.createdAt).toLocaleString('es-CO') : '—'}</dd></div>
+          </dl>
+        </div>
+
+        {revisionVigente && (
+          <div class="rounded-lg border border-[var(--color-success)] bg-[var(--color-success-soft)] p-4">
+            <h3 class="text-sm font-semibold text-[var(--color-success)]">Revisión vigente</h3>
+            <p class="mt-1 text-xs">
+              #{revisionVigente.numero} · {revisionVigente.digest ? 'Sello verificado' : 'Sin sello'}
+            </p>
+          </div>
+        )}
+
+        {ultimaRevision && (
+          <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+            <h3 class="text-sm font-semibold mb-1">Última revisión</h3>
+            <p class="text-xs">
+              #{ultimaRevision.numero} · {ultimaRevision.estado}
+              {ultimaRevision.lock_version !== undefined && ` · lock v${ultimaRevision.lock_version}`}
+            </p>
+          </div>
+        )}
+      </aside>
+    </div>
+  </Container>
+
+  <div id="modal-motivo" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40">
+    <div class="w-full max-w-md rounded-lg bg-[var(--color-surface)] p-5 shadow-lg">
+      <h3 class="text-sm font-semibold mb-3" id="modal-titulo">Motivo requerido</h3>
+      <textarea id="modal-motivo-text" rows="3" class="w-full rounded border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 text-sm" placeholder="Explica el motivo de esta transición..."></textarea>
+      <div id="modal-error" class="hidden mt-2 text-xs text-red-600"></div>
+      <div class="mt-4 flex gap-2 justify-end">
+        <button id="modal-cancel" class="rounded border border-[var(--color-border)] px-3 py-1.5 text-xs">Cancelar</button>
+        <button id="modal-confirm" class="rounded bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const btnNueva = document.getElementById('btn-nueva-revision');
+    const formRevWrapper = document.getElementById('form-revision-wrapper');
+    const btnCancelRev = document.getElementById('btn-cancel-revision');
+    const formRev = document.getElementById('form-revision') as HTMLFormElement;
+    const revError = document.getElementById('rev-error');
+    const modal = document.getElementById('modal-motivo');
+    const modalTitulo = document.getElementById('modal-titulo');
+    const modalText = document.getElementById('modal-motivo-text') as HTMLTextAreaElement;
+    const modalError = document.getElementById('modal-error');
+    const modalCancel = document.getElementById('modal-cancel');
+    const modalConfirm = document.getElementById('modal-confirm');
+
+    const claveArt = window.location.pathname.split('/').pop() || '';
+
+    btnNueva?.addEventListener('click', () => {
+      formRevWrapper?.classList.remove('hidden');
+      btnNueva.classList.add('hidden');
+    });
+    btnCancelRev?.addEventListener('click', () => {
+      formRevWrapper?.classList.add('hidden');
+      btnNueva?.classList.remove('hidden');
+    });
+
+    formRev?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      revError?.classList.add('hidden');
+      const cuerpo = (document.getElementById('rev-cuerpo') as HTMLTextAreaElement)?.value || '';
+      if (!cuerpo.trim()) {
+        revError!.textContent = 'El cuerpo es obligatorio.';
+        revError!.classList.remove('hidden');
+        return;
+      }
+      try {
+        const res = await fetch(`/api/operacion/editorial/articulos/${claveArt}/revisiones`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            titulo: (document.getElementById('rev-titulo') as HTMLInputElement)?.value,
+            resumen: (document.getElementById('rev-resumen') as HTMLTextAreaElement)?.value,
+            cuerpo,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          revError!.textContent = json.error || `Error ${res.status}`;
+          revError!.classList.remove('hidden');
+          return;
+        }
+        window.location.reload();
+      } catch {
+        revError!.textContent = 'Error de conexión.';
+        revError!.classList.remove('hidden');
+      }
+    });
+
+    let pendingTransition: { revId: string; accion: string; lockVersion: number } | null = null;
+
+    document.querySelectorAll('.btn-transicion').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const wrapper = btn.closest('[data-rev-id]');
+        if (!wrapper) return;
+        const revId = wrapper.getAttribute('data-rev-id') || '';
+        const lockVersion = Number(wrapper.getAttribute('data-rev-lock') || 0);
+        const accion = btn.getAttribute('data-accion') || '';
+        const exigeMotivo = btn.getAttribute('data-exige-motivo') === 'true';
+
+        if (exigeMotivo) {
+          pendingTransition = { revId, accion, lockVersion };
+          modalTitulo!.textContent = `Motivo para ${accion}`;
+          modalText.value = '';
+          modalError?.classList.add('hidden');
+          modal!.classList.remove('hidden');
+          modal!.classList.add('flex');
+          modalText.focus();
+        } else {
+          ejecutarTransicion(revId, accion, '', lockVersion, btn as HTMLElement);
+        }
+      });
+    });
+
+    modalCancel?.addEventListener('click', () => {
+      modal!.classList.add('hidden');
+      modal!.classList.remove('flex');
+      pendingTransition = null;
+    });
+
+    modalConfirm?.addEventListener('click', () => {
+      if (!pendingTransition) return;
+      const motivo = modalText.value.trim();
+      if (!motivo) {
+        modalError!.textContent = 'El motivo es obligatorio para esta transición.';
+        modalError!.classList.remove('hidden');
+        return;
+      }
+      const btn = document.querySelector(`[data-rev-id="${pendingTransition.revId}"][data-accion="${pendingTransition.accion}"]`) as HTMLElement;
+      ejecutarTransicion(pendingTransition.revId, pendingTransition.accion, motivo, pendingTransition.lockVersion, btn);
+      modal!.classList.add('hidden');
+      modal!.classList.remove('flex');
+      pendingTransition = null;
+    });
+
+    async function ejecutarTransicion(revId: string, accion: string, motivo: string, lockVersion: number, btn: HTMLElement | null) {
+      const feedback = btn?.closest('.rounded-lg')?.querySelector('.transicion-feedback') as HTMLElement;
+      if (feedback) {
+        feedback.classList.remove('hidden');
+        feedback.textContent = 'Procesando...';
+        feedback.className = 'mt-2 text-xs text-[var(--color-text-muted)]';
+      }
+      try {
+        const res = await fetch(`/api/operacion/editorial/revisiones/${revId}/transicion`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accion, motivo, lock_version: lockVersion }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          if (feedback) {
+            feedback.textContent = json.error || `Error ${res.status}`;
+            feedback.className = 'mt-2 text-xs text-red-600';
+          }
+          return;
+        }
+        window.location.reload();
+      } catch {
+        if (feedback) {
+          feedback.textContent = 'Error de conexión.';
+          feedback.className = 'mt-2 text-xs text-red-600';
+        }
+      }
+    }
+  </script>
+</PortalLayout>

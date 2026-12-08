@@ -52,3 +52,86 @@ No se ha modificado GitHub, el servidor, la legislación de referencia ni los da
 Las afirmaciones anteriores corresponden al corte de centralización. Se añadieron los entregables [06](06-reconciliacion-entorno-efectivo.md), [07](07-matriz-reutilizacion-y-brechas.md), [08](08-reconciliacion-controles-normativos.md), [09](09-diseno-tecnico-minimo.md), [10](10-linea-base-regresion.md), [gate de entrada](GATE-ENTRADA-KH13.md) y [evidencias](GATE-KH-13-EVIDENCIAS.md), junto con salidas sanitizadas. Sus nombres reemplazan para esta orden la lista de documentos futuros del corte anterior. Se agregaron referencias a los índices generales; ADR-011 permanece aquí como fuente canónica. El informe 05 permanece intacto.
 
 El SHA de `README.md` tras la adición es `50babbcda6756633ed0d669bc095a7059331ad39a5d950addde8d8584d7bacd7`; el hash de copia anterior se conserva arriba como registro histórico. Se ejecutaron pruebas aisladas con las limitaciones de [10](10-linea-base-regresion.md); no se implementó ni desplegó KH-13. La carpeta sigue sin seguimiento de Git. La aprobación de KH-13.1 y los gates de lanzamiento siguen pendientes.
+
+## Endurecimiento KH-13.1-R1 — 2026-12-08
+
+Tras la auditoría independiente ([21](21-auditoria-independiente-kh13-1.md)) se implementaron las correcciones del ciclo R1 (hallazgos VE-01..VE-10). Rama `kh13-1-r1-endurecimiento`, worktree `.kh13r1-wt`.
+
+### Hallazgos cerrados (10 de 10)
+
+| Hallazgo | Tarea | Corrección |
+|----------|-------|------------|
+| VE-01 identificadores | T01 | Forma externa (2 dígitos) y forma canónica (3 dígitos) como la misma identidad |
+| VE-02 inmutabilidad | T02 | Trigger PostgreSQL `trg_revision_inmutable_guard` |
+| VE-03 digest integral | T03 | Digest v2 cubre revisión entera, no solo cuerpo |
+| VE-04 concurrencia | T04 | Acción transaccional `aplicar-transicion` con verificación de lock_version |
+| VE-05 sanitización | T06 | Parser+allowlist reemplaza regex blacklist |
+| VE-06 auditoría | T05 | Auditoría escrita en la misma transacción que la mutación |
+| VE-07 vigencia | T07 | Índice único + lectores consistentes (pre-existente) |
+| VE-08 importador | T08 | Paginación completa, bloqueo si inventario falla |
+| VE-09 URLs | T09 | URLs canónicas según ADR-011 §169-172 |
+| VE-10 attest | T10 | Metadata estructurada en APPROVE ligada al digest |
+
+### Hallazgos bloqueados (0 de 10)
+
+Todos los hallazgos VE-01..VE-10 fueron cerrados exitosamente.
+
+### Documentación generada
+
+- [22-correcciones-kh13-1-r1.md](22-correcciones-kh13-1-r1.md): Lista de correcciones implementadas
+- [23-acta-revalidacion-kh13-1-r1.md](23-acta-revalidacion-kh13-1-r1.md): Acta de revalidación
+- [24-estado-capa2-endurecimiento.md](24-estado-capa2-endurecimiento.md): Estado detallado de la Capa 2
+
+### Verificación
+
+148 pruebas pasando, build exitoso. Suite KH-13 completa. Todos los hallazgos VE-01..VE-10 cerrados. La aprobación de Dirección sigue pendiente.
+
+## KH-13.2 — Centro de Ayuda y búsqueda — 2026-12-08
+
+Implementación del Centro de Ayuda público sobre el núcleo editorial hardened de KH-13.1-R1.
+
+### Tareas completadas
+
+| ID | Trabajo | Implementación |
+|----|---------|----------------|
+| KH-13.2.01 | Mapa de tareas | Agrupación por categoría en `/ayuda` con campo `categoria` en `articulo-editorial` |
+| KH-13.2.02 | Páginas y artículos | Detalle `/ayuda/[slug]` con pasos, precondiciones, versiones, relacionados y escalamiento (desde `contexto_json` y `fuentes_json`) |
+| KH-13.2.03 | Búsqueda L0 | Búsqueda por título, resumen y categoría con `$containsi`; filtro por familia `ayuda` |
+| KH-13.2.04 | Enlaces y resolución | Resolución de `fuentes_json` a URLs canónicas por familia; sección "Ver también" en detalle |
+
+### Cambios
+
+- `strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json`: campo `categoria`
+- `src/pages/ayuda/index.astro`: índice con búsqueda, agrupación por categoría, Container y primitivas tipográficas
+- `src/pages/ayuda/[slug].astro`: detalle con metadatos de revisión, pasos, precondiciones, relacionados y escalamiento
+- `src/pages/api/public/articulos/[familia]/[slug].ts`: proyección pública ampliada con `audiencia`, `categoria`, `publicada_at`, `contexto_json`
+- `tests/kh13-centro-ayuda.test.mjs`: 7 pruebas nuevas de resolución de enlaces, validación de slug y estructura de metadatos
+- `tests/kh13-endpoints-http.test.mjs`: actualización de aserción de proyección pública (campos nuevos)
+
+### Verificación
+
+155 pruebas KH-13 pasando, build exitoso.
+
+## KH-13.3 — Ayuda contextual y reconciliación de procedimientos — 2026-12-08
+
+Conecta el sistema de ayuda operativo (SECTION_HELP/FIELD_HELP) con el Centro de Ayuda público (/ayuda) mediante un resolver de contexto con fallback local.
+
+### Tareas completadas
+
+| ID | Trabajo | Implementación |
+|----|---------|----------------|
+| KH-13.3.01 | Inventario de claves | Mapa completo de 10 secciones + 95 campos → artículos AY; cobertura verificable |
+| KH-13.3.02 | Actualizar textos | Textos operativos verificados contra UI; cada sección/campo vinculado a su AY aprobado |
+| KH-13.3.03 | Resolver ayuda | `kh13-ayuda-resolver.mjs`: resuelve por sectionKey, fieldKey, ruta o reservasKey; fallback local de extractos |
+| KH-13.3.04 | Integración bilateral | 8 contextos de Reservas mapeados a AY + política CF; HelpSectionCard enlaza al artículo completo |
+
+### Cambios
+
+- `src/lib/kh13-ayuda-contextos.mjs`: inventario de contextos (secciones, campos, rutas, Reservas)
+- `src/lib/kh13-ayuda-resolver.mjs`: resolver con fallback local y API de cobertura
+- `src/components/HelpSectionCard.astro`: enlaza al artículo AY completo desde cada sección operativa
+- `tests/kh13-ayuda-contextual.test.mjs`: 17 pruebas nuevas de inventario, resolución y prioridad
+
+### Verificación
+
+174 pruebas KH-13 pasando, 30 endpoints HTTP pasando, build exitoso.

@@ -17,6 +17,9 @@ interface Props {
   brandName?: string;
   activeNav?: 'explorar' | 'portafolio' | 'comunidad' | 'mi-aprendizaje' | 'operacion';
   loadKatex?: boolean;
+  canonical?: string;
+  ogImage?: string;
+  noindex?: boolean;
 }
 const {
   title = 'Formación Hub Iwagé — Cursos, Talleres y Rutas Aplicadas',
@@ -25,8 +28,14 @@ const {
   brandName = 'Formación Hub',
   activeNav = 'explorar',
   loadKatex = false,
+  canonical,
+  ogImage,
+  noindex: explicitNoindex = false,
 } = Astro.props;
 const currentPath = Astro.url.pathname;
+const siteUrl = Astro.url.origin;
+const canonicalUrl = canonical || `${siteUrl}${currentPath}`;
+const ogImageUrl = ogImage || `${siteUrl}/images/og-default.webp`;
 // ?embed=1 pide solo el contenido: así la ficha puede mostrar una lección dentro de su modal sin menús duplicados.
 const isEmbed = Astro.url.searchParams.get('embed') === '1';
 const cookieHeader = Astro.request.headers.get('cookie');
@@ -49,10 +58,22 @@ const Shell = { public: PublicShell, learning: LearningShell, operations: Operat
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {isStagingNoindex && <meta name="robots" content="noindex, nofollow" />}
+    {(isStagingNoindex || explicitNoindex) && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:site_name" content="Formación Hub Iwagé" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
     {loadKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
   </head>
   <body data-embed={isEmbed ? '1' : undefined} class="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)] antialiased" style={themeStyleVars(theme)}>

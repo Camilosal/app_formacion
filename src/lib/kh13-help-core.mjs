@@ -3,10 +3,7 @@
 // `proyeccionPermitida` (kh13-editorial-core) y la URL canónica es `canonicalUrl`
 // (kh13-editorial-taxonomia). Este módulo solo agrupa y proyecta para la UI pública.
 
-const canonicalDe = (familia, slug) =>
-  `/articulos/${encodeURIComponent(String(familia || '').toLowerCase())}/${encodeURIComponent(
-    String(slug || '').toLowerCase(),
-  )}`;
+import { canonicalUrl } from './kh13-editorial-taxonomia.mjs';
 
 // Familias que el Centro de Ayuda muestra al público. `institucional` y `novedad`
 // viven en otras superficies; aquí entra lo que resuelve dudas y da confianza.
@@ -46,7 +43,9 @@ export function projectHelpArticle(revision) {
     titulo: (revision && revision.titulo) || art.titulo || 'Artículo de ayuda',
     resumen: (revision && revision.resumen) || null,
     numero: revision && revision.numero != null ? revision.numero : null,
-    canonical: canonicalDe(familia, slug),
+    canonical: canonicalUrl({ familia, slug }),
+    categoria: art.categoria || null,
+    audiencia: art.audiencia || null,
   };
 }
 

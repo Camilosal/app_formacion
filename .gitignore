@@ -52,3 +52,6 @@ blob-report/
 
 # Volumen de conversión pandoc revisado a mano (MPEC): se regenera al verificar el PDF
 .mpec-pdf-check.*
+
+# Symlink de worktree que no debe versionarse (apunta fuera del repo).
+strapi/node_modules

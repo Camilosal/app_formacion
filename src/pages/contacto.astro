@@ -1,0 +1,63 @@
+---
+import PortalLayout from '../components/PortalLayout.astro';
+import Container from '../components/ui/Container.astro';
+---
+
+<PortalLayout title="Contacto — Formación Hub Iwagé">
+  <Container size="md" class="px-4 py-8 space-y-8">
+    <header>
+      <h1 class="ui-title">Contacto</h1>
+      <p class="mt-2 text-lg text-[var(--color-text-muted)]">
+        Canales oficiales de la plataforma de formación.
+      </p>
+    </header>
+
+    <section class="space-y-6">
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <h2 class="ui-section-title mb-3">Soporte y ayuda</h2>
+        <dl class="space-y-3 text-sm">
+          <div>
+            <dt class="font-medium text-[var(--color-text)]">Centro de Ayuda</dt>
+            <dd class="text-[var(--color-text-muted)]">
+              <a href="/ayuda" class="text-[var(--color-primary)] hover:underline">Consultar guías y tutoriales</a>
+            </dd>
+          </div>
+          <div>
+            <dt class="font-medium text-[var(--color-text)]">Correo de apoyo</dt>
+            <dd class="text-[var(--color-text-muted)]">
+              <a href="mailto:apoyo@iwage.co" class="text-[var(--color-primary)] hover:underline">apoyo@iwage.co</a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <h2 class="ui-section-title mb-3">Asuntos institucionales</h2>
+        <dl class="space-y-3 text-sm">
+          <div>
+            <dt class="font-medium text-[var(--color-text)]">Centro de Confianza</dt>
+            <dd class="text-[var(--color-text-muted)]">
+              <a href="/confianza" class="text-[var(--color-primary)] hover:underline">Políticas, términos y transparencia</a>
+            </dd>
+          </div>
+          <div>
+            <dt class="font-medium text-[var(--color-text)]">Información institucional</dt>
+            <dd class="text-[var(--color-text-muted)]">
+              <a href="/nosotros" class="text-[var(--color-primary)] hover:underline">Nosotros</a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <h2 class="ui-section-title mb-3">Derechos y reclamaciones</h2>
+        <p class="text-sm text-[var(--color-text-muted)]">
+          Para ejercer derechos como consumidor o presentar reclamaciones, consulta el
+          <a href="/confianza" class="text-[var(--color-primary)] hover:underline">Centro de Confianza</a>
+          donde encontrarás los procedimientos vigentes, o escribe a
+          <a href="mailto:apoyo@iwage.co" class="text-[var(--color-primary)] hover:underline">apoyo@iwage.co</a>.
+        </p>
+      </div>
+    </section>
+  </Container>
+</PortalLayout>

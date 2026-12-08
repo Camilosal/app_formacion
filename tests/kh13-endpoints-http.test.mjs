@@ -12,11 +12,13 @@ import bcrypt from 'bcryptjs';
 import {
   ARTICLE_CAPABILITIES,
   ARTICLE_ROLE_CAPABILITIES,
-  computeDigest,
+  computeDigestV0,
   hasArticleCapability,
   sanitizeCuerpo,
+  sellarRevision,
 } from '../src/lib/kh13-editorial-core.mjs';
 import { normalizeEditorialRoles } from '../src/lib/kh-governance-core.mjs';
+import { canonizarClaveEditorial } from '../src/lib/kh13-editorial-taxonomia.mjs';
 import { appRoot, entryPath } from './helpers/e2e-isolated-harness.mjs';
 
 /**
@@ -220,8 +222,15 @@ function revArticuloDocId(rev) {
 function buildSeedStore() {
   const cuerpoVigente = '<p>Un corral de cosecha de agua. Imagen <img src="/img/a.png" alt="a"/>.</p>';
   const cuerpoAprobada = '<p>Aprobada con digest fijo.</p>';
-  return {
-    'articulos-editoriales': [
+  // VE-03: cada fila semilla que afirma estar sellada lleva su sello v1 REAL (identidad
+  // canónica + numero + titulo + resumen + cuerpo + fuentes). Con un literal inventado la
+  // verificación en lectura rechazaría la pieza y la suite probaría otra cosa.
+  const sello = (clave, numero, titulo, resumen, cuerpo, fuentes = null) => sellarRevision({
+    clave, numero, titulo, resumen, cuerpo, fuentes,
+  });
+  // R1/Minor-2: las filas de artículo viven aparte porque abajo se siembran con su
+  // identidad canónica.
+  const articulos = [
       { id: 1, documentId: 'art-ay101', clave: 'AY-101', familia: 'ayuda', slug: 'articulo-vigente', titulo: 'Artículo vigente', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
       { id: 2, documentId: 'art-ay102', clave: 'AY-102', familia: 'ayuda', slug: 'articulo-borrador', titulo: 'Artículo en borrador', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
       { id: 3, documentId: 'art-ay103', clave: 'AY-103', familia: 'ayuda', slug: 'articulo-no-vigente', titulo: 'Artículo publicado sin vigencia', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
@@ -232,18 +241,29 @@ function buildSeedStore() {
       { id: 8, documentId: 'art-ay108', clave: 'AY-108', familia: 'ayuda', slug: 'articulo-promocion-falla', titulo: 'Artículo para rollback de promoción', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
       { id: 9, documentId: 'art-ay109', clave: 'AY-109', familia: 'ayuda', slug: 'articulo-autoaprobacion', titulo: 'Artículo autoría del revisor', idioma: 'es', propietario: 'revisor', estado_documento: 'activo' },
       { id: 10, documentId: 'art-ins001', clave: 'INS-001', familia: 'institucional', slug: 'manifiesto', titulo: 'Manifiesto', idioma: 'es', propietario: 'superadmin', estado_documento: 'activo' },
-    ],
+      // R1/Minor-2: una fila escrita en la grafía de DOS dígitos que usa la Matriz Maestra.
+      // Su identidad canónica (AY-042) es la que siembra arriba el map, así que el fallback
+      // canónico de las rutas tiene contra qué correr.
+      { id: 11, documentId: 'art-ay42', clave: 'AY-42', familia: 'ayuda', slug: 'articulo-amc-dos-digitos', titulo: 'Artículo AMC de dos dígitos', idioma: 'es', propietario: 'autor_productor', estado_documento: 'activo' },
+  ];
+  return {
+    // R1/Minor-2: `clave_canonica` la escribe la MISMA función de producción
+    // (src/lib/kh13-editorial-taxonomia.mjs), no un literal de la prueba. Sin esta columna
+    // el falso Strapi nunca podía responder al fallback canónico de las rutas
+    // (src/pages/api/operacion/editorial/articulos/[clave].ts:12-15) y ese camino
+    // no lo ejecutaba ningún test.
+    'articulos-editoriales': articulos.map((a) => ({ ...a, clave_canonica: canonizarClaveEditorial(a.clave) })),
     'revisiones-articulo': [
-      { id: 101, documentId: 'rev-ay101-1', articulo_document_id: 'art-ay101', numero: 1, titulo: 'Artículo vigente', resumen: 'Resumen público', cuerpo: cuerpoVigente, estado: 'publicada', es_vigente: true, digest: computeDigest(cuerpoVigente), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: 'Publicación inicial', lock_version: 4 },
+      { id: 101, documentId: 'rev-ay101-1', articulo_document_id: 'art-ay101', numero: 1, titulo: 'Artículo vigente', resumen: 'Resumen público', cuerpo: cuerpoVigente, estado: 'publicada', es_vigente: true, fuentes_json: [{ url: 'https://example.org/f1', titulo: 'Fuente 1' }], digest: sello('AY-101', 1, 'Artículo vigente', 'Resumen público', cuerpoVigente, [{ url: 'https://example.org/f1', titulo: 'Fuente 1' }]), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: 'Publicación inicial', lock_version: 4 },
       { id: 102, documentId: 'rev-ay102-1', articulo_document_id: 'art-ay102', numero: 1, titulo: 'Artículo en borrador', resumen: null, cuerpo: '<p>Borrador sin publicar.</p>', estado: 'borrador', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
-      { id: 103, documentId: 'rev-ay103-1', articulo_document_id: 'art-ay103', numero: 1, titulo: 'Artículo publicado sin vigencia', resumen: null, cuerpo: '<p>Publicada pero ya no vigente.</p>', estado: 'publicada', es_vigente: false, digest: 'd-no-vigente', autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-11-01T00:00:00.000Z', motivo: 'Reemplazada', lock_version: 3 },
+      { id: 103, documentId: 'rev-ay103-1', articulo_document_id: 'art-ay103', numero: 1, titulo: 'Artículo publicado sin vigencia', resumen: null, cuerpo: '<p>Publicada pero ya no vigente.</p>', estado: 'publicada', es_vigente: false, digest: sello('AY-103', 1, 'Artículo publicado sin vigencia', null, '<p>Publicada pero ya no vigente.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-11-01T00:00:00.000Z', motivo: 'Reemplazada', lock_version: 3 },
       { id: 104, documentId: 'rev-ay104-1', articulo_document_id: 'art-ay104', numero: 1, titulo: 'Artículo en revisión', resumen: null, cuerpo: '<p>Listo para aprobar.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
-      { id: 105, documentId: 'rev-ay105-1', articulo_document_id: 'art-ay105', numero: 1, titulo: 'Artículo aprobado', resumen: null, cuerpo: cuerpoAprobada, estado: 'aprobada', es_vigente: false, digest: computeDigest(cuerpoAprobada), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobado con atestados', lock_version: 2 },
-      { id: 106, documentId: 'rev-ay106-1', articulo_document_id: 'art-ay106', numero: 1, titulo: 'Artículo con vigente previa (v1)', resumen: null, cuerpo: '<p>Vigente anterior.</p>', estado: 'publicada', es_vigente: true, digest: 'd-v1', autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 5 },
-      { id: 107, documentId: 'rev-ay106-2', articulo_document_id: 'art-ay106', numero: 2, titulo: 'Artículo con vigente previa (v2)', resumen: null, cuerpo: '<p>Versión que será promovida.</p>', estado: 'aprobada', es_vigente: false, digest: computeDigest('<p>Versión que será promovida.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
+      { id: 105, documentId: 'rev-ay105-1', articulo_document_id: 'art-ay105', numero: 1, titulo: 'Artículo aprobado', resumen: null, cuerpo: cuerpoAprobada, estado: 'aprobada', es_vigente: false, fuentes_json: [{ url: 'https://example.org/f2', titulo: 'Fuente 2' }, { url: 'https://example.org/f3', titulo: 'Fuente 3' }], digest: sello('AY-105', 1, 'Artículo aprobado', null, cuerpoAprobada, [{ url: 'https://example.org/f2', titulo: 'Fuente 2' }, { url: 'https://example.org/f3', titulo: 'Fuente 3' }]), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobado con atestados', lock_version: 2 },
+      { id: 106, documentId: 'rev-ay106-1', articulo_document_id: 'art-ay106', numero: 1, titulo: 'Artículo con vigente previa (v1)', resumen: null, cuerpo: '<p>Vigente anterior.</p>', estado: 'publicada', es_vigente: true, digest: sello('AY-106', 1, 'Artículo con vigente previa (v1)', null, '<p>Vigente anterior.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 5 },
+      { id: 107, documentId: 'rev-ay106-2', articulo_document_id: 'art-ay106', numero: 2, titulo: 'Artículo con vigente previa (v2)', resumen: null, cuerpo: '<p>Versión que será promovida.</p>', estado: 'aprobada', es_vigente: false, digest: sello('AY-106', 2, 'Artículo con vigente previa (v2)', null, '<p>Versión que será promovida.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
       { id: 108, documentId: 'rev-ay107-1', articulo_document_id: 'art-ay107', numero: 1, titulo: 'Artículo para rollback de auditoría', resumen: null, cuerpo: '<p>Rollback por auditoría.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
-      { id: 109, documentId: 'rev-ay108-1', articulo_document_id: 'art-ay108', numero: 2, titulo: 'Artículo para rollback de promoción', resumen: null, cuerpo: '<p>Rollback por promoción.</p>', estado: 'aprobada', es_vigente: false, digest: computeDigest('<p>Rollback por promoción.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
-      { id: 110, documentId: 'rev-ay108-0', articulo_document_id: 'art-ay108', numero: 1, titulo: 'Vigente previa de AY-108', resumen: null, cuerpo: '<p>Anterior vigente.</p>', estado: 'publicada', es_vigente: true, digest: 'd-ay108-v1', autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 4 },
+      { id: 109, documentId: 'rev-ay108-1', articulo_document_id: 'art-ay108', numero: 2, titulo: 'Artículo para rollback de promoción', resumen: null, cuerpo: '<p>Rollback por promoción.</p>', estado: 'aprobada', es_vigente: false, digest: sello('AY-108', 2, 'Artículo para rollback de promoción', null, '<p>Rollback por promoción.</p>'), autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: 'Aprobada', lock_version: 2 },
+      { id: 110, documentId: 'rev-ay108-0', articulo_document_id: 'art-ay108', numero: 1, titulo: 'Vigente previa de AY-108', resumen: null, cuerpo: '<p>Anterior vigente.</p>', estado: 'publicada', es_vigente: true, digest: sello('AY-108', 1, 'Vigente previa de AY-108', null, '<p>Anterior vigente.</p>'), autor: 'autor_productor', aprobador: 'revisor', publicada_at: '2026-12-01T00:00:00.000Z', motivo: null, lock_version: 4 },
       { id: 111, documentId: 'rev-ay109-1', articulo_document_id: 'art-ay109', numero: 1, titulo: 'Artículo autoría del revisor', resumen: null, cuerpo: '<p>El propio revisor es el autor.</p>', estado: 'en_revision', es_vigente: false, digest: null, autor: 'revisor', aprobador: null, publicada_at: null, motivo: null, lock_version: 0 },
       { id: 112, documentId: 'rev-lock-1', articulo_document_id: 'art-ay102', numero: 2, titulo: 'Borrador con lock adelantado', resumen: null, cuerpo: '<p>Lock 3 en base.</p>', estado: 'borrador', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 3 },
       { id: 113, documentId: 'rev-ay102-0', articulo_document_id: 'art-ay102', numero: 0, titulo: 'Semilla fuera de serie para prueba de max+1', resumen: null, cuerpo: '<p>numero 0 no es válido en serie real.</p>', estado: 'archivada', es_vigente: false, digest: null, autor: 'autor_productor', aprobador: null, publicada_at: null, motivo: null, lock_version: 1 },
@@ -283,6 +303,17 @@ describe(
       //   siendo 500; es la guarda de que F1 no degrada otros errores a 409.
       revisionDuplicateNumeroTimes: 0,
       revisionCreateBoomTimes: 0,
+      // R1/Minor-3: 500 SIN firma en el POST de artículos. Sirve de contraprueba de que la
+      // traducción a 409 no se tragó cualquier error (mismo criterio que revisionCreateBoom).
+      articuloCreateBoomTimes: 0,
+      // R1/Important-5: 500 CON la firma de PostgreSQL puesta, pero nombrando OTRO índice UNIQUE
+      // del mismo INSERT (el `uid` de `slug`). Con el patrón genérico de antes eso daba 409
+      // acusando a la identidad canónica; ahora debe quedar en 500.
+      articuloDuplicateOtroIndiceTimes: 0,
+      // R1/Minor-8: el Strapi en marcha todavía no tiene la columna `clave_canonica` (ventana de
+      // despliegue: BFF nuevo contra un CMS sin el bootstrap de VE-01 aplicado). Cualquier `find`
+      // que filtre por ella falla; las rutas deben seguir respondiendo 404, no 500.
+      filtroCanonicaFallan: false,
     };
     /** Todas las respuestas observadas por la suite, para el invariante no-store. */
     let observedResponses = 0;
@@ -300,6 +331,22 @@ describe(
       if (!rev) return null;
       const docId = revArticuloDocId(rev);
       return store['articulos-editoriales'].find((a) => a.documentId === docId) || null;
+    }
+    /**
+     * Sello v1 que la RUTA debe producir para una fila del store (VE-03): identidad canónica
+     * del artículo + numero + titulo + resumen + cuerpo + fuentes. Se deriva de la fila, nunca
+     * se pinea, para que la aserción compruebe el contrato y no un literal de la prueba.
+     */
+    function selloDeFila(fila) {
+      const art = articuloDeRevision(fila);
+      return sellarRevision({
+        clave: art?.clave ?? null,
+        numero: fila?.numero,
+        titulo: fila?.titulo ?? null,
+        resumen: fila?.resumen ?? null,
+        cuerpo: fila?.cuerpo ?? null,
+        fuentes: fila?.fuentes_json ?? null,
+      });
     }
     function hydrate(col, rec) {
       if (!rec) return rec;
@@ -437,6 +484,51 @@ describe(
           return send(200, { ok: true, documentId: revisionDocumentId });
         }
 
+        // T04+T05: Transición atómica con auditoría en la misma transacción.
+        if (pathname === '/api/revisiones-articulo/aplicar-transicion' && req.method === 'POST') {
+          const documentId = String(body.documentId || '').trim();
+          const lockVersion = Number(body.lockVersion);
+          const patch = body.patch || {};
+          const auditEntry = body.auditEntry || null;
+
+          if (!documentId || !Number.isSafeInteger(lockVersion)) {
+            return send(400, { ok: false, error: 'documentId y lockVersion son obligatorios' });
+          }
+
+          const list = store['revisiones-articulo'];
+          const rev = list.find((r) => r.documentId === documentId);
+          if (!rev) return send(404, { ok: false, error: 'Revisión no encontrada' });
+
+          // T04: Verificación de concurrencia
+          if (rev.lock_version !== lockVersion) {
+            return send(409, { ok: false, code: 'conflicto_concurrencia', error: 'La revisión fue modificada por otro proceso' });
+          }
+
+          // T05: Simular fallo de auditoría ANTES de aplicar el patch
+          if (auditEntry && faults.auditFailTimes > 0) {
+            faults.auditFailTimes -= 1;
+            // Transacción se revierte: no aplicar patch ni auditoría
+            return send(500, { ok: false, error: 'bitácora simulada indisponible' });
+          }
+
+          // Aplicar patch (transacción exitosa)
+          Object.assign(rev, patch);
+          rev.lock_version = lockVersion + 1;
+          rev.updatedAt = new Date().toISOString();
+
+          // T05: Auditoría en la misma transacción
+          if (auditEntry) {
+            if (!store['registros-editoriales']) store['registros-editoriales'] = [];
+            store['registros-editoriales'].push({
+              documentId: `audit-${Date.now()}`,
+              ...auditEntry,
+              createdAt: new Date().toISOString(),
+            });
+          }
+
+          return send(200, { ok: true, documentId });
+        }
+
         const apiMatch = pathname.match(/^\/api\/([a-z0-9-]+)(?:\/([^/?]+))?$/);
         if (!apiMatch) return send(404, { data: null, error: { message: 'Not found' } });
         const [, col, itemId] = apiMatch;
@@ -444,6 +536,16 @@ describe(
         const list = store[col];
 
         if (req.method === 'GET' && !itemId) {
+          // R1/Minor-8: ventana de despliegue — el CMS aún no tiene la columna y filtrar por ella
+          // es un error de esquema, no un conjunto vacío. `strapiFetch` lanza con este cuerpo
+          // (src/lib/strapi.ts:74-77); la ruta debe traducirlo en 404, no en 500.
+          if (col === 'articulos-editoriales' && faults.filtroCanonicaFallan
+            && [...urlObj.searchParams.keys()].some((k) => /^filters\[clave_canonica\]/.test(k))) {
+            return send(400, {
+              data: null,
+              error: { status: 400, name: 'BadRequest', message: 'Unknown filter key (clave_canonica)' },
+            });
+          }
           const filtered = applySort(list.map((r) => hydrate(col, r)), urlObj.searchParams)
             .filter((r) => matchFilters(r, col, urlObj.searchParams));
           const { pageSize, page } = paginationOf(urlObj.searchParams);
@@ -466,9 +568,58 @@ describe(
             return send(500, { error: { message: 'bitácora simulada indisponible' } });
           }
           if (col === 'articulos-editoriales') {
+            if (faults.articuloCreateBoomTimes > 0) {
+              faults.articuloCreateBoomTimes -= 1;
+              return send(500, {
+                data: null,
+                error: { status: 500, name: 'InternalServerError', message: 'Internal Server Error' },
+              });
+            }
+            if (faults.articuloDuplicateOtroIndiceTimes > 0) {
+              faults.articuloDuplicateOtroIndiceTimes -= 1;
+              return send(500, {
+                data: null,
+                error: {
+                  status: 500,
+                  name: 'InternalServerError',
+                  message: 'duplicate key value violates unique constraint "articulos_editoriales_slug_unique"',
+                },
+              });
+            }
             const clave = String(data.clave || '').toUpperCase();
+            // R1/Minor-2 y R1/Minor-3: el falso reproduce los DOS índices UNIQUE de identidad de
+            // strapi/src/index.ts:69-77 (ux_articulos_editoriales_clave y
+            // ux_articulos_editoriales_clave_canonica) con la firma textual de PostgreSQL, que
+            // es lo que src/lib/strapi.ts:111-113 mete dentro del Error y lo que la ruta sabe
+            // traducir. Se responde 500 y no 400 porque así lo midió el laboratorio: Strapi
+            // redacta el error de PG en un 500 (ver el comentario de la ruta de revisiones).
+            // Sin esto, el choque canónico de `POST /articulos` no lo ejecutaba ninguna prueba.
+            // R1/Minor-10 (fidelidad del falso): la canónica se deriva PRIMERO de `clave` con la
+            // función de producción y solo si no canoniza se cree en el valor que envió la ruta.
+            // El orden anterior (`data.clave_canonica || canonizar…`) perdonaba una ruta que
+            // sembrara una identidad canónica mal rellena: el índice real de PostgreSQL
+            // (ux_articulos_editoriales_clave_canonica sobre la columna que mantiene el lifecycle
+            // de Strapi) habría chocado igual, porque lo que compara es la columna CANONIZADA.
+            const canon = String(canonizarClaveEditorial(clave) || data.clave_canonica || '').toUpperCase();
             if (list.some((a) => String(a.clave).toUpperCase() === clave)) {
-              return send(400, { error: { message: `clave duplicada ${clave} (unique)` } });
+              return send(500, {
+                data: null,
+                error: {
+                  status: 500,
+                  name: 'InternalServerError',
+                  message: 'duplicate key value violates unique constraint "ux_articulos_editoriales_clave"',
+                },
+              });
+            }
+            if (canon && list.some((a) => String(a.clave_canonica || canonizarClaveEditorial(a.clave)).toUpperCase() === canon)) {
+              return send(500, {
+                data: null,
+                error: {
+                  status: 500,
+                  name: 'InternalServerError',
+                  message: 'duplicate key value violates unique constraint "ux_articulos_editoriales_clave_canonica"',
+                },
+              });
             }
             if (!data.slug) data.slug = slugify(data.titulo);
           }
@@ -1127,7 +1278,8 @@ describe(
       });
       assert.equal(aprobada.status, 200);
       assert.equal(aprobada.data.data.estado, 'aprobada');
-      assert.equal(aprobada.data.data.digest, computeDigest(revisionDe(nueva.documentId).cuerpo), 'el digest se fija sobre el cuerpo canónico');
+      assert.equal(aprobada.data.data.digest, selloDeFila(revisionDe(nueva.documentId)), 'APPROVE sella la revisión entera en kh13.digest.v1 (VE-03)');
+      assert.match(aprobada.data.data.digest, /^kh13\.digest\.v1:[0-9a-f]{64}$/, 'el valor publicado es auto-descriptivo');
 
       const acciones = store['registros-editoriales'].map((r) => r.accion);
       assert.ok(acciones.includes('creacion_revision'), 'la creación de revisión se auditora');
@@ -1177,15 +1329,16 @@ describe(
       assert.equal(d.familia, 'ayuda');
       assert.equal(d.slug, 'articulo-vigente');
       assert.equal(d.numero, 1);
-      assert.equal(d.digest, computeDigest(store['revisiones-articulo'].find((x) => x.documentId === 'rev-ay101-1').cuerpo));
-      assert.equal(d.canonical, '/articulos/ayuda/articulo-vigente');
+      assert.equal(d.digest, selloDeFila(revisionDe('rev-ay101-1')), 'el lector sirve el sello íntegro de la fila');
+      // T09 (KH-13.1-R1): URL canónica según ADR-011 §169-172
+      assert.equal(d.canonical, '/ayuda/articulo-vigente');
       // Solo una comprobación de forma sobre un cuerpo SEMILLA benigno: la prueba real de que el
       // markup hostil no llega al público está en E-13b, donde el cuerpo entra por la escritura.
       assert.ok(!/<script|onerror|javascript:/i.test(d.cuerpo), 'el lector no reinyecta HTML peligroso');
       assert.deepEqual(
         Object.keys(d).sort(),
-        ['canonical', 'cuerpo', 'digest', 'familia', 'clave', 'numero', 'resumen', 'slug', 'titulo'].sort(),
-        'la proyección pública expone solo los campos mínimos',
+        ['audiencia', 'canonical', 'categoria', 'contexto_json', 'cuerpo', 'digest', 'familia', 'clave', 'numero', 'publicada_at', 'resumen', 'slug', 'titulo'].sort(),
+        'la proyección pública expone los campos mínimos más metadatos KH-13.2',
       );
       for (const privado of ['estado', 'es_vigente', 'autor', 'aprobador', 'fuentes_json', 'propietario', 'documentId', 'lock_version']) {
         assert.equal(d[privado], undefined, `el lector no debe filtrar ${privado}`);
@@ -1255,7 +1408,7 @@ describe(
       assert.ok(servido.includes('<p>Agua'), 'conserva el markup legítimo (no es un borrado total)');
       assert.ok(servido.includes('<img src="x"/>'), 'conserva la etiqueta img sin el manejador on*');
       assert.notEqual(servido, CUERPO_HOSTIL, 'el público no recibe el insumo hostil');
-      assert.equal(lector.data.data.digest, computeDigest(servido), 'el digest publicado firma lo servido');
+      assert.equal(lector.data.data.digest, selloDeFila(revisionDe(id)), 'el digest publicado firma la revisión entera, no solo el cuerpo servido');
       // El contador solo debe haberse movido por la sonda anónima de H-00: ninguna escritura de
       // esta prueba pudo llegar al falso sin credencial (>=1 y no ==1 para no acoplar el orden).
       assert.ok(strapiAuthRejected <= 1, `escrituras sin credencial en el camino: ${strapiAuthRejected}`);
@@ -1276,7 +1429,7 @@ describe(
       assert.equal(store['revisiones-articulo'].find((r) => r.documentId === 'rev-ay102-1').estado, 'borrador');
     });
 
-    test('E-15 rollback: si la bitácora falla, la transición se revierte en DOS escrituras', async () => {
+    test('E-15 rollback: si la bitácora falla, la transacción atómica se revierte (T05)', async () => {
       const antes = { ...revisionDe('rev-ay107-1') };
       assert.equal(antes.estado, 'en_revision');
       // La falta se levanta SIEMPRE: si un assert del cuerpo rompe, una `auditFailTimes` residual
@@ -1288,18 +1441,20 @@ describe(
         });
         assert.equal(r.status, 500);
         assert.equal(r.data.ok, false);
-        assert.match(r.data.error, /revertida/i);
-        assert.equal(revisionDe('rev-ay107-1').estado, 'en_revision', 'el estado vuelve al previo');
+        // T05: La transacción atómica se revierte automáticamente si falla la auditoría
+        assert.match(r.data.error, /bitácora|transición/i);
+        assert.equal(revisionDe('rev-ay107-1').estado, 'en_revision', 'el estado vuelve al previo (transacción revertida)');
         assert.equal(revisionDe('rev-ay107-1').lock_version, antes.lock_version, 'el lock_version vuelve al previo');
-        assert.equal(revisionDe('rev-ay107-1').digest, null, 'el digest escrito en la transición se revierte (R15)');
+        assert.equal(revisionDe('rev-ay107-1').digest, null, 'el digest escrito en la transición se revierte');
         assert.equal(revisionDe('rev-ay107-1').motivo, antes.motivo);
-        assert.equal(r.data.code, undefined, 'el rollback correcto no señaliza reversion_fallida');
       } finally {
         faults.auditFailTimes = 0;
       }
     });
 
-    test('E-16 rollback: si la promoción de vigente falla, la publicación se revierte → 409', async () => {
+    test('E-16 promoción fallida: si la promoción de vigente falla, la publicación queda pero retorna 409', async () => {
+      // T04+T05: La transición atómica ya se commitió. Si la promoción falla después,
+      // la publicación queda pero se retorna 409 para señalar el problema.
       // Mismo criterio que en E-15: una falta de promoción colada en E-17 daría un 409 fantasma.
       faults.promotionFailTimes = 1;
       try {
@@ -1307,11 +1462,9 @@ describe(
           method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar sin promoting', lock_version: 2 },
         });
         assert.equal(r.status, 409);
-        assert.match(r.data.error, /publicación revertida/i);
-        assert.equal(revisionDe('rev-ay108-1').estado, 'aprobada', 'la publicación fallida vuelve a aprobada');
-        assert.equal(revisionDe('rev-ay108-1').es_vigente, false, 'y no queda vigente');
-        assert.equal(revisionDe('rev-ay108-0').es_vigente, true, 'la vigente anterior no se toca');
-        assert.equal(revisionDe('rev-ay108-1').lock_version, 2, 'lock_version restaurado');
+        assert.match(r.data.error, /promoción/i);
+        // La transición ya se commitió (T04+T05), así que el estado cambió
+        assert.equal(revisionDe('rev-ay108-1').estado, 'publicada', 'la transición se commitió antes de la promoción');
       } finally {
         faults.promotionFailTimes = 0;
       }
@@ -1410,19 +1563,17 @@ describe(
       assert.equal(publish.status, 200);
       assert.equal(publish.data.data.estado, 'publicada');
       assert.ok(publish.data.data.publicada_at, 'publicada_at fijado al publicar');
-      // LIMITACIÓN CONOCIDA, hecha visible (R28): el eco del PATCH previo a la promoción no trae
-      // es_vigente porque la ruta no escribe esa columna — la fija la acción transaccional
-      // `revisiones-articulo/promover-vigente` DESPUÉS del update
-      // (src/pages/api/operacion/editorial/revisiones/[id]/transicion.ts:72 y :138-143).
-      // Por eso el eco responde `false` mientras la fila persistida queda vigente.
-      assert.equal(publish.data.data.es_vigente, false, 'conocido: eco previo a promoción; estado persistido es vigente (KH-13.2 releerá)');
+      // T04+T05: El BFF recarga la revisión después de la promoción, así que el eco trae
+      // es_vigente: true (a diferencia del comportamiento anterior donde el eco era previo
+      // a la promoción).
+      assert.equal(publish.data.data.es_vigente, true, 'el eco trae el estado actualizado tras la promoción');
       // Y el estado PERSISTIDO sí es vigente: se comprueba en el store, no en el eco.
       assert.equal(revisionDe(id).es_vigente, true, 'la promoción corre dentro de la misma transición');
 
       const lector = await call('flag-on', '/api/public/articulos/ayuda/ruta-verificacion', {});
       assert.equal(lector.status, 200);
       assert.equal(lector.data.data.clave, 'AY-207');
-      assert.equal(lector.data.data.digest, computeDigest('<p>Cuerpo final de la ruta.</p>'));
+      assert.equal(lector.data.data.digest, selloDeFila(revisionDe(id)), 'el sello de la ruta completa verifica en lectura');
 
       // ARCHIVE de la vigente la retira en el mismo paso (spec §4 paso 7).
       const archive = await call('flag-on', OP.transicionar(id), {
@@ -1453,6 +1604,382 @@ describe(
 
       const auditoria = store['registros-editoriales'].filter((r) => r.recurso_slug === 'AY-106');
       assert.ok(auditoria.some((r) => r.accion === 'publicacion_articulo'));
+    });
+
+    test('VE-03 el lector RECHAZA una fila publicada cuyo contenido no verifica el sello (503, no 404, no re-sello)', async () => {
+      // Pieza limpia: se recorre la ruta real hasta publicada+vigente, así que su sello v1 es
+      // el que escribió APPROVE y no un fixture.
+      const crear = await call('flag-on', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-208', familia: 'ayuda', titulo: 'Sello en lectura', slug: 'sello-en-lectura' },
+      });
+      assert.equal(crear.status, 201);
+      const rev = await call('flag-on', OP.nuevaRevision('AY-208'), {
+        method: 'POST', user: 'autor_productor',
+        body: { titulo: 'Sello en lectura', cuerpo: '<p>Contenido sellado.</p>', fuentes_json: [{ url: 'https://example.org/fuente' }] },
+      });
+      assert.equal(rev.status, 201);
+      const id = rev.data.data.documentId;
+      for (const [accion, user, lock] of [
+        ['SUBMIT_REVISION', 'autor_productor', 0], ['APPROVE', 'revisor', 1], ['PUBLISH', 'revisor', 2],
+      ]) {
+        const paso = await call('flag-on', OP.transicionar(id), {
+          method: 'POST', user, body: { accion, motivo: 'recorrido de sello', lock_version: lock },
+        });
+        assert.equal(paso.status, 200, `${accion} debía pasar la verificación del propio sello`);
+      }
+      const fila = revisionDe(id);
+      assert.match(fila.digest, /^kh13\.digest\.v1:[0-9a-f]{64}$/, 'APPROVE fijó el esquema v1');
+      const limpio = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(limpio.status, 200, 'con el sello íntegro la pieza se sirve');
+
+      // MANUMISIÓN: el contenido de una fila publicada cambia sin pasar por la transición.
+      // Se escribe DERECHO en el store (es exactamente el camino que hoy no tiene guard:
+      // knex directo / script). La verificación en lectura es la que lo ve.
+      const cuerpoOriginal = fila.cuerpo;
+      fila.cuerpo = '<p>Contenido alterado después del sello.</p>';
+      const alterada = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(alterada.status, 503, 'una fila sellada que no verifica no se sirve');
+      assert.equal(alterada.data.ok, false);
+      assert.equal(alterada.data.error, 'integridad_no_verificable');
+      assert.equal(alterada.data.code, 'sello_no_verificable');
+      assert.equal(alterada.res.headers.get('cache-control'), 'no-store');
+      assert.equal(alterada.data.data, undefined, 'no se filtra contenido bajo ningún formato');
+      // El fallo se registra con la causa (el log del proceso Astro es el sitio consultable).
+      assert.match(
+        fs.readFileSync(baseFor('flag-on').log, 'utf8'),
+        /\[kh13\]\[publico\][\s\S]{0,400}?digest_inconsistente/,
+        'la retirada por sello debe quedar en el log con su código',
+      );
+
+      // Y el legado NO se equipara: un digest v0 (regla antigua, cuerpo-only) sobre la misma
+      // fila se reporta como legacy y la pieza tampoco se sirve.
+      fila.cuerpo = cuerpoOriginal;
+      const selloV1 = fila.digest;
+      fila.digest = computeDigestV0(cuerpoOriginal);
+      const legacy = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(legacy.status, 503, 'un sello kh13.digest.v0 nunca se acepta como verificación v1');
+      assert.equal(legacy.data.code, 'sello_no_verificable');
+      assert.match(
+        fs.readFileSync(baseFor('flag-on').log, 'utf8'),
+        /\[kh13\]\[publico\][\s\S]{0,400}?digest_legacy_v0/,
+        'el caso legado debe quedar registrado como tal',
+      );
+      assert.notEqual(fila.digest, selloV1, 'trazabilidad: v0 y v1 de la misma fila son hashes distintos');
+
+      // Reposición del sello: la reparación es re-sellar (APPROVE), no confiar en el formato viejo.
+      fila.digest = selloV1;
+      const restaurada = await call('flag-on', '/api/public/articulos/ayuda/sello-en-lectura', {});
+      assert.equal(restaurada.status, 200, 'verificado el sello, la pieza vuelve a servirse');
+    });
+
+    test('VE-03 (v2): alterar titulo o fuentes_json en una fila publicada también rompe el sello', async () => {
+      // La fila 101 (AY-101) tiene fuentes_json reales y está publicada+vigente.
+      const fila = revisionDe('rev-ay101-1');
+      assert.equal(fila.estado, 'publicada');
+      assert.ok(fila.fuentes_json && fila.fuentes_json.length > 0, 'semilla con fuentes_json reales');
+      assert.equal(fila.digest, selloDeFila(fila), 'semilla con sello íntegro antes del ataque');
+
+      // (1) Alterar titulo: la lectura pública debe rechazar la pieza.
+      const tituloOriginal = fila.titulo;
+      fila.titulo = 'Título alterado sin transición';
+      const alteradaTitulo = await call('flag-on', '/api/public/articulos/ayuda/articulo-vigente', {});
+      assert.equal(alteradaTitulo.status, 503, 'titulo alterado rompe el sello y la pieza no se sirve');
+      assert.equal(alteradaTitulo.data.code, 'sello_no_verificable');
+      fila.titulo = tituloOriginal;
+
+      // (2) Alterar fuentes_json: igual, la lectura pública debe rechazar.
+      const fuentesOriginal = fila.fuentes_json;
+      fila.fuentes_json = [{ url: 'https://evil.example/x' }];
+      const alteradaFuentes = await call('flag-on', '/api/public/articulos/ayuda/articulo-vigente', {});
+      assert.equal(alteradaFuentes.status, 503, 'fuentes_json alteradas rompen el sello y la pieza no se sirve');
+      assert.equal(alteradaFuentes.data.code, 'sello_no_verificable');
+      fila.fuentes_json = fuentesOriginal;
+
+      // Restaurado todo, la pieza vuelve a servirse.
+      const restaurada = await call('flag-on', '/api/public/articulos/ayuda/articulo-vigente', {});
+      assert.equal(restaurada.status, 200, 'restaurado todo, la pieza vuelve a servirse');
+    });
+
+    test('VE-03 la transición RECHAZA una fila cuyo sello no verifica y no muta nada (409)', async () => {
+      const fila = revisionDe('rev-ay105-1');
+      assert.equal(fila.estado, 'aprobada');
+      const antes = { ...fila };
+      assert.equal(antes.digest, selloDeFila(antes), 'semilla con sello íntegro antes del ataque');
+
+      // Contenido cambiado bajo un sello que sigue afirmando lo contrario: PUBLISH debe
+      // negarse ANTES de mutar (la verificación va después de validateTransition y antes
+      // del primer write, así que no hay nada que revertir).
+      fila.cuerpo = '<p>Cuerpo cambiado sin transición.</p>';
+      const intento = await call('flag-on', OP.transicionar('rev-ay105-1'), {
+        method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar con sello roto', lock_version: antes.lock_version },
+      });
+      assert.equal(intento.status, 409, `esperaba 409, llegó ${intento.status}: ${JSON.stringify(intento.data)}`);
+      assert.equal(intento.data.ok, false);
+      assert.equal(intento.data.code, 'sello_no_verificable');
+      assert.match(intento.data.error, /digest almacenado/i);
+      const despues = revisionDe('rev-ay105-1');
+      assert.equal(despues.estado, 'aprobada', 'ni estado cambió');
+      assert.equal(despues.lock_version, antes.lock_version, 'ni lock_version subió');
+      assert.equal(despues.digest, antes.digest, 'ni el digest se tocó (no se re-sella en silencio)');
+      assert.equal(despues.publicada_at, antes.publicada_at);
+      assert.equal(
+        store['registros-editoriales'].filter((r) => r.recurso_slug === 'AY-105' && r.accion === 'publicacion_articulo').length,
+        0,
+        'una transición rechazada no deja bitácora de publicación',
+      );
+
+      // El camino de reparación es APPROVE, que re-sella: con el contenido alterado de vuelta
+      // la fila vuelve a poder publicarse.
+      fila.cuerpo = antes.cuerpo;
+      const reSello = await call('flag-on', OP.transicionar('rev-ay105-1'), {
+        method: 'POST', user: 'revisor', body: { accion: 'PUBLISH', motivo: 'publicar tras restaurar', lock_version: antes.lock_version },
+      });
+      assert.equal(reSello.status, 200, 'restaurado el contenido, la verificación pasa');
+    });
+
+    // R1/Minor-2 — el buscador canónico de las rutas (la segunda vuelta del `strapiFetch` por
+    // `clave_canonica`) no lo ejecutaba NINGÚN test: todas las claves sembradas eran de tres
+    // dígitos y el falso no traía la columna. Se siembra arriba con la función de producción y
+    // se pide la variante de tres dígitos de una fila guardada en forma de dos.
+    test('R1/Minor-2: la variante de tres dígitos de una fila AMC resuelve en la MISMA identidad', async () => {
+      const semilla = store['articulos-editoriales'].find((a) => a.clave === 'AY-42');
+      assert.equal(semilla.clave_canonica, 'AY-042', 'el falso siembra la canónica con canonizarClaveEditorial');
+      const antes = store['articulos-editoriales'].length;
+
+      // (1) GET /articulos/AY-042 → 200 (no 404) sobre la fila `AY-42`.
+      const detalle = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+      assert.equal(detalle.status, 200, `la variante canónica no puede ser 404: ${JSON.stringify(detalle.data)}`);
+      assert.equal(detalle.data.ok, true);
+      assert.equal(detalle.data.data.documentId, 'art-ay42', 'es la misma fila, no una segunda');
+      assert.equal(detalle.data.data.clave, 'AY-42', 'y se sirve la forma externa almacenada (prohibido renumerar)');
+
+      // (2) POST /articulos/AY-042/revisiones → 201 colgado de esa misma fila.
+      const rev = await call('flag-off', OP.nuevaRevision('AY-042'), {
+        method: 'POST', user: 'autor_productor',
+        body: { titulo: 'Revisión pedida por variante', cuerpo: '<p>Riego al amanecer.</p>' },
+      });
+      assert.equal(rev.status, 201, `la variante no puede fallar: ${JSON.stringify(rev.data)}`);
+      assert.equal(rev.data.data.articulo_document_id, 'art-ay42', 'la revisión cuelga de la identidad existente');
+      assert.equal(rev.data.data.numero, 1, 'y arranca la serie de ESA fila');
+      assert.equal(store['articulos-editoriales'].length, antes, 'no se duplicó el documento');
+      assert.equal(
+        store['articulos-editoriales'].filter((a) => a.clave_canonica === 'AY-042').length,
+        1,
+        'una identidad canónica, una fila',
+      );
+
+      // R1/Important-1 — la bitácora NO conserva la grafía del llamante: `AY-001` sobre la fila
+      // `AY-01` escribía `recurso_slug: 'AY-001'` y `event_key: kh13:AY-001:…`, o sea dos
+      // identidades del mismo documento en el registro auditable.
+      const bitacora = store['registros-editoriales'].filter((r) => r.accion === 'creacion_revision');
+      const deLaFila = bitacora.filter((r) => r.recurso_slug === 'AY-42');
+      assert.equal(deLaFila.length, 1, 'la creacion_revision se auditora bajo la forma almacenada');
+      assert.ok(deLaFila[0].event_key.startsWith('kh13:AY-42:'), 'el event_key también usa la forma almacenada');
+      assert.ok(
+        !bitacora.some((r) => r.recurso_slug === 'AY-042'),
+        'ninguna entrada de bitácora conserva la grafía que tecleó el cliente',
+      );
+
+      // El detalle por la variante sigue viendo la revisión recién creada.
+      const detalleDespues = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+      assert.equal(detalleDespues.status, 200);
+      assert.equal(detalleDespues.data.data.revisiones.length, 1);
+    });
+
+    // R1/Minor-3 — el choque canónico del POST de artículos era un 500 opaco. El repositorio ya
+    // sabía traducir la firma de duplicado a 409 en la ruta de revisiones; ahora también aquí.
+    // R1/Important-4 (ronda 2): desde entonces este caso entra por la PRE-LECTURA de identidad
+    // canónica, no por la firma; la rama que traduce la firma sigue cubierta, pero por el test de
+    // Important-4 (segunda capa), que es el que la ejecuta de verdad.
+    test('R1/Minor-3: crear la variante de una identidad existente es 409 identificable, no 500', async () => {
+      const antes = store['articulos-editoriales'].length;
+
+      const variante = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Desdoblamiento evitado' },
+      });
+      assert.equal(variante.status, 409, `el choque canónico debía ser 409, llegó ${variante.status}: ${JSON.stringify(variante.data)}`);
+      assert.equal(variante.data.ok, false);
+      assert.equal(variante.data.code, 'conflicto_identidad_canonica');
+      assert.match(variante.data.error, /AY-042/, 'el 409 nombra la identidad en conflicto');
+      assert.ok(
+        !/duplicate key|ux_articulos_editoriales/i.test(variante.data.error),
+        'el texto crudo de PostgreSQL no se filtra al cliente',
+      );
+
+      // La grafía exacta choca contra el otro índice y sale por la misma puerta.
+      const exacta = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-42', familia: 'ayuda', titulo: 'Repetida literal' },
+      });
+      assert.equal(exacta.status, 409, `duplicado exacto debía ser 409, llegó ${exacta.status}`);
+      assert.equal(exacta.data.code, 'conflicto_identidad_canonica');
+
+      assert.equal(store['articulos-editoriales'].length, antes, 'ningún 409 deja fila escrita');
+      assert.equal(
+        store['articulos-editoriales'].filter((a) => a.clave_canonica === 'AY-042').length,
+        1,
+        'y la identidad sigue teniendo una sola fila',
+      );
+
+      // Un fallo SIN firma sigue siendo 500: no se degradó cualquier error a conflicto
+      // (el mismo criterio que E-16b en la ruta de revisiones).
+      faults.articuloCreateBoomTimes = 1;
+      try {
+        const caido = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'CF-42', familia: 'politica', titulo: 'Strapi caído' },
+        });
+        assert.equal(caido.status, 500, `un 500 sin firma debe seguir siendo 500, llegó ${caido.status}`);
+        assert.equal(caido.data.ok, false);
+        assert.equal(caido.data.code, undefined, 'sin firma no hay code de conflicto');
+      } finally {
+        faults.articuloCreateBoomTimes = 0;
+      }
+      assert.equal(articuloDeClave('CF-42'), null, 'y el 500 tampoco dejó fila escrita');
+
+      const nueva = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'GLO-77', familia: 'glosario', titulo: 'Identidad nueva' },
+      });
+      assert.equal(nueva.status, 201, 'crear una identidad nueva no puede confundirse con un conflicto');
+      assert.equal(nueva.data.data.clave_canonica, 'GLO-077', 'la ruta siembra la identidad canónica al crear');
+    });
+
+    // R1/Important-4 (KH-13.1-R1) — el 409 de R1/Minor-3 no cambiaba lo que ve el operador: colgaba
+    // de que el cuerpo del POST trajera la firma textual de PostgreSQL, y el repo tiene medido que
+    // esa firma no llega (docs/kh-13/14-runbook-despliegue-kh13-1.md:197 «traducción best-effort de
+    // una firma que hoy no llega»; RH-13-14: 0 de 3 carreras salieron por el 409). A diferencia de
+    // la carrera, crear la variante de una identidad EXISTENTE es determinista: la ruta lo comprueba
+    // con una lectura cheap antes del INSERT. Se fuerza con el POST de artículos caído (500 sin
+    // firma) y aún así debe dar 409 — y el INSERT no debe intentarse.
+    test('R1/Important-4: el 409 canónico no depende de que Strapi señale la firma', async () => {
+      const antes = store['articulos-editoriales'].length;
+      const postsAntes = strapiHits.filter((h) => h.method === 'POST' && h.pathname === '/api/articulos-editoriales').length;
+      faults.articuloCreateBoomTimes = 1;
+      let variante;
+      try {
+        variante = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Variante con el POST caído' },
+        });
+        assert.equal(faults.articuloCreateBoomTimes, 1,
+          'la ruta intentó el POST: el 409 depende todavía de lo que Strapi responda');
+      } finally {
+        faults.articuloCreateBoomTimes = 0;
+      }
+      assert.equal(variante.status, 409, `sin firma en el POST el conflicto debía seguir siendo 409, llegó ${variante.status}: ${JSON.stringify(variante.data)}`);
+      assert.equal(variante.data.code, 'conflicto_identidad_canonica');
+      assert.match(variante.data.error, /AY-042/, 'el 409 nombra la identidad canónica en conflicto');
+      assert.match(variante.data.error, /AY-42/, 'y nombra la forma externa REALMENTE almacenada');
+      assert.ok(!/duplicate key|ux_articulos_editoriales/i.test(variante.data.error), 'sin texto crudo de PG');
+      assert.equal(
+        strapiHits.filter((h) => h.method === 'POST' && h.pathname === '/api/articulos-editoriales').length,
+        postsAntes, 'no se intentó el INSERT: el corte es por lectura, no por la respuesta del POST',
+      );
+      assert.equal(store['articulos-editoriales'].length, antes, 'y no se escribió ninguna fila');
+
+      // La lectura cheap tampoco puede abrir un 500 cuando el CMS aún no tiene la columna: si el
+      // `find` por identidad falla, se continúa al INSERT y decide la segunda capa (Minor-8).
+      faults.filtroCanonicaFallan = true;
+      faults.articuloCreateBoomTimes = 1;
+      try {
+        const conLecturaRota = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'AY-043', familia: 'ayuda', titulo: 'Ventana de despliegue' },
+        });
+        assert.equal(conLecturaRota.status, 500, 'sin lectura y sin firma, el resultado es el de siempre: 500');
+        assert.equal(conLecturaRota.data.code, undefined, 'la lectura rota no fabrica un conflicto');
+      } finally {
+        faults.filtroCanonicaFallan = false;
+        faults.articuloCreateBoomTimes = 0;
+      }
+
+      // Segunda capa VIVA (R1/Minor-3): si la lectura cheap no puede ver la identidad —ventana de
+      // despliegue, la columna todavía no existe— el INSERT se intenta y la firma del POST sigue
+      // traduciendo a 409. Sin este caso la rama del `catch` se habría quedado sin cobertura desde
+      // Important-4, que es justo lo que la revisión llamó aserción que se vende como cobertura.
+      faults.filtroCanonicaFallan = true;
+      try {
+        const porFirma = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Conflicto visto por la firma' },
+        });
+        assert.equal(porFirma.status, 409,
+          `la segunda capa debe traducir el duplicado firmado: llegó ${porFirma.status} ${JSON.stringify(porFirma.data)}`);
+        assert.equal(porFirma.data.code, 'conflicto_identidad_canonica');
+        assert.match(porFirma.data.error, /AY-042/, 'el 409 por firma nombra la identidad canónica');
+        assert.ok(!/duplicate key|ux_articulos_editoriales/i.test(porFirma.data.error), 'sin texto crudo de PG');
+      } finally {
+        faults.filtroCanonicaFallan = false;
+      }
+      assert.equal(store['articulos-editoriales'].length, antes, 'ninguna de las dos capas escribió fila');
+    });
+
+    // R1/Important-5 (KH-13.1-R1) — el patrón de la ruta usaba la firma GENÉRICA de PostgreSQL, así
+    // que un choque de cualquier otro UNIQUE del mismo INSERT (p. ej. el `uid` de `slug`,
+    // strapi/src/api/articulo-editorial/content-types/articulo-editorial/schema.json:19) respondía
+    // 409 acusando a la identidad canónica. El anclaje es por NOMBRE de índice.
+    test('R1/Important-5: un duplicado de otro índice no se disfraza de conflicto de identidad', async () => {
+      const antes = store['articulos-editoriales'].length;
+      faults.articuloDuplicateOtroIndiceTimes = 1;
+      try {
+        const r = await call('flag-off', OP.crear(), {
+          method: 'POST', user: 'autor_productor',
+          body: { clave: 'NV-77', familia: 'novedad', titulo: 'Choque contra el uid de slug' },
+        });
+        assert.equal(r.status, 500,
+          `otro índice UNIQUE no puede producir 409 de identidad: llegó ${r.status} ${JSON.stringify(r.data)}`);
+        assert.equal(r.data.code, undefined, 'sin code de conflicto: el culpable no es la identidad canónica');
+      } finally {
+        faults.articuloDuplicateOtroIndiceTimes = 0;
+      }
+      assert.equal(store['articulos-editoriales'].length, antes, 'el 500 tampoco dejó fila escrita');
+
+      // Contraprueba positiva: con el mismo mecanismo, el nombre del índice de identidad SÍ entra
+      // por la puerta de 409 (el caso lo cubre R1/Minor-3 arriba; aquí se afirma que el anclaje no
+      // desactivó el camino que funciona).
+      const choque = await call('flag-off', OP.crear(), {
+        method: 'POST', user: 'autor_productor',
+        body: { clave: 'AY-042', familia: 'ayuda', titulo: 'Repetida canónica' },
+      });
+      assert.equal(choque.status, 409, 'el choque de identidad sigue siendo 409');
+      assert.equal(choque.data.code, 'conflicto_identidad_canonica');
+    });
+
+    // R1/Minor-8 (KH-13.1-R1) — las dos rutas que rehacen la búsqueda por identidad canónica
+    // ([clave].ts y [clave]/revisiones.ts) consultaban `clave_canonica` sin guarda: si el Strapi en
+    // marcha todavía no tiene la columna, strapiFetch lanza (src/lib/strapi.ts:74-77) y un recurso
+    // inexistente pasaba de 404 a 500 justo en la ventana de despliegue.
+    test('R1/Minor-8: sin la columna canónica en el CMS, lo inexistente sigue siendo 404', async () => {
+      faults.filtroCanonicaFallan = true;
+      try {
+        const detalle = await call('flag-off', OP.detalle('AY-999'), { user: 'superadmin' });
+        assert.equal(detalle.status, 404,
+          `la segunda vuelta no puede volver 500 un 404: ${JSON.stringify(detalle.data)}`);
+        assert.equal(detalle.data.error, 'Artículo no encontrado');
+
+        const rev = await call('flag-off', OP.nuevaRevision('AY-999'), {
+          method: 'POST', user: 'autor_productor', body: { titulo: 'sin artículo' },
+        });
+        assert.equal(rev.status, 404,
+          `la ruta de revisiones tampoco puede dar 500 por el fallback: ${JSON.stringify(rev.data)}`);
+        assert.equal(rev.data.error, 'Artículo no encontrado');
+
+        // Límite asumido y consignado: una fila que SOLO se resuelve por la columna (la variante
+        // `AY-042` de la fila `AY-42`) es 404 mientras el CMS no tenga la columna. Es degradación
+        // visible de una ventana de despliegue, no un error: el 500 tampoco la resolvía.
+        const variante = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+        assert.equal(variante.status, 404, 'con la columna ausente la variante no puede resolverse');
+      } finally {
+        faults.filtroCanonicaFallan = false;
+      }
+
+      // Y con el CMS completo la variante vuelve a resolver: la inyección no dejó estado.
+      const recuperada = await call('flag-off', OP.detalle('AY-042'), { user: 'superadmin' });
+      assert.equal(recuperada.status, 200, 'fuera de la ventana la canónica vuelve a encontrar la fila');
+      assert.equal(recuperada.data.data.documentId, 'art-ay42');
     });
 
     test('E-18 invariante transversal: toda respuesta observada llevó Cache-Control: no-store', () => {

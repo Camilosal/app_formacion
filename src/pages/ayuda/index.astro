@@ -20,6 +20,9 @@ import { strapiFetch } from '../../lib/strapi';
 const volver = sanitizeRedirectPath(Astro.url.searchParams.get('volver'), '');
 const volverQuery = volver ? `?volver=${encodeURIComponent(volver)}` : '';
 
+// Búsqueda L0 (KH-13.2.03): título, resumen y categoría de los artículos publicados.
+const busqueda = (Astro.url.searchParams.get('q') || '').trim();
+
 // Flag KH-13: con el flag apagado el Centro de Ayuda no consulta editorial y muestra un
 // estado honesto, en lugar de inventar artículos.
 const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
@@ -28,26 +31,69 @@ let grupos: Array<Record<string, any>> = [];
 let consultError = false;
 
 if (publicEnabled) {
-  try {
-    const res = await strapiFetch<Record<string, any>>('revisiones-articulo', {
-      filters: {
-        estado: 'publicada',
-        es_vigente: true,
-        articulo: { familia: { $in: HELP_FAMILIAS } },
-      },
-      fields: ['numero', 'titulo', 'resumen', 'digest', 'estado', 'es_vigente'],
-      populate: { articulo: { fields: ['clave', 'familia', 'slug', 'titulo'] } },
-      pagination: { pageSize: 100 },
+  const condiciones: Record<string, any>[] = [
+    { estado: 'publicada' },
+    { es_vigente: true },
+    { articulo: { familia: { $in: HELP_FAMILIAS } } },
+  ];
+  if (busqueda) {
+    condiciones.push({
+      $or: [
+        { titulo: { $containsi: busqueda } },
+        { resumen: { $containsi: busqueda } },
+        { articulo: { titulo: { $containsi: busqueda } } },
+        { articulo: { categoria: { $containsi: busqueda } } },
+      ],
     });
-    const articulos = (res.data || [])
+  }
+
+  try {
+    // Paginación completa: Strapi recorta pageSize a 200, así que se recorre por páginas
+    // hasta agotar `total` (lección VE-08: una lista truncada se lee como inventario).
+    const revisadas: Record<string, any>[] = [];
+    const pageSize = 200;
+    let pagina = 1;
+    for (; pagina <= 10; pagina += 1) {
+      const res = await strapiFetch<Record<string, any>>('revisiones-articulo', {
+        filters: { $and: condiciones },
+        fields: ['numero', 'titulo', 'resumen', 'digest', 'estado', 'es_vigente'],
+        populate: {
+          articulo: { fields: ['clave', 'familia', 'slug', 'titulo', 'audiencia', 'categoria'] },
+        },
+        sort: ['titulo:asc'],
+        pagination: { page: pagina, pageSize },
+      });
+      revisadas.push(...(res.data || []));
+      const total = res.meta?.pagination?.total ?? revisadas.length;
+      if (revisadas.length >= total || (res.data || []).length === 0) break;
+    }
+    const articulos = revisadas
       // Doble cierre: además del filtro de consulta, cada item pasa la puerta KH-13.
       .filter((rev: any) => proyeccionPermitida({ publicEnabled, revision: rev }).ok)
       .map(projectHelpArticle)
       .filter((a: any) => a.familia && a.slug);
-    grupos = groupHelpByFamilia(articulos);
+    grupos = groupHelpByFamilia(articulos).map((grupo) => ({
+      ...grupo,
+      bloques: groupByCategoria(grupo.items),
+    }));
   } catch {
     consultError = true;
   }
+}
+
+// Mapa de tareas (KH-13.2.01): dentro de cada familia se subordina por categoría cuando el
+// contenido la trae asignada. Sin categorías no se inventa una subdivisión.
+function groupByCategoria(items: any[]) {
+  const buckets = new Map<string | null, any[]>();
+  for (const item of items) {
+    const clave = item.categoria ? String(item.categoria) : null;
+    if (!buckets.has(clave)) buckets.set(clave, []);
+    (buckets.get(clave) as any[]).push(item);
+  }
+  if (buckets.size === 1 && buckets.has(null)) return [{ categoria: null, items }];
+  return [...buckets.entries()]
+    .sort(([a], [b]) => String(a ?? '').localeCompare(String(b ?? ''), 'es'))
+    .map(([categoria, arts]) => ({ categoria, items: arts }));
 }
 
 const totalArticulos = grupos.reduce((acc, g) => acc + g.items.length, 0);
@@ -72,6 +118,28 @@ const totalArticulos = grupos.reduce((acc, g) => acc + g.items.length, 0);
       {HELP_TRUST_NOTE}
     </Alert>
 
+    {publicEnabled && (
+      <form method="get" action="/ayuda" class="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="volver" value={volver} />
+        <div class="ui-field min-w-64 flex-1">
+          <label for="ayuda-q" class="flex items-center gap-1.5">
+            <Icon name="buscar" class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
+            <span>Buscar en la ayuda</span>
+          </label>
+          <input
+            id="ayuda-q"
+            type="search"
+            name="q"
+            value={busqueda}
+            placeholder="Cuenta, certificado, glosario…"
+            class="ui-control"
+          />
+        </div>
+        <button type="submit" class="ui-button min-h-11">Buscar</button>
+        {busqueda && <a href={`/ayuda${volverQuery}`} class="ui-button ui-button-ghost min-h-11">Limpiar</a>}
+      </form>
+    )}
+
     {!publicEnabled ? (
       <EmptyState
         title="La ayuda editorial no está disponible en este entorno"
@@ -91,37 +159,48 @@ const totalArticulos = grupos.reduce((acc, g) => acc + g.items.length, 0);
       />
     ) : totalArticulos === 0 ? (
       <EmptyState
-        title="Estamos preparando el Centro de Ayuda"
-        description="Aún no hay artículos de ayuda publicados. Pronto encontrarás aquí guías, políticas y glosario."
-        actionHref="/comunidad"
-        actionLabel="Explorar Comunidad"
+        title={busqueda ? `Sin resultados para "${busqueda}"` : 'Estamos preparando el Centro de Ayuda'}
+        description={busqueda
+          ? 'Ningún artículo publicado coincide con tu búsqueda. Prueba con otra palabra o revisa el mapa de tareas.'
+          : 'Aún no hay artículos de ayuda publicados. Pronto encontrarás aquí guías, políticas y glosario.'}
+        actionHref={busqueda ? `/ayuda${volverQuery}` : '/comunidad'}
+        actionLabel={busqueda ? 'Ver toda la ayuda' : 'Explorar Comunidad'}
       />
     ) : (
       <div class="space-y-8">
         {grupos.map((grupo) => (
-          <section aria-label={grupo.label} class="space-y-3">
+          <section aria-label={grupo.label} class="space-y-4">
             <div class="flex items-center gap-2">
               <Icon name={grupo.icon} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
               <h2 class="text-base font-bold text-[var(--color-text)]">{grupo.label}</h2>
               <StatusBadge tone="info">{grupo.items.length}</StatusBadge>
             </div>
             <p class="text-xs text-[var(--color-text-muted)]">{grupo.description}</p>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {grupo.items.map((art) => (
-                <a
-                  href={`${art.canonical}${volverQuery}`}
-                  class="ui-card block p-4 transition-colors hover:border-[var(--color-brand)]"
-                >
-                  <div class="flex items-start justify-between gap-2">
-                    <h3 class="text-sm font-semibold text-[var(--color-text)]">{art.titulo}</h3>
-                    {art.clave && <StatusBadge>{art.clave}</StatusBadge>}
-                  </div>
-                  {art.resumen && (
-                    <p class="mt-1.5 text-xs text-[var(--color-text-muted)] line-clamp-2">{art.resumen}</p>
-                  )}
-                </a>
-              ))}
-            </div>
+            {grupo.bloques.map((bloque) => (
+              <div class="space-y-3">
+                {bloque.categoria && (
+                  <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                    {bloque.categoria}
+                  </h3>
+                )}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {bloque.items.map((art) => (
+                    <a
+                      href={`${art.canonical}${volverQuery}`}
+                      class="ui-card block p-4 transition-colors hover:border-[var(--color-brand)]"
+                    >
+                      <div class="flex items-start justify-between gap-2">
+                        <h4 class="text-sm font-semibold text-[var(--color-text)]">{art.titulo}</h4>
+                        {art.clave && <StatusBadge>{art.clave}</StatusBadge>}
+                      </div>
+                      {art.resumen && (
+                        <p class="mt-1.5 text-xs text-[var(--color-text-muted)] line-clamp-2">{art.resumen}</p>
+                      )}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
           </section>
         ))}
       </div>

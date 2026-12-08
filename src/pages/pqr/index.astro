@@ -1,0 +1,167 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import { TIPOS_CASO } from '../../lib/kh13-pqr-core.mjs';
+---
+
+<PortalLayout title="PQR — Peticiones, Quejas, Reclamos">
+  <Container class="px-4 py-8">
+    <header class="mb-6">
+      <h1 class="ui-title">PQR</h1>
+      <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+        Radica tu petición, queja, reclamo o sugerencia. Recibirás un número de radicado para hacer seguimiento.
+      </p>
+    </header>
+
+    <div class="mb-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4 text-sm">
+      <p class="font-semibold">Plazo de respuesta</p>
+      <p class="mt-1">15 días hábiles según la Ley 1480 de 2011. Te notificaremos al correo que registres.</p>
+    </div>
+
+    <form id="pqr-form" class="space-y-4 max-w-xl">
+      <div>
+        <label for="nombre" class="block text-sm font-medium">Nombre completo *</label>
+        <input type="text" id="nombre" name="nombre" required maxlength="100"
+          class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
+      </div>
+
+      <div>
+        <label for="email" class="block text-sm font-medium">Correo electrónico *</label>
+        <input type="email" id="email" name="email" required
+          class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
+      </div>
+
+      <div>
+        <label for="telefono" class="block text-sm font-medium">Teléfono (opcional)</label>
+        <input type="tel" id="telefono" name="telefono"
+          class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
+      </div>
+
+      <div>
+        <label for="tipo" class="block text-sm font-medium">Tipo de solicitud *</label>
+        <select id="tipo" name="tipo" required
+          class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm">
+          {Object.entries(TIPOS_CASO).map(([id, t]) => (
+            <option value={id}>{t.label}{t.es_legal ? ' (plazo legal)' : ''}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label for="descripcion" class="block text-sm font-medium">Descripción *</label>
+        <textarea id="descripcion" name="descripcion" required maxlength="5000" rows="5"
+          class="mt-1 w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm"
+          placeholder="Describe tu petición con el mayor detalle posible"></textarea>
+      </div>
+
+      <div class="hidden">
+        <input type="text" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <button type="submit" id="submit-btn"
+        class="w-full rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-primary)]/90">
+        Radicar
+      </button>
+    </form>
+
+    <div id="pqr-result" class="mt-6 hidden"></div>
+
+    <div class="mt-8 border-t border-[var(--color-border)] pt-6">
+      <h2 class="ui-section-title mb-3">Consultar radicado</h2>
+      <div class="flex gap-2 max-w-md">
+        <input type="text" id="consulta-radicado" placeholder="PQR-YYYY-NNNNN"
+          class="flex-1 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm font-mono" />
+        <button id="btn-consultar"
+          class="rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-semibold hover:bg-[var(--color-surface-muted)]">
+          Consultar
+        </button>
+      </div>
+      <div id="consulta-result" class="mt-3 hidden"></div>
+    </div>
+  </Container>
+</PortalLayout>
+
+<script>
+  const form = document.getElementById('pqr-form') as HTMLFormElement;
+  const result = document.getElementById('pqr-result')!;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Radicando...';
+    result.classList.add('hidden');
+
+    const honeypot = (form.querySelector('[name="website"]') as HTMLInputElement)?.value;
+    if (honeypot) {
+      result.innerHTML = '<div class="rounded-lg bg-green-50 border border-green-200 p-4 text-sm text-green-800">Tu caso fue radicado exitosamente.</div>';
+      result.classList.remove('hidden');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/pqr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre: (form.querySelector('#nombre') as HTMLInputElement).value,
+          email: (form.querySelector('#email') as HTMLInputElement).value,
+          telefono: (form.querySelector('#telefono') as HTMLInputElement).value,
+          tipo: (form.querySelector('#tipo') as HTMLSelectElement).value,
+          descripcion: (form.querySelector('#descripcion') as HTMLTextAreaElement).value,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.ok) {
+        result.innerHTML = `
+          <div class="rounded-lg bg-green-50 border border-green-200 p-4 text-sm text-green-800">
+            <p class="font-semibold">Caso radicado exitosamente</p>
+            <p class="mt-1">Tu radicado es: <strong class="font-mono">${data.radicado}</strong></p>
+            <p class="mt-1">Fecha límite de respuesta: ${new Date(data.fecha_limite).toLocaleDateString('es-CO')}</p>
+            <p class="mt-1">Guarda tu número de radicado para consultar el estado.</p>
+          </div>`;
+        form.reset();
+      } else {
+        const detalles = data.detalles ? data.detalles.join(', ') : data.error;
+        result.innerHTML = `<div class="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800">Error: ${detalles}</div>`;
+      }
+    } catch (err) {
+      result.innerHTML = '<div class="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800">Error de conexión. Intenta de nuevo.</div>';
+    } finally {
+      result.classList.remove('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Radicar';
+    }
+  });
+
+  const btnConsultar = document.getElementById('btn-consultar')!;
+  const consultaResult = document.getElementById('consulta-result')!;
+
+  btnConsultar.addEventListener('click', async () => {
+    const radicado = (document.getElementById('consulta-radicado') as HTMLInputElement).value.trim();
+    if (!radicado) return;
+
+    consultaResult.classList.add('hidden');
+    try {
+      const res = await fetch(`/api/pqr/${encodeURIComponent(radicado)}`);
+      const data = await res.json();
+      if (data.ok) {
+        consultaResult.innerHTML = `
+          <div class="rounded-lg border border-[var(--color-border)] p-4 text-sm">
+            <p><strong>Radicado:</strong> <span class="font-mono">${data.radicado}</span></p>
+            <p><strong>Estado:</strong> ${data.estado}</p>
+            <p><strong>Tipo:</strong> ${data.tipo}</p>
+            <p><strong>Radicado el:</strong> ${new Date(data.fecha_radicacion).toLocaleDateString('es-CO')}</p>
+            ${data.fecha_limite ? `<p><strong>Fecha límite:</strong> ${new Date(data.fecha_limite).toLocaleDateString('es-CO')}</p>` : ''}
+            ${data.fecha_resolucion ? `<p><strong>Resuelto el:</strong> ${new Date(data.fecha_resolucion).toLocaleDateString('es-CO')}</p>` : ''}
+          </div>`;
+      } else {
+        consultaResult.innerHTML = `<div class="rounded-lg bg-yellow-50 border border-yellow-200 p-4 text-sm text-yellow-800">No se encontró un caso con radicado ${radicado}</div>`;
+      }
+    } catch {
+      consultaResult.innerHTML = '<div class="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800">Error de conexión.</div>';
+    }
+    consultaResult.classList.remove('hidden');
+  });
+</script>
