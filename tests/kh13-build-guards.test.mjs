@@ -606,3 +606,50 @@ test('T02: la guarda de inmutabilidad congela el contenido, no el avance del flu
   assert.match(cuerpo, /ELSIF TG_OP = 'DELETE'[\s\S]*?estado = 'publicada'[\s\S]*?RAISE EXCEPTION/,
     'borrar una fila sellada sigue bloqueado a nivel de BD');
 });
+
+// KH-13 (merge a main): el flag público se lee en el servidor, no en el bundler.
+// MEDIDO: con `import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED` el valor es undefined en SSR
+// (no hay schema declarado en astro.config) y las páginas de detalle respondían el panel
+// «Contenido en preparación» aunque el corpus estaba publicado. La guarda evita que la forma
+// rota vuelva a una superficie pública.
+const SUPERFICIES_PUBLICAS = ['src/pages/ayuda', 'src/pages/confianza', 'src/pages/nosotros', 'src/pages/articulos'];
+const hojasPublicas = (() => {
+  const salida = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(join(appRoot, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else if (/\.(astro|ts)$/.test(entry.name)) salida.push(rel);
+    }
+  };
+  for (const dir of SUPERFICIES_PUBLICAS) {
+    if (fs.existsSync(join(appRoot, dir))) walk(dir);
+  }
+  return salida;
+})();
+
+test('KH-13: ninguna superficie pública lee el flag editorial con import.meta.env', () => {
+  assert.ok(hojasPublicas.length >= 6, `se esperaban al menos 6 hojas públicas, hay ${hojasPublicas.length}`);
+  for (const rel of hojasPublicas) {
+    const codigo = read(rel);
+    assert.equal(
+      /import\.meta\.env\.KH13_EDITORIAL_PUBLIC_ENABLED/.test(codigo),
+      false,
+      `${rel} debe leer el flag con process.env: en SSR import.meta.env lo deja undefined`,
+    );
+  }
+});
+
+// VE-05 (KH-13.1-R1) no se cierra con el saneador en `kh13-editorial-core` si la página lo salta:
+// `cuerpo` no se sanea al escribir (el lifecycle de revision-articulo no lo toca), así que el
+// único cierre real está en el render.
+test('KH-13: todo set:html de una hoja pública pasa por un saneador', () => {
+  const SANEADORES = /renderRichHtmlForAula|sanitizeCuerpo|sanearPermitido/;
+  const hits = [];
+  for (const rel of hojasPublicas) {
+    for (const linea of read(rel).split('\n')) {
+      if (linea.includes('set:html=') && !SANEADORES.test(linea)) hits.push(`${rel}: ${linea.trim()}`);
+    }
+  }
+  assert.deepEqual(hits, [], `contenido editorial inyectado sin saneador:\n${hits.join('\n')}`);
+});

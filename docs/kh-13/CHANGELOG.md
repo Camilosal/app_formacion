@@ -156,3 +156,38 @@ canceladas por perfil de Chromium ocupado (sin cambio frente a la línea base). 
 contra el Strapi real: 154 tarjetas con enlaces canónicos, `?q=cuenta` devuelve 7 resultados y
 `volver` se propaga a las tarjetas. El corpus de 169 revisiones sigue publicado y vigente tras la
 integración.
+
+## Superficie pública con el flag encendido — 2026-12-08
+
+`KH13_EDITORIAL_PUBLIC_ENABLED=true` quedó activo en `/home/ubuntu/negocio/.env` y en el contenedor
+`formacion_app`. Abrir la puerta expuso cuatro defectos que con el flag apagado eran invisibles; los
+cuatro se corrigieron en este incremento:
+
+1. **Cuatro páginas leían el flag con `import.meta.env`** (`ayuda/[slug]`, `nosotros`,
+   `ayuda/glosario/index`, `sitemap.xml.ts`). Con `output: 'server'` y sin esquema de variables en
+   `astro.config.mjs`, ese valor es `undefined` en SSR, así que las páginas servían "contenido en
+   preparación" aunque el flag estuviera encendido. Ahora usan `process.env`, como el resto del
+   portal, y `tests/kh13-build-guards.test.mjs` falla si vuelve a aparecer la forma incorrecta.
+2. **`/confianza` no encontraba la versión publicada.** `confianza/[slug].astro` solo resolvía por
+   `slugPropuesto` del catálogo estático (p. ej. `aliados-y-terceros`), y las 12 políticas publicadas
+   tienen otro slug (`terminos`, `accesibilidad`, …). El detalle ahora prefiere la revisión publicada
+   y vigente del núcleo —con verificación de sello y `estado_documento`— y conserva el catálogo como
+   respaldo; el índice enlaza el slug publicado y etiqueta `Publicada rev. N`.
+3. **El índice de confianza filtraba con los campos equivocados.** `proyeccionPermitida()` exige
+   `estado` y `es_vigente` en el objeto revisión; la consulta pedía solo `numero`, `titulo`, `resumen`,
+   `digest` y `publicada_at`, de modo que las 12 puertas se cerraban y todo aparecía "sin publicar".
+   Se añadieron los dos campos a `fields`.
+4. **`/nosotros/<slug>` contradecía su propia URL canónica.** La taxonomía asigna
+   `institucional → /nosotros`, pero la página solo leía el catálogo estático mientras 15 artículos
+   institucionales están publicados y vigentes. El detalle sirve ahora la revisión publicada (mismo
+   patrón de puerta, sello y saneado) y el índice muestra `Publicada rev. N` o `En preparación` según
+   corresponda.
+
+Además, `ayuda/[slug].astro` mostraba `set:html={revision.cuerpo}` sin saneado —agujero VE-05 en la
+ruta de lectura, dado que los ciclos de vida no sanean al escribir—; pasa por `renderRichHtmlForAula`
+como el detalle genérico, y un guard estático exige ahora que toda línea `set:html=` de las páginas
+editoriales cite un saneador.
+
+**Límite honesto:** `contexto_json` (pasos, precondiciones, escalamiento de KH-13.2.02) no forma
+parte del esquema actual de `articulo-editorial`; la columna existe en la base pero está vacía en las
+169 revisiones, así que esas secciones no se renderizan. El cuerpo del artículo sí se publica completo.

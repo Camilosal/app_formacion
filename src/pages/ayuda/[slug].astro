@@ -3,13 +3,14 @@ import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import { strapiFetch } from '../../lib/strapi';
 import { validarSlugEditorial, canonicalUrl } from '../../lib/kh13-editorial-taxonomia.mjs';
+import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
 import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
 
 export async function getStaticPaths() {
   return [];
 }
 
-const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 const slug = String(Astro.params.slug || '').trim().toLowerCase();
 const sv = validarSlugEditorial(slug);
 
@@ -132,6 +133,11 @@ const relacionados = fuentes
                 Publicada: {new Date(revision.publicada_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })}
               </span>
             )}
+            {revision.digest && (
+              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+                Huella de la versión: <code class="font-mono">{String(revision.digest).slice(0, 12)}</code>
+              </span>
+            )}
           </div>
         </header>
 
@@ -146,7 +152,7 @@ const relacionados = fuentes
         )}
 
         {/* Cuerpo principal */}
-        <div class="prose prose-sm max-w-none" set:html={revision.cuerpo} />
+        <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />
 
         {/* KH-13.2.02 — Pasos del procedimiento */}
         {pasos.length > 0 && (

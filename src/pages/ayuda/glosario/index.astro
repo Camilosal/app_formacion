@@ -3,7 +3,7 @@ import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
 import { GLO_ENTRIES } from '../../../lib/kh13-glosario-data';
 
-const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 const searchQuery = new URL(Astro.request.url).searchParams.get('q') || '';
 
 const filtered = searchQuery

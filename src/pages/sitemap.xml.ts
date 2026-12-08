@@ -48,7 +48,7 @@ export const GET: APIRoute = async () => {
     urls.push(buildUrlEntry(`${SITE_URL}/ayuda/glosario/${glo.slug}`, now, 'monthly', '0.4'));
   }
 
-  const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+  const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
   if (publicEnabled) {
     try {
       const res = await strapiFetch('revisiones-articulo', {

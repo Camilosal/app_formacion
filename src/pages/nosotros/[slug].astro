@@ -2,59 +2,131 @@
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import { findInsBySlug, insSubpages } from '../../lib/kh13-institucional-data';
+import { strapiFetch } from '../../lib/strapi';
+import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
+import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
 
 export async function getStaticPaths() {
   return insSubpages().map((p) => ({ params: { slug: p.slug } }));
 }
 
-const slug = String(Astro.params.slug || '').trim();
-const page = findInsBySlug(slug);
+// La URL canónica de un artículo institucional es /nosotros/<slug> (kh13-editorial-taxonomia).
+// Con el flag KH-13 encendido esa URL debe servir la revisión publicada y vigente del núcleo
+// editorial; el catálogo estático de KH-13.3 queda como respaldo y para el texto aún sin publicar.
+const slug = String(Astro.params.slug || '').trim().toLowerCase();
+const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
 
-if (!page) {
+const estatica = findInsBySlug(slug);
+let revision: any = null;
+let articulo: any = null;
+let error: string | null = null;
+
+if (publicEnabled && slug) {
+  try {
+    const res = await strapiFetch('revisiones-articulo', {
+      filters: { estado: 'publicada', es_vigente: true, articulo: { familia: 'institucional', slug } },
+      populate: ['articulo'],
+      pagination: { pageSize: 1 },
+    });
+    revision = res.data?.[0] || null;
+    if (revision) {
+      articulo = revision.articulo || {};
+      const sello = verificarSelloRevision(revision, articulo.clave);
+      if (!sello.ok) {
+        error = 'integridad_no_verificable';
+        console.error('[nosotros][slug] sello no verificado:', { slug, code: sello.code });
+      } else if (articulo.estado_documento && articulo.estado_documento !== 'activo') {
+        error = 'no_encontrado';
+      }
+    }
+  } catch (err) {
+    console.error('[nosotros][slug] error cargando:', err);
+    error = 'error_carga';
+  }
+}
+
+const publicada = Boolean(revision && !error);
+if (!publicada && !estatica) {
   return Astro.redirect('/nosotros');
 }
+
+const titulo = publicada ? revision.titulo || articulo.titulo : estatica!.titulo;
+const identificador = publicada ? articulo.clave || estatica?.id : estatica!.id;
 ---
 
-<PortalLayout title={`${page.titulo} — Nosotros`}>
+<PortalLayout title={`${titulo} — Nosotros`}>
   <Container size="md" class="px-4 py-8 space-y-8">
     <nav aria-label="Migas de ruta" class="text-sm text-[var(--color-text-muted)]">
       <a href="/nosotros" class="hover:underline">Nosotros</a>
       <span aria-hidden="true"> → </span>
-      <span>{page.titulo}</span>
+      <span>{titulo}</span>
     </nav>
 
     <header>
-      <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{page.id}</p>
-      <h1 class="ui-title">{page.titulo}</h1>
+      <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{identificador}</p>
+      <h1 class="ui-title">{titulo}</h1>
+      {publicada && revision.resumen && (
+        <p class="mt-2 text-lg text-[var(--color-text-muted)]">{revision.resumen}</p>
+      )}
+      <div class="mt-3 flex flex-wrap gap-2 text-xs text-[var(--color-text-muted)]">
+        {publicada && (
+          <>
+            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión {revision.numero}</span>
+            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+              Publicada: {String(revision.publicada_at || '').slice(0, 10)}
+            </span>
+            {revision.digest && (
+              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
+                Huella de la versión: <code class="font-mono">{String(revision.digest).slice(0, 12)}</code>
+              </span>
+            )}
+          </>
+        )}
+        {!publicada && estatica?.fase && (
+          <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Fase: {estatica.fase}</span>
+        )}
+      </div>
     </header>
 
-    <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-      <p class="text-[var(--color-text)]">{page.mensaje}</p>
-      <dl class="mt-4 space-y-2 text-sm">
-        <div class="flex gap-2">
-          <dt class="font-medium text-[var(--color-text-muted)]">Fuente:</dt>
-          <dd class="text-[var(--color-text)]">{page.fuente}</dd>
-        </div>
-        <div class="flex gap-2">
-          <dt class="font-medium text-[var(--color-text-muted)]">Fase:</dt>
-          <dd>
-            {page.fase === 'L0' ? (
-              <span class="rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-2 py-0.5 text-[var(--color-success,green)]">Núcleo base</span>
-            ) : (
-              <span class="rounded bg-[var(--color-warning-soft)] px-2 py-0.5 text-[var(--color-warning)]">En preparación</span>
-            )}
-          </dd>
-        </div>
-      </dl>
-    </div>
+    {publicada && !error && <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />}
 
-    <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
-      <p class="font-semibold">Contenido en desarrollo editorial</p>
-      <p class="mt-1">
-        Esta página tiene su estructura y metadatos definidos. El contenido narrativo completo
-        será publicado tras la revisión editorial y la aprobación institucional.
+    {!publicada && (
+      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <p class="text-[var(--color-text)]">{estatica!.mensaje}</p>
+        <dl class="mt-4 space-y-2 text-sm">
+          <div class="flex gap-2">
+            <dt class="font-medium text-[var(--color-text-muted)]">Fuente:</dt>
+            <dd class="text-[var(--color-text)]">{estatica!.fuente}</dd>
+          </div>
+          <div class="flex gap-2">
+            <dt class="font-medium text-[var(--color-text-muted)]">Fase:</dt>
+            <dd>
+              {estatica!.fase === 'L0' ? (
+                <span class="rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-2 py-0.5 text-[var(--color-success,green)]">Núcleo base</span>
+              ) : (
+                <span class="rounded bg-[var(--color-warning-soft)] px-2 py-0.5 text-[var(--color-warning)]">En preparación</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    )}
+
+    {!publicada && error !== 'integridad_no_verificable' && (
+      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+        <p class="font-semibold">Contenido en desarrollo editorial</p>
+        <p class="mt-1">
+          Esta página tiene su estructura y metadatos definidos. El contenido narrativo completo
+          será publicado tras la revisión editorial y la aprobación institucional.
+        </p>
+      </div>
+    )}
+
+    {error === 'integridad_no_verificable' && (
+      <p class="rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-soft,rgba(220,38,38,0.1))] p-4 text-sm text-[var(--color-danger)]">
+        La revisión publicada no pudo verificarse; se muestra el texto del catálogo institucional.
       </p>
-    </div>
+    )}
 
     <footer class="border-t border-[var(--color-border)] pt-4">
       <a href="/nosotros" class="text-sm text-[var(--color-primary)] hover:underline">

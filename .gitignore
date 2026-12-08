@@ -55,3 +55,8 @@ blob-report/
 
 # Symlink de worktree que no debe versionarse (apunta fuera del repo).
 strapi/node_modules
+
+# Worktrees temporales y scratch de sesión (no versionar).
+.kh*-wt/
+.tmp-kh*/
+.superpowers/

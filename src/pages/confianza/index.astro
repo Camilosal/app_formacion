@@ -2,8 +2,52 @@
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import { politicasPublicadas } from '../../lib/kh13-politicas-framework';
+import { strapiFetch } from '../../lib/strapi';
+import { proyeccionPermitida } from '../../lib/kh13-editorial-core.mjs';
 
 const politicas = politicasPublicadas();
+const publicEnabled = process.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+
+// El catálogo de KH-13.4 fija la estructura (clasificación, alcance, trazabilidad). La versión
+// que se enlaza es la revisión publicada y vigente del núcleo editorial, si existe: ahí están el
+// número, la fecha y el sello. Sin publicación, se enlaza el texto autorizado del catálogo.
+const vigentes: Record<string, any> = {};
+if (publicEnabled) {
+  try {
+    const res = await strapiFetch<Record<string, any>>('revisiones-articulo', {
+      filters: {
+        $and: [
+          { estado: 'publicada' },
+          { es_vigente: true },
+          { articulo: { familia: 'politica' } },
+        ],
+      },
+      fields: ['numero', 'titulo', 'resumen', 'digest', 'publicada_at', 'estado', 'es_vigente'],
+      populate: { articulo: { fields: ['clave', 'slug', 'titulo'] } },
+      pagination: { pageSize: 200 },
+    });
+    for (const rev of res.data || []) {
+      if (!proyeccionPermitida({ publicEnabled, revision: rev }).ok) continue;
+      const clave = String(rev.articulo?.clave || '');
+      if (clave) vigentes[clave] = rev;
+    }
+  } catch (err) {
+    console.error('[confianza] no se pudo leer la versión publicada:', err);
+  }
+}
+
+const filas = politicas.map((pol: Record<string, any>) => {
+  const rev = vigentes[pol.id];
+  const slug = String(rev?.articulo?.slug || pol.slugPropuesto || '').toLowerCase();
+  return {
+    ...pol,
+    href: `/confianza/${slug}`,
+    titulo: rev?.titulo || pol.titulo,
+    resumen: rev?.resumen || pol.alcance,
+    publicada: Boolean(rev),
+    fecha: rev ? String(rev.publicada_at || '').slice(0, 10) : pol.autorizadaEn,
+  };
+});
 
 function clasificacionBadge(clasificacion: string): string {
   switch (clasificacion) {
@@ -25,9 +69,9 @@ function clasificacionBadge(clasificacion: string): string {
     </header>
 
     <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {politicas.map((pol) => (
+      {filas.map((pol) => (
         <a
-          href={`/confianza/${pol.slugPropuesto}`}
+          href={pol.href}
           class="group block rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition hover:border-[var(--color-primary)] hover:shadow-md"
         >
           <div class="flex items-start justify-between gap-2">
@@ -38,13 +82,13 @@ function clasificacionBadge(clasificacion: string): string {
               {pol.clasificacion}
             </span>
           </div>
-          <p class="mt-2 text-sm text-[var(--color-text-muted)] line-clamp-3">{pol.alcance}</p>
+          <p class="mt-2 text-sm text-[var(--color-text-muted)] line-clamp-3">{pol.resumen}</p>
           <div class="mt-3 flex items-center gap-2 text-[10px] text-[var(--color-text-muted)]">
             <span class="font-mono">{pol.id}</span>
             <span>·</span>
-            <span>v{pol.version}</span>
+            <span>{pol.publicada ? `Publicada rev. ${pol.numero}` : `v${pol.version} (sin publicar)`}</span>
             <span>·</span>
-            <span>{pol.autorizadaEn}</span>
+            <span>{pol.fecha}</span>
           </div>
         </a>
       ))}
