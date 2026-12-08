@@ -359,3 +359,15 @@ sesión del agente y Chromium no puede crear su `SingletonLock` (`Permission den
 cancelaba cinco suites de navegador. Con `TMPDIR` escribible (`/tmp/pw-profile`) esas mismas suites
 pasan — se verificó primero con un wrapper aislado y luego con la corrida completa —, así que el número
 deja de ser un diferido ambiental y pasa a ser verde.
+
+**Deploy y verificación en producción (`e540317`, mismo día).** Reconstrucción de `negocio-formacion_app`
+con `--build-arg GIT_SHA=e540317` y recreado de `formacion_web` en 15,7 s (`healthy`, `restarts=0`,
+reversión etiquetada `rollback-163592a`). La comparación antes/después se corrió sobre el artefacto, no
+sobre el árbol: con `163592a` desplegado, 31 de 35 comprobaciones eran verdes y las 4 fallas eran
+exactamente las cuatro páginas que recortaban el sello; con `e540317` son 35/35 —`kh13.digest.v1:`
+visible en `/ayuda/<slug>`, `/ayuda/glosario/<slug>`, `/nosotros/<slug>` y `/articulos/<familia>/<slug>`,
+doce canónicas de confianza con sello, doce jubilados con 301 y destino 200, `/sitemap.xml` con 179 locs
+cuyo barrido pausado devuelve 200 en las 179 sin un solo redirect ni 4xx, y cero errores en el log—. Los
+doce 301 del catálogo renumerado no cambiaron el comportamiento observado porque la rama de legado de
+E-13E-42 ya los servía; lo que cambia es quién los declara, que ahora es el mapa de identidad y no una
+tabla de traducción. Detalle en E-13E-45.
