@@ -561,3 +561,25 @@ Como equipo de Iwagé, necesitamos cierre DEC-EXP y propuesta discovery para cum
 - Reversión: No se implementa subsistema ni se modifica repo de otro producto
 - Responsable sugerido: QA + Diseño/Dominio
 - Evidencia: SHA, comando/fixture, resultado esperado/observado, captura o log sanitizado, decisión de gate.
+
+---
+
+## Cierre de incrementos
+
+### I1 — IDS y primitivos accesibles (completado)
+- HU-03-01 a HU-03-04 cerradas
+- Commit: `3031e43` — KH-14.2 HU-03-03 y HU-03-04: tablas accesibles, progress ARIA, breadcrumb P02
+- SHA backlog: `98eb9ae`
+
+### I2 — Portada, explorador y ficha editorial (completado)
+- HU-04-01 a HU-06-03 cerradas
+- Commit: `74245da` — KH-14.2 HU-04-01 y HU-05-01: portada editorial con rutas y búsqueda, explorador con vista lista y paginación
+- Commit: `b09e582` — KH-14.2 HU-05-02: tarjetas y filas diferenciadas por tipo de recurso
+- Commit: `8856dbd` — KH-14.2 HU-06-01: ficha orientada a tarea — requisitos y contexto antes del contenido
+
+### I3 — Rutas y aula adaptable (completado)
+- HU-08-01 a HU-09-03 cerradas
+- Commit: `bc5635b` — KH-14.2 HU-08-01: breadcrumb P02 en colección y ficha de rutas
+- Commit: `7db613e` — KH-14.2 HU-08-02: criticidad visible en nodos del mapa de ruta
+- Commit: `661c452` — KH-14.2 HU-09-01/02/03: aula con tres medidas de progreso (aprendizaje/ejecución/verificación), estado desconocido no es 0%
+- Suite: 452/452 pruebas sin fallos
