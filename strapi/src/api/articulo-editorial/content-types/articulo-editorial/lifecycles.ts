@@ -23,6 +23,23 @@ function canonizarClave(clave: string): string | null {
   return `${m[1]}-${m[2].padStart(3, '0')}`;
 }
 
+// El `slug` era `uid`, que Strapi valida como único GLOBAL aunque el atributo declare lo contrario
+// (`entity-validator/validators.js`: `if (attr.type !== 'uid' && !attr.unique)`). El dominio exige
+// unicidad por FAMILIA: INS-07 y GLO-26 son «Laboratorio vivo» en familias distintas y se sirven en
+// rutas distintas (/nosotros/… vs /ayuda/glosario/…), y la validación de contenido ya lo declara así
+// (scripts/kh13-editorial-md-a-fixtures.mjs: «unicidad de clave y de slug por familia»). El tipo pasa
+// a `string` y la unicidad la sostiene ux_articulos_editoriales_familia_slug (strapi/src/index.ts).
+// Dejar de ser `uid` cuesta la autogeneración desde `targetField: titulo`, que se reproduce aquí:
+// la validación corre ANTES de este hook, por eso el atributo no es `required` y su garantía es este.
+function slugificar(valor: string): string {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export default {
   async beforeCreate(event: any) {
     const data = event.params?.data || {};
@@ -37,6 +54,15 @@ export default {
     // Columna mantenida: la unicidad canónica la sostiene el índice UNIQUE
     // ux_articulos_editoriales_clave_canonica (strapi/src/index.ts), no el payload.
     data.clave_canonica = canon;
+    // El slug llega a veces sin rellenar (Studio: `slug: body.slug || undefined`); sin esto la fila
+    // quedaría con slug NULL, invisible para ux_articulos_editoriales_familia_slug y sin URL.
+    if (!String(data.slug || '').trim()) {
+      const generado = slugificar(data.titulo);
+      if (!generado) throwValidation(`slug obligatorio: no se pudo derivar de titulo ("${data.titulo}").`);
+      data.slug = generado;
+    } else {
+      data.slug = String(data.slug).trim();
+    }
   },
   async beforeUpdate(event: any) {
     const data = event.params?.data || {};

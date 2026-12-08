@@ -30,8 +30,11 @@ export default factories.createCoreController(UID, ({ strapi }) => ({
 
     try {
       const result = await knex.transaction(async (trx: any) => {
-        // T04: UPDATE atómico con verificación de lock_version
-        const [affected] = await trx('revisiones_articulo')
+        // T04: UPDATE atómico con verificación de lock_version.
+        // MEDIDO sobre PostgreSQL: knex resuelve `update()` a NÚMERO (0 | 1), no a arreglo.
+        // Destruir ese escalar como arreglo lanzaba «(intermediate value) is not iterable» y
+        // toda transición moría en 500 antes de evaluar el WHERE de concurrencia.
+        const affected = await trx('revisiones_articulo')
           .update({
             ...patch,
             lock_version: lockVersion + 1,
@@ -46,20 +49,23 @@ export default factories.createCoreController(UID, ({ strapi }) => ({
           };
         }
 
-        // T05: Auditoría en la misma transacción
+        // T05: Auditoría en la misma transacción. `auditEntry` llega en la forma canónica de
+        // buildAuditEntry (src/lib/kh13-editorial-core.mjs), cuyas claves son EXACTAMENTE las
+        // columnas de `registros_editoriales`; traducirlas a otros nombres rompe el INSERT.
         if (auditEntry) {
-          const auditId = `audit-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
           await trx('registros_editoriales').insert({
-            document_id: auditId,
+            document_id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+            event_key: auditEntry.event_key,
+            recurso_slug: auditEntry.recurso_slug ?? null,
             accion: auditEntry.accion,
-            actor_username: auditEntry.actorUsername,
-            actor_role: auditEntry.actorRole,
-            recurso_slug: auditEntry.clave,
-            event_key: auditEntry.accion,
-            estado_anterior: auditEntry.estadoAnterior,
-            estado_nuevo: auditEntry.estadoNuevo,
-            motivo: auditEntry.motivo || null,
-            metadata_json: auditEntry.metadata ? JSON.stringify(auditEntry.metadata) : null,
+            actor_username: auditEntry.actor_username ?? null,
+            actor_role: auditEntry.actor_role ?? null,
+            editorial_role: auditEntry.editorial_role ?? null,
+            estado_editorial_anterior: auditEntry.estado_editorial_anterior ?? null,
+            estado_editorial_nuevo: auditEntry.estado_editorial_nuevo ?? null,
+            observaciones: auditEntry.observaciones ?? null,
+            metadata_json: auditEntry.metadata_json ? JSON.stringify(auditEntry.metadata_json) : null,
+            ocurrido_at: auditEntry.ocurrido_at || new Date().toISOString(),
             created_at: new Date(),
             updated_at: new Date(),
           });

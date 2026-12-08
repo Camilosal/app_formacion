@@ -197,6 +197,17 @@ const INDICES_KH13 = [
     fuente: 'assertNumeroUnico en strapi/src/api/revision-articulo/content-types/revision-articulo/lifecycles.ts',
   },
   {
+    // VE-02 (KH-13.1-R1): el slug es único por FAMILIA, no global. INS-07 y GLO-26 son
+    // «Laboratorio vivo» en familias distintas y se sirven en rutas distintas. El `uid` de
+    // Strapi impone unicidad GLOBAL (entity-validator: `attr.type !== 'uid' && !attr.unique`),
+    // por eso el atributo es `string` y la unicidad compuesta vive en este índice.
+    nombre: 'ux_articulos_editoriales_familia_slug',
+    coleccion: 'articulos_editoriales',
+    atributos: ['familia', 'slug'],
+    predicado: ['familia', 'slug'],
+    fuente: 'scripts/kh13-editorial-md-a-fixtures.mjs: «unicidad de clave y de slug por familia»',
+  },
+  {
     nombre: 'uq_revisiones_articulo_unica_vigente',
     coleccion: 'revisiones_articulo',
     atributos: ['articulo_document_id'],
@@ -299,6 +310,25 @@ test('RH-13-08: la columna indexada en revisiones_articulo es la que consultan l
   assert.match(controller, new RegExp(`\\b${columnaArticulo}\\b`));
 });
 
+test('T04: el conteo de filas de knex/PG se lee escalar, nunca destructurado como arreglo', () => {
+  // MEDIDO sobre PostgreSQL: knex resuelve `update()` a NÚMERO (0 | 1), no a arreglo. Destructurarlo
+  // lanzaba «(intermediate value) is not iterable» y la transición moría en 500 ANTES de evaluar el
+  // WHERE de lock_version, así que el bloqueo optimista de T04 nunca se ejercía. Solo aparece
+  // corriendo contra PG real — ninguna prueba anterior llamaba este camino.
+  const controller = read('strapi/src/api/revision-articulo/controllers/revision-articulo.ts');
+  // Se examina solo el código ejecutable: este archivo documenta el defecto citando su propia
+  // forma, y un guard que lea los comentarios daría falso positivo contra la explicación.
+  const codigo = controller.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+  assert.equal(
+    /const\s*\[[^\]]*\]\s*=\s*await\s+trx\(/.test(codigo),
+    false,
+    'destructurar un write de knex como arreglo revienta en PostgreSQL',
+  );
+  assert.match(codigo, /const affected = await trx\('revisiones_articulo'\)/,
+    'affected debe recibir el escalar que devuelve el driver');
+  assert.match(codigo, /if \(!affected\)/, 'y el 409 de concurrencia depende de ese escalar');
+});
+
 test('RH-13-10: el bootstrap concede promoverVigenteArticulo a los tokens custom con la acción base', () => {
   assert.match(bootstrap, /baseAction:\s*'api::revision-articulo\.revision-articulo\.update'/);
   assert.match(bootstrap, /customAction:\s*'api::revision-articulo\.revision-articulo\.promoverVigenteArticulo'/);
@@ -307,6 +337,16 @@ test('RH-13-10: el bootstrap concede promoverVigenteArticulo a los tokens custom
   const ruta = read('strapi/src/api/revision-articulo/routes/custom-revision-articulo.ts');
   assert.match(ruta, /path:\s*'\/revisiones-articulo\/promover-vigente'/);
   assert.match(ruta, /handler:\s*'api::revision-articulo\.revision-articulo\.promoverVigenteArticulo'/);
+});
+
+test('el bootstrap concede aplicarTransicion: sin ella la ruta existe y responde 403', () => {
+  // `aplicarTransicion` es la única vía de transición del Studio y del publicador. La ruta se
+  // registra por separado del permiso: sin la concesión del bootstrap el endpoint está pero
+  // deniega, que es exactamente el fallo que no debe volver.
+  assert.match(bootstrap, /customAction:\s*'api::revision-articulo\.revision-articulo\.aplicarTransicion'/);
+  const ruta = read('strapi/src/api/revision-articulo/routes/custom-revision-articulo.ts');
+  assert.match(ruta, /path:\s*'\/revisiones-articulo\/aplicar-transicion'/);
+  assert.match(ruta, /handler:\s*'api::revision-articulo\.revision-articulo\.aplicarTransicion'/);
 });
 
 test('RH-13-07: ningún unique declarado en KH-13 queda inerte sin su índice crudo', () => {
@@ -395,6 +435,29 @@ test('VE-01/Important-3: el patrón beforeUpdate→recálculo discrimina (falso 
     'con la mutación el patrón del hook debe dar FALSO');
   assert.equal(recalculaIdentidadEnUpdate(conElBug), false,
     'con la mutación la guarda completa debe dar FALSO (es la prueba de que puede fallar)');
+});
+
+test('VE-02: el slug NO puede volver a ser uid — Strapi lo valida como único global', () => {
+  const esquema = esquemaDe('articulos_editoriales');
+  // entity-validator/validators.js: `if (attr.type !== 'uid' && !attr.unique)` — un uid se valida
+  // como único GLOBAL aunque el atributo declare `unique: false`. Volver a `uid` reintroduce el
+  // rechazo de GLO-26 («Laboratorio vivo» ya ocupada por INS-07 en otra familia).
+  assert.equal(esquema.attributes.slug.type, 'string',
+    'slug debe ser `string`: `uid` impone unicidad global y rompe la unicidad por familia');
+
+  // Sin `required`, porque la validación corre ANTES del hook que rellena el slug (document-service
+  // entries.js: validateEntityCreation → db.query.create). Si se vuelve a poner `required`, el
+  // Studio (`slug: body.slug || undefined`) deja de poder crear artículos sin slug explícito.
+  const lifecycles = read('strapi/src/api/articulo-editorial/content-types/articulo-editorial/lifecycles.ts');
+  assert.match(lifecycles, /if \(!String\(data\.slug \|\| ''\)\.trim\(\)\)/,
+    'beforeCreate debe rellenar el slug cuando el payload no lo trae');
+  assert.match(lifecycles, /const generado = slugificar\(data\.titulo\)/,
+    'beforeCreate debe derivar el slug de titulo: es la autogeneración que perdía al dejar de ser uid');
+  assert.match(lifecycles, /if \(!generado\) throwValidation/,
+    'un titulo sin slug derivable debe fallar la creación, no dejar la fila sin URL');
+
+  // La unicidad por familia la sostiene el índice compuesto; su forma y sus columnas las fija la
+  // guarda genérica de INDICES_KH13 («RH-13-08: los índices UNIQUE de KH-13 están en ddlStatements»).
 });
 
 test('VE-01: el índice canónico es crítico en el bootstrap (su fallo no se degrada a warn)', () => {
@@ -500,4 +563,46 @@ test('KH-13.1: las rutas traducen el duplicado por NOMBRE de índice, no por la 
       `el patrón nombra ${indice}, que no aparece como índice UNIQUE del bootstrap`,
     );
   }
+});
+
+test('KH-13.1 publicar: la retomada busca la revisión por la relación, no por la columna de id', () => {
+  // MEDIDO: `filters[articulo_document_id][$eq]` responde `data: []` sobre una fila que SÍ existe. Una
+  // corrida interrumpida no ve su propia revisión, reintenta el INSERT y lo detiene
+  // uq_revisiones_articulo_numero, que es un fallo falso. La forma abreviada sin operador sí filtra
+  // (verificada también en laboratorio), así que los endpoints Studio siguen igual: el guard cierra
+  // solo la forma con operador, que es la que engaña.
+  const pub = read('scripts/kh13-publicar-editorial.mjs');
+  const codigo = pub.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+  assert.equal(
+    /_document_id\s*:\s*\{\s*\$eq/.test(codigo),
+    false,
+    'filtrar una columna *_document_id con $eq devuelve vacío en silencio',
+  );
+  assert.match(codigo, /async function revisionExistente\(clave\)/, 'la búsqueda va por la clave editorial');
+  assert.match(codigo, /articulo: \{ clave: \{ \$eq: clave \} \}/, 'y por la relación `articulo`, que sí es filtrable');
+});
+
+test('T02: la guarda de inmutabilidad congela el contenido, no el avance del flujo', () => {
+  // La primera versión trataba el cambio de `estado` como mutación de contenido, así que PUBLISH
+  // (aprobada → publicada) moría en 500 a nivel de BD: MEDIDO con la fila del canario en `aprobada`
+  // y su digest, y `publicada → archivada` era igual de imposible. Sin este guard la versión que
+  // bloquea vuelve a colar, porque ninguna prueba anterior leía el cuerpo del trigger.
+  const inicio = bootstrap.indexOf('CREATE OR REPLACE FUNCTION fn_revision_inmutable_guard');
+  assert.ok(inicio >= 0, 'el bootstrap debe crear fn_revision_inmutable_guard');
+  const fin = bootstrap.indexOf('$$ LANGUAGE plpgsql', inicio);
+  assert.ok(fin > inicio, 'el cuerpo del trigger debe cerrar con $$ LANGUAGE plpgsql');
+  const cuerpo = bootstrap.slice(inicio, fin);
+
+  assert.equal(
+    /NEW\.estado IS DISTINCT FROM OLD\.estado OR NEW\.cuerpo/.test(cuerpo),
+    false,
+    'el avance de estado no puede estar en la condición de contenido inmutable: bloquea PUBLISH',
+  );
+  for (const col of ['cuerpo', 'titulo', 'resumen', 'fuentes_json', 'digest', 'numero', 'articulo_document_id']) {
+    assert.ok(cuerpo.includes(`NEW.${col} IS DISTINCT FROM OLD.${col}`), `${col} debe quedar inmutable`);
+  }
+  assert.match(cuerpo, /NOT IN \('publicada', 'archivada'\)/,
+    'el avance legal debe ser exactamente el que declara ARTICLE_TRANSITIONS');
+  assert.match(cuerpo, /ELSIF TG_OP = 'DELETE'[\s\S]*?estado = 'publicada'[\s\S]*?RAISE EXCEPTION/,
+    'borrar una fila sellada sigue bloqueado a nivel de BD');
 });

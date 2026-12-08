@@ -75,6 +75,17 @@ export default {
       `CREATE UNIQUE INDEX IF NOT EXISTS ux_articulos_editoriales_clave_canonica
        ON articulos_editoriales (clave_canonica)
        WHERE clave_canonica IS NOT NULL`,
+      // VE-02 (KH-13.1-R1): el slug es único POR FAMILIA, no global. Dos piezas de familias
+      // distintas pueden llamarse igual y se sirven en rutas distintas (INS-07 → /nosotros/…,
+      // GLO-26 → /ayuda/glosario/…, ambas «Laboratorio vivo»). Strapi no expresa unicidad
+      // compuesta en schema.json, así que la sostiene este índice — mismo criterio que
+      // uq_revisiones_articulo_unica_vigente. El atributo es string y no uid porque el uid de
+      // Strapi se valida como único GLOBAL aunque se declare lo contrario (entity-validator).
+      // Sin comillas invertidas en este bloque: el test cosecha los literales del arreglo
+      // partiendo por ese carácter, y un comentario que lo use desalinea la cosecha.
+      `CREATE UNIQUE INDEX IF NOT EXISTS ux_articulos_editoriales_familia_slug
+       ON articulos_editoriales (familia, slug)
+       WHERE familia IS NOT NULL AND slug IS NOT NULL`,
       `CREATE UNIQUE INDEX IF NOT EXISTS uq_revisiones_articulo_numero
        ON revisiones_articulo (articulo_document_id, numero)
        WHERE articulo_document_id IS NOT NULL`,
@@ -83,13 +94,27 @@ export default {
        WHERE es_vigente = true AND articulo_document_id IS NOT NULL`,
       // T02 (KH-13.1-R1): trigger de inmutabilidad a nivel de base de datos.
       // Las revisiones publicadas o aprobadas con sello son inmutables incluso por SQL crudo.
-      // El trigger rechaza UPDATE/DELETE con un RAISE EXCEPTION que knex traduce a error.
+      // Inmutable protege el CONTENIDO y la identidad, no el estado: ARTICLE_TRANSITIONS
+      // (src/lib/kh13-editorial-core.mjs) declara aprobada-a-publicada y publicada/aprobada-a-archivada,
+      // y una guarda que lea ese avance como mutación bloquea la publicación. MEDIDO: con la versión
+      // anterior el PUBLISH real moría en 500 (el mismo RAISE de abajo, con estado aprobada y su digest)
+      // y publicada-a-archivada también era imposible. Quedan dos condiciones: contenido e identidad
+      // congelados, y desde un estado sellado solo se avanza a publicada o archivada; rebobinar a
+      // borrador o en_revision, y borrar, siguen bloqueados.
+      // Se suman digest, numero y articulo_document_id a la lista protegida: la versión anterior no
+      // cubría el digest, así que una fila publicada podía quedarse sin sello (digest = NULL) sin tocar
+      // el cuerpo, que es justo el agujero que el sello existe para cerrar.
+      // Sin comillas invertidas en este bloque: el test cosecha los literales del arreglo partiendo
+      // por ese carácter y un comentario que los use desalinea la cosecha.
       `CREATE OR REPLACE FUNCTION fn_revision_inmutable_guard() RETURNS TRIGGER AS $$
        BEGIN
          IF TG_OP = 'UPDATE' THEN
            IF (OLD.estado = 'publicada') OR (OLD.estado = 'aprobada' AND OLD.digest IS NOT NULL AND OLD.digest <> '') THEN
-             IF NEW.estado IS DISTINCT FROM OLD.estado OR NEW.cuerpo IS DISTINCT FROM OLD.cuerpo OR NEW.titulo IS DISTINCT FROM OLD.titulo OR NEW.resumen IS DISTINCT FROM OLD.resumen OR NEW.fuentes_json IS DISTINCT FROM OLD.fuentes_json THEN
+             IF NEW.cuerpo IS DISTINCT FROM OLD.cuerpo OR NEW.titulo IS DISTINCT FROM OLD.titulo OR NEW.resumen IS DISTINCT FROM OLD.resumen OR NEW.fuentes_json IS DISTINCT FROM OLD.fuentes_json OR NEW.digest IS DISTINCT FROM OLD.digest OR NEW.numero IS DISTINCT FROM OLD.numero OR NEW.articulo_document_id IS DISTINCT FROM OLD.articulo_document_id THEN
                RAISE EXCEPTION 'Las revisiones publicadas/aprobadas con digest son inmutables (estado: %, digest: %)', OLD.estado, OLD.digest;
+             END IF;
+             IF NEW.estado IS DISTINCT FROM OLD.estado AND NEW.estado NOT IN ('publicada', 'archivada') THEN
+               RAISE EXCEPTION 'La revisión (estado: %) solo puede avanzar a publicada o archivada; el flujo no declara otra arista saliente.', OLD.estado;
              END IF;
            END IF;
          ELSIF TG_OP = 'DELETE' THEN
@@ -166,6 +191,10 @@ export default {
       {
         baseAction: 'api::revision-articulo.revision-articulo.update',
         customAction: 'api::revision-articulo.revision-articulo.promoverVigenteArticulo',
+      },
+      {
+        baseAction: 'api::revision-articulo.revision-articulo.update',
+        customAction: 'api::revision-articulo.revision-articulo.aplicarTransicion',
       },
       ...['find', 'findOne', 'create', 'update', 'delete'].map((op) => ({
         baseAction: 'api::leccion.leccion.update',

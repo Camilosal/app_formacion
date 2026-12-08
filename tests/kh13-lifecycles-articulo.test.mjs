@@ -66,7 +66,8 @@ const lc = () => {
 
 test('beforeCreate: siembra la identidad canónica y rechaza lo que no es identificador AMC', async () => {
   for (const [clave, esperada] of [['AY-01', 'AY-001'], ['ay-1', null], ['AY-001', 'AY-001'], ['GLO-35', 'GLO-035'], ['ZZ-01', null]]) {
-    const event = { params: { data: { clave } } };
+    // `titulo` es required en el schema y es la fuente del slug que beforeCreate siembra.
+    const event = { params: { data: { clave, titulo: 'Pieza de prueba' } } };
     if (esperada === null) {
       await assert.rejects(lc().beforeCreate(event), `la clave "${clave}" no debía pasar`);
       continue;
@@ -131,7 +132,8 @@ test('R1/Minor-1: paridad de salida app ⇄ Strapi sobre una muestra', async () 
   for (const clave of muestra) {
     instalarStrapi({ clave });
     const app = canonizarClaveEditorial(clave);
-    const event = { params: { data: { clave } } };
+    // `titulo` acompaña a `clave` porque es required en el schema y de él deriva el slug.
+    const event = { params: { data: { clave, titulo: `Pieza ${clave}` } } };
     await lc().beforeCreate(event);
     assert.equal(event.params.data.clave_canonica, app, `Strapi y la app canonizan distinto "${clave}"`);
     assert.equal(validarClaveEditorial(clave).clave_canonica, app, 'y validarClaveEditorial usa la misma derivación');
@@ -147,7 +149,7 @@ test('R1/Minor-1: paridad también sobre el inventario real de la AMC', async ()
   for (const clave of ids) {
     const esperado = canonizarClaveEditorial(clave);
     assert.ok(esperado, `la app rechaza ${clave} de la AMC`);
-    const event = { params: { data: { clave } } };
+    const event = { params: { data: { clave, titulo: `Pieza ${clave}` } } };
     await lc().beforeCreate(event);
     assert.equal(event.params.data.clave_canonica, esperado, `Strapi canoniza distinto "${clave}"`);
   }

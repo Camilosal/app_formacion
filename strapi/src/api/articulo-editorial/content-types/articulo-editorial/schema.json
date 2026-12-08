@@ -17,7 +17,7 @@
       "required": true
     },
     "idioma": { "type": "string", "default": "es" },
-    "slug": { "type": "uid", "targetField": "titulo", "required": true },
+    "slug": { "type": "string" },
     "titulo": { "type": "string", "required": true },
     "alias_json": { "type": "json" },
     "audiencia": { "type": "string" },
