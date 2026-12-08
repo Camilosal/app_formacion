@@ -322,6 +322,8 @@ export const PARES_CONTRASTE = [
   ['--color-success', '--color-success-soft', 4.5, 'estado correcto'],
   ['--color-warning', '--color-warning-soft', 4.5, 'estado advertencia'],
   ['--color-danger', '--color-danger-soft', 4.5, 'estado error'],
+  ['--color-danger', '--color-surface-raised', 4.5, 'mensaje de error de campo sobre tarjeta (6.57:1)'],
+  ['--white', '--color-danger', 4.5, 'etiqueta del botón de acción destructiva (6.57:1)'],
   ['--color-info', '--color-info-soft', 4.5, 'estado información'],
   ['--color-on-image', '--color-image-backdrop', 4.5, 'texto sobre la capa de imagen'],
   // Dos bordes distintos, dos deberes distintos: --color-border-control delimita un control (1.4.11

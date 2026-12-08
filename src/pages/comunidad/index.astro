@@ -6,6 +6,9 @@ import EmptyState from '../../components/ui/EmptyState.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
 import Alert from '../../components/ui/Alert.astro';
 import ActionLink from '../../components/ui/ActionLink.astro';
+import Button from '../../components/ui/Button.astro';
+import Field from '../../components/ui/Field.astro';
+import Form from '../../components/ui/Form.astro';
 import Icon from '../../components/ui/Icon.astro';
 import { computeSustainableWeeklyPulse } from '../../lib/badges-pulse-core.mjs';
 import {
@@ -244,7 +247,7 @@ const recursosOptions = recRes.data || [];
       {COMUNIDAD_TAB_META.find((t) => t.key === activeTab)?.description}
     </p>
 
-    <div id="com-feedback" class="ui-alert text-sm hidden"></div>
+    <div id="com-feedback" class="ui-alert text-sm hidden" role="status"></div>
 
     {activeTab === 'encuentros' && (
       <section aria-label="Agenda de encuentros" class="space-y-4">
@@ -323,54 +326,24 @@ const recursosOptions = recRes.data || [];
               <Icon name="compartir" class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
               Compartir pregunta, hallazgo técnico o convocatoria de proyecto
             </h2>
-            <form id="form-com-aporte" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div class="ui-field">
-                <label for="com-recurso">Recurso vinculado *</label>
-                <select id="com-recurso" name="recursoSlug" required class="ui-control">
-                  {recursosOptions.map((r: any) => (
-                    <option value={r.slug} selected={recursoFilter === r.slug}>{r.titulo}</option>
-                  ))}
-                </select>
+            <Form id="form-com-aporte" method="post" busyLabel="Enviando aporte" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <Field as="select" id="com-recurso" name="recursoSlug" label="Recurso vinculado" required
+                options={recursosOptions.map((r: any) => ({ value: r.slug, label: r.titulo }))} selected={recursoFilter || undefined} />
+              <Field as="select" id="com-tipo" name="tipo" label="Tipo de aporte" required
+                options={Object.entries(CONTRIBUTION_TYPE_LABELS).map(([value, lbl]) => ({ value, label: String(lbl) }))} />
+              <Field id="com-alias" name="autor_alias_publico" label="Alias público" value={session.nombre}
+                hint="Sin correo ni datos personales: es lo que verá la comunidad." />
+              <Field as="textarea" id="com-texto" name="contenido_md" label="Contenido" required rows={3}
+                class="sm:col-span-2" hint="Mínimo 10 caracteres."
+                placeholder="Describe el hallazgo en campo o taller, dificultad encontrada o pregunta práctica..." />
+              <Field as="checkbox" name="convocatoriaColaboradores" class="sm:col-span-2"
+                label="Abrir como doble convocatoria (proyecto buscando colaboradores)" />
+              <Field as="checkbox" name="consentimiento_publico" required class="sm:col-span-2"
+                label="Autorizo publicar este aporte sin mis datos personales tras revisión de moderación (revocable en cualquier momento)." />
+              <div class="sm:col-span-2 flex justify-end">
+                <Button type="submit" class="cursor-pointer shrink-0">Enviar a moderación</Button>
               </div>
-              <div class="ui-field">
-                <label for="com-tipo">Tipo de aporte *</label>
-                <select id="com-tipo" name="tipo" class="ui-control">
-                  {Object.entries(CONTRIBUTION_TYPE_LABELS).map(([k, lbl]) => (
-                    <option value={k}>{lbl}</option>
-                  ))}
-                </select>
-              </div>
-              <div class="ui-field">
-                <label for="com-alias">Alias público (sin correo ni datos personales)</label>
-                <input id="com-alias" name="autor_alias_publico" value={session.nombre} class="ui-control" />
-              </div>
-              <div class="flex items-end pb-1">
-                <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-[var(--color-text-muted)]">
-                  <input type="checkbox" name="convocatoriaColaboradores" class="rounded border-[var(--color-border)]" />
-                  <span>Abrir como doble convocatoria (proyecto buscando colaboradores)</span>
-                </label>
-              </div>
-              <div class="ui-field sm:col-span-2">
-                <label for="com-texto">Contenido (mínimo 10 caracteres) *</label>
-                <textarea
-                  id="com-texto"
-                  name="contenido_md"
-                  rows="3"
-                  required
-                  placeholder="Describe el hallazgo en campo o taller, dificultad encontrada o pregunta práctica..."
-                  class="ui-control"
-                ></textarea>
-              </div>
-              <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-[var(--color-text-muted)]">
-                  <input type="checkbox" name="consentimiento_publico" required class="rounded border-[var(--color-border)]" />
-                  <span>Autorizo publicar este aporte sin mis datos personales tras revisión de moderación (revocable en cualquier momento).</span>
-                </label>
-                <button type="submit" class="ui-button shrink-0 cursor-pointer">
-                  Enviar a moderación
-                </button>
-              </div>
-            </form>
+            </Form>
           </section>
         ) : (
           <Alert tone="info">
@@ -612,26 +585,34 @@ const recursosOptions = recRes.data || [];
       ev.preventDefault();
       const form = ev.currentTarget;
       const fd = new FormData(form);
-      const res = await fetch('/api/comunidad', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'create',
-          recursoSlug: fd.get('recursoSlug'),
-          tipo: fd.get('tipo'),
-          autor_alias_publico: fd.get('autor_alias_publico'),
-          contenido_md: fd.get('contenido_md'),
-          consentimiento_publico: fd.get('consentimiento_publico') === 'on',
-          convocatoriaColaboradores: fd.get('convocatoriaColaboradores') === 'on',
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.ok) {
-        showComMsg(json.mensaje || 'Enviado a moderación.', false);
-        form.reset();
-        return;
+      try {
+        const res = await fetch('/api/comunidad', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'create',
+            recursoSlug: fd.get('recursoSlug'),
+            tipo: fd.get('tipo'),
+            autor_alias_publico: fd.get('autor_alias_publico'),
+            contenido_md: fd.get('contenido_md'),
+            consentimiento_publico: fd.get('consentimiento_publico') === 'on',
+            convocatoriaColaboradores: fd.get('convocatoriaColaboradores') === 'on',
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          showComMsg(json.mensaje || 'Enviado a moderación.', false);
+          form.reset();
+          return;
+        }
+        showComMsg(json.error || 'No se pudo enviar el aporte.', true);
+      } catch (err) {
+        // Sin esto el aviso de red cae fuera del try y el botón queda esperando un fin de envío
+        // que nunca llega: el usuario ve un spinner girando hasta que vence el presupuesto.
+        showComMsg('No se pudo contactar con el servidor. Revisa la conexión e inténtalo de nuevo.', true);
+      } finally {
+        form.dispatchEvent(new Event('form-envio-fin', { bubbles: true }));
       }
-      showComMsg(json.error || 'No se pudo enviar el aporte.', true);
     });
 
     document.querySelectorAll('[data-recognize-btn]').forEach((btn) => {

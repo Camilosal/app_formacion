@@ -843,7 +843,8 @@ export async function startIsolatedFormacionServer(options = {}) {
   const mockStrapi = strapiSetup.server;
   const store = strapiSetup.store;
   const reservasRequests = strapiSetup.reservasRequests;
-  const mockRedis = createInMemoryRedisServer().tcp;
+  const redisSetup = createInMemoryRedisServer();
+  const mockRedis = redisSetup.tcp;
   const qdrant = createInMemoryQdrantServer();
   const smtp = options.enableSmtp ? createInMemorySmtpServer() : null;
 
@@ -917,6 +918,10 @@ export async function startIsolatedFormacionServer(options = {}) {
   return {
     baseUrl,
     store,
+    // redisKv permite sembrar sesiones de portal (frm:session:<token>) antes de renderizar una
+    // página autenticada: sin esto la única forma de probar un formulario de sesión sería el login
+    // completo con correo mágico o HMAC.
+    redisKv: redisSetup.kv,
     tmpPrivateDir,
     adminUser,
     adminPass,

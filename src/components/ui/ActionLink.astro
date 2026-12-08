@@ -1,6 +1,27 @@
 ---
-interface Props { href: string; variant?: 'primary' | 'secondary' | 'ghost'; class?: string; [key: string]: any; }
-const { href, variant = 'primary', class: className = '', ...attrs } = Astro.props;
-const variants = { primary: 'ui-button', secondary: 'ui-button-secondary', ghost: 'ui-button-ghost' };
+// HU-03-01 · Enlace con la pinta de acción. Se usa donde el destino es una URL; donde hay
+// POST, validación o estado, va Button. Un enlace no puede deshabilitarse de verdad, así que
+// disabled se anuncia con aria-disabled y se le quita del orden de tabulación.
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  size?: 'sm' | 'md';
+  block?: boolean;
+  disabled?: boolean;
+  class?: string;
+  [key: string]: any;
+}
+const { href, variant = 'primary', size = 'md', block = false, disabled = false, class: className = '', ...attrs } = Astro.props;
+const variantes: Record<string, string> = {
+  primary: 'ui-button', secondary: 'ui-button-secondary', ghost: 'ui-button-ghost', danger: 'ui-button-danger',
+};
+const clases = [variantes[variant] || variantes.primary, size === 'sm' ? 'ui-button--sm' : '', block ? 'ui-button--block' : '', className]
+  .filter(Boolean).join(' ');
 ---
-<a href={href} class={`${variants[variant]} ${className}`} {...attrs}><slot /></a>
+<a
+  href={disabled ? undefined : href}
+  class={clases}
+  aria-disabled={disabled ? 'true' : undefined}
+  tabindex={disabled ? -1 : undefined}
+  {...attrs}
+><slot /></a>
