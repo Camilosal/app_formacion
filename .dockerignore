@@ -4,3 +4,7 @@ dist
 .git
 strapi
 .env
+# Worktrees y scratch locales: no forman parte de la imagen.
+.kh*-wt/
+.tmp-kh*/
+.superpowers/
