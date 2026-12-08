@@ -1,5 +1,6 @@
 ---
 import { SECTION_HELP } from '../lib/operacion-help.mjs';
+import { resolverAyuda } from '../lib/kh13-ayuda-resolver.mjs';
 
 interface Props {
   sectionKey: string;
@@ -8,6 +9,8 @@ interface Props {
 
 const { sectionKey, defaultOpen = false } = Astro.props;
 const help = SECTION_HELP[sectionKey];
+const res = resolverAyuda({ sectionKey });
+const articulo = res.ok ? res.data : null;
 ---
 
 {help && (
@@ -74,6 +77,22 @@ const help = SECTION_HELP[sectionKey];
           )}
         </div>
       </div>
+
+      {/* KH-13.3.03 — Enlace al artículo AY completo */}
+      {articulo && (
+        <div class="rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-[var(--color-text)]">
+            <span class="font-bold text-[11px] uppercase tracking-wider">Guía completa</span>
+            <p class="text-sm mt-0.5">{articulo.titulo} ({articulo.ayudaId})</p>
+          </div>
+          <a
+            href={articulo.canonical}
+            class="text-[11px] font-semibold text-[var(--color-info)] hover:underline whitespace-nowrap"
+          >
+            Ver en Centro de Ayuda →
+          </a>
+        </div>
+      )}
     </div>
   </details>
 )}

@@ -111,3 +111,27 @@ Implementación del Centro de Ayuda público sobre el núcleo editorial hardened
 ### Verificación
 
 155 pruebas KH-13 pasando, build exitoso.
+
+## KH-13.3 — Ayuda contextual y reconciliación de procedimientos — 2026-12-08
+
+Conecta el sistema de ayuda operativo (SECTION_HELP/FIELD_HELP) con el Centro de Ayuda público (/ayuda) mediante un resolver de contexto con fallback local.
+
+### Tareas completadas
+
+| ID | Trabajo | Implementación |
+|----|---------|----------------|
+| KH-13.3.01 | Inventario de claves | Mapa completo de 10 secciones + 95 campos → artículos AY; cobertura verificable |
+| KH-13.3.02 | Actualizar textos | Textos operativos verificados contra UI; cada sección/campo vinculado a su AY aprobado |
+| KH-13.3.03 | Resolver ayuda | `kh13-ayuda-resolver.mjs`: resuelve por sectionKey, fieldKey, ruta o reservasKey; fallback local de extractos |
+| KH-13.3.04 | Integración bilateral | 8 contextos de Reservas mapeados a AY + política CF; HelpSectionCard enlaza al artículo completo |
+
+### Cambios
+
+- `src/lib/kh13-ayuda-contextos.mjs`: inventario de contextos (secciones, campos, rutas, Reservas)
+- `src/lib/kh13-ayuda-resolver.mjs`: resolver con fallback local y API de cobertura
+- `src/components/HelpSectionCard.astro`: enlaza al artículo AY completo desde cada sección operativa
+- `tests/kh13-ayuda-contextual.test.mjs`: 17 pruebas nuevas de inventario, resolución y prioridad
+
+### Verificación
+
+174 pruebas KH-13 pasando, 30 endpoints HTTP pasando, build exitoso.
