@@ -13,6 +13,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
 const id = String(Astro.params.id || '').trim();
 let card: Record<string, any> | null = null;
+let versionSemver: string | null = null;
 
 if (id) {
   try {
@@ -27,6 +28,38 @@ if (id) {
     });
     const raw = Array.isArray(res?.data) ? res.data[0] : null;
     card = raw ? projectPublicPortfolioCard(raw) : null;
+
+    // HU-13-02: la versión del recurso bajo la que se produjo la evidencia forma parte de la procedencia
+    // del caso. Se resuelve programa → recurso-conocimiento → version-recurso vigente, sin inventar valor
+    // cuando la cadena no existe.
+    const programaDocumentId = raw?.matricula?.programa?.documentId || null;
+    if (card && programaDocumentId) {
+      const recRes = await strapiFetch<Record<string, any>>('recursos-conocimiento', {
+        filters: { programa_aprendizaje: { documentId: { $eq: programaDocumentId } } },
+        fields: ['documentId'],
+        pagination: { pageSize: 1 },
+      }).catch(() => ({ data: [] }));
+      const recursoDocumentId = recRes.data?.[0]?.documentId || null;
+
+      if (recursoDocumentId) {
+        const verRes = await strapiFetch<Record<string, any>>('version-recurso', {
+          filters: {
+            recurso: { documentId: { $eq: recursoDocumentId } },
+            es_vigente: { $eq: true },
+          },
+          fields: ['semver', 'estado', 'es_vigente'],
+          sort: ['publicada_at:desc'],
+          pagination: { pageSize: 5 },
+        }).catch(() => ({ data: [] }));
+        const versiones = Array.isArray(verRes.data) ? verRes.data : [];
+        const vigente =
+          versiones.find((v: any) => v.es_vigente === true && v.estado === 'publicada') ||
+          versiones.find((v: any) => v.es_vigente === true) ||
+          versiones[0] ||
+          null;
+        versionSemver = vigente?.semver || null;
+      }
+    }
   } catch {
     card = null;
   }
@@ -86,6 +119,11 @@ if (fechaRaw) {
             <StatusBadge>
               {card.privacidad === 'compartible_anonimizada' ? 'Publicación anónima autorizada' : 'Publicación con atribución'}
             </StatusBadge>
+            {versionSemver && (
+              <span title="Versión vigente del recurso bajo la que se produjo esta evidencia">
+                <StatusBadge tone="info">Versión v{versionSemver}</StatusBadge>
+              </span>
+            )}
           </div>
           {fechaFormateada && (
             <span class="text-[var(--color-text-muted)]">Publicado el {fechaFormateada}</span>

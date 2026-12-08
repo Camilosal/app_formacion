@@ -8,6 +8,7 @@ import NativeLessonToolHost from '../../../components/aula/tools/NativeLessonToo
 import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
 import { AULA_OFFLINE_DEBOUNCE_MS, buildAulaDraftKey } from '../../../lib/aula-offline-core.mjs';
 import { resolveExternalPracticeAppUrl } from '../../../lib/kh-ecosistema-core.mjs';
+import { ENTREGA_PRIVACY_LABELS } from '../../../lib/kh-portfolio-core.mjs';
 import {
   evaluateLessonMinimums,
   LESSON_STATIONS,
@@ -17,6 +18,13 @@ import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-aut
 import { hasRichContent, renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
 import { resolveBrandTheme, resolveProgramaCover } from '../../../lib/tema-marca';
+
+const ENTREGA_ORIGEN_LABELS: Record<string, string> = {
+  aula: 'Registrada en esta aula',
+  iwagranja_app: 'Registrada desde la app BioCorral',
+  espacios_plus: 'Registrada desde Espacios Plus',
+  presencial: 'Registrada en encuentro presencial',
+};
 
 const AUDIENCE_FAMILY_LABELS: Record<string, string> = {
   huevos: 'Recolección y postura',
@@ -792,6 +800,35 @@ const aulaDraftKey = buildAulaDraftKey({
                             </span>
                           )}
                         </div>
+
+                        {entregaActual && (
+                          <dl
+                            class="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-3 text-xs"
+                            aria-label="Procedencia y visibilidad de tu entrega"
+                          >
+                            <div>
+                              <dt class="text-[var(--color-text-muted)]">Origen</dt>
+                              <dd class="font-semibold text-[var(--color-text)]">
+                                {ENTREGA_ORIGEN_LABELS[entregaActual.origen || 'aula'] || entregaActual.origen || 'Aula'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt class="text-[var(--color-text-muted)]">Visibilidad</dt>
+                              <dd class="font-semibold text-[var(--color-text)]">
+                                {ENTREGA_PRIVACY_LABELS[entregaActual.privacidad || 'privada_titular'] || 'Privada'}
+                              </dd>
+                            </div>
+                            <div class="sm:col-span-2 pt-1 border-t border-[var(--color-border)]">
+                              <dt class="sr-only">Gestión de consentimiento</dt>
+                              <dd class="flex flex-wrap items-center justify-between gap-2 text-[var(--color-text-muted)]">
+                                <span>El consentimiento de publicación es revocable en cualquier momento.</span>
+                                <a href="/mi-aprendizaje/proyectos" class="underline font-semibold text-[var(--brand-primary)]">
+                                  Gestionar privacidad
+                                </a>
+                              </dd>
+                            </div>
+                          </dl>
+                        )}
 
                         {hasRichContent(est.entregable.consigna) && (
                           <div class="rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-4 text-sm text-[var(--color-text)] space-y-2">

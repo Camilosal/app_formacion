@@ -586,7 +586,7 @@ Como equipo de Iwagé, necesitamos cierre DEC-EXP y propuesta discovery para cum
 
 ### I4 — Espacio personal, bitácora y continuidad transaccional (completado)
 
-Una sola historia requirió cambios de código; las nueve restantes se verificaron contra los criterios de
+Tres historias requirieron cambios de código; las siete restantes se verificaron contra los criterios de
 aceptación y se cerraron sin tocar el código, dejando evidencia de la capacidad real que ya existía.
 
 **HU-10-01 — Mi espacio y siguiente acción (implementada)**
@@ -605,13 +605,94 @@ aceptación y se cerraron sin tocar el código, dejando evidencia de la capacida
 | --- | --- | --- |
 | HU-10-02 | `src/pages/mi-aprendizaje/licencias.astro` | Distingue guardado / adquirido / vigente / expirado; descarga condicionada a autorización; estado vacío propio |
 | HU-10-03 | `src/pages/mi-aprendizaje/proyectos.astro` | Tablero de 5 etapas diferenciadas, hitos, pulso semanal e insignias; avance de implementación separado de avance de aprendizaje |
-| HU-11-01 | `src/pages/api/aula/entregas.ts` + `src/lib/private-storage.mjs` | Campos `evidenciaTexto`, `errorObservadoEmt`, `reflexionMetacognitiva`, `externalPracticeRef` y adjunto; ACL 401/403 por matrícula y estado; evento xAPI; sin persistencia nueva |
+| HU-11-01 | `src/pages/api/aula/entregas.ts` + `src/lib/private-storage.mjs` | **Corregida** — los campos y el ACL ya existían, pero la bitácora no mostraba origen ni visibilidad. Ahora `aula/[programa]/[leccion].astro` renderiza origen (`ENTREGA_ORIGEN_LABELS`), visibilidad (`ENTREGA_PRIVACY_LABELS`) y enlace de gestión; la confirmación ya se mostraba como badge de `estado_revision` |
 | HU-11-02 | `api/mi-aprendizaje/evidencias/consentimiento.ts`, `api/portafolio/evidencias/[entregaId]/archivo.ts`, `portafolio/[id].astro` | Entrega / revisión / autorización / publicación separadas; revocación efectiva (el portafolio filtra por `privacidad` + `estado_revision` y el endpoint de adjunto responde 403 al revocarse); almacenamiento privado; validación de titularidad |
 | HU-12-01 | `src/pages/mi-aprendizaje/acompanamiento.astro` | Oferta, modalidad y saldos por adquisición; reserva gobernada por `KH11_BOOKING_ENABLED`; `en_revision` ≠ `confirmada`; fallo de agenda degrada a aviso sin crear cita ficticia; reconciliación disponible |
 | HU-12-02 | `src/lib/portal-auth.ts`, `src/lib/hmac.mjs`, `src/pages/api/auth/ir-portal.ts` | SSO firmado con nonce anti-replay; `sanitizeRedirectPath()` rechaza rutas absolutas, `//` y `\`; `upsertEstudiante()` + `resolveIdentityCandidate()` evitan cuenta duplicada; recuperación por magic link |
 | HU-12-03 | `src/pages/api/checkout/iniciar.ts`, `src/lib/kh11-commerce-core.mjs` | Gate de readiness y de oferta en servidor; preventa y acompañamientos bloqueados por flag; snapshot KH-11 firmado con HMAC; reserva creada como solicitud, no como confirmación |
-| HU-13-01 | `src/pages/comunidad/index.astro`, `src/lib/comunidad-tabs-core.mjs`, `src/lib/kh-comunidad-core.mjs` | Disponibilidad real (`cuposDisponibles` solo se muestra si no es `null`); tres `EmptyState` honestos con alternativa real (encuentros, contribuciones, directorio); rutas hacia encuentros reales con `externalBooking`; contenido solo de colecciones reales filtradas por moderación/publicación — sin comunidad inventada |
-| HU-13-02 | `src/lib/kh-portfolio-core.mjs`, `src/pages/portafolio/[id].astro` | `isEntregaPublicPortfolioEligible()` exige privacidad autorizada, consentimiento otorgado y **no revocado** (`revokedAt >= grantedAt` invalida), por lo que la despublicación es efectiva en el core y no solo en el filtro de consulta; autoría diferenciada (anónimo / alias / nombre); vacío útil; la versión del recurso se consulta en la ficha enlazada (`/p/{programaSlug}`) |
+| HU-13-01 | `src/pages/comunidad/index.astro`, `src/lib/comunidad-tabs-core.mjs`, `src/lib/kh-comunidad-core.mjs` | Disponibilidad real (`cuposDisponibles` solo se muestra si no es `null`); tres `EmptyState` honestos con alternativa real (encuentros, contribuciones, directorio); rutas hacia encuentros reales con `externalBooking`; contenido solo de colecciones reales filtradas por moderación/publicación — sin comunidad inventada. **Advertencia: su dependencia declarada HU-07-01 no está implementada** |
+| HU-13-02 | `src/lib/kh-portfolio-core.mjs`, `src/pages/portafolio/[id].astro` | **Corregida** — la despublicación ya era efectiva en el core (`isEntregaPublicPortfolioEligible` invalida cuando `revokedAt >= grantedAt`), pero la versión del recurso no se mostraba. Ahora el caso detallado resuelve programa → recurso-conocimiento → `version-recurso` vigente y muestra `Versión v{semver}`; si la cadena no existe no se inventa valor. Autoría diferenciada y vacío útil ya existían |
 
 - Suite: 452/452 pruebas sin fallos (`npm test`, `node --test tests/*.test.mjs`)
 - Build: `npx astro build` completo sin errores
+
+---
+
+## Reconciliación contra código (2026-12-08)
+
+`docs/` es procedencia, no fuente de verdad. El estado real de cada historia se verificó contra `src/`, `strapi/`
+y `tests/`, no contra el texto de este backlog.
+
+**Divergencia de fuentes:** las 40 filas de `PM-03-Backlog.csv` siguen marcadas «Propuesto — no autorizado»,
+mientras esta sección y los cierres de incremento declaran I1–I4 cerrados. La autorización real provino de la
+instrucción de ejecución ligera I1→I5 en sesión, no del CSV. El CSV debe reconciliarse antes de usarse como
+fuente de estado.
+
+### Estado reconciliado por historia
+
+| Historia | Inc. | Estado real | Evidencia |
+| --- | --- | --- | --- |
+| HU-00-01 / 02 / 03 | I0 | Baseline ejecutado, sin cierre documentado | `.tmp-ux/` (capturas, inventarios); suite y build verificados en cada incremento |
+| HU-01-01 | I0.5 | Implementada | Contrato de readiness en `kh12-routes-core.mjs` / `kh12-commerce-core.mjs` |
+| HU-01-02 | I0.5 | Implementada | `ped01_readiness_required` (409) en `api/mi-aprendizaje/rutas.ts` |
+| HU-01-03 | I0.5 | Implementada | Manejo del código en `rutas/[slug].astro` |
+| HU-02-01 … HU-03-04 | I1 | Cerradas | `3031e43` |
+| HU-04-01 … HU-06-03 | I2 | Cerradas | `74245da`, `b09e582`, `8856dbd` |
+| **HU-07-01** | I2 | **No implementada — nunca autorizada** | Ver abajo |
+| HU-08-01 … HU-09-03 | I3 | Cerradas | `bc5635b`, `7db613e`, `661c452` |
+| HU-10-01 | I4 | Implementada | `e474712` |
+| HU-10-02 / HU-10-03 | I4 | Verificadas sin cambios | `licencias.astro`, `proyectos.astro` |
+| HU-11-01 | I4 | **Corregida** | Origen + visibilidad en bitácora de aula |
+| HU-11-02 | I4 | Verificada sin cambios | Consentimiento, ACL de adjunto, revocación efectiva |
+| HU-12-01 / 02 / 03 | I4 | Verificadas sin cambios | Acompañamiento, SSO/allowlist, checkout |
+| HU-13-01 | I4 | Verificada sin cambios | Comunidad; **dependencia HU-07-01 incumplida** |
+| HU-13-02 | I4 | **Corregida** | Versión del recurso en caso detallado |
+| **HU-14-01** | Transversal | **Parcial** | Ver abajo |
+| **HU-14-02** | Transversal | **No implementada** | Ver abajo |
+| HU-15-01 / 02 / 03 | I5 | No iniciadas | Dependencias con brechas |
+
+### HU-07-01 — Centro de ayuda y orientación contextual: no implementada
+
+El inventario del propio proyecto ya lo declaraba: `REC-01-Inventario.csv` marca S15 como «Existe parcial» —
+«619 líneas de ayuda operativa. Solo para operacion/studio. No hay superficie pública de ayuda centralizada»;
+`REC-02-Cobertura.csv` repite en P07, AX09, IX10, V12 y UX-13 «Solo operador. No público».
+
+Verificado en código:
+
+- `InlineHelp.astro` solo se monta con `show={showOperacionNav && activeNav === 'operacion'}` — sin superficie pública.
+- `api/public/contextual-guides.ts` existe y filtra `status: 'published'`, pero **no respeta el flag KH-13** que el criterio exige.
+- El criterio «Gina no suplanta experto» **sí** se cumple: el panel «Tutor de criterio» del aula declara «No resuelve evaluaciones ni entregas por ti».
+- Falta el retorno a tarea y el fallback real del lado del consumidor.
+
+Los criterios de aceptación de HU-07-01 no se cumplen. No se implementó porque `PM-03-Backlog.csv` la marca
+«Propuesto — no autorizado» y construir una superficie pública de ayuda en S01–S05 es alcance nuevo, no
+corrección de una verificación errónea.
+
+### HU-14-01 — Accesibilidad incremental: parcial
+
+Trabajo real verificado: `tests/tema-contraste.test.mjs`, `tests/ui-hero-contrast.test.mjs`,
+`tests/e2e/hero-contrast.spec.ts` (contraste píxel a píxel sobre imagen + scrim, umbral ≥ 4.5:1),
+`tests/e2e/ficha-verificacion.spec.ts`, y axe `wcag2a`/`wcag2aa` en `tests/e2e/public-flows.spec.ts` y
+`tests/e2e/operations-flows.spec.ts`.
+
+Sin evidencia de: prueba con lector de pantalla ni verificación de zoom/reflow a 320 px más allá del nombre del
+spec `responsive-a11y.spec.ts`. El criterio exige además revisión manual por incremento y advierte explícitamente
+«no declarar AA solo por axe».
+
+### HU-14-02 — Rendimiento y recuperación en campo: no implementada
+
+No existe medición de LCP/INP/CLS en el código: no hay dependencia `web-vitals`, ni uso de `performance_measure`,
+ni prueba de red lenta. Las únicas menciones a LCP/INP/CLS en el repositorio son el texto de este backlog.
+Tampoco hay recuperación de formularios ante fallo de red más allá del debounce de borradores del aula.
+
+### Dependencias incumplidas que arrastra I5
+
+- **HU-13-01** declara depender de HU-07-01, que no está implementada. Sus criterios propios sí se cumplen, pero la dependencia formal no.
+- **HU-15-01** declara depender de HU-07-01, HU-14-01 y HU-14-02: las tres tienen brechas. No puede cerrarse sin resolverlas o sin excluirlas formalmente con justificación.
+
+### Correcciones aplicadas en esta reconciliación
+
+- **HU-11-01** — `aula/[programa]/[leccion].astro` ahora muestra origen y visibilidad de la entrega junto a la confirmación, con enlace de gestión a `/mi-aprendizaje/proyectos`. Se añadió `ENTREGA_ORIGEN_LABELS` y se reutiliza `ENTREGA_PRIVACY_LABELS` de `kh-portfolio-core.mjs`.
+- **HU-13-02** — `portafolio/[id].astro` resuelve programa → `recurso-conocimiento` → `version-recurso` vigente y muestra `Versión v{semver}` en las insignias de procedencia. Si la cadena no existe, no se inventa valor.
+
+Suite tras las correcciones: 452/452 sin fallos. Build sin errores.
