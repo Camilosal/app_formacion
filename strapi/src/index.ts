@@ -101,6 +101,10 @@ export default {
       // y publicada-a-archivada también era imposible. Quedan dos condiciones: contenido e identidad
       // congelados, y desde un estado sellado solo se avanza a publicada o archivada; rebobinar a
       // borrador o en_revision, y borrar, siguen bloqueados.
+      // T02-R: archivada entra al predicado. Sin ella, la fila recién archivada admitía por SQL crudo
+      // cambiar cuerpo y dejar digest en NULL (MEDIDO: dos UPDATE 1 y el sello borrado), que es
+      // exactamente el agujero que el sello existe para cerrar. Como el flujo no declara aristas
+      // salientes desde archivada, ese estado además es terminal: ni contenido ni estado se mueven ya.
       // Se suman digest, numero y articulo_document_id a la lista protegida: la versión anterior no
       // cubría el digest, así que una fila publicada podía quedarse sin sello (digest = NULL) sin tocar
       // el cuerpo, que es justo el agujero que el sello existe para cerrar.
@@ -109,17 +113,22 @@ export default {
       `CREATE OR REPLACE FUNCTION fn_revision_inmutable_guard() RETURNS TRIGGER AS $$
        BEGIN
          IF TG_OP = 'UPDATE' THEN
-           IF (OLD.estado = 'publicada') OR (OLD.estado = 'aprobada' AND OLD.digest IS NOT NULL AND OLD.digest <> '') THEN
+           IF (OLD.estado = 'publicada') OR (OLD.estado = 'archivada') OR (OLD.estado = 'aprobada' AND OLD.digest IS NOT NULL AND OLD.digest <> '') THEN
              IF NEW.cuerpo IS DISTINCT FROM OLD.cuerpo OR NEW.titulo IS DISTINCT FROM OLD.titulo OR NEW.resumen IS DISTINCT FROM OLD.resumen OR NEW.fuentes_json IS DISTINCT FROM OLD.fuentes_json OR NEW.digest IS DISTINCT FROM OLD.digest OR NEW.numero IS DISTINCT FROM OLD.numero OR NEW.articulo_document_id IS DISTINCT FROM OLD.articulo_document_id THEN
-               RAISE EXCEPTION 'Las revisiones publicadas/aprobadas con digest son inmutables (estado: %, digest: %)', OLD.estado, OLD.digest;
+               RAISE EXCEPTION 'Las revisiones publicadas/archivadas/aprobadas con digest son inmutables (estado: %, digest: %)', OLD.estado, OLD.digest;
              END IF;
-             IF NEW.estado IS DISTINCT FROM OLD.estado AND NEW.estado NOT IN ('publicada', 'archivada') THEN
-               RAISE EXCEPTION 'La revisión (estado: %) solo puede avanzar a publicada o archivada; el flujo no declara otra arista saliente.', OLD.estado;
+             IF NEW.estado IS DISTINCT FROM OLD.estado THEN
+               IF OLD.estado = 'archivada' THEN
+                 RAISE EXCEPTION 'La revisión archivada es terminal: ARTICLE_TRANSITIONS no declara ninguna arista saliente desde archivada.';
+               END IF;
+               IF NEW.estado NOT IN ('publicada', 'archivada') THEN
+                 RAISE EXCEPTION 'La revisión (estado: %) solo puede avanzar a publicada o archivada; el flujo no declara otra arista saliente.', OLD.estado;
+               END IF;
              END IF;
            END IF;
          ELSIF TG_OP = 'DELETE' THEN
-           IF (OLD.estado = 'publicada') OR (OLD.estado = 'aprobada' AND OLD.digest IS NOT NULL AND OLD.digest <> '') THEN
-             RAISE EXCEPTION 'Las revisiones publicadas/aprobadas con digest son inmutables (estado: %, digest: %)', OLD.estado, OLD.digest;
+           IF (OLD.estado = 'publicada') OR (OLD.estado = 'archivada') OR (OLD.estado = 'aprobada' AND OLD.digest IS NOT NULL AND OLD.digest <> '') THEN
+             RAISE EXCEPTION 'Las revisiones publicadas/archivadas/aprobadas con digest son inmutables (estado: %, digest: %)', OLD.estado, OLD.digest;
            END IF;
          END IF;
          RETURN COALESCE(NEW, OLD);

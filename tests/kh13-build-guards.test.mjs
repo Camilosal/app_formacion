@@ -653,3 +653,33 @@ test('KH-13: todo set:html de una hoja pública pasa por un saneador', () => {
   }
   assert.deepEqual(hits, [], `contenido editorial inyectado sin saneador:\n${hits.join('\n')}`);
 });
+
+// T02-R: el hueco residual medido en 24-estado. La guarda sellaba {publicada, aprobada+digest} y
+// dejaba {archivada} fuera, así que una fila archivada admitía `SET cuerpo=..., digest=NULL` por SQL
+// crudo (MEDIDO: dos UPDATE 1 y el sello borrado, en transacción con ROLLBACK). Archivada es estado
+// terminal en ARTICLE_TRANSITIONS: no declara arista saliente, hence contenido y estado congelados.
+test('T02-R: una revisión archivada conserva contenido congelado y estado terminal', () => {
+  const inicio = bootstrap.indexOf('CREATE OR REPLACE FUNCTION fn_revision_inmutable_guard');
+  const fin = bootstrap.indexOf('$$ LANGUAGE plpgsql', inicio);
+  assert.ok(inicio >= 0 && fin > inicio, 'el cuerpo del trigger debe ser cosechable');
+  const cuerpo = bootstrap.slice(inicio, fin);
+  const update = cuerpo.slice(0, cuerpo.indexOf("ELSIF TG_OP = 'DELETE'"));
+
+  for (const estado of ['publicada', 'archivada']) {
+    assert.ok(
+      update.includes(`OLD.estado = '${estado}'`),
+      `${estado} debe estar en el predicado de contenido congelado`,
+    );
+    assert.match(
+      cuerpo.slice(cuerpo.indexOf("ELSIF TG_OP = 'DELETE'")),
+      new RegExp(`OLD\\.estado = '${estado}'`),
+      `borrar una fila en ${estado} debe seguir bloqueado`,
+    );
+  }
+
+  assert.match(
+    update,
+    /OLD\.estado = 'archivada'[\s\S]{0,220}RAISE EXCEPTION/,
+    'desde archivada no hay avance de estado permitido: el flujo la declara terminal',
+  );
+});
