@@ -8,16 +8,26 @@ import Hero from '../components/ui/Hero.astro';
 import Icon from '../components/ui/Icon.astro';
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
 import { necesidadesDestacadas, etiquetaRecursos } from '../lib/kh-catalog-core.mjs';
+import { loadPublishedRoutesCatalog } from '../lib/kh12-routes-loader';
 import { CATEGORIAS_MARKETPLACE } from '../lib/tema-marca';
 
 let items: Array<Record<string, any>> = [];
 let facets: Record<string, Array<{ value: string; label: string; count: number }>> = {};
-try { const catalog = await loadPublicCatalog(); items = catalog.items || []; facets = catalog.facets || {}; } catch {}
+let publishedRoutes: Array<Record<string, any>> = [];
+try {
+  const [catalog, routes] = await Promise.all([
+    loadPublicCatalog(),
+    loadPublishedRoutesCatalog().catch(() => []),
+  ]);
+  items = catalog.items || [];
+  facets = catalog.facets || {};
+  publishedRoutes = routes || [];
+} catch {}
 const countByCategoria = new Map<string, number>();
 for (const item of items) { const slug = item.categoria?.slug; if (slug) countByCategoria.set(slug, (countByCategoria.get(slug) || 0) + 1); }
 const disponibles = items.filter((item) => item.adquirible);
 const destacados = [...disponibles, ...items.filter((item) => !item.adquirible)].slice(0, 8);
-const necesidades = necesidadesDestacadas(facets.momentos, 4);
+const necesidades = necesidadesDestacadas(facets.momentos);
 ---
 <PortalLayout title="Iwagé Conocimiento · Aprender haciendo" activeNav="explorar">
   <Hero
@@ -36,10 +46,35 @@ const necesidades = necesidadesDestacadas(facets.momentos, 4);
     <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{necesidades.map((necesidad) => <a href={`/explorar?momento=${encodeURIComponent(necesidad.value)}`} class="ui-card group flex flex-col gap-2 p-4 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"><span class="flex items-center gap-2 text-sm font-semibold leading-snug"><Icon d={necesidad.icono} class="h-5 w-5 shrink-0 text-[var(--color-brand)]" />{necesidad.label}</span>{necesidad.descripcion && <span class="text-xs leading-relaxed text-[var(--color-text-muted)]">{necesidad.descripcion}</span>}<span class="flex items-center justify-between pt-1 text-xs text-[var(--color-text-muted)]"><span>{necesidad.conteo}</span><span class="text-[var(--color-brand)] transition group-hover:translate-x-1" aria-hidden="true">→</span></span></a>)}</div>
   </Container>}
 
+  {publishedRoutes.length > 0 && <Container as="section" class="py-10">
+    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p class="ui-eyebrow">Rutas de conocimiento aplicado</p><h2 class="ui-section-title mt-2">Aprende haciendo, paso a paso</h2></div><ActionLink href="/rutas" variant="ghost">Ver todas las rutas →</ActionLink></div>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{publishedRoutes.slice(0, 6).map((ruta) => {
+      const etapasCount = Array.isArray(ruta.etapas) ? ruta.etapas.length : 0;
+      return (
+        <a href={`/rutas/${ruta.slug}`} class="ui-card group relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
+          <div class="flex items-center justify-between gap-2 text-[11px]"><span class="ui-badge" data-tone="brand">Ruta</span><span class="text-[var(--color-text-muted)]">{etapasCount} {etapasCount === 1 ? 'etapa' : 'etapas'}</span></div>
+          <h3 class="ui-card-title mt-3 group-hover:text-[var(--color-brand)]">{ruta.titulo}</h3>
+          {ruta.objetivo_central && <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--color-text-muted)]">{ruta.objetivo_central}</p>}
+          <span class="mt-4 inline-flex text-sm font-semibold text-[var(--color-brand)]">Explorar ruta <span class="ml-2 transition group-hover:translate-x-1" aria-hidden="true">→</span></span>
+        </a>
+      );
+    })}</div>
+  </Container>}
+
   <Container as="section" class="pb-12">
     <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p class="ui-eyebrow">Explora por área</p><h2 class="ui-section-title mt-2">Un catálogo conectado con el territorio</h2></div><p class="max-w-md text-sm text-[var(--color-text-muted)]">Cada área reúne conocimientos, experiencias y rutas relacionadas.</p></div>
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{CATEGORIAS_MARKETPLACE.map((cat) => <a href={`/explorar?categoria=${cat.slug}`} class="ui-card group relative overflow-hidden p-6 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"><div class="absolute inset-x-0 top-0 h-1" style={`background:${cat.accentHex}`}></div><div class="flex items-center justify-between gap-3"><span class="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{cat.nombreCorto}</span><span class="text-xs text-[var(--color-text-muted)]">{etiquetaRecursos(countByCategoria.get(cat.slug) || 0)}</span></div><h3 class="ui-card-title mt-4 group-hover:text-[var(--color-brand)]">{cat.nombre}</h3><p class="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--color-text-muted)]">{cat.descripcion}</p><span class="mt-5 inline-flex text-sm font-semibold text-[var(--color-brand)]">Explorar área <span class="ml-2 transition group-hover:translate-x-1" aria-hidden="true">→</span></span></a>)}</div>
   </Container>
+
+  <section class="border-y border-[var(--color-border)] bg-[var(--color-surface-muted)] py-8">
+    <Container>
+      <form method="get" action="/explorar" class="mx-auto flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:items-center">
+        <label for="home-q" class="sr-only">Buscar en el catálogo</label>
+        <input id="home-q" type="search" name="q" placeholder="¿Qué necesitas resolver hoy?" class="ui-control flex-1" />
+        <button type="submit" class="ui-button shrink-0"><Icon name="buscar" class="h-4 w-4 shrink-0" />Buscar</button>
+      </form>
+    </Container>
+  </section>
 
   <section class="border-y border-[var(--color-border)] bg-[var(--color-surface-raised)] py-12">
     <Container>
