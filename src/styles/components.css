@@ -29,14 +29,16 @@
 .ui-button, .ui-button-secondary, .ui-button-ghost { display: inline-flex; min-height: var(--control-height); align-items: center; justify-content: center; gap: 0.5rem; border-radius: 999px; padding: 0.65rem 1.15rem; font-size: var(--text-sm); font-weight: 650; line-height: 1.2; text-decoration: none; transition: background var(--motion-fast), transform var(--motion-fast); }
 .ui-button { background: var(--color-brand); color: var(--color-on-brand); border: 1px solid transparent; }
 .ui-button:hover { background: var(--color-brand-hover); }
-.ui-button-secondary { background: var(--color-surface-raised); color: var(--color-text); border-color: var(--color-border); }
+.ui-button-secondary { background: var(--color-surface-raised); color: var(--color-text); border-color: var(--color-border-control); }
 .ui-button-secondary:hover { background: var(--color-surface-muted); }
 .ui-button-ghost { background: transparent; color: var(--color-text); border-color: transparent; }
 .ui-button-ghost:hover { background: var(--color-surface-muted); }
 .ui-card { background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 .ui-eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--color-brand); font-size: var(--text-xs); font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
 .ui-field { display: grid; gap: 0.4rem; font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
-.ui-control { width: 100%; min-height: var(--control-height); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); color: var(--color-text); padding: 0.65rem 0.85rem; font: inherit; }
+/* El límite del campo usa --color-border-control: sobre la hoja #dce2da da 1.24:1 y un campo dejaría
+   de reconocerse como editable (WCAG 1.4.11 pide 3:1 a las fronteras que identifican un control). */
+.ui-control { width: 100%; min-height: var(--control-height); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface-raised); color: var(--color-text); padding: 0.65rem 0.85rem; font: inherit; }
 .ui-control:focus-visible { border-color: var(--color-focus); }
 .ui-control::placeholder { color: var(--color-text-muted); opacity: 1; }
 .ui-alert { border: 1px solid var(--color-brand-border); border-radius: var(--radius-md); background: var(--color-brand-soft); color: var(--color-text); padding: var(--space-4); }
