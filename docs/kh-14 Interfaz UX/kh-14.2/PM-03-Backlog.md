@@ -589,8 +589,9 @@ verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 n
 
 ## A.1 — Disposición por historia
 
-- **Continúan (independientes de KH-13):** HU-02-01 (cerrada en 7f3277c), HU-02-02, HU-03-01,
-  HU-03-02, HU-03-03, HU-03-04, HU-05-01, HU-05-02, HU-06-03, HU-08-01, HU-08-02, HU-09-01,
+- **Continúan (independientes de KH-13):** HU-02-01 (cerrada en 7f3277c), HU-02-02 (cerrada en
+  622c039), HU-03-01 (cerrada en 2796d73), HU-03-02, HU-03-03, HU-03-04, HU-05-01, HU-05-02,
+  HU-06-03, HU-08-01, HU-08-02, HU-09-01,
   HU-09-02, HU-09-03, HU-10-01, HU-10-02, HU-10-03, HU-12-01, HU-12-02, HU-12-03, HU-13-01,
   HU-13-02, HU-14-01, HU-14-02.
 - **Parciales, con estado no disponible explícito:** HU-04-01 (se compone con rutas y recursos
@@ -620,3 +621,17 @@ verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 n
   `tests/marca-producto-unificada.test.mjs` bloquea que se carguen desde un tercero mientras tanto.
 - D-14-06 (HU-02-02, fuera de alcance deliberado): `src/lib/correo.ts` sigue firmando "Formación Hub
   Iwagé". Se unifica con la recuperación del correo de bienvenida, no en este ciclo.
+- D-14-07 (HU-03-01, corregido en 2796d73): el manejador de `#form-com-aporte` nunca deshabilitó el
+  botón de envío, así que un doble clic creaba dos aportes en moderación. Medido en Chrome antes de
+  la corrección: tres clics = tres POST. El primitivo `Form.astro` lo cierra y la guarda lo prueba.
+- D-14-08 (HU-03-04): el formulario de aporte solo existe en la pestaña clínica
+  (`/comunidad?tab=clinica`); `/comunidad` a secas abre en encuentros y no ofrece acceso explícito a
+  aportar. No se cambia la ruta por compatibilidad con enlaces existentes; la navegación contextual de
+  HU-03-04 debe cubrirlo.
+- D-14-09 (método de guarda): los auditores estáticos de `tests/ui-forms-acciones.test.mjs` aceptaban
+  un contrato leyendo la palabra clave dentro de un comentario del propio archivo. Se despojan
+  comentarios antes de auditar lógica. Aplica a cualquier guarda que analice fuente: si puede
+  satisfacerse con prosa, no está guardando nada.
+- D-14-10 (huella conocida): quedan 264 ocurrencias de `class="ui-control"` escritas a mano y solo
+  `/comunidad` consume Button/Field/Form. La migración se hace por épica y por consumidor real
+  (criterio de D-14-03), no en un solo barrido.
