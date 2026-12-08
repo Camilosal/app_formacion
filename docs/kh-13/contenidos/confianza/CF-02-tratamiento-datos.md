@@ -94,17 +94,41 @@ El operador responderá en un plazo máximo de 10 días hábiles, conforme a la 
 
 ## 7. Conservación de datos
 
-Los datos personales se conservan mientras sean necesarios para las finalidades para las que fueron recopilados o mientras existan obligaciones legales que requieran su conservación.
+Los datos personales se conservan según la clase documental, no de manera universal. No se aplica un plazo único a todos los datos. Los plazos se rigen por la tabla de retención aprobada (DN-08, cierre por acotación, 2026-12-08):
 
-| Tipo de dato | Plazo de conservación |
+| Clase documental | Plazo de retención | Base |
+|---|---|---|
+| **Registros de transacción** (reservas, pagos, outbox, órdenes) | 10 años desde la última actividad | Deberes de conservación de documentos de comercio |
+| **Registros editoriales** (artículos, revisiones, aceptaciones) | 5 años desde la última transacción asociada o desde la eliminación | Gobernanza editorial |
+| **Datos de usuario inactivo** (cuentas sin actividad) | 3 años desde la última actividad, luego supresión o anonimización | Principio de finalidad |
+| **Logs de auditoría** | 5 años | Trazabilidad y seguridad |
+| **Expedientes de acompañamiento** | 365 días desde el cierre del expediente | DP-011 |
+| **Consentimientos y revocaciones** | Mientras la relación esté vigente + 5 años | Obligación legal de demostrar base jurídica |
+| **Copias de seguridad (backups)** | Según ciclo operativo; no superior a los plazos de la clase documental que contienen | Continuidad del servicio |
+
+### Datos con tratamiento diferenciado
+
+| Tipo de dato | Tratamiento específico |
 |---|---|
-| Datos de cuenta | Mientras la cuenta esté activa y 5 años después de la última actividad, salvo obligación legal mayor. |
-| Datos de órdenes y pagos | 10 años conforme a obligaciones contables y fiscales. |
-| Datos de PQR | 5 años después del cierre del caso. |
-| Datos de evidencias y proyectos | Según la autorización del titular o hasta su solicitud de supresión. |
-| Datos de cookies y sesión | Según la [Política de cookies](/confianza/cookies/) (CF-03). |
+| Evidencias y proyectos del usuario | Según la autorización del titular. El titular puede solicitar supresión o revocación de publicación en cualquier momento. |
+| Cookies y almacenamiento de sesión | Según la [Política de cookies](/confianza/cookies/) (CF-03). |
+| Notas de expedientes (canal restringido) | 365 días; acceso exclusivo por auditoría con motivo explícito. |
 
-Transcurridos los plazos, los datos se eliminan o anonimizan.
+### Eliminación y anonimización
+
+Transcurridos los plazos de retención, los datos se eliminan o anonimizan. No se eliminan datos cuando:
+
+- Existe una **obligación legal** que exija su conservación (prescripción fiscal, comercial o laboral).
+- Existe un **legal hold** activo (congelamiento por solicitud legal, investigación o litigio).
+- El titular no ha solicitado la supresión y los datos siguen siendo necesarios para la finalidad original.
+
+### Legal hold (congelamiento de registros)
+
+Cuando exista una solicitud legal, investigación o litigio, los registros afectados se congelan: no se suprimen ni anonimizan hasta que Dirección levante el hold por escrito. El hold se aplica por identificador de registro, no por colección completa.
+
+### Revocación de publicación
+
+El titular de evidencias o proyectos puede solicitar la revocación de su publicación en cualquier momento. La revocación retira el contenido de la vista pública, pero puede conservar una copia privada en el expediente según la finalidad original y los plazos aplicables.
 
 ## 8. Seguridad
 
