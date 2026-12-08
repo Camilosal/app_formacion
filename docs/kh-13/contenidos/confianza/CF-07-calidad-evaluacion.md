@@ -1,8 +1,8 @@
 ---
 id: CF-07
-familia: confianza
+familia: politica
 titulo: Calidad, evaluación y reconocimientos
-slug: confianza/calidad-evaluacion
+slug: calidad-evaluacion
 audiencias: [visitante, beneficiario]
 tipo_documental: politica
 lote: B

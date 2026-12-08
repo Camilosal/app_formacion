@@ -1,8 +1,8 @@
 ---
 id: CF-02
-familia: confianza
+familia: politica
 titulo: Política de tratamiento de datos y aviso de privacidad
-slug: confianza/tratamiento-datos
+slug: tratamiento-datos
 audiencias: [visitante, comprador, beneficiario, titular]
 tipo_documental: politica
 lote: B

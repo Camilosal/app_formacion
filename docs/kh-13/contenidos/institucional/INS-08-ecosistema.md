@@ -2,7 +2,7 @@
 id: INS-08
 familia: institucional
 titulo: Ecosistema Iwagé
-slug: nosotros/ecosistema
+slug: ecosistema
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A

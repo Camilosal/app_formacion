@@ -1,8 +1,8 @@
 ---
 id: CF-09
-familia: confianza
+familia: politica
 titulo: Autoría, propiedad intelectual y licencias
-slug: confianza/autoria-propiedad-intelectual
+slug: autoria-propiedad-intelectual
 audiencias: [visitante, comprador, autor, beneficiario]
 tipo_documental: politica
 lote: B

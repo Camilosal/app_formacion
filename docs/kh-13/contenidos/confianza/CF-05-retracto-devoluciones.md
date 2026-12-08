@@ -1,8 +1,8 @@
 ---
 id: CF-05
-familia: confianza
+familia: politica
 titulo: Retracto, devoluciones, reversión y reclamaciones
-slug: confianza/retracto-devoluciones
+slug: retracto-devoluciones
 audiencias: [comprador, beneficiario]
 tipo_documental: politica
 lote: B

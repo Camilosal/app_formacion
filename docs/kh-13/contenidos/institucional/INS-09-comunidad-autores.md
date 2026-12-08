@@ -2,7 +2,7 @@
 id: INS-09
 familia: institucional
 titulo: Comunidad, autores y especialistas
-slug: nosotros/comunidad-y-aliados
+slug: comunidad-y-aliados
 audiencias: [visitante, interesado]
 tipo_documental: pagina_institucional
 lote: A

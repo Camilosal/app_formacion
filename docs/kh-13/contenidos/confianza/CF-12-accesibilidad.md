@@ -1,8 +1,8 @@
 ---
 id: CF-12
-familia: confianza
+familia: politica
 titulo: Accesibilidad, inclusión y participación
-slug: confianza/accesibilidad
+slug: accesibilidad
 audiencias: [visitante, beneficiario]
 tipo_documental: politica
 lote: B

@@ -2,7 +2,7 @@
 id: INS-07
 familia: institucional
 titulo: Laboratorio vivo
-slug: nosotros/laboratorio-vivo
+slug: laboratorio-vivo
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A

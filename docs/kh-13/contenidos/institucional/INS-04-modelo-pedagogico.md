@@ -2,7 +2,7 @@
 id: INS-04
 familia: institucional
 titulo: Modelo pedagógico
-slug: nosotros/modelo-pedagogico
+slug: modelo-pedagogico
 audiencias: [visitante, beneficiario]
 tipo_documental: pagina_institucional
 lote: A

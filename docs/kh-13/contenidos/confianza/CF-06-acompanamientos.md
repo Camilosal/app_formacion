@@ -1,8 +1,8 @@
 ---
 id: CF-06
-familia: confianza
+familia: politica
 titulo: Acompañamientos, cancelación y reprogramación
-slug: confianza/acompanamientos
+slug: acompanamientos
 audiencias: [beneficiario, comprador]
 tipo_documental: politica
 lote: B

@@ -1,8 +1,8 @@
 ---
 id: CF-08
-familia: confianza
+familia: politica
 titulo: Evidencias, proyectos y portafolio
-slug: confianza/evidencias-proyectos
+slug: evidencias-proyectos
 audiencias: [beneficiario]
 tipo_documental: politica
 lote: B

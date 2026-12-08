@@ -2,7 +2,7 @@
 id: INS-02
 familia: institucional
 titulo: Nuestro origen
-slug: nosotros/origen
+slug: origen
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A

@@ -1,8 +1,8 @@
 ---
 id: CF-11
-familia: confianza
+familia: politica
 titulo: Seguridad, IA e interoperabilidad
-slug: confianza/seguridad-ia
+slug: seguridad-ia
 audiencias: [visitante, beneficiario]
 tipo_documental: politica
 lote: B

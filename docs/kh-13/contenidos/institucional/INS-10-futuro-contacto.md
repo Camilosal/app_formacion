@@ -2,7 +2,7 @@
 id: INS-10
 familia: institucional
 titulo: Nuestro futuro y contacto
-slug: nosotros/futuro
+slug: futuro
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A

@@ -1,8 +1,8 @@
 ---
 id: CF-03
-familia: confianza
+familia: politica
 titulo: Cookies, almacenamiento y preferencias
-slug: confianza/cookies
+slug: cookies
 audiencias: [visitante, comprador]
 tipo_documental: politica
 lote: B

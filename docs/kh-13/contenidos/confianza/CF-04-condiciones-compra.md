@@ -1,8 +1,8 @@
 ---
 id: CF-04
-familia: confianza
+familia: politica
 titulo: Condiciones de compra y acceso
-slug: confianza/condiciones-de-compra
+slug: condiciones-de-compra
 audiencias: [comprador, beneficiario]
 tipo_documental: politica
 lote: B

@@ -2,7 +2,7 @@
 id: INS-06
 familia: institucional
 titulo: Calidad, curaduría y validación
-slug: nosotros/calidad
+slug: calidad
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A

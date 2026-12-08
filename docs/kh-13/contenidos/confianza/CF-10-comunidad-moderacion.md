@@ -1,8 +1,8 @@
 ---
 id: CF-10
-familia: confianza
+familia: politica
 titulo: Comunidad, moderación y prestadores
-slug: confianza/comunidad-moderacion
+slug: comunidad-moderacion
 audiencias: [visitante, beneficiario, autor, especialista]
 tipo_documental: politica
 lote: B

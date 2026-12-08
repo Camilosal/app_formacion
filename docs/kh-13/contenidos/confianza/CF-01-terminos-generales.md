@@ -1,8 +1,8 @@
 ---
 id: CF-01
-familia: confianza
+familia: politica
 titulo: Términos generales y condiciones de uso
-slug: confianza/terminos
+slug: terminos
 audiencias: [visitante, comprador, beneficiario]
 tipo_documental: politica
 lote: B

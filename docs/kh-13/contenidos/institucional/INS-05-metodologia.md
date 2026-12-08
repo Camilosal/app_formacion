@@ -2,7 +2,7 @@
 id: INS-05
 familia: institucional
 titulo: Metodología y tipos de recursos
-slug: nosotros/metodologia
+slug: metodologia
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A

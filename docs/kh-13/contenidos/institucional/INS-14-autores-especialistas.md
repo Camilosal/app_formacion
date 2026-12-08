@@ -2,7 +2,7 @@
 id: INS-14
 familia: institucional
 titulo: Autores y especialistas
-slug: nosotros/autores-y-especialistas
+slug: autores-y-especialistas
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A

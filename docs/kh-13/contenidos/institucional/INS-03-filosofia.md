@@ -2,7 +2,7 @@
 id: INS-03
 familia: institucional
 titulo: Filosofía y manifiesto
-slug: nosotros/filosofia
+slug: filosofia
 audiencias: [visitante]
 tipo_documental: pagina_institucional
 lote: A
