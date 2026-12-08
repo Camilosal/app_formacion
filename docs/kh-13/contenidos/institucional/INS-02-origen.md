@@ -13,30 +13,24 @@ version_contenido: 0.1.0
 
 # Nuestro origen
 
-## De los proyectos a la necesidad de aprender
+Iwagé nace de la observación, la experiencia y el reconocimiento de las oportunidades que existen en el territorio rural, muchas de las cuales permanecen desaprovechadas por la falta de conocimiento aplicado, articulación y medios para materializarlas.
 
-Iwagé Conocimiento surge de una manera de abordar los proyectos: observar una necesidad, estudiar alternativas, experimentar, registrar lo aprendido y volver a mejorar.
+Su origen está relacionado con la trayectoria de su fundador en proyectos de desarrollo social y productivo, donde surgió una pregunta recurrente: ¿qué sucede después de que las personas reciben formación, herramientas o recursos para desarrollar sus proyectos?
 
-La construcción de una vivienda más autosuficiente, la gestión de una microgranja, la búsqueda de sistemas productivos sostenibles, la fabricación de soluciones físicas, la meliponicultura y el turismo rural plantean preguntas que no se resuelven únicamente consumiendo información. En cada uno de estos contextos aparece la necesidad de documentar decisiones, comparar alternativas, diseñar experimentos, registrar resultados y compartir aquello que puede ser útil a otras personas.
+Esta inquietud, sumada a la experiencia directa en el territorio, permitió identificar oportunidades en la comercialización de propiedades rurales, el aprovechamiento de infraestructuras existentes, el turismo de naturaleza y el desarrollo de actividades productivas sostenibles.
 
-## Evolución del concepto
+## La Granja Iwagé como laboratorio vivo
 
-| Etapa | Necesidad identificada | Respuesta del modelo |
-|---|---|---|
-| Experimentación | Resolver problemas de proyectos reales | Bitácoras, ensayos y documentación de decisiones |
-| Organización | Evitar conocimiento disperso y difícil de reutilizar | Taxonomía, recursos y relaciones |
-| Transferencia | Hacer comprensible y utilizable lo aprendido | Guías, protocolos, cursos, formatos y herramientas |
-| Aplicación | Acompañar decisiones y ejecución en otros contextos | Proyectos, actividades prácticas, especialistas y evidencias |
-| Articulación | Conectar capacidades que no posee una sola organización | Red de Valor Iwagé e Iwagé Conecta, en diseño |
+La Granja Iwagé surge como un espacio para investigar, experimentar y aprender mediante la práctica. De estos procesos nacen iniciativas como el Meliponario Iwagé, que transforma la curiosidad y la investigación en oportunidades de conservación, aprendizaje y aprovechamiento productivo.
 
-## La Granja Iwagé como referente
+## Del conocimiento al ecosistema
 
-La Granja Iwagé, en el entorno rural de Ibagué, constituye un referente directo de esta forma de trabajo. Es un espacio de observación, construcción y validación progresiva donde las experiencias se documentan por proyecto y experimento. No es un laboratorio acreditado ni una prueba de que cada tecnología explorada sea eficaz en todos los contextos.
+A medida que estas iniciativas evolucionaron, se hizo evidente la necesidad de compartir el conocimiento adquirido, facilitar el acceso a experiencias y servicios, y articular las capacidades de diferentes actores.
 
-## Arraigo territorial, alcance abierto
+De allí surge la concepción de Iwagé como un ecosistema de negocios y recursos compartidos, en el que el conocimiento, la experimentación, la colaboración y el territorio se complementan.
 
-La identidad surge de necesidades observadas en un territorio concreto y de proyectos que se desarrollan en Colombia. Sin embargo, no se restringe al sector rural ni a la geografía de Ibagué. El principio es que el conocimiento pueda circular entre contextos, conservando la explicación de su procedencia, condiciones de uso y límites de transferencia.
+## Nuestra filosofía
 
----
+Iwagé no pretende poseer todos los recursos necesarios para generar oportunidades. Busca facilitar que las capacidades existentes puedan encontrarse, complementarse y transformarse en valor compartido.
 
-*Nota editorial: esta narrativa se complementará con fechas, testimonios y bitácoras verificadas del fundador cuando estén disponibles. No se presentan cronologías ni cifras no documentadas.*
+Somos un ecosistema en construcción continua, que aprende de la práctica, reconoce sus limitaciones y evoluciona a partir de la experiencia.
