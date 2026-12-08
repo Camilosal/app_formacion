@@ -29,6 +29,14 @@ describe('KH-13.8 — Navegación, SEO, accesibilidad y privacidad', () => {
       assert.ok(layoutSrc.includes('rel="canonical"'), 'Missing canonical link');
     });
 
+    it('la canonical sale del origen declarado y no del Host de la petición', () => {
+      // El proxy exterior no preserva el Host: si el origen volviera a ser Astro.url.origin, el HTML
+      // publicado declararía la dirección interna del servicio como canónica (defecto 11).
+      const layoutSrc = readFileSync(resolve(ROOT, 'src/components/PortalLayout.astro'), 'utf8');
+      assert.match(layoutSrc, /const siteUrl = \(process\.env\.APP_URL/, 'PortalLayout no ancla siteUrl a APP_URL');
+      assert.doesNotMatch(layoutSrc, /const siteUrl = Astro\.url\.origin/, 'siteUrl dependería otra vez del Host de la petición');
+    });
+
     it('PortalLayout incluye Open Graph tags', () => {
       const layoutSrc = readFileSync(resolve(ROOT, 'src/components/PortalLayout.astro'), 'utf8');
       assert.ok(layoutSrc.includes('og:title'), 'Missing og:title');

@@ -1345,6 +1345,32 @@ describe(
       }
     });
 
+    test('E-13 flag encendido: la canonical publicada se ancla al origen declarado, no al Host', async () => {
+      // Defecto 11 — con output: 'server' el HTML se arma en la petición, y si el origen sale de
+      // Astro.url.origin un proxy que no preserva el Host publica la dirección interna del servicio
+      // como canónica. Se pide con un Host ajeno y se exige el origen declarado (APP_URL).
+      const base = baseFor('flag-on');
+      const pagina = await new Promise((resolve, reject) => {
+        const req = http.request(
+          { host: '127.0.0.1', port: base.port, path: '/ayuda', method: 'GET', headers: { Host: 'huesped-externo.example:9999' } },
+          (res) => {
+            let texto = '';
+            res.on('data', (c) => { texto += c; });
+            res.on('end', () => resolve({ status: res.statusCode, texto }));
+          },
+        );
+        req.on('error', reject);
+        req.end();
+      });
+      observedResponses += 1;
+      assert.equal(pagina.status, 200);
+      const can = /<link rel="canonical" href="([^"]+)"/.exec(pagina.texto);
+      assert.ok(can, 'la página servida no declara canonical');
+      assert.equal(can[1], `${base.baseUrl}/ayuda`, 'la canonical debe salir del origen declarado, no del Host');
+      const og = /<meta property="og:url" content="([^"]+)"/.exec(pagina.texto);
+      assert.equal(og?.[1], `${base.baseUrl}/ayuda`, 'og:url debe compartir el origen de la canonical');
+    });
+
     test('E-13b el lector sirve neutralizado lo que la RUTA DE ESCRITURA saneó (el lector no sanea en lectura)', async () => {
       // FIX R28-2 — el assert de saneamiento en E-13 era VACUO: corría sobre el cuerpo benigno de
       // la semilla. La realidad del código es otra:

@@ -33,7 +33,10 @@ const {
   noindex: explicitNoindex = false,
 } = Astro.props;
 const currentPath = Astro.url.pathname;
-const siteUrl = Astro.url.origin;
+// El proxy exterior no preserva el Host y Astro.url.origin devuelve entonces la dirección interna
+// del servicio, que terminaría como canónica y og:url publicados. Se ancla al origen declarado,
+// como ya hacen el sitemap y las rutas de API.
+const siteUrl = (process.env.APP_URL || 'https://formacion.iwage.co').replace(/\/+$/, '');
 const canonicalUrl = canonical || `${siteUrl}${currentPath}`;
 const ogImageUrl = ogImage || `${siteUrl}/images/og-default.webp`;
 // ?embed=1 pide solo el contenido: así la ficha puede mostrar una lección dentro de su modal sin menús duplicados.

@@ -72,8 +72,12 @@ tres se nombran en los veredictos y se siguen midiendo fuera del artefacto.
 - `node scripts/kh13-attest-piezas.mjs --check`: artefacto vigente, 169 piezas, 169 sellos reproducibles.
 - `node --test tests/kh13-seo-navegacion.test.mjs tests/kh13-legado-canonical.test.mjs
   tests/kh13-portal-institucional.test.mjs tests/kh13-proyeccion-publica.test.mjs`: 51/51.
-- Barrido sobre producción desplegada (`http://127.0.0.1:4328`): 35/35 antes de este arreglo de ruteo;
-  se repite tras el despliegue.
+- Despliegue y barrido sobre producción (`http://127.0.0.1:4328`, imagen reconstruida de este árbol):
+  177 de 177 URLs del sitemap responden 200; 169 muestran su sello `kh13.digest.v1`; la canonical de las
+  177 es autoreferida contra `https://formacion.iwage.co`, sin discrepancias; `/nosotros` y `/contacto`
+  responden `301` a su canónica del núcleo y los doce slugs jubilados de `/confianza` siguen `301` a su
+  nueva canónica. Detalle en
+  [`evidencias/kh13-postdeploy-ruteo-y-canonical-20261208.log.txt`](evidencias/kh13-postdeploy-ruteo-y-canonical-20261208.log.txt).
 - Ruteo del defecto 10 medido en una instancia propia del artefacto reconstruido (`127.0.0.1:4612`, flag
   encendido, sin tocar el servicio de usuarios): `/nosotros` responde `301` a `/nosotros/nosotros` (200) y
   `/contacto` `301` a `/nosotros/contacto` (200); `sitemap.xml` baja de 179 a 177 locs y las dos entradas
@@ -93,6 +97,16 @@ en el sitemap. Se aplicó la regla que ya regía para las otras piezas, sin lóg
 - `src/pages/sitemap.xml.ts` deja de enlistar una ruta legada cuya clave ya publica el núcleo
   (`LEGADO_POR_RUTA`), igual que ya filtraba las tablas del catálogo.
 - La matriz declara ahora las rutas canónicas reales de INS-01 y INS-16, que es lo que el attest compara.
+
+## Defecto 11: la canónica publicada salía del Host de la petición (cerrado y desplegado)
+
+El barrido sobre el artefacto desplegado mostró que `src/components/PortalLayout.astro` tomaba
+`siteUrl` de `Astro.url.origin`. El proxy exterior no preserva el Host, así que el HTML servía
+`<link rel="canonical" href="http://localhost:4328/...">` y el mismo valor en `og:url`: cada página se
+declaraba canónica en una dirección interna, en contradicción con el `sitemap.xml`, que fija
+`https://formacion.iwage.co`. Se alineó con el origen declarado que ya usan el sitemap y las rutas de API
+(`process.env.APP_URL`, con el mismo respaldo), sin añadir lógica nueva. Tras el despliegue, las 177 URLs
+del sitemap tienen canonical autoreferida en el dominio público.
 
 ## Correcciones al registro previo
 

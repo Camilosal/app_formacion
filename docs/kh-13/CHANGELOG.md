@@ -399,6 +399,16 @@ para no enlistar una ruta cuya clave ya publica el núcleo— y la matriz pasó 
 reales. Con eso el attest queda en 119 PASS íntegro, 50 PARCIAL y 0 FALLA, y `estado_coherente` sube a
 169 PASS tras congelar el inventario por orden de Dirección.
 
+**Defecto 11, hallado en el barrido tras desplegar.** `src/components/PortalLayout.astro` tomaba el origen
+de la canonical y del `og:url` de `Astro.url.origin`. El proxy exterior no preserva el Host, así que el HTML
+publicado declaraba `http://localhost:4328/...` como canónica en las 177 URLs, en contradicción con el
+`sitemap.xml`. Se ancló a `process.env.APP_URL`, el mismo origen que ya usaban el sitemap y las rutas de API,
+y quedó cubierto por dos guardas: una de fuente en `tests/kh13-seo-navegacion.test.mjs` y una de
+comportamiento en `tests/kh13-endpoints-http.test.mjs`, que pide `/ayuda` con un Host ajeno y exige el
+origen declarado. Tras el despliegue, el barrido en serie de las 177 URLs del sitemap da 177 `200`, canonical
+autoreferida en todas, 169 con sello visible, `/nosotros` y `/contacto` en `301` a su canónica del núcleo y
+los doce slugs jubilados de `/confianza` en `301`. Evidencia en E-13E-50 y E-13E-51.
+
 **Corrección al registro de la sesión.** Dos afirmaciones circulaban sin sustento en este árbol y se retiran:
 `scripts/kh13r1-lote-produccion.mjs` con lotes de publicación no existe en el repositorio ni en el historial
 de la rama, y la distribución «124 publicadas y 45 en borrador» no es la de la base, que reporta 169
