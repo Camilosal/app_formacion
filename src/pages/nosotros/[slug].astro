@@ -1,0 +1,65 @@
+---
+import PortalLayout from '../../components/PortalLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import { findInsBySlug, insSubpages } from '../../lib/kh13-institucional-data';
+
+export async function getStaticPaths() {
+  return insSubpages().map((p) => ({ params: { slug: p.slug } }));
+}
+
+const slug = String(Astro.params.slug || '').trim();
+const page = findInsBySlug(slug);
+
+if (!page) {
+  return Astro.redirect('/nosotros');
+}
+---
+
+<PortalLayout title={`${page.titulo} — Nosotros`}>
+  <Container size="md" class="px-4 py-8 space-y-8">
+    <nav aria-label="Migas de ruta" class="text-sm text-[var(--color-text-muted)]">
+      <a href="/nosotros" class="hover:underline">Nosotros</a>
+      <span aria-hidden="true"> → </span>
+      <span>{page.titulo}</span>
+    </nav>
+
+    <header>
+      <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{page.id}</p>
+      <h1 class="ui-title">{page.titulo}</h1>
+    </header>
+
+    <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+      <p class="text-[var(--color-text)]">{page.mensaje}</p>
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex gap-2">
+          <dt class="font-medium text-[var(--color-text-muted)]">Fuente:</dt>
+          <dd class="text-[var(--color-text)]">{page.fuente}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="font-medium text-[var(--color-text-muted)]">Fase:</dt>
+          <dd>
+            {page.fase === 'L0' ? (
+              <span class="rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-2 py-0.5 text-[var(--color-success,green)]">Núcleo base</span>
+            ) : (
+              <span class="rounded bg-[var(--color-warning-soft)] px-2 py-0.5 text-[var(--color-warning)]">En preparación</span>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+      <p class="font-semibold">Contenido en desarrollo editorial</p>
+      <p class="mt-1">
+        Esta página tiene su estructura y metadatos definidos. El contenido narrativo completo
+        será publicado tras la revisión editorial y la aprobación institucional.
+      </p>
+    </div>
+
+    <footer class="border-t border-[var(--color-border)] pt-4">
+      <a href="/nosotros" class="text-sm text-[var(--color-primary)] hover:underline">
+        ← Volver a Nosotros
+      </a>
+    </footer>
+  </Container>
+</PortalLayout>

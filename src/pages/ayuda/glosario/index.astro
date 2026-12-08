@@ -1,0 +1,94 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import Container from '../../../components/ui/Container.astro';
+import { GLO_ENTRIES } from '../../../lib/kh13-glosario-data';
+
+const publicEnabled = import.meta.env.KH13_EDITORIAL_PUBLIC_ENABLED === 'true';
+const searchQuery = new URL(Astro.request.url).searchParams.get('q') || '';
+
+const filtered = searchQuery
+  ? GLO_ENTRIES.filter((e) =>
+      e.termino.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      e.definicion.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+  : GLO_ENTRIES;
+
+const porFase = filtered.reduce((acc, e) => {
+  if (!acc[e.fase]) acc[e.fase] = [];
+  acc[e.fase].push(e);
+  return acc;
+}, {});
+
+const faseOrden = ['L0', 'TAX/F2', 'L1'];
+const faseLabel = { L0: 'Núcleo base (L0)', 'TAX/F2': 'Taxonomía y Fase 2', L1: 'Ampliación (L1)' };
+---
+
+<PortalLayout title="Glosario — Centro de Ayuda">
+  <Container class="px-4 py-8 space-y-8">
+    <header>
+      <h1 class="ui-title">Glosario</h1>
+      <p class="mt-2 text-[var(--color-text-muted)]">
+        Definiciones canónicas de términos de la plataforma. Cada término tiene fuente, alcance y relaciones verificadas.
+      </p>
+    </header>
+
+    {!publicEnabled && (
+      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+        <p class="font-semibold">Glosario en preparación</p>
+        <p class="mt-1">Los términos se publicarán tras validar nomenclatura y definición.</p>
+      </div>
+    )}
+
+    <form method="get" action="/ayuda/glosario">
+      <div class="flex gap-2">
+        <input
+          type="search"
+          name="q"
+          value={searchQuery}
+          placeholder="Buscar término..."
+          class="flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+        />
+        <button
+          type="submit"
+          class="rounded-lg bg-[var(--color-primary)] px-6 py-2 font-semibold text-white transition hover:bg-[var(--color-primary)]/90"
+        >
+          Buscar
+        </button>
+      </div>
+    </form>
+
+    {searchQuery && (
+      <p class="text-sm text-[var(--color-text-muted)]">
+        {filtered.length} resultado{filtered.length !== 1 ? 's' : ''} para "{searchQuery}"
+      </p>
+    )}
+
+    {faseOrden.map((fase) => {
+      const entries = porFase[fase];
+      if (!entries || entries.length === 0) return null;
+      return (
+        <section>
+          <h2 class="ui-section-title mb-4">{faseLabel[fase] || fase}</h2>
+          <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {entries.map((entry) => (
+              <a
+                href={`/ayuda/glosario/${entry.slug}`}
+                class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition hover:border-[var(--color-primary)] hover:shadow-md"
+              >
+                <h3 class="ui-card-title group-hover:text-[var(--color-primary)]">
+                  {entry.termino}
+                </h3>
+                <p class="mt-1 text-sm text-[var(--color-text-muted)] line-clamp-2">{entry.definicion}</p>
+                <p class="mt-2 text-xs text-[var(--color-text-muted)]">{entry.id}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      );
+    })}
+
+    <nav class="text-sm text-[var(--color-text-muted)]">
+      <a href="/ayuda" class="text-[var(--color-primary)] hover:underline">← Volver al Centro de Ayuda</a>
+    </nav>
+  </Container>
+</PortalLayout>

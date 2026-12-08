@@ -1,0 +1,63 @@
+---
+import PortalLayout from '../../../components/PortalLayout.astro';
+import Container from '../../../components/ui/Container.astro';
+import { GLO_ENTRIES, findGloBySlug } from '../../../lib/kh13-glosario-data';
+
+export async function getStaticPaths() {
+  return GLO_ENTRIES.map((e) => ({ params: { slug: e.slug } }));
+}
+
+const slug = String(Astro.params.slug || '').trim();
+const entry = findGloBySlug(slug);
+
+if (!entry) {
+  return Astro.redirect('/ayuda/glosario');
+}
+---
+
+<PortalLayout title={`${entry.termino} — Glosario`}>
+  <Container size="md" class="px-4 py-8 space-y-8">
+    <nav aria-label="Migas de ruta" class="text-sm text-[var(--color-text-muted)]">
+      <a href="/ayuda" class="hover:underline">Ayuda</a>
+      <span aria-hidden="true"> → </span>
+      <a href="/ayuda/glosario" class="hover:underline">Glosario</a>
+      <span aria-hidden="true"> → </span>
+      <span>{entry.termino}</span>
+    </nav>
+
+    <article class="space-y-6">
+      <header>
+        <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{entry.id} · {entry.fase}</p>
+        <h1 class="ui-title">{entry.termino}</h1>
+      </header>
+
+      <section>
+        <h2 class="ui-section-title mb-2">Definición</h2>
+        <p class="text-[var(--color-text)]">{entry.definicion}</p>
+      </section>
+
+      <section>
+        <h2 class="ui-card-title mb-2">Fuente y criterio de revisión</h2>
+        <p class="text-sm text-[var(--color-text-muted)]">{entry.fuente}</p>
+      </section>
+
+      <section>
+        <h2 class="ui-card-title mb-2">Relaciones</h2>
+        <p class="text-sm text-[var(--color-text-muted)]">{entry.relacion}</p>
+      </section>
+
+      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+        <p class="font-semibold">Término en validación</p>
+        <p class="mt-1">
+          Este término tiene definición de trabajo. No se publica hasta validar nomenclatura y definición completas.
+        </p>
+      </div>
+    </article>
+
+    <footer class="border-t border-[var(--color-border)] pt-4">
+      <a href="/ayuda/glosario" class="text-sm text-[var(--color-primary)] hover:underline">
+        ← Volver al Glosario
+      </a>
+    </footer>
+  </Container>
+</PortalLayout>
