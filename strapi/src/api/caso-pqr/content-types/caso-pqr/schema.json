@@ -1,0 +1,44 @@
+{
+  "kind": "collectionType",
+  "collectionName": "casos_pqr",
+  "info": {
+    "singularName": "caso-pqr",
+    "pluralName": "casos-pqr",
+    "displayName": "Caso PQR",
+    "description": "Peticiones, Quejas, Reclamos y Sugerencias (KH-13.9). Radicación, seguimiento y cierre con plazos legales."
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "radicado": { "type": "string", "required": true, "unique": true },
+    "tipo": {
+      "type": "enumeration",
+      "enum": ["queja", "reclamo", "sugerencia", "consulta", "retracto", "reversion", "devolucion", "derecho_titular"],
+      "required": true
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["radicado", "en_revision", "en_gestion", "resuelto", "cerrado"],
+      "default": "radicado",
+      "required": true
+    },
+    "canal": {
+      "type": "enumeration",
+      "enum": ["email", "formulario_web"],
+      "required": true
+    },
+    "nombre": { "type": "string", "required": true },
+    "email": { "type": "email", "required": true },
+    "telefono": { "type": "string" },
+    "descripcion": { "type": "text", "required": true },
+    "orden_id": { "type": "string" },
+    "reserva_id": { "type": "string" },
+    "es_legal": { "type": "boolean", "default": false },
+    "fecha_radicacion": { "type": "datetime", "required": true },
+    "fecha_limite": { "type": "datetime" },
+    "fecha_resolucion": { "type": "datetime" },
+    "fecha_cierre": { "type": "datetime" },
+    "resolucion": { "type": "text" },
+    "evento_apertura_id": { "type": "string" },
+    "eventos_json": { "type": "json" }
+  }
+}
