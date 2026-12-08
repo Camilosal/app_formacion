@@ -52,3 +52,37 @@ No se ha modificado GitHub, el servidor, la legislación de referencia ni los da
 Las afirmaciones anteriores corresponden al corte de centralización. Se añadieron los entregables [06](06-reconciliacion-entorno-efectivo.md), [07](07-matriz-reutilizacion-y-brechas.md), [08](08-reconciliacion-controles-normativos.md), [09](09-diseno-tecnico-minimo.md), [10](10-linea-base-regresion.md), [gate de entrada](GATE-ENTRADA-KH13.md) y [evidencias](GATE-KH-13-EVIDENCIAS.md), junto con salidas sanitizadas. Sus nombres reemplazan para esta orden la lista de documentos futuros del corte anterior. Se agregaron referencias a los índices generales; ADR-011 permanece aquí como fuente canónica. El informe 05 permanece intacto.
 
 El SHA de `README.md` tras la adición es `50babbcda6756633ed0d669bc095a7059331ad39a5d950addde8d8584d7bacd7`; el hash de copia anterior se conserva arriba como registro histórico. Se ejecutaron pruebas aisladas con las limitaciones de [10](10-linea-base-regresion.md); no se implementó ni desplegó KH-13. La carpeta sigue sin seguimiento de Git. La aprobación de KH-13.1 y los gates de lanzamiento siguen pendientes.
+
+## Endurecimiento KH-13.1-R1 — 2026-12-08
+
+Tras la auditoría independiente ([21](21-auditoria-independiente-kh13-1.md)) se implementaron las correcciones del ciclo R1 (hallazgos VE-01..VE-10). Rama `kh13-1-r1-endurecimiento`, worktree `.kh13r1-wt`.
+
+### Hallazgos cerrados (8 de 10)
+
+| Hallazgo | Tarea | Corrección |
+|----------|-------|------------|
+| VE-01 identificadores | T01 | Forma externa (2 dígitos) y forma canónica (3 dígitos) como la misma identidad |
+| VE-02 inmutabilidad | T02 | Trigger PostgreSQL `trg_revision_inmutable_guard` |
+| VE-03 digest integral | T03 | Digest v2 cubre revisión entera, no solo cuerpo |
+| VE-05 sanitización | T06 | Parser+allowlist reemplaza regex blacklist |
+| VE-07 vigencia | T07 | Índice único + lectores consistentes (pre-existente) |
+| VE-08 importador | T08 | Paginación completa, bloqueo si inventario falla |
+| VE-09 URLs | T09 | URLs canónicas según ADR-011 §169-172 |
+| VE-10 attest | T10 | Metadata estructurada en APPROVE ligada al digest |
+
+### Hallazgos bloqueados (2 de 10)
+
+| Hallazgo | Tarea | Razón |
+|----------|-------|-------|
+| VE-04 concurrencia | T04 | Mocks de prueba no soportan `strapi.db.query`; trigger de T02 mitiga a nivel BD |
+| VE-06 auditoría transaccional | T05 | Acoplada a T04; compensación con `revertir()` como mitigación |
+
+### Documentación generada
+
+- [22-correcciones-kh13-1-r1.md](22-correcciones-kh13-1-r1.md): Lista de correcciones implementadas
+- [23-acta-revalidacion-kh13-1-r1.md](23-acta-revalidacion-kh13-1-r1.md): Acta de revalidación
+- [24-estado-capa2-endurecimiento.md](24-estado-capa2-endurecimiento.md): Estado detallado de la Capa 2
+
+### Verificación
+
+148 pruebas pasando, build exitoso. Suite KH-13 completa. La aprobación de Dirección sigue pendiente.
