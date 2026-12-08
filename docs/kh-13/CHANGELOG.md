@@ -160,8 +160,8 @@ integración.
 ## Superficie pública con el flag encendido — 2026-12-08
 
 `KH13_EDITORIAL_PUBLIC_ENABLED=true` quedó activo en `/home/ubuntu/negocio/.env` y en el contenedor
-`formacion_app`. Abrir la puerta expuso cuatro defectos que con el flag apagado eran invisibles; los
-cuatro se corrigieron en este incremento:
+`formacion_app`. Abrir la puerta expuso cinco defectos que con el flag apagado eran invisibles; los
+cinco se corrigieron en este incremento:
 
 1. **Cuatro páginas leían el flag con `import.meta.env`** (`ayuda/[slug]`, `nosotros`,
    `ayuda/glosario/index`, `sitemap.xml.ts`). Con `output: 'server'` y sin esquema de variables en
@@ -183,10 +183,26 @@ cuatro se corrigieron en este incremento:
    patrón de puerta, sello y saneado) y el índice muestra `Publicada rev. N` o `En preparación` según
    corresponda.
 
+5. **`/ayuda/<slug>` respondía 200 con un artículo inexistente.** El error `no_encontrado` se pintaba
+   en pantalla pero no fijaba el código HTTP, así que el sitemap publicaba URLs suaves de 404 y la
+   página contradecía a `/api/public/articulos/...`, que ya devuelve 404. Ahora `no_encontrado` e
+   `integridad_no_verificable` responden 404 y `error_carga` 503; `no_disponible` (flag apagado)
+   conserva 200 con su nota, que es el comportamiento documentado del interruptor.
+
 Además, `ayuda/[slug].astro` mostraba `set:html={revision.cuerpo}` sin saneado —agujero VE-05 en la
 ruta de lectura, dado que los ciclos de vida no sanean al escribir—; pasa por `renderRichHtmlForAula`
 como el detalle genérico, y un guard estático exige ahora que toda línea `set:html=` de las páginas
 editoriales cite un saneador.
+
+**Evidencia de render SSR contra el Strapi real (flag encendido):** `/confianza` lista 12 tarjetas
+con `Publicada rev. 1` y enlaces al slug publicado (`terminos`, `accesibilidad`, …);
+`/confianza/terminos` muestra el sello `kh13.digest.v1`; `/nosotros` marca 13 publicadas y una sola
+`En preparación` (INS-13, sin revisión vigente); `/nosotros/origen` y `/nosotros/filosofia` sirven el
+cuerpo publicado con huella de versión, y `/nosotros/manifiesto` —sin publicación— conserva el respaldo
+estático; `/ayuda/actualizar-perfil` muestra `Revisión #N` y su huella; `/sitemap.xml` exporta 215 URLs
+incluidas las editoriales. Con el flag apagado, el cuerpo publicado no aparece en ninguna de esas rutas.
+Suite completa sobre el árbol final: 676 pruebas, 671 pasan, 0 fallan, 5 canceladas por el perfil de
+Chromium ocupado (sin cambio frente a la línea base).
 
 **Límite honesto:** `contexto_json` (pasos, precondiciones, escalamiento de KH-13.2.02) no forma
 parte del esquema actual de `articulo-editorial`; la columna existe en la base pero está vacía en las

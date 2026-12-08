@@ -50,6 +50,14 @@ if (!publicEnabled) {
   }
 }
 
+// Sin contenido que mostrar no se responde 200: la API pública ya devuelve 404 en estos casos y
+// el sitemap enlaza estas URLs. `no_disponible` (flag apagado) conserva 200 con su nota honesta.
+if (error === 'no_encontrado' || error === 'integridad_no_verificable') {
+  Astro.response.status = 404;
+} else if (error === 'error_carga') {
+  Astro.response.status = 503;
+}
+
 // KH-13.2.02 — extraer metadatos estructurados de contexto_json y fuentes_json
 const contexto = (() => {
   try {
