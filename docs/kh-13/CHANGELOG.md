@@ -160,8 +160,8 @@ integración.
 ## Superficie pública con el flag encendido — 2026-12-08
 
 `KH13_EDITORIAL_PUBLIC_ENABLED=true` quedó activo en `/home/ubuntu/negocio/.env` y en el contenedor
-`formacion_app`. Abrir la puerta expuso cinco defectos que con el flag apagado eran invisibles; los
-cinco se corrigieron en este incremento:
+`formacion_app`. Abrir la puerta expuso siete defectos que con el flag apagado eran invisibles; los
+siete se corrigieron en este incremento:
 
 1. **Cuatro páginas leían el flag con `import.meta.env`** (`ayuda/[slug]`, `nosotros`,
    `ayuda/glosario/index`, `sitemap.xml.ts`). Con `output: 'server'` y sin esquema de variables en
@@ -194,15 +194,38 @@ ruta de lectura, dado que los ciclos de vida no sanean al escribir—; pasa por 
 como el detalle genérico, y un guard estático exige ahora que toda línea `set:html=` de las páginas
 editoriales cite un saneador.
 
+6. **Cuatro canónicas de glosario redirigían al índice.** `ayuda/glosario/[slug].astro` solo leía
+   `GLO_ENTRIES`, y 4 de los 35 términos publicados tienen en el núcleo un slug que no existe en el
+   catálogo (`derecho-de-acompanamiento`, `recurso-de-conocimiento`, `reversion-del-pago`,
+   `ruta-de-conocimiento-aplicado`): su URL canónica respondía 302 en producción. MEDIDO antes del fix
+   y 200 después. El detalle prefiere hoy la revisión vigente con sello verificado y el índice enlaza
+   al slug del núcleo; el término de trabajo queda como respaldo para lo aún no publicado. Es el mismo
+   defecto de forma que el n.º 2 y el n.º 4: tres familias servían el catálogo estático como si fuera
+   la fuente, cuando la fuente es el núcleo.
+7. **El sitemap no listaba ninguna política publicada y duplicaba términos.** `sitemap.xml.ts` traía su
+   propio mapa familia→ruta y una llave comparaba la familia contra el literal de la ruta, donde el
+   enum dice `politica` y la URL es `/confianza`: 0 de las 12 políticas publicadas aparecían en
+   `/sitemap.xml`. La causa de fondo es la duplicación del mapa, no el literal, así que el endpoint
+   ahora llama a `canonicalUrl`. Dos defectos más del mismo archivo cerrados de paso: pedía
+   `pageSize: 500` en una sola llamada cuando Strapi lo recorta a 200 sin avisar (patrón VE-08 —hoy son
+   169 publicadas, así que no mordía todavía—) y emitía catálogo estático y núcleo sin deduplicar, con
+   lo que `/ayuda/glosario` figuraba 70 veces para 35 términos. `novedad` queda excluida a propósito: su
+   canónica declarada `/nosotros/novedades/<slug>` no tiene página (decisión provisional, KH-13.6) y 0
+   artículos; enlazarla sería publicar un 404.
+
 **Evidencia de render SSR contra el Strapi real (flag encendido):** `/confianza` lista 12 tarjetas
 con `Publicada rev. 1` y enlaces al slug publicado (`terminos`, `accesibilidad`, …);
 `/confianza/terminos` muestra el sello `kh13.digest.v1`; `/nosotros` marca 13 publicadas y una sola
 `En preparación` (INS-13, sin revisión vigente); `/nosotros/origen` y `/nosotros/filosofia` sirven el
 cuerpo publicado con huella de versión, y `/nosotros/manifiesto` —sin publicación— conserva el respaldo
-estático; `/ayuda/actualizar-perfil` muestra `Revisión #N` y su huella; `/sitemap.xml` exporta 215 URLs
-incluidas las editoriales. Con el flag apagado, el cuerpo publicado no aparece en ninguna de esas rutas.
-Suite completa sobre el árbol final: 676 pruebas, 671 pasan, 0 fallan, 5 canceladas por el perfil de
-Chromium ocupado (sin cambio frente a la línea base).
+estático; `/ayuda/actualizar-perfil` muestra `Revisión #N` y su huella; `/ayuda/glosario` lista los 35
+términos enlazando al slug del núcleo. `/sitemap.xml` exporta 179 URLs, 179 distintas, y un barrido
+sobre las 179 devuelve 200 en todas —antes: 215 con duplicados y cero entradas de `/confianza/<slug>`.
+Con el flag apagado el sitemap vuelve a 58 URLs sin ningún slug editorial, el cuerpo publicado no
+aparece en ninguna de esas rutas y `/confianza/terminos` y `/ayuda/glosario/activo-vital` redirigen.
+Suite completa sobre el árbol final (`f772baa`): 689 pruebas, 682 pasan, 0 fallan, 7 canceladas —todas
+de Playwright, por el perfil de Chromium ocupado en esta máquina compartida; la línea base tenía 5 de la
+misma clase y ningún cancelado nuevo es de este incremento.
 
 **Límite honesto:** las secciones estructuradas de KH-13.2.02 (pasos, precondiciones, escalamiento) no se
 renderizan porque el corpus no las autoría, no por falta de infraestructura. MEDIDO: `contexto_json` está
