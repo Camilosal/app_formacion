@@ -36,9 +36,9 @@ Un curso sobre planificación de corrales avícolas puede incluir lecciones sobr
 
 ## Términos relacionados
 
-- [Guía](/glosario/guia/) (GLO-18)
-- [Plantilla](/glosario/plantilla/) (GLO-19)
-- [Recurso de conocimiento](/glosario/recurso-de-conocimiento/) (GLO-01)
+- [Guía](/ayuda/glosario/guia/) (GLO-18)
+- [Plantilla](/ayuda/glosario/plantilla/) (GLO-19)
+- [Recurso de conocimiento](/ayuda/glosario/recurso-de-conocimiento/) (GLO-01)
 
 ## Nota sobre taxonomía
 

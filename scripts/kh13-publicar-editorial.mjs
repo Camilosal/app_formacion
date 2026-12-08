@@ -14,7 +14,6 @@ import { strapiFetch, strapiFetchOne, strapiCreate, strapiAction } from '../src/
 
 const AUTOR = 'kh13-importador';
 const APROBADOR = 'kh13-publicador';
-const NUMERO = 1;
 
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(name);
@@ -23,14 +22,18 @@ function arg(name, fallback = null) {
 const dryRun = process.argv.includes('--dry-run');
 const fixturesDir = arg('--fixtures', 'docs/kh-13/importacion');
 const limit = Number(arg('--limit', '0'));
+// `--only` acepta una clave o varias separadas por coma. `--numero` existe porque una corrección de
+// cuerpo no puede sobrescribir la revisión vigente: el sello es inmutable y el flujo manda una nueva.
 const only = arg('--only', null);
+const NUMERO = Number(arg('--numero', '1'));
+const clavesOnly = only ? only.split(',').map((c) => c.trim()).filter(Boolean) : null;
 
 const articulos = JSON.parse(fs.readFileSync(`${fixturesDir}/articulos.json`, 'utf8'));
 const revisiones = JSON.parse(fs.readFileSync(`${fixturesDir}/revisiones.json`, 'utf8'));
 const revPorClave = new Map(revisiones.map((r) => [r.clave, r]));
 
 const items = articulos
-  .filter((a) => !only || a.clave === only)
+  .filter((a) => !clavesOnly || clavesOnly.includes(a.clave))
   .slice(0, limit > 0 ? limit : undefined);
 
 console.log(`[kh13-publicar] candidatos=${items.length} dryRun=${dryRun}`);

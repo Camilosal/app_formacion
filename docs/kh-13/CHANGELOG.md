@@ -425,3 +425,48 @@ Cobro en línea encendido en Reservas (`WOMPI_ONLINE_ENABLED=true`) con claves d
 Los dos incrementos que faltan por construir son KH-13.11, gate integral y liberación progresiva (donde
 entran el chequeo periódico de enlaces y la caducidad por pieza), y KH-13.12, asistente de ayuda
 fundamentado.
+
+## Defectos 12 y 13 — enlaces muertos en el corpus e imagen social inexistente — 2026-12-08
+
+**Defecto 12, 26 enlaces a una ruta que no existe.** El primer barrido de enlaces internos midió que 10
+piezas enlazaban el glosario como `](/glosario/<slug>)`, forma que el taxónomo no sirve: la canónica es
+`/ayuda/glosario/<slug>`. Doce destinos respondían 404 dentro de contenido publicado y vigente. Se
+reescribieron los 26 enlaces, se regeneraron los fixtures y se publicaron revisiones nuevas: el cuerpo entra
+en el sello y la revisión vigente es inmutable, así que las 10 piezas quedaron en revisión 3 y `AY-45` en
+revisión 2; las anteriores siguen archivadas. El núcleo queda con 169 vigentes (158 en rev 1, 1 en rev 2,
+10 en rev 3).
+
+Dos hallazgos del camino, ninguno de contenido:
+
+- `scripts/kh13-editorial-md-a-fixtures.mjs` derivaba `fuentes_json` con una expresión de un solo segmento
+  de ruta. Al cambiar la forma del enlace, 16 relaciones del glosario desaparecían sin ningún error: la
+  trazabilidad se perdía en silencio. Corregida, y la regresión queda fijada en
+  [`tests/kh13-enlaces-internos.test.mjs`](../tests/kh13-enlaces-internos.test.mjs), que verifica cada
+  enlace editorial del corpus contra `canonicalUrl`, prohíbe la forma jubilada y no deja bajar el recuento
+  de relaciones.
+- `AY-45` tenía un `resumen` en el corpus que nunca se publicó: `sello_reproducible` fallaba en cuanto los
+  fixtures se regeneran desde el markdown. Antes pasaba porque el attest comparaba contra un fixture viejo.
+  El attest por pieza destapó la deriva; se publicó su revisión 2 y volvió a 0 FALLA (119 PASS íntegro,
+  50 PARCIAL).
+
+**Defecto 13, `og:image` con 404.** `PortalLayout` declara `/images/og-default.webp` y el archivo no existía
+en `public/images/`: ninguna página compartida llevaba imagen. Se generó el activo (1200×630 WEBP) desde los
+tokens de marca y el favicon con [`scripts/kh13-og-imagen.mjs`](../scripts/kh13-og-imagen.mjs), y se copió al
+`dist/client` del contenedor en marcha; la guarda de fuente exige que el archivo exista y que el layout lo
+declare.
+
+**Herramienta nueva y su motivo.** [`scripts/kh13-barrido-enlaces.sh`](../scripts/kh13-barrido-enlaces.sh)
+recorre los 177 `<loc>` del sitemap, extrae los href realmente servidos (relativos y absolutos) y pide cada
+destino interno una vez, en serie por el `limit_req` de nginx. Muerto es 4xx o 5xx; un `301` es ruta jubilada
+y un `302` es salida declarada, y ambos se listan con su destino. El barrido de cierre está en
+[`evidencias/kh13-barrido-enlaces-20261208.log.txt`](evidencias/kh13-barrido-enlaces-20261208.log.txt). El
+chequeo periódico de enlaces que corresponde a KH-13.11 ya tiene instrumento; falta programarlo.
+
+**Higiene de credenciales.** La publicación usó un token de Strapi de una hora de vida con los siete ámbitos
+exactos del flujo, creado por API de administración y revocado al terminar. Se revocó además
+`kh13-editorial-publicacion`, permanente y sin uso desde las 12:23Z, cuyo secreto no está en ningún archivo
+del proyecto. En la base quedan solo `formacion-prod-bff-granular` y `Read Only`. La fotografía del núcleo
+que alimenta el attest se refresca con
+[`scripts/kh13-attest-fotografia-nucleo.mjs`](../scripts/kh13-attest-fotografia-nucleo.mjs) (solo lectura,
+filtrando la revisión vigente) y el log de evidencias se regenera con `--informe`, en vez de armarse a mano.
+

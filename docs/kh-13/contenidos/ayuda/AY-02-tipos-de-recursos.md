@@ -66,4 +66,4 @@ Consulta [Recursos gratuitos y de pago](/ayuda/recursos-gratuitos-y-de-pago/) pa
 ## Enlaces relacionados
 
 - [Metodología y tipos de recursos](/nosotros/metodologia/) (INS-05)
-- Glosario: [Curso](/glosario/curso/), [Guía](/glosario/guia/), [Plantilla](/glosario/plantilla/)
+- Glosario: [Curso](/ayuda/glosario/curso/), [Guía](/ayuda/glosario/guia/), [Plantilla](/ayuda/glosario/plantilla/)

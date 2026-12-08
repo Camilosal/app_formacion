@@ -35,8 +35,8 @@ Un beneficiario compra un curso. El sistema genera una concesión que le otorga 
 
 ## Términos relacionados
 
-- [Licencia](/glosario/licencia/) (GLO-03)
-- [Oferta comercial](/glosario/oferta-comercial/) (GLO-05)
+- [Licencia](/ayuda/glosario/licencia/) (GLO-03)
+- [Oferta comercial](/ayuda/glosario/oferta-comercial/) (GLO-05)
 
 ## Fuente
 

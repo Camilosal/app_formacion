@@ -94,14 +94,25 @@ function extraerResumen(body, titulo = '') {
 }
 
 // referencias cruzadas del cuerpo -> trazabilidad en fuentes_json
+// Se reconocen la ruta directa `/<familia>/<slug>` y la canónica anidada del glosario
+// `/ayuda/glosario/<slug>`: tras el defecto 12 los enlaces del corpus usan esa forma, y una
+// expresión que solo aceptaba un segmento perdía la relación sin avisar.
+const RUTA_REFERENCIA = /\[([^\]]+)\]\(\/((?:ayuda\/glosario|(?:ayuda|confianza|nosotros|glosario))\/[a-z0-9-]+)\/?\)/g;
+function familiaYSlug(ruta) {
+  const partes = ruta.split('/');
+  if (partes[0] === 'ayuda' && partes[1] === 'glosario') return ['glosario', partes[2]];
+  if (partes[0] === 'nosotros') return ['institucional', partes[1]];
+  return [partes[0], partes[1]];
+}
 function extraerReferencias(body) {
   const refs = new Map();
-  const re = /\[([^\]]+)\]\(\/(ayuda|glosario|confianza|nosotros)\/([^)/]+)\/?\)/g;
   let m;
-  while ((m = re.exec(body)) !== null) {
-    const familia = m[2] === 'nosotros' ? 'institucional' : m[2];
-    const key = `${familia}/${m[3]}`;
-    if (!refs.has(key)) refs.set(key, { familia, slug: m[3], etiqueta: m[1] });
+  RUTA_REFERENCIA.lastIndex = 0;
+  while ((m = RUTA_REFERENCIA.exec(body)) !== null) {
+    const [familia, slug] = familiaYSlug(m[2]);
+    if (!familia || !slug) continue;
+    const key = `${familia}/${slug}`;
+    if (!refs.has(key)) refs.set(key, { familia, slug, etiqueta: m[1] });
   }
   return [...refs.values()];
 }

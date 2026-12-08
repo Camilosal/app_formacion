@@ -34,9 +34,9 @@ Una persona que comprende los criterios de manejo avícola (conocimiento adquiri
 
 ## Términos relacionados
 
-- [Conocimiento adquirido](/glosario/conocimiento-adquirido/) (GLO-09)
-- [Proyecto](/glosario/proyecto/) (GLO-11)
-- [Evidencia](/glosario/evidencia/) (GLO-13)
+- [Conocimiento adquirido](/ayuda/glosario/conocimiento-adquirido/) (GLO-09)
+- [Proyecto](/ayuda/glosario/proyecto/) (GLO-11)
+- [Evidencia](/ayuda/glosario/evidencia/) (GLO-13)
 
 ## Fuente
 

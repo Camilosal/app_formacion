@@ -39,9 +39,9 @@ Una guía sobre cómo elegir el sistema de riego adecuado para un huerto familia
 
 ## Términos relacionados
 
-- [Curso](/glosario/curso/) (GLO-17)
-- [Plantilla](/glosario/plantilla/) (GLO-19)
-- [Recurso de conocimiento](/glosario/recurso-de-conocimiento/) (GLO-01)
+- [Curso](/ayuda/glosario/curso/) (GLO-17)
+- [Plantilla](/ayuda/glosario/plantilla/) (GLO-19)
+- [Recurso de conocimiento](/ayuda/glosario/recurso-de-conocimiento/) (GLO-01)
 
 ## Fuente
 

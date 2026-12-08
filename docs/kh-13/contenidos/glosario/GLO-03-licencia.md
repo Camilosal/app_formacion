@@ -45,9 +45,9 @@ Un beneficiario adquiere una plantilla con licencia personal. Puede usarla para 
 
 ## Términos relacionados
 
-- [Versión](/glosario/version/) (GLO-02)
-- [Concesión de acceso](/glosario/concesion-acceso/) (GLO-04)
-- [Oferta comercial](/glosario/oferta-comercial/) (GLO-05)
+- [Versión](/ayuda/glosario/version/) (GLO-02)
+- [Concesión de acceso](/ayuda/glosario/concesion-acceso/) (GLO-04)
+- [Oferta comercial](/ayuda/glosario/oferta-comercial/) (GLO-05)
 
 ## Fuente
 

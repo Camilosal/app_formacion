@@ -35,8 +35,8 @@ Una guía sobre planificación de corrales avícolas se publicó en versión 1.0
 
 ## Términos relacionados
 
-- [Licencia](/glosario/licencia/) (GLO-03)
-- [Concesión de acceso](/glosario/concesion-acceso/) (GLO-04)
+- [Licencia](/ayuda/glosario/licencia/) (GLO-03)
+- [Concesión de acceso](/ayuda/glosario/concesion-acceso/) (GLO-04)
 
 ## Fuente
 

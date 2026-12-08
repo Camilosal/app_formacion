@@ -9,14 +9,19 @@
 // del acta sino una propiedad verificable del repositorio.
 //
 // El estado del núcleo (estado, vigencia, sello almacenado, autor/aprobador) entra como DATO, no como
-// inferencia, desde `docs/kh-13/attest/nucleo.json`. Se refresca en solo-lectura con:
+// inferencia, desde `docs/kh-13/attest/nucleo.json`. Se refresca en solo-lectura con
+// `scripts/kh13-attest-fotografia-nucleo.mjs`, que corre esta consulta y escribe el archivo:
 //
 //   docker exec sostenibilidad_db psql -U admin -d formacion -At -F'\t' -c \
 //     "select a.clave, a.familia, a.slug, a.idioma, a.estado_documento, r.numero, r.estado,
 //             r.es_vigente::int, coalesce(r.digest,'~vacio'), coalesce(r.autor,'~null'),
 //             coalesce(r.aprobador,'~null')
 //      from revisiones_articulo r join articulos_editoriales a on a.document_id = r.articulo_document_id
+//      where r.es_vigente = true
 //      order by a.clave"
+//
+// El filtro de vigencia no es opcional: desde el defecto 12 el núcleo conserva revisiones archivadas, y una
+// fotografía sin él devuelve dos filas por pieza. `LEER_NUCLEO` lo prohíbe y falla del lado correcto.
 //
 // y sus columnas se mapean abajo en `LEER_NUCLEO`. La regla `sello_reproducible` recalcula el digest con
 // `sellarRevision` sobre el fixture y lo compara con el almacenado: si el contenido publicado divergiera
@@ -555,7 +560,43 @@ if (esMain) {
   }
   const attest = construirAttest();
   const texto = serializar(attest);
-  if (process.argv.includes('--stdout')) {
+  if (process.argv.includes('--informe')) {
+    // Cuerpo del log de evidencias: se imprime aquí para que el registro sea regenerable y no armado a mano.
+    const { piezas, resumen } = attest;
+    const reglas = Object.keys(piezas[0].reglas).sort();
+    const nombre = (r) => r.padEnd(Math.max(...reglas.map((x) => x.length)) + 1);
+    const n = (v) => String(v || 0).padStart(7);
+    console.log(`\n== Reglas ==\n${nombre('regla')}${n('PASS')}${n('PARCIAL')}${n('FALLA')}${n('NA')}`);
+    for (const r of reglas) {
+      const c = resumen.por_regla[r] || {};
+      console.log(nombre(r) + n(c.PASS) + n(c.PARCIAL) + n(c.FALLA) + n(c.NA));
+    }
+    const cuentaPor = (campo) => JSON.stringify(piezas.reduce((m, p) => {
+      const k = String(p[campo] ?? 'sin_dato');
+      m[k] = (m[k] || 0) + 1;
+      return m;
+    }, {}));
+    console.log('\n== Estado agregado ==');
+    console.log(cuentaPor('estado_attest'));
+    console.log('familias', cuentaPor('familia'));
+    console.log('lotes', cuentaPor('lote'));
+    console.log(`estado corpus ${cuentaPor('estado_corpus')} | estado núcleo ${JSON.stringify(resumen.por_estado_nucleo)}`);
+    console.log('revisiones vigentes', JSON.stringify(piezas.reduce((m, p) => {
+      const k = `rev ${p.nucleo?.numero ?? 'sin fila'}`;
+      m[k] = (m[k] || 0) + 1;
+      return m;
+    }, {})));
+    console.log('origen de fuentes', cuentaPor('origen_fuentes'));
+    console.log('\n== Reconciliación con la matriz ==');
+    console.log('piezas sin fila en matriz:', JSON.stringify(resumen.reconciliacion_inventario.piezas_sin_fila_en_matriz));
+    console.log('declaradas en matriz sin pieza:', JSON.stringify(resumen.reconciliacion_inventario.solo_en_matriz));
+    const fallan = piezas.filter((p) => p.estado_attest === 'FALLA').map((p) => p.clave);
+    console.log('\n== Piezas FALLA ==');
+    console.log(fallan.length ? fallan.join(', ') : '(ninguna): las 169 piezas pasan las reglas duras');
+    const soloMatriz = piezas.filter((p) => p.origen_fuentes === 'matriz').map((p) => p.clave);
+    console.log(`\n== Piezas con fuentes solo en la matriz (${soloMatriz.length}) ==`);
+    console.log(soloMatriz.join(', '));
+  } else if (process.argv.includes('--stdout')) {
     process.stdout.write(texto);
   } else if (process.argv.includes('--check')) {
     const actual = fs.existsSync(ARCHIVO_ATTEST) ? fs.readFileSync(ARCHIVO_ATTEST, 'utf8') : '';

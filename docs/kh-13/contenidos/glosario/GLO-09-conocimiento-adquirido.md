@@ -34,8 +34,8 @@ Una persona descarga una guía sobre planificación de corrales avícolas. Hasta
 
 ## Términos relacionados
 
-- [Conocimiento aplicado](/glosario/conocimiento-aplicado/) (GLO-10)
-- [Recurso de conocimiento](/glosario/recurso-de-conocimiento/) (GLO-01)
+- [Conocimiento aplicado](/ayuda/glosario/conocimiento-aplicado/) (GLO-10)
+- [Recurso de conocimiento](/ayuda/glosario/recurso-de-conocimiento/) (GLO-01)
 
 ## Fuente
 
