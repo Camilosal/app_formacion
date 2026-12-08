@@ -176,7 +176,11 @@ function arrancarPg() {
   const inicio = Date.now();
   let listo = false;
   while (Date.now() - inicio < 60_000 && !listo) {
-    listo = docker(['exec', C_PG, 'pg_isready', '-U', 'postgres', '-q'], { tolerarFallo: true }).ok;
+    // `pg_isready` dice «accepting connections» también mientras el inicializador deja la ventana
+    // abierta (medido: la primera consulta de la fase B caía con el socket aún inexistente). Se
+    // espera a que una consulta real responda, no a que el puerto exista.
+    listo = docker(['exec', C_PG, 'psql', '-U', 'postgres', '-d', 'postgres', '-Atc', 'select 1'],
+      { tolerarFallo: true }).ok;
     if (!listo) execFileSync('sleep', ['0.5']);
   }
   afirmar(listo, 'el clúster no aceptó conexiones en 60 s');
@@ -520,7 +524,9 @@ console.log('SONDA' + JSON.stringify({ salud, total: lista?.meta?.pagination?.to
 }
 
 function limpiar() {
-  for (const nombre of [C_STRAPI, C_PG]) docker(['rm', '-f', nombre], { tolerarFallo: true, timeout: 30_000 });
+  // LAB_KEEP=1 existe precisamente para poder sondear con el CMS en pie: si también se borran los
+  // contenedores, la bandera solo salvaba el directorio y cualquier sondeo posterior fallaba.
+  if (!CONSERVAR) for (const nombre of [C_STRAPI, C_PG]) docker(['rm', '-f', nombre], { tolerarFallo: true, timeout: 30_000 });
   if (!CONSERVAR) fs.rmSync(LAB_DIR, { recursive: true, force: true });
 }
 
