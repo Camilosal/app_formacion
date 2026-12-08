@@ -2,6 +2,7 @@
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../lib/auth';
+import { tituloDePagina } from '../../lib/marca-producto.mjs';
 
 const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
 if (await validateAdminSession(token)) {
@@ -9,7 +10,7 @@ if (await validateAdminSession(token)) {
 }
 ---
 
-<PortalLayout title="Ingreso Operación · Formación Hub" activeNav="operacion">
+<PortalLayout title={tituloDePagina("Ingreso Operación")} activeNav="operacion">
   <Container as="section" class="py-10">
     <div class="ui-card p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
       <div class="space-y-3">

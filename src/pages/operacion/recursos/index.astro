@@ -17,6 +17,7 @@ import {
   translateReadinessToChecklist,
 } from '../../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
+import { nombreDeMarca } from '../../../lib/marca-producto.mjs';
 
 const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
 if (!session) {
@@ -127,7 +128,7 @@ for (const rec of recursosRaw) {
     bucket,
     tipoLabel: HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso || 'Recurso',
     modalidadLabel: HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega || '-',
-    marcaNombre: rec.marca?.nombre || rec.marca?.slug || 'Formación Hub',
+    marcaNombre: nombreDeMarca(rec.marca),
     estadoKey,
     estadoLabel: HUMAN_EDITORIAL_STATE_LABELS[estadoKey] || estadoKey,
     estadoTone,
@@ -154,7 +155,7 @@ for (const prog of programasRaw) {
     bucket: 'cursos',
     tipoLabel: 'Curso / programa',
     modalidadLabel: HUMAN_MODALITY_LABELS[prog.modalidad] || prog.modalidad || 'En línea',
-    marcaNombre: prog.marca?.nombre || prog.marca?.slug || 'Formación Hub',
+    marcaNombre: nombreDeMarca(prog.marca),
     estadoKey,
     estadoLabel: estadoKey === 'publicado' ? 'Publicado' : 'Borrador',
     estadoTone: estadoKey === 'publicado' ? 'success' : 'neutral',

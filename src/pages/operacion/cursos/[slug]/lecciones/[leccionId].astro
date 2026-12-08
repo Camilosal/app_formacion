@@ -16,6 +16,7 @@ import {
 import { FIELD_HELP } from '../../../../../lib/operacion-help.mjs';
 import { strapiFetch, strapiFetchOne } from '../../../../../lib/strapi';
 import { resolveBrandTheme } from '../../../../../lib/tema-marca';
+import { NOMBRE_PRODUCTO } from '../../../../../lib/marca-producto.mjs';
 
 const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
 if (!(await validateAdminSession(token))) {
@@ -88,7 +89,7 @@ const serializedPayload = JSON.stringify({
 <PortalLayout
   title={`Estructurar lección: ${leccion.titulo} · ${programa.titulo}`}
   theme={theme}
-  brandName={programa.marca?.nombre || 'Formación Hub'}
+  brandName={programa.marca?.nombre || NOMBRE_PRODUCTO}
   activeNav="operacion"
   loadKatex={true}
 >

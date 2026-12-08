@@ -55,6 +55,7 @@ import {
   translateReadinessToChecklist,
 } from '../../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
+import { NOMBRE_PRODUCTO } from '../../../lib/marca-producto.mjs';
 
 const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
 if (!session) {
@@ -244,7 +245,7 @@ const STEPS = [
           </StatusBadge>
         </div>
         <p class="text-xs text-[var(--color-text-muted)] mt-1">
-          {HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso} · {HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega} · {rec.marca?.nombre || 'Formación Hub'}
+          {HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso} · {HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega} · {rec.marca?.nombre || NOMBRE_PRODUCTO}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">

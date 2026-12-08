@@ -614,3 +614,9 @@ verificado con `git diff --name-only main..kh13-1-r1-endurecimiento`): KH-14.2 n
   tokens distintos; la migración a primitivas del IDS se hace por épica y por consumidor real.
 - D-14-04 (KH-14): `--shadow-lg` estaba referenciado en 4 componentes y nunca declarado; declarado
   en la capa de tokens.
+- D-14-05 (HU-02-02, pendiente de lanzamiento): Fraunces/Manrope están declaradas primero en la pila
+  tipográfica con reserva del sistema, pero no hay `@font-face` ni archivos de fuente: la licencia OFL
+  y el presupuesto LCP del webfont autohospedado no están resueltos. La guarda
+  `tests/marca-producto-unificada.test.mjs` bloquea que se carguen desde un tercero mientras tanto.
+- D-14-06 (HU-02-02, fuera de alcance deliberado): `src/lib/correo.ts` sigue firmando "Formación Hub
+  Iwagé". Se unifica con la recuperación del correo de bienvenida, no en este ciclo.

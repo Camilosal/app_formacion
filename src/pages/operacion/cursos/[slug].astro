@@ -14,6 +14,7 @@ import { normalizeReglasCertificado } from '../../../lib/cursos-studio-core.mjs'
 import { resolveReservasRecursoSlug } from '../../../lib/reservas-sync';
 import { strapiFetch } from '../../../lib/strapi';
 import { resolveBrandTheme, resolveProgramaCategoria } from '../../../lib/tema-marca';
+import { NOMBRE_PRODUCTO } from '../../../lib/marca-producto.mjs';
 
 const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
 if (!(await validateAdminSession(token))) {
@@ -237,7 +238,7 @@ const gradebook = buildGradebookRows({
 <PortalLayout
   title={`Estudio: ${programa.titulo} · Operación`}
   theme={theme}
-  brandName={programa.marca?.nombre || 'Formación Hub'}
+  brandName={programa.marca?.nombre || NOMBRE_PRODUCTO}
   activeNav="operacion"
 >
   <Container class="py-8 space-y-6">

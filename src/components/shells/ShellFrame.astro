@@ -1,7 +1,8 @@
 ---
 import OperacionSidebar from '../OperacionSidebar.astro';
-interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; }
-const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav } = Astro.props;
+import { DESCRIPTOR_PRODUCTO, LEMA, NOMBRE_PRODUCTO } from '../../lib/marca-producto.mjs';
+interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; brandName?: string; }
+const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav, brandName = NOMBRE_PRODUCTO } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
 const headerLinks = shell === 'operations'
   ? navigation.groups.filter((g) => !g.collapsed && g.id !== 'curso-actual').flatMap((g) => g.items).slice(0, 5)
@@ -15,8 +16,8 @@ const isApp = shell === 'operations' || shell === 'learning';
     <div class="flex min-w-0 items-center gap-2">
       {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-sidebar" aria-label="Abrir menú operativo" class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border)]" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
       <a href="/" class="flex min-h-11 min-w-0 items-center gap-2 font-semibold tracking-tight">
-        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand)] font-bold text-[var(--color-on-brand)]" aria-hidden="true">F</span>
-        <span class="truncate">Formación <span class="hidden font-normal text-[var(--color-text-muted)] sm:inline">Hub</span></span>
+        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand)] font-bold text-[var(--color-on-brand)]" aria-hidden="true">{brandName.trim().charAt(0).toUpperCase()}</span>
+        <span class="truncate">{brandName}</span>
       </a>
       {shell === 'operations' && <span class="hidden rounded-full bg-[var(--color-surface-muted)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)] sm:inline">Operación</span>}
     </div>
@@ -43,7 +44,7 @@ const isApp = shell === 'operations' || shell === 'learning';
 </div>
 {shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-16 border-t border-[var(--color-border)] bg-[var(--color-surface-raised)]">
   <div class="ui-container flex flex-col justify-between gap-5 py-8 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center">
-    <div><p class="font-semibold text-[var(--color-text)]">Conocimiento abierto, aplicación real.</p><p class="mt-1">Ecosistema Iwagé · Formación para campo, taller y territorio.</p></div>
+    <div><p class="font-semibold text-[var(--color-text)]">{LEMA}</p><p class="mt-1">{NOMBRE_PRODUCTO} · {DESCRIPTOR_PRODUCTO} · Ecosistema Iwagé</p></div>
     <nav class="flex flex-wrap gap-1" aria-label="Enlaces del pie"><a href="/explorar" class="inline-flex min-h-11 items-center px-2 hover:underline">Explorar</a><a href="/portafolio" class="inline-flex min-h-11 items-center px-2 hover:underline">Portafolio</a><a href="/comunidad" class="inline-flex min-h-11 items-center px-2 hover:underline">Comunidad</a>{links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="inline-flex min-h-11 items-center px-2 hover:underline">Mi aprendizaje</a>}</nav>
   </div>
 </footer>}

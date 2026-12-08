@@ -9,6 +9,7 @@ import OperationsShell from './shells/OperationsShell.astro';
 import AuthShell from './shells/AuthShell.astro';
 import InlineHelp from './InlineHelp.astro';
 import { buildNavigation } from '../lib/ui-navigation.mjs';
+import { DESCRIPCION_PORTAL, NOMBRE_PRODUCTO, TITULO_PORTAL } from '../lib/marca-producto.mjs';
 
 interface Props {
   title?: string;
@@ -19,10 +20,10 @@ interface Props {
   loadKatex?: boolean;
 }
 const {
-  title = 'Formación Hub Iwagé — Cursos, Talleres y Rutas Aplicadas',
-  description = 'Portal centralizador de formación del Hub: talleres presenciales, rutas de campo IwaGranja, carpintería consciente y guías técnicas.',
+  title = TITULO_PORTAL,
+  description = DESCRIPCION_PORTAL,
   theme = DEFAULT_HUB_THEME,
-  brandName = 'Formación Hub',
+  brandName = NOMBRE_PRODUCTO,
   activeNav = 'explorar',
   loadKatex = false,
 } = Astro.props;

@@ -25,6 +25,7 @@ import { loadPersonalLibraryByIdentity } from '../../lib/mi-biblioteca-loader';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { strapiFetch } from '../../lib/strapi';
 import { resolveBrandTheme } from '../../lib/tema-marca';
+import { NOMBRE_PRODUCTO } from '../../lib/marca-producto.mjs';
 
 // Se evalua sobre el slug solicitado y antes de resolver el alias interno: si se resolviera
 // primero, /p/biocorral cairia en la clave legacy y reenviaria a si mismo.
@@ -195,7 +196,7 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
   }
   description={recurso?.resumen || ''}
   theme={theme}
-  brandName={recurso?.marca?.nombre || 'Formación Hub'}
+  brandName={recurso?.marca?.nombre || NOMBRE_PRODUCTO}
   activeNav="explorar"
 >
   {loadError ? (

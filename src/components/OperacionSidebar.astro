@@ -1,5 +1,6 @@
 ---
 import { helpAttrs } from '../lib/operacion-help.mjs';
+import { NOMBRE_PRODUCTO } from '../lib/marca-producto.mjs';
 
 interface Props {
   currentPath: string;
@@ -28,7 +29,7 @@ const logoutTarget = navigation?.sessionSource === 'portal_specialist' ? '/mi-ap
       <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
         {isSpecialistOnly ? 'Espacio de especialista' : 'Studio de creación'}
       </p>
-      <p class="truncate text-sm font-semibold">{activeCursoSlug ? `Curso · ${activeCursoSlug}` : (isSpecialistOnly ? 'Mis acompañamientos' : 'Formación Hub')}</p>
+      <p class="truncate text-sm font-semibold">{activeCursoSlug ? `Curso · ${activeCursoSlug}` : (isSpecialistOnly ? 'Mis acompañamientos' : NOMBRE_PRODUCTO)}</p>
       {operatorName && <p class="truncate text-xs text-[var(--color-text-muted)]">{operatorName}</p>}
     </div>
     <div class="flex items-center gap-1 shrink-0">

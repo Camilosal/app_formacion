@@ -1,4 +1,5 @@
 import { sanitizePublicAlias } from './kh-comunidad-core.mjs';
+import { NOMBRE_PRODUCTO } from './marca-producto.mjs';
 
 export const COMUNIDAD_TABS = ['encuentros', 'clinica', 'directorio'];
 
@@ -100,7 +101,7 @@ export function projectEncuentroCard(
     horarioTexto: edicion.horario_texto || '',
     ubicacion: edicion.ubicacion_o_url || '',
     instructorNombre: edicion.instructor_nombre || '',
-    marcaNombre: edicion.programa?.marca?.nombre || edicion.recurso?.marca?.nombre || 'Formación Hub',
+    marcaNombre: edicion.programa?.marca?.nombre || edicion.recurso?.marca?.nombre || NOMBRE_PRODUCTO,
     recursoSlug,
     cupoMaximo: cupoMaximo > 0 ? cupoMaximo : null,
     cuposDisponibles,
