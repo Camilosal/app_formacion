@@ -651,7 +651,8 @@ preservando las otras 12 columnas. Ahora ambas fuentes coinciden; ante conflicto
 | HU-13-02 | I4 | **Corregida** | Versión del recurso en caso detallado |
 | **HU-14-01** | Transversal | **Parcial** | Ver abajo |
 | **HU-14-02** | Transversal | **Implementada (laboratorio)** | Lab CWV LCP/CLS/INP + red lenta y guardas offline/no-PWA; RUM diferido (ver abajo) |
-| HU-15-01 / 02 / 03 | I5 | No iniciadas | Dependencias con brechas |
+| **HU-15-01** | I5 | **En implementación (matriz + guardas)** | Matriz V01–V18 atribuible + guardia antifabricación; suite verde (708); residuales manuales → G014-4 Condicional (ver abajo) |
+| HU-15-02 / 03 | I5 | No iniciadas | Dependencias con brechas; HU-15-02 depende de HU-15-01 |
 
 ### HU-07-01 — Centro de ayuda y orientación contextual: en implementación
 
@@ -748,6 +749,53 @@ estas pruebas; el número real y auditable es el de la corrida anterior.
   brecha transversal pendiente queda en la revisión manual de HU-14-01, que debe completarse o excluirse
   formalmente antes de cerrar I5.
 
+### HU-15-01 — Validación integral y cobertura final: en implementación (matriz + guardas automatizadas)
+
+Criterio: todos los escenarios aplicables con evidencia atribuible; V17/V18 parcial y exclusiones explícitas;
+sin fallos críticos; pruebas de usuarios y auditoría WCAG. Esta historia no añade funciones de producto: es la
+**puerta de validación** (gate G014-4 «regresión integral aplicable, seguridad, accesibilidad manual+automatizada,
+rendimiento; sin críticos»). Su entregable honesto es una matriz de evidencia reproducible y un contrato que
+impide fabricar conformidad, no más código de la app.
+
+Qué se construyó en esta iteración (sin subsistema nuevo, sin desplegar producción ni tocar staging):
+
+- `docs/kh-14 Interfaz UX/kh-14.2/evidencias/i5/matriz-validacion.csv` — matriz V01–V18 con las seis columnas del
+  contrato de evidencia de PM-06 (escenario, HU, capa automatizada, parte manual, estado, exclusión/NA). Estado
+  resultante: **10 PASS + 8 PARCIAL = 18** escenarios. Ninguno se marca PASS si tiene componente manual o
+  diferido; eso queda como PARCIAL con la exclusión escrita (p. ej. V17/V18 → motor persistido K11 excluido por
+  DEC-EXP; V11 → RUM en campo diferido por ADR; V10 → «no declarar AA solo por axe»).
+- `tests/hu15-01-cobertura-validacion.test.mjs` — **8 guardas deterministas** que auditan la matriz contra el
+  filesystem real (corren siempre, sin app ni navegador): los 18 V están presentes y sin duplicados; estados solo
+  del vocabulario normativo (PASS/PARCIAL/NOT_RUN/NA); ningún escenario con parte manual puede ser PASS; toda capa
+  citada existe en `tests/`; V06 (bloqueante) queda cubierto; V17/V18 conservan la exclusión K11 y no son PASS;
+  V10/V11 no se inflan a PASS. Se verificó su poder destructivo: al pintar V01=PASS con parte manual, la guarda 3
+  falla; al citar un archivo inexistente o romper el ancho, el módulo falla en cascada (fail-closed).
+- `docs/kh-14 Interfaz UX/kh-14.2/evidencias/i5/scripts/gen-evidencias-i5.sh` — regenera build + suite completa
+  **en serie** y archiva logs fechados con procedencia (SHA, comando, entorno, conteos) e índice SHA-256, mismo
+  idioma que `evidencias/i0.5/scripts/gen-evidencias-i05.sh`.
+
+Evidencia de esta corrida (reproducible con el script): `npm run build` → **exit 0** (solo avisos de
+deprecación de vite, preexistentes). `node --test --test-concurrency=1 tests/*.test.mjs` → **708 pruebas, 0
+fallos, 0 omitidas, 35 suites** (~286 s; Node v22.23.4, nproc 4). Los casos de HU-14-02 (84–88) y HU-15-01
+(89–96) pasan. SHA de referencia al capturar `fafac265`; el árbol de trabajo llevaba además cambios KH-13 de una
+sesión paralela (no forman parte de este commit), por eso el conteo (708) difiere del verde previo (690 en
+`5218406`).
+
+**Residual que bloquea el PASS completo de G014-4 (NO es NOT_RUN disfrazado de verde):** la propia aceptación
+pide «pruebas de usuarios y auditoría WCAG», que son inherentemente humanas y no automatizables aquí:
+
+- Prueba moderada con usuario (V01, V07) — requiere sesión con participante real; sin ella, PARCIAL.
+- Auditoría WCAG con lector de pantalla, teclado, zoom y reflow a 320 px (V10) — axe y contraste sí están
+  automatizados; la revisión manual por incremento sigue pendiente (PM-06 lo exige explícitamente).
+- Regresión en vivo sobre staging con Wompi sandbox (V09, V16) — los contratos corren en el laboratorio; el flujo
+  real no se ejecuta sin entorno de staging ni cuenta de prueba (mandato: no producción, no transacción real).
+- RUM p75 en campo (V11) y motor persistido de experimentación K11 (V17/V18) — diferidos por ADR/DEC-EXP.
+
+Decisión del gate: **G014-4 = CONDICIONAL** (regresión automatizada integral verde + matriz atribuible blindada;
+los tramos manuales quedan como acción explícita del responsable QA+Técnica antes del release, no como PASS). El
+cierre total de HU-15-01 exige que el promotor ejecute (o excluya formalmente con justificación) los cuatro
+residuales; hasta entonces la historia queda **en implementación**, coherente con «NOT_RUN y NA no son PASS».
+
 ### Correcciones aplicadas en esta reconciliación
 
 - **HU-11-01** — `aula/[programa]/[leccion].astro` ahora muestra origen y visibilidad de la entrega junto a la confirmación, con enlace de gestión a `/mi-aprendizaje/proyectos`. Se añadió `ENTREGA_ORIGEN_LABELS` y se reutiliza `ENTREGA_PRIVACY_LABELS` de `kh-portfolio-core.mjs`.
@@ -761,3 +809,14 @@ estas pruebas; el número real y auditable es el de la corrida anterior.
   autorizado»); las otras 12 columnas quedaron intactas.
 
 Suite tras todos los cambios: 452/452 sin fallos. Build sin errores.
+
+### Iteración 2026-12-08 — HU-14-02 (laboratorio) y HU-15-01 (validación integral)
+
+- **HU-14-02** → Implementada (laboratorio): lab CWV LCP/CLS/INP + red lenta y guardas offline/no-PWA
+  (`tests/hu14-02-*.test.mjs`); commit `5218406`; RUM en campo diferido por el ADR.
+- **HU-15-01** → En implementación: matriz V01–V18 atribuible (`evidencias/i5/matriz-validacion.csv`) + guardia
+  antifabricación (`tests/hu15-01-cobertura-validacion.test.mjs`); gate **G014-4 Condicional** (verde automatizado;
+  pruebas con usuario, auditoría WCAG manual, staging live y RUM quedan NOT_RUN explícito).
+- Suite actual tras estos tests: **708 pruebas · 0 fallos · 0 omitidas** (serie, `fafac265`); build exit 0. La
+  cifra «452/452» de la sección anterior queda como procedencia de su propia iteración; el número auditable hoy es
+  el de `evidencias/i5/regresion-2026-12-08.txt`.

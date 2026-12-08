@@ -120,3 +120,19 @@ que apunta a rutas de este host.
   ambas requieren instrucción expresa porque reescriben o borran trabajo publicado.
 - **Producción:** no desplegada. Strapi de producción solo recibió `GET`; la única escritura es el
   índice de P6, controlada y reversible, con su evidencia.
+
+## 8. Franja I5 — HU-15-01 validación integral y cobertura final (2026-12-08)
+
+| Historia | Estado | Fecha | Base / rama | Evidencia | Limitación registrada |
+|---|---|---|---|---|---|
+| HU-15-01 Validación integral y cobertura final | **En implementación — matriz + guardas automatizadas; gate G014-4 Condicional** | 2026-12-08 | `main` (HEAD al capturar `fafac265`; HU-14-02 cerrado en `5218406`) | `evidencias/i5/matriz-validacion.csv` (V01–V18 · 10 PASS + 8 PARCIAL); `tests/hu15-01-cobertura-validacion.test.mjs` (8 guardas antifabricación); `evidencias/i5/regresion-2026-12-08.txt` (708 pruebas · 0 fallos · 0 omitidas) y `build-2026-12-08.txt` (exit 0); `evidencias/i5/README.md` (índice SHA-256) | No se añade código de producto ni subsistema (mandato I1→I5). Quedan **NOT_RUN explícitos** por ser inherentemente humanos y no sustituibles en laboratorio: prueba con usuario (V01/V07), auditoría WCAG con lector/teclado/zoom/reflow (V10), regresión en vivo staging/Wompi (V09/V16), RUM p75 en campo (V11) y motor persistido K11 (V17/V18, diferido por DEC-EXP). G014-4 pasa a PASS solo al ejecutar o excluir formalmente esos tramos |
+
+**Reproducibilidad:** `bash "docs/kh-14 Interfaz UX/kh-14.2/evidencias/i5/scripts/gen-evidencias-i5.sh"` regenera
+build + suite en serie y reescribe los logs fechados y el índice. La suite se ejecuta en serie a propósito: en
+paralelo, sobre 4 núcleos, el arranque simultáneo de varios SSR + Chromium provoca timeouts de `waitForServer`
+que no son defectos de código.
+
+**Contención concurrente registrada:** durante esta corrida `main` recibió commits de una sesión paralela de
+KH-13 (`fafac265`); el árbol llevaba además cambios KH-13 sin comitear ajenos a HU-15-01. El commit de esta
+historia incluye **solo** sus rutas (`evidencias/i5/*`, `tests/hu15-01-*.test.mjs` y los documentos de
+trazabilidad/gate/backlog); no se mezcló trabajo KH-13 ajeno.

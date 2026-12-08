@@ -1,0 +1,14 @@
+# Resumen de la matriz de validación por estado
+
+- Incremento: I5 — Validación integral y cobertura final (KH-14.2 · HU-15-01 → gate G014-4)
+- SHA de referencia (HEAD al capturar): `fafac265ba781fef432110297c64eb6ce9ac890e`
+- Comando: `awk -F',' 'NR>1{print $5}' matriz-validacion.csv | sort | uniq -c`
+- Fecha (UTC): 2026-12-08
+- Entorno: Node v22.23.4 · npm 10.9.9 · nproc 4
+- Árbol de trabajo: puede contener cambios ajenos sin comitear de otra sesión; este registro
+  documenta el estado OBSERVADO de la suite sobre el árbol, no una línea base limpia.
+
+| estado | escenarios |
+|---|---|
+| PARCIAL | 8 |
+| PASS | 10 |

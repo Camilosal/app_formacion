@@ -1,0 +1,19 @@
+escenario,hu_relacionados,capa_automatizada_tests,parte_manual,estado,exclusion_na
+V01,HU-04-01; HU-10-01,home-necesidades.test.mjs; e2e/home-necesidades.spec.ts,Prueba moderada con usuario y captura,PARCIAL,—
+V02,HU-08-01; HU-06-01,ux-route-contracts.test.mjs; ui-nav-routes.test.mjs; kh04-catalog-collections-ui.test.mjs,—,PASS,—
+V03,HU-05-01; HU-05-02,explorar-filtros-categoria.test.mjs; e2e/explorar-filters.spec.ts,—,PASS,—
+V04,HU-05-02; HU-06-02; HU-12-01,kh11-6-catalog-ficha-ui.test.mjs; biocorral-taxonomy.test.mjs; ficha-precio-version.test.mjs,—,PASS,—
+V05,HU-13-01,recurso-recomendaciones.test.mjs; kh09-ob3-rag-ha.test.mjs,—,PASS,—
+V06,HU-01-01; HU-01-02; HU-01-03,kh14-i05-v06-runtime.test.mjs; kh14-i05-route-readiness.test.mjs,—,PASS,—
+V07,HU-13-01; HU-13-02,recurso-comunidad-tabs.test.mjs; portafolio-catalogo-detalle.test.mjs; kh09-aliados-licencias-comunidad.test.mjs,Prueba con usuario sobre estados vacíos,PARCIAL,—
+V08,HU-12-02,portal-auth.test.mjs; e2e-integrations.test.mjs; kh11-11-extensibility-contract.test.mjs,—,PASS,—
+V09,HU-12-03,kh12-phase2b-commerce.test.mjs; kh12-routes-endpoints.test.mjs,Transacción live en sandbox Wompi con cuenta de prueba en staging,PARCIAL,Live sandbox requiere staging y cuenta; no transacción real
+V10,HU-14-01,tema-contraste.test.mjs; ui-hero-contrast.test.mjs; e2e/public-flows.spec.ts; e2e/operations-flows.spec.ts; e2e/responsive-a11y.spec.ts,Lector de pantalla; teclado; zoom; reflow 320 verificados a mano por incremento,PARCIAL,No declarar AA solo por axe (PM-06)
+V11,HU-14-02,hu14-02-performance-recovery-playwright.test.mjs; hu14-02-static-guards.test.mjs,RUM p75 en campo con usuarios reales,PARCIAL,RUM en campo diferido por ADR KH-14; laboratorio no equivale a p75
+V12,HU-07-01,kh13-ayuda-contextual.test.mjs; kh13-centro-ayuda.test.mjs; kh13-seo-navegacion.test.mjs; kh13-proyeccion-publica.test.mjs,—,PASS,—
+V13,HU-09-01; HU-09-02; HU-09-03,lesson-structure.test.mjs; learning-dashboard.test.mjs; kh05-studio-rubric-cert.test.mjs,—,PASS,—
+V14,HU-11-02,evidencias-acl.test.mjs; downloads-acl.test.mjs; private-storage.test.mjs; kh11-4-entitlements-ledger.test.mjs,—,PASS,—
+V15,HU-10-01,learning-dashboard.test.mjs; kh11-7-mi-acompanamiento.test.mjs,—,PASS,—
+V16,HU-00-02,npm test (suite completa),Regresión en staging live con datos de prueba,PARCIAL,Regresión en vivo requiere staging; la suite automatizada queda verde
+V17,HU-09-02,—,Ensayo acotado y decisión ejercidos por el promotor con superficies existentes,PARCIAL,Motor persistido de experimentación (K11) excluido por DEC-EXP
+V18,HU-11-01,—,Documentación contextual verificada en flujo real,PARCIAL,Persistencia experimental especializada (K11) excluida; reutiliza hitos+entregas+metadata+portafolio+ACL

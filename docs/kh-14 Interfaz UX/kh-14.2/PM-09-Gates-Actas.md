@@ -12,11 +12,21 @@
 | GI3 | Rutas y aula, V06/V13/V17 parcial y contratos PED-01 | Dominio + QA | Pendiente |
 | GI4 | Mi espacio, comunidad, privacidad, V07–V09/V14–V15/V18 parcial, continuidad | Dominio + seguridad + QA | Pendiente |
 | G014-3 | IDS y experiencia validados, evidencias de recorridos y revisión con usuarios | Diseño + promotor | Pendiente |
-| G014-4 | Regresión integral aplicable, seguridad, accesibilidad manual+automatizada, rendimiento; sin críticos | QA + técnica | Pendiente |
+| G014-4 | Regresión integral aplicable, seguridad, accesibilidad manual+automatizada, rendimiento; sin críticos | QA + técnica | **Condicional** (HU-15-01) |
 | G014-5 | Release candidato, smoke/rollback ensayados, aprobación de entorno y ventana | Promotor + operación | Pendiente |
 | G014-6 | Seguimiento posterior, incidencias, métricas y acta DEC-EXP | Operación + promotor | Pendiente |
 
 Los GI son puertas internas propuestas, no sustituyen G014-*. PASS requiere evidencia, CONDICIONAL solo autoriza acciones expresamente delimitadas, FAIL detiene flujo/franja. NOT_RUN y NA no son PASS. No usar aprobación conceptual como autorización de producción. G014-2 puede aprobar el plan antes de corregir P0, pero I1 permanece bloqueado hasta GI05. Cada gate incorpora control de PM-06 y rollback PM-07.
+
+> **G014-4 · Condicional (HU-15-01, 2026-12-08).** La regresión automatizada integral queda verde y reproducible
+> (`node --test --test-concurrency=1 tests/*.test.mjs` → 708 pruebas · 0 fallos · 0 omitidas; `npm run build` exit 0)
+> y la conformidad se audita con contrato: `evidencias/i5/matriz-validacion.csv` (V01–V18: 10 PASS + 8 PARCIAL) y
+> `tests/hu15-01-cobertura-validacion.test.mjs` (8 guardas antifabricación que prohíben pintar de PASS un escenario
+> con parte manual o citar prueba inexistente). **Condicional** porque el criterio pide además evidencias humanas
+> que el laboratorio no sustituye: prueba moderada con usuario (V01/V07), auditoría WCAG con lector/teclado/zoom/
+> reflow (V10), regresión en vivo en staging con Wompi sandbox (V09/V16) y RUM p75 en campo (V11). Esas cuatro
+> quedan como NOT_RUN explícito a cargo de QA+Técnica; G014-4 solo pasa a PASS cuando se ejecuten o se excluyan
+> formalmente con justificación. Conforme a la regla: NOT_RUN ≠ PASS.
 
 ## Plantilla de acta por franja
 
