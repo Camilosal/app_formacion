@@ -2,6 +2,7 @@
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import { findInsBySlug } from '../../lib/kh13-institucional-data';
+import { resolverLegadoEditorial } from '../../lib/kh13-legado';
 import { strapiFetch } from '../../lib/strapi';
 import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
 import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
@@ -42,6 +43,14 @@ if (publicEnabled && slug) {
 }
 
 const publicada = Boolean(revision && !error);
+// Defecto 8: las 14 páginas del catálogo institucional responden 200 aunque su clave ya esté publicada
+// en el núcleo bajo otro slug, duplicando la canónica. Publicada la clave, manda la ruta del núcleo.
+const legado = !publicada && !error && publicEnabled && estatica
+  ? await resolverLegadoEditorial(estatica.id, Astro.url.pathname)
+  : null;
+if (legado) {
+  return Astro.redirect(legado, 301);
+}
 // Sin revisión vigente y sin catálogo estático no hay nada que servir. El 302 al índice era un soft
 // 404: contradecía a /api/public/articulos/institucional/<slug>, que ya responde 404. Mismo contrato
 // que /ayuda/<slug> (d2bf36a): 404 cuando no existe, y también cuando el documento fue retirado.

@@ -2,6 +2,7 @@
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import { findPolitica, findPoliticaBySlug } from '../../lib/kh13-politicas-framework';
+import { resolverLegadoEditorial } from '../../lib/kh13-legado';
 import { strapiFetch } from '../../lib/strapi';
 import { validarSlugEditorial } from '../../lib/kh13-editorial-taxonomia.mjs';
 import { verificarSelloRevision } from '../../lib/kh13-editorial-core.mjs';
@@ -45,6 +46,17 @@ if (publicEnabled && sv.ok) {
 
 const politica = findPoliticaBySlug(slug) || (articulo?.clave ? findPolitica(articulo.clave) : undefined);
 const publicada = Boolean(revision && !error);
+
+// Defecto 8 (medido con el flag encendido): el catálogo de KH-13.4 nombra las políticas con
+// `slugPropuesto` y el núcleo con su propio slug, así que las 12 URLs del catálogo seguían sirviendo
+// 200 y declarándose canónicas junto a la revisión publicada. Publicada la clave, la canónica es la
+// del núcleo y esta ruta se mueve con 301; la política aún no publicada conserva su borrador.
+const legado = !publicada && !error && publicEnabled && politica
+  ? await resolverLegadoEditorial(politica.id, Astro.url.pathname)
+  : null;
+if (legado) {
+  return Astro.redirect(legado, 301);
+}
 
 // Sin revisión vigente y sin política del catálogo no hay nada que servir: 404 explícito, el mismo
 // contrato que /ayuda/<slug>, /nosotros/<slug> y /api/public/articulos/politica/<slug>. El 302 al

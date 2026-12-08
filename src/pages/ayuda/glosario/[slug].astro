@@ -2,6 +2,7 @@
 import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
 import { findGloBySlug } from '../../../lib/kh13-glosario-data';
+import { resolverLegadoEditorial } from '../../../lib/kh13-legado';
 import { strapiFetch } from '../../../lib/strapi';
 import { verificarSelloRevision } from '../../../lib/kh13-editorial-core.mjs';
 import { renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
@@ -44,6 +45,16 @@ if (publicEnabled && slug) {
 }
 
 const publicada = Boolean(revision && !error);
+// Defecto 8 (medido con el flag encendido): el respaldo estático se resuelve por slug y la autoridad
+// del núcleo es la clave, así que los términos ya publicados se servían también bajo su slug viejo,
+// auto-declarándose canónicos. Publicada la clave, la canónica es la del núcleo y esta ruta se mueve
+// con 301; sin publicar, el catálogo sigue siendo la fuente.
+const legado = !publicada && !error && publicEnabled && estatico
+  ? await resolverLegadoEditorial(estatico.id, Astro.url.pathname)
+  : null;
+if (legado) {
+  return Astro.redirect(legado, 301);
+}
 // Mismo contrato que /ayuda/<slug> y /nosotros/<slug>: sin revisión vigente y sin entrada estática no
 // hay nada que servir, y un 302 al índice es un soft 404 frente a /api/public/articulos/glosario/...
 const sinContenido = !publicada && !estatico;
