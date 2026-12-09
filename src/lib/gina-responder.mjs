@@ -159,6 +159,52 @@ const ESCALAMIENTO = [
 ];
 
 /**
+ * Respuestas predefinidas para preguntas frecuentes de orientación.
+ * Evita depender del scoring léxico cuando la intención es clara.
+ */
+const RESPUESTAS_PREDEFINIDAS = [
+  {
+    patrones: ['recursos disponibles', 'qué recursos hay', 'recursos'],
+    tipo: 'fundamentada',
+    texto: 'Tenemos cursos aplicados, protocolos de campo, formatos y plantillas, rutas de aprendizaje, microlecciones y acompañamientos especializados. Explora el catálogo para ver lo que hay disponible.',
+    navegacion: [
+      { label: 'Explorar catálogo', href: '/explorar' },
+      { label: 'Ver rutas de aprendizaje', href: '/explorar?tab=rutas' },
+    ],
+  },
+  {
+    patrones: ['cómo empiezo', 'empezar', 'inicio', 'primer paso'],
+    tipo: 'fundamentada',
+    texto: 'Para empezar te recomiendo explorar el catálogo y identificar qué momento describes mejor: ¿tienes una idea, necesitas aprender algo específico, o ya estás implementando? Gina puede orientarte con un diagnóstico rápido.',
+    navegacion: [
+      { label: 'Explorar catálogo', href: '/explorar' },
+      { label: 'Diagnóstico Gina', href: '/' },
+    ],
+  },
+  {
+    patrones: ['momento de aprendizaje', 'qué es un momento'],
+    tipo: 'fundamentada',
+    texto: 'Los momentos de aprendizaje describen en qué etapa estás: Explorar (descubrir posibilidades), Comprender (aprender teoría), Preparar (organizar recursos), Experimentar (probar en contexto), Implementar (hacer realidad), o Compartir (transmitir aprendizajes). No hay un orden obligatorio.',
+    navegacion: [
+      { label: 'Ver momentos', href: '/#momentos' },
+      { label: 'Explorar catálogo', href: '/explorar' },
+    ],
+  },
+];
+
+function buscarRespuestaPredefinida(pregunta) {
+  const preguntaLower = pregunta.toLowerCase();
+  for (const resp of RESPUESTAS_PREDEFINIDAS) {
+    for (const patron of resp.patrones) {
+      if (preguntaLower.includes(patron)) {
+        return { ...resp, citas: [], followUps: [], escalamiento: ESCALAMIENTO };
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Convierte hits vectoriales de Qdrant al shape de cita de Gina.
  */
 function convertirRagHits(ragHits = []) {
@@ -237,6 +283,15 @@ export function responderGina({ pregunta, corpus, contexto = {}, ragHits = [], r
       followUps: [],
       navegacion: [{ label: 'Explorar catálogo', href: '/explorar' }],
       escalamiento: ESCALAMIENTO,
+    };
+  }
+
+  // Respuestas predefinidas para preguntas frecuentes de orientación
+  const predefinida = buscarRespuestaPredefinida(textoPregunta);
+  if (predefinida) {
+    return {
+      ...predefinida,
+      followUps: ['¿Qué tipos de recursos hay?', '¿Cómo me inscribo?', '¿Hay recursos gratuitos?'],
     };
   }
 

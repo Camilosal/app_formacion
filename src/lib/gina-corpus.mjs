@@ -34,7 +34,7 @@ const TIPO_RECURSO_LABEL = {
  * @property {string} canonical — URL para citar/enlazar.
  * @property {string} [tipo_recurso] — curso | formato | protocolo | ruta.
  * @property {string} [nivel] — introductorio | intermedio | avanzado.
- * @property {number} peso — 3 (ayuda) | 2 (recurso) | 1 (comunidad).
+ * @property {number} peso — 2 (ayuda|recurso) | 1 (comunidad).
  */
 
 /**
@@ -77,7 +77,7 @@ async function cargarAyuda() {
       resumen: p.resumen || '',
       cuerpo: p.cuerpo,
       canonical: p.canonical,
-      peso: 3,
+      peso: 2,
     }));
   } catch {
     return [];

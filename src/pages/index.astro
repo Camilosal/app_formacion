@@ -54,8 +54,8 @@ const worldCovers: Record<string, string> = {
   <!-- Hero editorial -->
   <section class="relative overflow-hidden bg-[var(--ids-color-soft-green)]">
     <Container class="py-8 lg:py-10">
-      <div class="grid gap-6 lg:grid-cols-[1fr_auto] items-center">
-        <div class="max-w-2xl">
+      <div class="grid gap-4 lg:grid-cols-3 items-center">
+        <div class="lg:col-span-2">
           <h1 class="font-[var(--font-display)] text-[clamp(2.125rem,4.3vw,3.75rem)] font-semibold leading-[1.15] tracking-[-0.035em] text-[var(--ids-color-forest)] mb-3">
             No te quedes en aprender.<br />
             <em class="text-[var(--ids-color-clay-deep)]">Hazlo realidad.</em>
@@ -78,8 +78,13 @@ const worldCovers: Record<string, string> = {
 
   <!-- 02 — Seis momentos del conocimiento aplicado -->
   <Container class="py-8 lg:py-10">
-    <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)] mb-2">¿En qué momento estás?</h2>
-    <p class="text-sm text-[var(--ids-color-muted)] mb-5">Elige el momento que mejor describe lo que necesitas. No hay un orden obligatorio.</p>
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+      <div>
+        <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)] mb-1">¿En qué momento estás?</h2>
+        <p class="text-sm text-[var(--ids-color-muted)]">Elige el momento que mejor describe lo que necesitas. No hay un orden obligatorio.</p>
+      </div>
+      <button type="button" id="gina-open-momentos" class="ui-button-secondary border-[var(--ids-color-forest)] text-[var(--ids-color-forest)] hover:bg-[var(--ids-color-soft-green)] whitespace-nowrap text-sm">Gina · Encuentra tu punto de partida</button>
+    </div>
     <div class="ui-journey-grid">
       {seisMomentos.map((m, i) => (
         <button type="button" class="ui-journey-item momento-trigger" data-momento={String(i)} style="cursor:pointer;text-align:left;width:100%;">
@@ -253,6 +258,9 @@ const worldCovers: Record<string, string> = {
     modalDoc?.querySelector('.modal-close')?.addEventListener('click', () => modalDoc.close());
     modalDoc?.addEventListener('click', (e) => { if (e.target === modalDoc) modalDoc.close(); });
 
-    // Gina: abrir cuestionario desde explorar (el hero ya no tiene botón Gina)
+    // Gina: abrir cuestionario desde la sección de momentos
+    document.getElementById('gina-open-momentos')?.addEventListener('click', () => {
+      document.getElementById('gina-dialog')?.showModal();
+    });
   </script>
 </PortalLayout>
