@@ -246,6 +246,243 @@
     });
   });
 
+  // ── New Curriculum View: Expand/Collapse & Drag/Drop ──
+
+  // Expand/Collapse modules
+  document.querySelectorAll('[data-toggle-module]').forEach((header) => {
+    header.addEventListener('click', (e) => {
+      // Don't toggle if clicking on buttons or drag handle
+      if (e.target.closest('[data-action]') || e.target.closest('[data-drag-module]')) return;
+      const module = header.closest('.studio-module');
+      if (module) module.classList.toggle('is-collapsed');
+    });
+  });
+
+  // Collapse All / Expand All buttons
+  document.getElementById('studio-collapse-all-btn')?.addEventListener('click', () => {
+    document.querySelectorAll('.studio-module').forEach((m) => m.classList.add('is-collapsed'));
+  });
+  document.getElementById('studio-expand-all-btn')?.addEventListener('click', () => {
+    document.querySelectorAll('.studio-module').forEach((m) => m.classList.remove('is-collapsed'));
+  });
+
+  // New action buttons (edit module, delete module, edit lesson, delete lesson)
+  document.querySelectorAll('[data-action="edit-module"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const moduleId = btn.getAttribute('data-module-id');
+      const form = document.querySelector(`.modulo-edit-form[data-modulo-id="${moduleId}"]`);
+      if (form) {
+        form.style.display = form.style.display === 'none' ? 'grid' : 'none';
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-action="delete-module"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const titulo = btn.getAttribute('data-titulo') || 'este módulo';
+      if (!confirm(`¿Eliminar el módulo "${titulo}"?`)) return;
+      await postCurriculo('/api/operacion/cursos/modulos', {
+        action: 'delete',
+        moduloDocumentId: btn.getAttribute('data-module-id'),
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-action="edit-lesson"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lessonId = btn.getAttribute('data-lesson-id');
+      const form = document.getElementById(`edit-lec-${lessonId}`);
+      if (form) {
+        form.style.display = form.style.display === 'none' ? 'grid' : 'none';
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-action="delete-lesson"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const titulo = btn.getAttribute('data-titulo') || 'esta lección';
+      if (!confirm(`¿Eliminar la lección "${titulo}"?`)) return;
+      await postCurriculo('/api/operacion/cursos/lecciones', {
+        action: 'delete',
+        leccionDocumentId: btn.getAttribute('data-lesson-id'),
+      });
+    });
+  });
+
+  // ── Drag & Drop for Modules ──
+  let draggedModule = null;
+  let draggedLesson = null;
+
+  document.querySelectorAll('[data-drag-module]').forEach((handle) => {
+    const module = handle.closest('.studio-module');
+    if (!module) return;
+
+    handle.addEventListener('mousedown', () => {
+      module.setAttribute('draggable', 'true');
+    });
+
+    module.addEventListener('dragstart', (e) => {
+      draggedModule = module;
+      draggedLesson = null;
+      module.classList.add('is-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', module.getAttribute('data-module-id') || '');
+    });
+
+    module.addEventListener('dragend', () => {
+      module.classList.remove('is-dragging');
+      module.removeAttribute('draggable');
+      draggedModule = null;
+      document.querySelectorAll('.studio-module').forEach((m) => m.classList.remove('is-drop-target'));
+    });
+  });
+
+  document.querySelectorAll('.studio-module').forEach((module) => {
+    module.addEventListener('dragover', (e) => {
+      if (!draggedModule || draggedModule === module) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      module.classList.add('is-drop-target');
+    });
+
+    module.addEventListener('dragleave', () => {
+      module.classList.remove('is-drop-target');
+    });
+
+    module.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      module.classList.remove('is-drop-target');
+      if (!draggedModule || draggedModule === module) return;
+
+      const draggedId = draggedModule.getAttribute('data-module-id');
+      const targetId = module.getAttribute('data-module-id');
+      const programaId = document.querySelector('.studio-curriculum-list')?.getAttribute('data-programa-id');
+
+      // Determine direction based on position
+      const allModules = Array.from(document.querySelectorAll('.studio-module'));
+      const draggedIdx = allModules.indexOf(draggedModule);
+      const targetIdx = allModules.indexOf(module);
+      const direction = draggedIdx < targetIdx ? 'down' : 'up';
+
+      // Move the DOM element visually
+      if (draggedIdx < targetIdx) {
+        module.after(draggedModule);
+      } else {
+        module.before(draggedModule);
+      }
+
+      // Call API to persist
+      await postCurriculo('/api/operacion/cursos/modulos', {
+        action: 'reorder',
+        programaDocumentId: programaId,
+        moduloDocumentId: draggedId,
+        direction,
+      });
+    });
+  });
+
+  // ── Drag & Drop for Lessons ──
+  document.querySelectorAll('[data-drag-lesson]').forEach((handle) => {
+    const lesson = handle.closest('.studio-lesson');
+    if (!lesson) return;
+
+    handle.addEventListener('mousedown', () => {
+      lesson.setAttribute('draggable', 'true');
+    });
+
+    lesson.addEventListener('dragstart', (e) => {
+      draggedLesson = lesson;
+      draggedModule = null;
+      lesson.classList.add('is-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', lesson.getAttribute('data-lesson-id') || '');
+    });
+
+    lesson.addEventListener('dragend', () => {
+      lesson.classList.remove('is-dragging');
+      lesson.removeAttribute('draggable');
+      draggedLesson = null;
+      document.querySelectorAll('.studio-lesson').forEach((l) => l.classList.remove('is-drop-target'));
+    });
+  });
+
+  document.querySelectorAll('.studio-lesson').forEach((lesson) => {
+    lesson.addEventListener('dragover', (e) => {
+      if (!draggedLesson || draggedLesson === lesson) return;
+      // Only allow drop within same module
+      const draggedList = draggedLesson.closest('.studio-lessons-list');
+      const targetList = lesson.closest('.studio-lessons-list');
+      if (draggedList !== targetList) return;
+
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      lesson.classList.add('is-drop-target');
+    });
+
+    lesson.addEventListener('dragleave', () => {
+      lesson.classList.remove('is-drop-target');
+    });
+
+    lesson.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      lesson.classList.remove('is-drop-target');
+      if (!draggedLesson || draggedLesson === lesson) return;
+
+      // Only allow drop within same module
+      const draggedList = draggedLesson.closest('.studio-lessons-list');
+      const targetList = lesson.closest('.studio-lessons-list');
+      if (draggedList !== targetList) return;
+
+      const draggedId = draggedLesson.getAttribute('data-lesson-id');
+      const moduleId = targetList?.getAttribute('data-module-id');
+
+      // Determine direction based on position
+      const allLessons = Array.from(targetList?.querySelectorAll('.studio-lesson') || []);
+      const draggedIdx = allLessons.indexOf(draggedLesson);
+      const targetIdx = allLessons.indexOf(lesson);
+      const direction = draggedIdx < targetIdx ? 'down' : 'up';
+
+      // Move the DOM element visually
+      if (draggedIdx < targetIdx) {
+        lesson.after(draggedLesson);
+      } else {
+        lesson.before(draggedLesson);
+      }
+
+      // Call API to persist
+      await postCurriculo('/api/operacion/cursos/lecciones', {
+        action: 'reorder',
+        moduloDocumentId: moduleId,
+        leccionDocumentId: draggedId,
+        direction,
+      });
+    });
+  });
+
+  // ── Add Lesson Form (new inline version) ──
+  document.querySelectorAll('.studio-add-lesson-inline').forEach((form) => {
+    const tInput = form.querySelector('.lec-add-titulo');
+    const sInput = form.querySelector('.lec-add-slug');
+    let manual = false;
+    sInput?.addEventListener('input', () => { manual = true; });
+    tInput?.addEventListener('input', () => {
+      if (!manual && sInput) sInput.value = slugifyClient(tInput.value);
+    });
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      await postCurriculo('/api/operacion/cursos/lecciones', {
+        action: 'create',
+        moduloDocumentId: form.getAttribute('data-modulo-id'),
+        titulo: fd.get('titulo'),
+        slug: fd.get('slug') || undefined,
+        duracion_minutos: fd.get('duracion_minutos') || undefined,
+        es_preview_gratis: form.querySelector('input[name="es_preview_gratis"]')?.checked || false,
+      });
+    });
+  });
+
   const edFb = document.getElementById('ediciones-feedback');
   const addEdForm = document.getElementById('add-edicion-form');
   document.getElementById('toggle-add-edicion-btn')?.addEventListener('click', () => {

@@ -45,13 +45,674 @@
   transition: opacity 120ms ease;
 }
 
+/* ── Studio Curriculum: Collapsible Modules & Drag/Drop ── */
+
+/* Module accordion */
+.studio-module {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: box-shadow var(--motion-fast) ease;
+}
+
+.studio-module.is-dragging {
+  opacity: 0.5;
+  box-shadow: 0 8px 24px rgb(38 44 41 / 0.15);
+}
+
+.studio-module.is-drop-target {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px var(--color-brand-soft);
+}
+
+/* Module header — clickable to expand/collapse */
+.studio-module-header {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  user-select: none;
+}
+
+.studio-module-header:hover {
+  background: var(--color-surface-selected);
+}
+
+/* Expand/collapse chevron */
+.studio-module-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-text-muted);
+  transition: transform var(--motion-fast) ease;
+  flex-shrink: 0;
+}
+
+.studio-module.is-collapsed .studio-module-chevron {
+  transform: rotate(-90deg);
+}
+
+/* Drag handle */
+.studio-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-text-muted);
+  cursor: grab;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
+  opacity: 0.5;
+  transition: opacity var(--motion-fast) ease, background var(--motion-fast) ease;
+}
+
+.studio-drag-handle:hover {
+  opacity: 1;
+  background: var(--color-border);
+}
+
+.studio-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Module content (lessons list) */
+.studio-module-content {
+  padding: 0.75rem 1rem;
+  transition: max-height 200ms ease, opacity 150ms ease;
+}
+
+.studio-module.is-collapsed .studio-module-content {
+  display: none;
+}
+
+/* Module title inline edit area */
+.studio-module-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-module-title-text {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-module-meta {
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+  margin-top: 0.125rem;
+}
+
+/* Lesson row */
+.studio-lesson {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition: background var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.studio-lesson:hover {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
+}
+
+.studio-lesson.is-dragging {
+  opacity: 0.5;
+  background: var(--color-surface-selected);
+}
+
+.studio-lesson.is-drop-target {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+/* Lesson type icon — emoji-based content type indicator */
+.studio-lesson-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.375rem;
+  background: var(--color-surface-muted);
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.studio-lesson-icon[data-type="video"],
+.studio-lesson-icon[data-type="lecture"],
+.studio-lesson-icon[data-type="audio"],
+.studio-lesson-icon[data-type="animation"] {
+  background: var(--color-info-soft);
+}
+
+.studio-lesson-icon[data-type="quiz"] {
+  background: var(--color-warning-soft);
+}
+
+.studio-lesson-icon[data-type="tool"] {
+  background: var(--color-brand-soft);
+}
+
+.studio-lesson-icon[data-type="download"],
+.studio-lesson-icon[data-type="link"] {
+  background: var(--color-success-soft);
+}
+
+.studio-lesson-icon[data-type="challenge"] {
+  background: var(--color-warning-soft);
+}
+
+.studio-lesson-icon[data-type="deliverable"] {
+  background: #f0f4ff;
+}
+
+.studio-lesson-icon[data-type="intro"] {
+  background: var(--color-surface-muted);
+}
+
+/* Lesson info */
+.studio-lesson-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-lesson-title {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-lesson-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.125rem;
+}
+
+.studio-lesson-badge {
+  font-size: 0.625rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.studio-lesson-badge--time {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.studio-lesson-badge--preview {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.studio-lesson-badge--status-ok {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.studio-lesson-badge--status-pending {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.studio-lesson-badge--status-empty {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+/* Module status badge — visual progress indicator */
+.studio-module-status {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.studio-module-status--complete {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.studio-module-status--progress {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.studio-module-status--empty {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.studio-module-status-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.studio-module-status--complete .studio-module-status-dot {
+  background: var(--color-success);
+}
+
+.studio-module-status--progress .studio-module-status-dot {
+  background: var(--color-warning);
+}
+
+.studio-module-status--empty .studio-module-status-dot {
+  background: var(--color-text-muted);
+  opacity: 0.4;
+}
+
+/* Module progress bar — compact visual completion */
+.studio-module-progress-bar {
+  width: 3rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.studio-module-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width var(--motion-fast) ease;
+}
+
+.studio-module-status--complete .studio-module-progress-fill {
+  background: var(--color-success);
+}
+
+.studio-module-status--progress .studio-module-progress-fill {
+  background: var(--color-warning);
+}
+
+/* Lesson actions */
+.studio-lesson-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity var(--motion-fast) ease;
+}
+
+.studio-lesson:hover .studio-lesson-actions {
+  opacity: 1;
+}
+
+.studio-lesson-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background var(--motion-fast) ease;
+  white-space: nowrap;
+}
+
+.studio-lesson-action-btn:hover {
+  background: var(--color-surface-muted);
+}
+
+.studio-lesson-action-btn--primary {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  border-color: var(--color-brand);
+}
+
+.studio-lesson-action-btn--primary:hover {
+  background: var(--color-brand-hover);
+}
+
+.studio-lesson-action-btn--danger {
+  color: var(--color-danger);
+}
+
+.studio-lesson-action-btn--danger:hover {
+  background: var(--color-danger-soft);
+}
+
+/* Toolbar: Collapse/Expand all */
+.studio-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+.studio-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+.studio-toolbar-btn:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.studio-toolbar-btn svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Drop indicator line */
+.studio-drop-indicator {
+  height: 2px;
+  background: var(--color-brand);
+  border-radius: 1px;
+  margin: 0.25rem 0;
+  transition: opacity var(--motion-fast) ease;
+}
+
+/* Add lesson inline form (compact) */
+.studio-add-lesson-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  margin-top: 0.5rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.studio-add-lesson-inline input {
+  flex: 1;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface-raised);
+}
+
+.studio-add-lesson-inline input:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px var(--color-brand-soft);
+}
+
+.studio-add-lesson-inline button {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-radius: 0.375rem;
+  background: var(--color-text);
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.studio-add-lesson-inline button:hover {
+  opacity: 0.9;
+}
+
+/* Module actions (right side of header) */
+.studio-module-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Responsive: show actions on mobile always */
+@media (max-width: 768px) {
+  .studio-lesson-actions {
+    opacity: 1;
+  }
+  .studio-module-header {
+    flex-wrap: wrap;
+  }
+  .studio-module-actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: 0.5rem;
+  }
+}
+
+/* Legacy compatibility — keep old classes working during transition */
+.modulo-edit-form,
+.modulo-reorder-btn,
+.modulo-delete-btn,
+.leccion-reorder-btn,
+.toggle-lec-edit-btn,
+.leccion-delete-btn,
+.add-leccion-form {
+  /* These are now hidden; new UI replaces them */
+  display: none !important;
+}
+
+/* ── Sidebar Course Tree (Contextual Navigation) ── */
+
+.sidebar-course-tree {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.sidebar-course-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.sidebar-course-tree-title {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.sidebar-course-tree-link {
+  font-size: 0.6875rem;
+  color: var(--color-brand);
+  text-decoration: none;
+}
+
+.sidebar-course-tree-link:hover {
+  text-decoration: underline;
+}
+
+/* Module item in sidebar tree */
+.sidebar-tree-module {
+  margin-bottom: 0.25rem;
+}
+
+.sidebar-tree-module-header {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text);
+  transition: background var(--motion-fast) ease;
+}
+
+.sidebar-tree-module-header:hover {
+  background: var(--color-surface-muted);
+}
+
+.sidebar-tree-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-muted);
+  transition: transform var(--motion-fast) ease;
+  flex-shrink: 0;
+}
+
+.sidebar-tree-module.is-collapsed .sidebar-tree-chevron {
+  transform: rotate(-90deg);
+}
+
+.sidebar-tree-module-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-tree-module-count {
+  font-size: 0.625rem;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+/* Lessons list within module */
+.sidebar-tree-lessons {
+  padding-left: 1.25rem;
+  overflow: hidden;
+  transition: max-height 200ms ease;
+}
+
+.sidebar-tree-module.is-collapsed .sidebar-tree-lessons {
+  display: none;
+}
+
+.sidebar-tree-lesson {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+.sidebar-tree-lesson:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.sidebar-tree-lesson.is-active {
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+  font-weight: 500;
+}
+
+.sidebar-tree-lesson-icon {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+  width: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-tree-lesson-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-tree-lesson-status {
+  flex-shrink: 0;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+}
+
+.sidebar-tree-lesson-status--ok {
+  background: var(--color-success);
+}
+
+.sidebar-tree-lesson-status--pending {
+  background: var(--color-warning);
+}
+
+.sidebar-tree-lesson-status--empty {
+  background: var(--color-text-muted);
+  opacity: 0.3;
+}
+
+/* Module-level status dot in sidebar tree */
+.sidebar-tree-module-status {
+  flex-shrink: 0;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+}
+
+.sidebar-tree-module-status--complete {
+  background: var(--color-success);
+}
+
+.sidebar-tree-module-status--progress {
+  background: var(--color-warning);
+}
+
+.sidebar-tree-module-status--empty {
+  background: var(--color-text-muted);
+  opacity: 0.3;
+}
+
 /* Barra lateral operativa colapsable */
 @media (min-width: 1024px) {
   .op-sidebar[data-collapsed="true"] {
     width: 4.25rem;
   }
   .op-sidebar[data-collapsed="true"] .op-sb-label,
-  .op-sidebar[data-collapsed="true"] .op-sb-role {
+  .op-sidebar[data-collapsed="true"] .op-sb-role,
+  .op-sidebar[data-collapsed="true"] .sidebar-course-tree {
     display: none;
   }
   .op-sidebar[data-collapsed="true"] .op-sb-link {
@@ -59,4 +720,109 @@
     padding-left: 0.5rem;
     padding-right: 0.5rem;
   }
+}
+
+/* Station emoji icons — lesson editor panel header */
+.station-icon-emoji {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.station-icon-emoji--lg {
+  font-size: 1.25rem;
+}
+
+/* Station tabs — horizontal tab bar for lesson editor */
+.station-tabs-wrapper {
+  position: relative;
+}
+
+.station-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.station-tabs::-webkit-scrollbar {
+  height: 3px;
+}
+
+.station-tabs::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 9999px;
+}
+
+.station-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--motion-fast) ease, border-color var(--motion-fast) ease, background var(--motion-fast) ease;
+  flex-shrink: 0;
+}
+
+.station-tab:hover {
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
+.station-tab[aria-current="step"] {
+  color: var(--color-brand);
+  font-weight: 600;
+  border-bottom-color: var(--color-brand);
+}
+
+.station-tab-emoji {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.station-tab-label {
+  line-height: 1.2;
+}
+
+.station-tab-status {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.station-tab-status--complete {
+  background: var(--color-success);
+}
+
+.station-tab-status--pending {
+  background: var(--color-warning);
+}
+
+.station-tab-status--empty {
+  background: var(--color-text-muted);
+  opacity: 0.3;
+}
+
+/* Station tab summary bar — compact info below tabs */
+.station-tab-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  border-radius: 0 0 0.75rem 0.75rem;
 }

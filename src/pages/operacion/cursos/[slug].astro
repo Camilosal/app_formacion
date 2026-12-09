@@ -11,6 +11,7 @@ import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
 import { computeConciliatedProgramHours } from '../../../lib/certificados-core.mjs';
 import { buildGradebookRows } from '../../../lib/curso-markdown-importer.mjs';
 import { normalizeReglasCertificado } from '../../../lib/cursos-studio-core.mjs';
+import { evaluateLessonMinimums, resolveLessonIcon } from '../../../lib/lesson-structure-core.mjs';
 import { resolveReservasRecursoSlug } from '../../../lib/reservas-sync';
 import { strapiFetch } from '../../../lib/strapi';
 import { resolveBrandTheme, resolveProgramaCategoria } from '../../../lib/tema-marca';
@@ -232,6 +233,41 @@ const gradebook = buildGradebookRows({
   horasConciliacion,
   enforceD06: Boolean(programa.certificable),
 });
+
+// Build course tree for sidebar contextual navigation
+const courseTree = modulos.map((mod) => {
+  const lecciones = (Array.isArray(mod.lecciones) ? mod.lecciones : []).map((lec: any) => {
+    const lecIcon = resolveLessonIcon(lec);
+    const lecMin = evaluateLessonMinimums(lec);
+    const status = lecMin.ok ? 'complete' : lecMin.completedRequired > 0 ? 'pending' : 'empty';
+    return {
+      documentId: lec.documentId,
+      titulo: lec.titulo,
+      slug: lec.slug,
+      orden: lec.orden,
+      tipo: lecIcon.type,
+      icon: lecIcon.icon,
+      iconLabel: lecIcon.label,
+      status,
+    };
+  });
+  const modComplete = lecciones.filter((l: any) => l.status === 'complete').length;
+  const modPending = lecciones.filter((l: any) => l.status === 'pending').length;
+  const modStatus = lecciones.length > 0 && modComplete === lecciones.length
+    ? 'complete'
+    : (modComplete > 0 || modPending > 0)
+      ? 'progress'
+      : 'empty';
+  return {
+    documentId: mod.documentId,
+    titulo: mod.titulo,
+    orden: mod.orden,
+    lecciones,
+    status: modStatus,
+    completedCount: modComplete,
+    totalCount: lecciones.length,
+  };
+});
 ---
 
 <PortalLayout
@@ -239,6 +275,8 @@ const gradebook = buildGradebookRows({
   theme={theme}
   brandName={programa.marca?.nombre || 'Formación Hub'}
   activeNav="operacion"
+  courseTree={courseTree}
+  cursoSlug={programa.slug}
 >
   <Container class="py-8 space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[var(--color-border)]">

@@ -1,8 +1,9 @@
 ---
 import OperacionSidebar from '../OperacionSidebar.astro';
 import GinaChat from '../ui/GinaChat.astro';
-interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; brandName?: string; }
-const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav, brandName = 'Formación Hub' } = Astro.props;
+import SearchModal from '../search/SearchModal';
+interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; brandName?: string; courseTree?: any; }
+const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav, brandName = 'Formación Hub', courseTree = null } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
 const headerLinks = shell === 'operations'
   ? navigation.groups.filter((g) => !g.collapsed && g.id !== 'curso-actual').flatMap((g) => g.items).slice(0, 5)
@@ -62,12 +63,12 @@ function isGroupActive(group: { pages: string[] }) {
             <a href={group.href} class="ui-nav-link" aria-current={active ? 'page' : undefined}>{group.label}</a>
           );
         })}
-        <!-- Inline search -->
-        <form method="get" action="/explorar" class="hidden md:flex items-center gap-1.5 bg-white border border-[#aeb8a9] rounded-full px-3 py-1.5 min-w-[180px] max-w-[240px]">
+        <!-- Inline search (opens modal) -->
+        <button type="button" id="header-search-btn" class="hidden md:flex items-center gap-1.5 bg-white border border-[#aeb8a9] rounded-full px-3 py-1.5 min-w-[180px] max-w-[240px] text-left" aria-label="Buscar en el catálogo">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--ids-color-muted)] shrink-0"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <label for="header-search-q" class="sr-only">Buscar</label>
-          <input id="header-search-q" type="search" name="q" placeholder="Buscar…" class="bg-transparent border-0 outline-none text-sm w-full min-w-0 text-[var(--color-text)] placeholder-[var(--ids-color-muted)]" />
-        </form>
+          <span class="text-sm text-[var(--ids-color-muted)] flex-1 min-w-0">Buscar…</span>
+          <kbd class="hidden lg:inline text-[10px] text-[var(--ids-color-muted)] bg-[#e8f0e8] rounded px-1 py-0.5">⌘K</kbd>
+        </button>
         <!-- Gina header button -->
         <GinaChat variant="header" />
         <!-- Mi espacio CTA -->
@@ -110,7 +111,7 @@ function isGroupActive(group: { pages: string[] }) {
 </div>}
 
 <div class={`flex-1 ${shell === 'operations' ? 'flex' : ''}`}>
-  {shell === 'operations' && <OperacionSidebar currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} navigation={navigation} operatorName={operatorName} />}
+  {shell === 'operations' && <OperacionSidebar currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} navigation={navigation} operatorName={operatorName} courseTree={courseTree} />}
   <main id="main-content" tabindex="-1" class="min-w-0 flex-1"><slot /></main>
 </div>
 
@@ -153,6 +154,9 @@ function isGroupActive(group: { pages: string[] }) {
 
 <!-- Gina chat (FAB for public shell) -->
 {shell === 'public' && <GinaChat variant="fab" />}
+
+<!-- Search modal (public + learning shells) -->
+{(shell === 'public' || shell === 'learning') && <SearchModal client:idle />}
 
 <script is:inline>
   (function () {
@@ -204,6 +208,11 @@ function isGroupActive(group: { pages: string[] }) {
         const dialog = document.getElementById(btn.getAttribute('data-close-dialog'));
         if (dialog) dialog.close();
       });
+    });
+
+    // Header search button opens search modal
+    document.getElementById('header-search-btn')?.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('search:open'));
     });
   })();
 </script>

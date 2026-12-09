@@ -11,7 +11,9 @@ import {
   evaluateLessonMinimums,
   LESSON_STATIONS,
   NATIVE_TOOLS_CATALOG,
+  resolveLessonIcon,
   resolveLessonStructure,
+  STATION_ICONS,
 } from '../../../../../lib/lesson-structure-core.mjs';
 import { FIELD_HELP } from '../../../../../lib/operacion-help.mjs';
 import { strapiFetch, strapiFetchOne } from '../../../../../lib/strapi';
@@ -26,6 +28,7 @@ const { slug = '', leccionId = '' } = Astro.params;
 
 let programa: any = null;
 let leccion: any = null;
+let modulos: any[] = [];
 
 try {
   const [pubProgRes, draftProgRes] = await Promise.all([
@@ -56,6 +59,16 @@ try {
     }).catch(() => null);
 
     leccion = draftLec?.data || pubLec?.data || null;
+
+    // Load modules for sidebar course tree
+    const modRes = await strapiFetch<Record<string, any>>('modulos', {
+      status: 'draft',
+      filters: { programa: { documentId: { $eq: programa.documentId } } },
+      sort: ['orden:asc'],
+      populate: { lecciones: { sort: ['orden:asc'], fields: ['documentId', 'titulo', 'slug', 'orden'] } },
+      pagination: { pageSize: 100 },
+    }).catch(() => ({ data: [] }));
+    modulos = modRes.data || [];
   }
 } catch {
   // graceful fallback
@@ -69,11 +82,49 @@ const theme = resolveBrandTheme(programa.marca?.slug, programa.marca?.tema_json)
 const initialEstructura = resolveLessonStructure(leccion);
 const initialMinimums = evaluateLessonMinimums(initialEstructura);
 
+// Build course tree for sidebar contextual navigation
+const currentLessonIcon = resolveLessonIcon(initialEstructura);
+const currentLessonStatus = initialMinimums.ok ? 'complete' : initialMinimums.completedRequired > 0 ? 'pending' : 'empty';
+const courseTree = modulos.map((mod) => {
+  const lecciones = (Array.isArray(mod.lecciones) ? mod.lecciones : []).map((lec: any) => {
+    const isCurrentLesson = lec.documentId === leccion.documentId;
+    const lecIcon = isCurrentLesson ? currentLessonIcon : { icon: '📄', type: 'lesson', label: 'Lección' };
+    const status = isCurrentLesson ? currentLessonStatus : 'empty';
+    return {
+      documentId: lec.documentId,
+      titulo: lec.titulo,
+      slug: lec.slug,
+      orden: lec.orden,
+      tipo: lecIcon.type,
+      icon: lecIcon.icon,
+      iconLabel: lecIcon.label,
+      status,
+    };
+  });
+  const modComplete = lecciones.filter((l: any) => l.status === 'complete').length;
+  const modPending = lecciones.filter((l: any) => l.status === 'pending').length;
+  const modStatus = lecciones.length > 0 && modComplete === lecciones.length
+    ? 'complete'
+    : (modComplete > 0 || modPending > 0)
+      ? 'progress'
+      : 'empty';
+  return {
+    documentId: mod.documentId,
+    titulo: mod.titulo,
+    orden: mod.orden,
+    lecciones,
+    status: modStatus,
+    completedCount: modComplete,
+    totalCount: lecciones.length,
+  };
+});
+
 const serializedPayload = JSON.stringify({
   leccionDocumentId: leccion.documentId,
   leccionSlug: leccion.slug,
   programaSlug: programa.slug,
   stations: LESSON_STATIONS,
+  stationIcons: STATION_ICONS,
   estructura: initialEstructura,
   help: FIELD_HELP,
   enums: {
@@ -91,6 +142,8 @@ const serializedPayload = JSON.stringify({
   brandName={programa.marca?.nombre || 'Formación Hub'}
   activeNav="operacion"
   loadKatex={true}
+  courseTree={courseTree}
+  cursoSlug={programa.slug}
 >
   <Container class="py-8 space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[var(--color-border)]">
@@ -121,7 +174,7 @@ const serializedPayload = JSON.stringify({
           </span>
         </div>
         <p class="text-xs text-[var(--color-text-muted)]">
-          Organiza la lección por estaciones claras para el estudiante. Selecciona una estación a la izquierda para editarla sin amontonar todo en una sola hoja.
+          Selecciona una estación para editar su contenido. Cada pestaña muestra el estado de completitud.
         </p>
       </div>
 
@@ -160,34 +213,31 @@ const serializedPayload = JSON.stringify({
 
     <p id="builder-feedback" class="hidden text-xs rounded-xl px-4 py-3 border font-medium"></p>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
-        <div class="ui-card p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Mapa de la lección</h2>
-            <span id="sidebar-min-counter" class="text-xs font-semibold text-[var(--color-text)]">
-              {initialMinimums.completedRequired}/4 mínimos
-            </span>
-          </div>
-          <nav id="stations-nav" aria-label="Estaciones de la lección" class="space-y-1.5"></nav>
-          <p class="text-[11px] text-[var(--color-text-muted)] pt-2 border-t border-[var(--color-border)] leading-relaxed">
-            <strong>Regla de publicación:</strong> Introducción, Cápsula de conocimiento y Reto son obligatorios. Además, activa al menos <strong>Evaluación</strong> o <strong>Tarea / entregable</strong> (puedes usar ambos).
-          </p>
+    <div class="space-y-5">
+      {/* Station tabs — horizontal tab bar */}
+      <div class="station-tabs-wrapper">
+        <nav id="stations-nav" class="station-tabs" aria-label="Estaciones de la lección"></nav>
+        <div class="station-tab-summary">
+          <span id="sidebar-min-counter" class="font-semibold text-[var(--color-text)]">
+            {initialMinimums.completedRequired}/4 mínimos
+          </span>
+          <span>·</span>
+          <span>Introducción, Cápsula y Reto obligatorios + Evaluación o Entregable</span>
         </div>
-      </aside>
+      </div>
 
-      <section class="lg:col-span-8 space-y-4">
-        <div id="station-editor-panel" class="ui-card p-6 space-y-5"></div>
+      {/* Station editor panel */}
+      <div id="station-editor-panel" class="ui-card p-6 space-y-5"></div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <button id="prev-station-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
-            ← Estación anterior
-          </button>
-          <button id="next-station-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
-            Siguiente estación →
-          </button>
-        </div>
-      </section>
+      {/* Prev / Next navigation */}
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button id="prev-station-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
+          ← Estación anterior
+        </button>
+        <button id="next-station-btn" type="button" class="ui-button-secondary text-xs cursor-pointer">
+          Siguiente estación →
+        </button>
+      </div>
     </div>
   </Container>
 
@@ -201,6 +251,7 @@ const serializedPayload = JSON.stringify({
       const leccionDocumentId = initial.leccionDocumentId || '';
       const programaSlug = initial.programaSlug || '';
       const stations = Array.isArray(initial.stations) ? initial.stations : [];
+      const stationIcons = initial.stationIcons || {};
       const enums = initial.enums || {};
       const helpMap = initial.help || {};
 
@@ -398,46 +449,20 @@ const serializedPayload = JSON.stringify({
           .map((st, idx) => {
             const stInfo = mins.status[st.key] || { complete: false, count: 0 };
             const isActive = st.key === activeStationKey;
-            let pillText = 'Opcional';
-            let pillClass = 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]';
-
-            if (st.required) {
-              if (stInfo.complete) {
-                pillText = 'Lista ✓';
-                pillClass = 'bg-[var(--color-success-soft)] text-[var(--color-success)]';
-              } else {
-                pillText = 'Obligatoria';
-                pillClass = 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]';
-              }
-            } else if (st.requiredGroup === 'verificacion') {
-              if (stInfo.complete) {
-                pillText = 'Activa ✓';
-                pillClass = 'bg-[var(--color-success-soft)] text-[var(--color-success)]';
-              } else if (!mins.verifOk) {
-                pillText = 'Elige 1 de 2';
-                pillClass = 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]';
-              }
-            } else if (stInfo.complete) {
-              pillText = stInfo.count > 0 ? `${stInfo.count} listo(s)` : 'Activa ✓';
-              pillClass = 'bg-[var(--color-brand-soft)] text-[var(--color-brand)]';
-            }
+            const statusClass = stInfo.complete ? 'station-tab-status--complete' : (stInfo.count > 0 ? 'station-tab-status--pending' : 'station-tab-status--empty');
+            const statusTitle = stInfo.complete ? 'Completa' : (stInfo.count > 0 ? 'En progreso' : 'Vacía');
 
             return `
               <button
                 type="button"
                 data-station-select="${escAttr(st.key)}"
                 aria-current="${isActive ? 'step' : 'false'}"
-                class="w-full text-left rounded-xl border px-3 py-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
-                  isActive
-                    ? 'border-[var(--color-brand)] bg-[var(--color-brand)]/8 shadow-sm'
-                    : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-muted)]'
-                }"
+                class="station-tab"
+                title="${escAttr(st.title)} — ${statusTitle}"
               >
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-[var(--color-text)] truncate">${idx + 1}. ${escAttr(st.shortLabel)}</div>
-                  <div class="text-[11px] text-[var(--color-text-muted)] truncate">${escAttr(st.title)}</div>
-                </div>
-                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${pillClass}">${escAttr(pillText)}</span>
+                <span class="station-tab-emoji" aria-hidden="true">${stationIcons[st.key] || '📄'}</span>
+                <span class="station-tab-label">${idx + 1}. ${escAttr(st.shortLabel)}</span>
+                <span class="station-tab-status ${statusClass}" aria-label="${statusTitle}"></span>
               </button>
             `;
           })
@@ -447,15 +472,22 @@ const serializedPayload = JSON.stringify({
           btn.addEventListener('click', () => {
             activeStationKey = btn.getAttribute('data-station-select') || 'introduccion';
             renderAll();
+            /* Scroll active tab into view */
+            const activeTab = navEl.querySelector('[aria-current="step"]');
+            if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
           });
         });
 
         const curIdx = stations.findIndex((s) => s.key === activeStationKey);
-        if (prevBtn) prevBtn.disabled = curIdx <= 0;
+        if (prevBtn) {
+          prevBtn.disabled = curIdx <= 0;
+          const prevTitle = stations[curIdx - 1]?.shortLabel;
+          prevBtn.textContent = prevTitle ? `← ${prevTitle}` : '← Estación anterior';
+        }
         if (nextBtn) {
           nextBtn.disabled = curIdx >= stations.length - 1;
           const nextTitle = stations[curIdx + 1]?.shortLabel;
-          nextBtn.textContent = nextTitle ? `Siguiente: ${nextTitle} →` : 'Última estación';
+          nextBtn.textContent = nextTitle ? `${nextTitle} →` : 'Última estación →';
         }
       }
 
@@ -875,6 +907,7 @@ const serializedPayload = JSON.stringify({
         const headerHtml = `
           <div class="border-b border-[var(--color-border)] pb-3">
             <div class="flex flex-wrap items-center gap-2">
+              <span class="station-icon-emoji station-icon-emoji--lg" aria-hidden="true">${stationIcons[activeStationKey] || '📄'}</span>
               <h2 class="text-lg font-bold text-[var(--color-text)]">${escAttr(stMeta.title)}</h2>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]">
                 ${stMeta.required ? 'Estación obligatoria' : stMeta.requiredGroup === 'verificacion' ? 'Mínimo: Evaluación o Entregable' : 'Estación opcional'}
@@ -974,14 +1007,15 @@ const serializedPayload = JSON.stringify({
           est.capsula = cap;
           const items = Array.isArray(cap.items) ? cap.items : [];
           const TYPE_BADGES = { texto: 'Lectura', video: 'Video', audio: 'Audio', animacion: 'Animación / Presentación' };
+          const TYPE_ICONS = { texto: '📄', video: '🎬', audio: '🎧', animacion: '🎞️' };
           panelEl.innerHTML = `
             ${headerHtml}
             <div class="space-y-4">
               <div class="flex flex-wrap gap-2">
-                <button type="button" data-add-cap="texto" class="ui-button-secondary text-xs cursor-pointer">+ Lectura conceptual</button>
-                <button type="button" data-add-cap="video" class="ui-button-secondary text-xs cursor-pointer">+ Video</button>
-                <button type="button" data-add-cap="audio" class="ui-button-secondary text-xs cursor-pointer">+ Audio / Podcast</button>
-                <button type="button" data-add-cap="animacion" class="ui-button-secondary text-xs cursor-pointer">+ Animación o presentación</button>
+                <button type="button" data-add-cap="texto" class="ui-button-secondary text-xs cursor-pointer">📄 Lectura conceptual</button>
+                <button type="button" data-add-cap="video" class="ui-button-secondary text-xs cursor-pointer">🎬 Video</button>
+                <button type="button" data-add-cap="audio" class="ui-button-secondary text-xs cursor-pointer">🎧 Audio / Podcast</button>
+                <button type="button" data-add-cap="animacion" class="ui-button-secondary text-xs cursor-pointer">🎞️ Animación o presentación</button>
               </div>
               ${items.length === 0 ? '<div class="rounded-xl border border-dashed border-[var(--color-border)] p-8 text-center text-xs text-[var(--color-text-muted)]">Aún no hay piezas en la cápsula. Usa los botones de arriba para agregar lectura, video, audio o animación.</div>' : ''}
               <div class="space-y-4">
@@ -1080,7 +1114,10 @@ const serializedPayload = JSON.stringify({
                   return `
                     <article class="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] overflow-hidden">
                       <div class="px-4 py-2.5 bg-[var(--color-surface-muted)] border-b border-[var(--color-border)] flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-[var(--color-text)]">${idx + 1}. ${escAttr(TYPE_BADGES[it.tipo] || it.tipo)}</span>
+                        <span class="text-xs font-bold text-[var(--color-text)] flex items-center gap-1.5">
+                          <span aria-hidden="true">${TYPE_ICONS[it.tipo] || '📄'}</span>
+                          ${idx + 1}. ${escAttr(TYPE_BADGES[it.tipo] || it.tipo)}
+                        </span>
                         <div class="flex items-center gap-1">
                           <button type="button" data-cap-move="${idx}:-1" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-xs disabled:opacity-40 cursor-pointer">↑</button>
                           <button type="button" data-cap-move="${idx}:1" ${idx === items.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-xs disabled:opacity-40 cursor-pointer">↓</button>

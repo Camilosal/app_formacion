@@ -2,7 +2,7 @@
 import FieldLabel from '../../FieldLabel.astro';
 import HelpSectionCard from '../../HelpSectionCard.astro';
 import { NIVELES_ACCESO_LABELS, VALID_NIVELES_ACCESO } from '../../../lib/cursos-studio-core.mjs';
-import { evaluateCourseLessonsMinimums, evaluateLessonMinimums } from '../../../lib/lesson-structure-core.mjs';
+import { evaluateCourseLessonsMinimums, evaluateLessonMinimums, resolveLessonIcon } from '../../../lib/lesson-structure-core.mjs';
 import { helpAttrs } from '../../../lib/operacion-help.mjs';
 
 interface Props {
@@ -186,165 +186,150 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
       Este curso todavía no tiene módulos. Haz clic en <strong>"+ Nuevo Módulo"</strong> para comenzar a estructurar el temario.
     </div>
   ) : (
-    <div class="space-y-5">
+    <div class="studio-curriculum-list" data-programa-id={programa.documentId} data-programa-slug={programa.slug}>
+      {/* Toolbar: Collapse/Expand all */}
+      <div class="studio-toolbar">
+        <button type="button" class="studio-toolbar-btn" id="studio-collapse-all-btn" title="Colapsar todos los módulos">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          Colapsar todos
+        </button>
+        <button type="button" class="studio-toolbar-btn" id="studio-expand-all-btn" title="Expandir todos los módulos">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg>
+          Expandir todos
+        </button>
+        <span class="text-xs text-[var(--color-text-muted)] ml-auto">
+          Arrastra los módulos o lecciones para reordenar
+        </span>
+      </div>
+
       {modulos.map((mod: any, modIdx: number) => {
         const lecciones = Array.isArray(mod.lecciones) ? mod.lecciones : [];
+        const totalMinMod = lecciones.reduce((acc: number, l: any) => acc + (Number(l.duracion_minutos) || 0), 0);
+        const completedCount = lecciones.filter((l: any) => evaluateLessonMinimums(l).ok).length;
+        const inProgressCount = lecciones.filter((l: any) => {
+          const m = evaluateLessonMinimums(l);
+          return !m.ok && m.completedRequired > 0;
+        }).length;
+        const modStatusClass = completedCount === lecciones.length && lecciones.length > 0
+          ? 'studio-module-status--complete'
+          : (completedCount > 0 || inProgressCount > 0)
+            ? 'studio-module-status--progress'
+            : 'studio-module-status--empty';
+        const modStatusLabel = completedCount === lecciones.length && lecciones.length > 0
+          ? 'Completo'
+          : (completedCount > 0 || inProgressCount > 0)
+            ? `${completedCount}/${lecciones.length}`
+            : 'Vacío';
+        const progressPct = lecciones.length > 0 ? Math.round((completedCount / lecciones.length) * 100) : 0;
         return (
-          <article class="ui-card overflow-hidden">
-            <div class="bg-[var(--color-surface-muted)] px-5 py-4 border-b border-[var(--color-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <form class="modulo-edit-form flex-1 grid grid-cols-1 md:grid-cols-12 gap-2 items-center" data-modulo-id={mod.documentId} data-orden={mod.orden}>
-                <div class="md:col-span-1 text-xs font-mono font-bold text-[var(--color-text-muted)]">#{mod.orden}</div>
-                <div class="md:col-span-4">
-                  <input
-                    name="titulo"
-                    type="text"
-                    required
-                    value={mod.titulo}
-                    class="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5 text-sm font-semibold text-[var(--color-text)]"
-                  />
+          <article class="studio-module" data-module-id={mod.documentId} data-module-orden={mod.orden}>
+            {/* Module header — clickable to expand/collapse, draggable to reorder */}
+            <div class="studio-module-header" data-toggle-module>
+              {/* Drag handle */}
+              <span class="studio-drag-handle" data-drag-module title="Arrastrar para reordenar módulo">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></svg>
+              </span>
+              {/* Chevron */}
+              <span class="studio-module-chevron">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+              </span>
+              {/* Title & meta */}
+              <div class="studio-module-title">
+                <div class="studio-module-title-text">{mod.titulo}</div>
+                <div class="studio-module-meta">
+                  {lecciones.length} {lecciones.length !== 1 ? 'lecciones' : 'lección'} · {totalMinMod} min · {completedCount}/{lecciones.length} completas
                 </div>
-                <div class="md:col-span-5">
-                  <input
-                    name="descripcion"
-                    type="text"
-                    value={mod.descripcion || ''}
-                    placeholder="Descripción opcional del módulo"
-                    class="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
-                  />
-                </div>
-                <div class="md:col-span-2">
-                  <button type="submit" class="w-full px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-text)] text-white cursor-pointer hover:opacity-90">
-                    Guardar
-                  </button>
-                </div>
-              </form>
-
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  disabled={modIdx === 0}
-                  data-programa-id={programa.documentId}
-                  data-modulo-id={mod.documentId}
-                  data-dir="up"
-                  class="modulo-reorder-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--color-border)] bg-[var(--color-surface-raised)] disabled:opacity-40 cursor-pointer"
-                  title="Subir módulo"
-                >
-                  ↑
+              </div>
+              {/* Module status badge with progress */}
+              <span class={`studio-module-status ${modStatusClass}`} title={`${completedCount} de ${lecciones.length} lecciones completas`}>
+                <span class="studio-module-status-dot"></span>
+                {modStatusLabel}
+                {lecciones.length > 0 && (
+                  <span class="studio-module-progress-bar">
+                    <span class="studio-module-progress-fill" style={`width: ${progressPct}%`}></span>
+                  </span>
+                )}
+              </span>
+              {/* Module actions */}
+              <div class="studio-module-actions">
+                <button type="button" class="studio-lesson-action-btn" data-action="edit-module" data-module-id={mod.documentId} title="Editar módulo">
+                  Editar
                 </button>
-                <button
-                  type="button"
-                  disabled={modIdx === modulos.length - 1}
-                  data-programa-id={programa.documentId}
-                  data-modulo-id={mod.documentId}
-                  data-dir="down"
-                  class="modulo-reorder-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--color-border)] bg-[var(--color-surface-raised)] disabled:opacity-40 cursor-pointer"
-                  title="Bajar módulo"
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  data-modulo-id={mod.documentId}
-                  data-titulo={mod.titulo}
-                  class="modulo-delete-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-danger)] bg-[var(--color-surface-raised)] border border-[var(--color-border)] hover:bg-[var(--color-danger-soft)] cursor-pointer"
-                >
+                <button type="button" class="studio-lesson-action-btn studio-lesson-action-btn--danger" data-action="delete-module" data-module-id={mod.documentId} data-titulo={mod.titulo} title="Eliminar módulo">
                   Eliminar
                 </button>
               </div>
             </div>
 
-            <div class="p-5 space-y-3">
+            {/* Module content — lessons list */}
+            <div class="studio-module-content">
+              {/* Hidden edit form (toggled by Edit button) */}
+              <form class="modulo-edit-form" data-modulo-id={mod.documentId} data-orden={mod.orden} style="display:none;">
+                <input name="titulo" type="text" required value={mod.titulo} />
+                <input name="descripcion" type="text" value={mod.descripcion || ''} />
+                <button type="submit">Guardar</button>
+              </form>
+
               {lecciones.length === 0 ? (
-                <p class="text-xs text-[var(--color-text-muted)]">Sin lecciones en este módulo todavía.</p>
+                <p class="text-xs text-[var(--color-text-muted)] py-3 text-center">Sin lecciones en este módulo. Agrega una abajo.</p>
               ) : (
-                <ul class="space-y-2">
+                <ul class="studio-lessons-list" data-module-id={mod.documentId}>
                   {lecciones.map((lec: any, lecIdx: number) => {
                     const lecMin = evaluateLessonMinimums(lec);
+                    const lecIcon = resolveLessonIcon(lec);
                     return (
-                    <li class="rounded-xl border border-[var(--color-border)] p-3 space-y-3">
-                      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-2 text-sm">
-                          <span class="font-mono text-xs text-[var(--color-text-muted)]">{mod.orden}.{lec.orden}</span>
-                          <span class="font-semibold text-[var(--color-text)]">{lec.titulo}</span>
-                          <span class="font-mono text-[11px] text-[var(--color-text-muted)]">/{lec.slug}</span>
+                    <li class="studio-lesson" data-lesson-id={lec.documentId} data-lesson-orden={lec.orden}>
+                      {/* Drag handle */}
+                      <span class="studio-drag-handle" data-drag-lesson title="Arrastrar para reordenar lección">
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></svg>
+                      </span>
+                      {/* Content type icon */}
+                      <span class="studio-lesson-icon" data-type={lecIcon.type} title={lecIcon.label}>
+                        {lecIcon.icon}
+                      </span>
+                      {/* Info */}
+                      <div class="studio-lesson-info">
+                        <div class="studio-lesson-title">{lec.titulo}</div>
+                        <div class="studio-lesson-badges">
                           {lec.duracion_minutos && (
-                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]">{lec.duracion_minutos} min</span>
+                            <span class="studio-lesson-badge studio-lesson-badge--time">{lec.duracion_minutos} min</span>
                           )}
                           {lec.es_preview_gratis && (
-                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-success-soft)] text-[var(--color-success)] font-medium">Preview gratis</span>
+                            <span class="studio-lesson-badge studio-lesson-badge--preview">Preview</span>
                           )}
-                          <span
-                            title={lecMin.ok ? 'Cumple las 4 estaciones mínimas' : `Falta: ${lecMin.missing.map((m) => m.label).join(', ')}`}
-                            class={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${
-                              lecMin.ok
-                                ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
-                                : 'bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
-                            }`}
-                          >
-                            {lecMin.ok ? '4/4 mínimos ✓' : `${lecMin.completedRequired}/4 mínimos`}
-                          </span>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            disabled={lecIdx === 0}
-                            data-modulo-id={mod.documentId}
-                            data-leccion-id={lec.documentId}
-                            data-dir="up"
-                            class="leccion-reorder-btn px-2 py-1 rounded-lg text-xs font-bold border border-[var(--color-border)] bg-[var(--color-surface-raised)] disabled:opacity-40 cursor-pointer"
-                          >
-                            ↑
-                          </button>
-                          <button
-                            type="button"
-                            disabled={lecIdx === lecciones.length - 1}
-                            data-modulo-id={mod.documentId}
-                            data-leccion-id={lec.documentId}
-                            data-dir="down"
-                            class="leccion-reorder-btn px-2 py-1 rounded-lg text-xs font-bold border border-[var(--color-border)] bg-[var(--color-surface-raised)] disabled:opacity-40 cursor-pointer"
-                          >
-                            ↓
-                          </button>
-                          <a
-                            href={`/operacion/cursos/${programa.slug}/lecciones/${lec.documentId}`}
-                            class="px-2.5 py-1 rounded-lg text-xs font-semibold text-white hover:opacity-95"
-                            style={`background-color: ${theme.primary};`}
-                          >
-                            Estructurar lección
-                          </a>
-                          <button
-                            type="button"
-                            data-target={`edit-lec-${lec.documentId}`}
-                            class="toggle-lec-edit-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)] cursor-pointer hover:bg-[var(--color-surface-muted)]"
-                          >
-                            Metadatos
-                          </button>
-                          <a
-                            href={`/aula/${programa.slug}/${lec.slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--color-border)] bg-[var(--color-success-soft)] text-[var(--color-success)] hover:bg-[var(--color-success-soft)]"
-                          >
-                            Vista previa ↗
-                          </a>
-                          <button
-                            type="button"
-                            data-leccion-id={lec.documentId}
-                            data-titulo={lec.titulo}
-                            class="leccion-delete-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-[var(--color-danger)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] hover:bg-[var(--color-danger-soft)] cursor-pointer"
-                          >
-                            Eliminar
-                          </button>
+                          {lecMin.ok ? (
+                            <span class="studio-lesson-badge studio-lesson-badge--status-ok" title="Todos los mínimos completos">
+                              ✓ Completo
+                            </span>
+                          ) : lecMin.completedRequired > 0 ? (
+                            <span class="studio-lesson-badge studio-lesson-badge--status-pending" title={`${lecMin.completedRequired} de 4 estaciones mínimas completadas`}>
+                              {lecMin.completedRequired}/4 en progreso
+                            </span>
+                          ) : (
+                            <span class="studio-lesson-badge studio-lesson-badge--status-empty" title="Sin contenido estructurado aún">
+                              Vacío
+                            </span>
+                          )}
                         </div>
                       </div>
+                      {/* Actions */}
+                      <div class="studio-lesson-actions">
+                        <a href={`/operacion/cursos/${programa.slug}/lecciones/${lec.documentId}`} class="studio-lesson-action-btn studio-lesson-action-btn--primary">
+                          Estructurar
+                        </a>
+                        <button type="button" class="studio-lesson-action-btn" data-action="edit-lesson" data-lesson-id={lec.documentId} title="Editar metadatos">
+                          Metadatos
+                        </button>
+                        <a href={`/aula/${programa.slug}/${lec.slug}`} target="_blank" rel="noopener noreferrer" class="studio-lesson-action-btn" title="Vista previa en nueva pestaña">
+                          ↗
+                        </a>
+                        <button type="button" class="studio-lesson-action-btn studio-lesson-action-btn--danger" data-action="delete-lesson" data-lesson-id={lec.documentId} data-titulo={lec.titulo} title="Eliminar lección">
+                          ×
+                        </button>
+                      </div>
 
-                      <form
-                        id={`edit-lec-${lec.documentId}`}
-                        data-leccion-id={lec.documentId}
-                        data-orden={lec.orden}
-                        class="leccion-edit-form hidden pt-3 border-t border-[var(--color-border)] grid grid-cols-1 md:grid-cols-6 gap-3 items-end"
-                      >
+                      {/* Hidden edit form */}
+                      <form id={`edit-lec-${lec.documentId}`} data-leccion-id={lec.documentId} data-orden={lec.orden} class="leccion-edit-form hidden pt-3 border-t border-[var(--color-border)] grid grid-cols-1 md:grid-cols-6 gap-3 items-end" style="display:none;">
                         <div class="md:col-span-2">
                           <label class="block text-[11px] font-medium text-[var(--color-text-muted)] mb-1">Título</label>
                           <input name="titulo" type="text" required value={lec.titulo} class="w-full rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-xs" />
@@ -378,21 +363,11 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
                           </select>
                         </div>
                         <div class="md:col-span-2 flex items-center gap-2 pb-1">
-                          <input
-                            id={`prev-${lec.documentId}`}
-                            name="es_preview_gratis"
-                            type="checkbox"
-                            checked={Boolean(lec.es_preview_gratis)}
-                            class="h-4 w-4 rounded border-[var(--color-border)]"
-                          />
-                          <label for={`prev-${lec.documentId}`} class="text-xs text-[var(--color-text)] cursor-pointer">
-                            Permitir vista previa gratis
-                          </label>
+                          <input id={`prev-${lec.documentId}`} name="es_preview_gratis" type="checkbox" checked={Boolean(lec.es_preview_gratis)} class="h-4 w-4 rounded border-[var(--color-border)]" />
+                          <label for={`prev-${lec.documentId}`} class="text-xs text-[var(--color-text)] cursor-pointer">Preview gratis</label>
                         </div>
                         <div class="md:col-span-2 text-right">
-                          <button type="submit" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer" style={`background-color: ${theme.primary};`}>
-                            Guardar cambios lección
-                          </button>
+                          <button type="submit" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer" style={`background-color: ${theme.primary};`}>Guardar</button>
                         </div>
                       </form>
                     </li>
@@ -401,58 +376,16 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
                 </ul>
               )}
 
-              <form class="add-leccion-form pt-3 border-t border-[var(--color-border)] grid grid-cols-1 md:grid-cols-12 gap-2 items-end" data-modulo-id={mod.documentId}>
-                <div class="md:col-span-4">
-                  <label class="block text-[11px] font-medium text-[var(--color-text-muted)] mb-1">
-                    <span>Nueva lección</span>
-                    <span class="help-badge" tabindex="0" {...helpAttrs('lec_titulo')}>?</span>
-                  </label>
-                  <input
-                    name="titulo"
-                    type="text"
-                    required
-                    placeholder="Título de la lección..."
-                    class="lec-add-titulo w-full rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-xs"
-                    {...helpAttrs('lec_titulo')}
-                  />
-                </div>
-                <div class="md:col-span-3">
-                  <label class="block text-[11px] font-medium text-[var(--color-text-muted)] mb-1">
-                    <span>Slug URL</span>
-                    <span class="help-badge" tabindex="0" {...helpAttrs('lec_slug')}>?</span>
-                  </label>
-                  <input
-                    name="slug"
-                    type="text"
-                    placeholder="auto-generado"
-                    class="lec-add-slug w-full rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-xs font-mono"
-                    {...helpAttrs('lec_slug')}
-                  />
-                </div>
-                <div class="md:col-span-2">
-                  <label class="block text-[11px] font-medium text-[var(--color-text-muted)] mb-1">
-                    <span>Minutos</span>
-                    <span class="help-badge" tabindex="0" {...helpAttrs('lec_duracion')}>?</span>
-                  </label>
-                  <input
-                    name="duracion_minutos"
-                    type="number"
-                    min="1"
-                    placeholder="10"
-                    class="w-full rounded-lg border border-[var(--color-border)] px-2.5 py-1.5 text-xs"
-                    {...helpAttrs('lec_duracion')}
-                  />
-                </div>
-                <div class="md:col-span-3 flex items-center justify-between gap-2">
-                  <label class="flex items-center gap-1.5 text-[11px] text-[var(--color-text)] cursor-pointer" {...helpAttrs('lec_preview')}>
-                    <input name="es_preview_gratis" type="checkbox" class="h-3.5 w-3.5 rounded border-[var(--color-border)]" {...helpAttrs('lec_preview')} />
-                    <span>Preview</span>
-                    <span class="help-badge" tabindex="0" {...helpAttrs('lec_preview')}>?</span>
-                  </label>
-                  <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-text)] text-white cursor-pointer hover:opacity-90">
-                    + Agregar
-                  </button>
-                </div>
+              {/* Add lesson inline form */}
+              <form class="studio-add-lesson-inline add-leccion-form" data-modulo-id={mod.documentId}>
+                <input name="titulo" type="text" required placeholder="+ Nueva lección..." class="lec-add-titulo" />
+                <input name="slug" type="text" placeholder="slug" class="lec-add-slug hidden" />
+                <input name="duracion_minutos" type="number" min="1" placeholder="min" style="max-width:4rem;" />
+                <label class="flex items-center gap-1 text-xs text-[var(--color-text)] cursor-pointer whitespace-nowrap">
+                  <input name="es_preview_gratis" type="checkbox" class="h-3.5 w-3.5 rounded border-[var(--color-border)]" />
+                  Preview
+                </label>
+                <button type="submit">Agregar</button>
               </form>
             </div>
           </article>
@@ -460,4 +393,21 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
       })}
     </div>
   )}
+
+  {/* Hidden legacy forms kept for API compatibility — populated by JS when needed */}
+  <form data-legacy-form="add-modulo" data-programa-id={programa.documentId} class="hidden rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 mt-3">
+    <div class="flex flex-col sm:flex-row gap-3 items-end">
+      <div class="flex-1">
+        <label class="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Título del módulo *</label>
+        <input name="titulo" type="text" required placeholder="Ej. Módulo 1 · Diagnóstico inicial" class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
+      </div>
+      <div class="flex-1">
+        <label class="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Descripción (opcional)</label>
+        <input name="descripcion" type="text" placeholder="Qué aprenderá el estudiante en este bloque..." class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
+      </div>
+      <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer shrink-0" style={`background-color: ${theme.primary};`}>
+        Crear Módulo
+      </button>
+    </div>
+  </form>
 </div>

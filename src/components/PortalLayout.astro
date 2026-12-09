@@ -20,6 +20,25 @@ interface Props {
   canonical?: string;
   ogImage?: string;
   noindex?: boolean;
+  courseTree?: Array<{
+    documentId: string;
+    titulo: string;
+    orden: number;
+    status?: string;
+    completedCount?: number;
+    totalCount?: number;
+    lecciones: Array<{
+      documentId: string;
+      titulo: string;
+      slug: string;
+      orden: number;
+      tipo?: string;
+      icon?: string;
+      iconLabel?: string;
+      status?: string;
+    }>;
+  }> | null;
+  cursoSlug?: string | null;
 }
 const {
   title = 'Iwagé Conocimiento · Aprender haciendo',
@@ -31,6 +50,8 @@ const {
   canonical,
   ogImage,
   noindex: explicitNoindex = false,
+  courseTree = null,
+  cursoSlug = null,
 } = Astro.props;
 const currentPath = Astro.url.pathname;
 // El proxy exterior no preserva el Host y Astro.url.origin devuelve entonces la dirección interna
@@ -80,7 +101,7 @@ const Shell = { public: PublicShell, learning: LearningShell, operations: Operat
     {loadKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
   </head>
   <body data-embed={isEmbed ? '1' : undefined} class="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)] antialiased" style={themeStyleVars(theme)}>
-    <Shell navigation={navigation} currentPath={currentPath} currentSearch={Astro.url.search} activeCursoSlug={navigation.activeCursoSlug} operatorName={operatorSession?.username} activeNav={activeNav} brandName={brandName}>
+    <Shell navigation={navigation} currentPath={currentPath} currentSearch={Astro.url.search} activeCursoSlug={navigation.activeCursoSlug || cursoSlug} operatorName={operatorSession?.username} activeNav={activeNav} brandName={brandName} courseTree={courseTree}>
       <slot />
     </Shell>
     <InlineHelp show={showOperacionNav && activeNav === 'operacion'} />

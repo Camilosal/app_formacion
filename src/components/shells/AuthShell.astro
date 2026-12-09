@@ -1,5 +1,5 @@
 ---
 import ShellFrame from './ShellFrame.astro';
-interface Props { navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; }
+interface Props { navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; brandName?: string; courseTree?: any; }
 ---
 <ShellFrame {...Astro.props} shell="auth"><slot /></ShellFrame>

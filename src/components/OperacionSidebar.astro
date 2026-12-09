@@ -16,10 +16,30 @@ interface Props {
     }>;
   };
   operatorName?: string;
+  courseTree?: Array<{
+    documentId: string;
+    titulo: string;
+    orden: number;
+    status?: string;
+    completedCount?: number;
+    totalCount?: number;
+    lecciones: Array<{
+      documentId: string;
+      titulo: string;
+      slug: string;
+      orden: number;
+      tipo?: string;
+      icon?: string;
+      iconLabel?: string;
+      status?: string;
+    }>;
+  }> | null;
 }
-const { currentPath, currentSearch = '', activeCursoSlug = null, navigation, operatorName } = Astro.props;
+const { currentPath, currentSearch = '', activeCursoSlug = null, navigation, operatorName, courseTree = null } = Astro.props;
 const isSpecialistOnly = Boolean(navigation?.specialistOnly);
 const logoutTarget = navigation?.sessionSource === 'portal_specialist' ? '/mi-aprendizaje' : '/operacion/login';
+const isOnLessonPage = currentPath.includes('/lecciones/');
+const currentLessonId = isOnLessonPage ? currentPath.split('/lecciones/')[1]?.split('/')[0] : null;
 ---
 <div id="op-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-[#10281c]/50 lg:hidden" aria-hidden="true"></div>
 <aside id="op-sidebar" data-collapsed="false" aria-label="Navegación operativa" class="op-sidebar fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-20 h-screen lg:h-[calc(100vh-4rem)] w-72 shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface-raised)] flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0">
@@ -70,6 +90,46 @@ const logoutTarget = navigation?.sessionSource === 'portal_specialist' ? '/mi-ap
         </section>
       )
     ))}
+    {/* Course tree — contextual navigation when inside a course */}
+    {courseTree && courseTree.length > 0 && activeCursoSlug && (
+      <div class="sidebar-course-tree">
+        <div class="sidebar-course-tree-header">
+          <span class="sidebar-course-tree-title">Contenido del curso</span>
+          <a href={`/operacion/cursos/${activeCursoSlug}?tab=curriculo`} class="sidebar-course-tree-link">Editar</a>
+        </div>
+        {courseTree.map((mod) => (
+          <div class="sidebar-tree-module" data-module-id={mod.documentId}>
+            <div class="sidebar-tree-module-header" data-toggle-tree-module>
+              <span class="sidebar-tree-chevron">
+                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+              </span>
+              <span class="sidebar-tree-module-name" title={mod.titulo}>{mod.titulo}</span>
+              {mod.status && (
+                <span class={`sidebar-tree-module-status sidebar-tree-module-status--${mod.status}`} title={mod.status === 'complete' ? 'Completo' : mod.status === 'progress' ? 'En progreso' : 'Vacío'}></span>
+              )}
+              <span class="sidebar-tree-module-count">{mod.completedCount ?? 0}/{mod.totalCount ?? mod.lecciones?.length ?? 0}</span>
+            </div>
+            <div class="sidebar-tree-lessons">
+              {(mod.lecciones || []).map((lec) => {
+                const isActive = currentLessonId === lec.documentId;
+                const lecStatus = lec.status || 'empty';
+                return (
+                  <a
+                    href={`/operacion/cursos/${activeCursoSlug}/lecciones/${lec.documentId}`}
+                    class={`sidebar-tree-lesson ${isActive ? 'is-active' : ''}`}
+                    title={lec.iconLabel ? `${lec.iconLabel}: ${lec.titulo}` : lec.titulo}
+                  >
+                    <span class="sidebar-tree-lesson-icon" data-type={lec.tipo || 'lesson'} aria-hidden="true">{lec.icon || '📄'}</span>
+                    <span class="sidebar-tree-lesson-name">{lec.titulo}</span>
+                    <span class={`sidebar-tree-lesson-status sidebar-tree-lesson-status--${lecStatus === 'complete' ? 'ok' : lecStatus === 'pending' ? 'pending' : 'empty'}`} title={lecStatus === 'complete' ? 'Completo' : lecStatus === 'pending' ? 'En progreso' : 'Vacío'}></span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
     {!isSpecialistOnly && (
       <div class="pt-1">
         <button id="sidebar-sync-reservas-btn" type="button" class="op-sb-link ui-button-secondary w-full text-xs" {...helpAttrs('sync_reservas_global')}>Sincronizar con Reservas</button>
@@ -146,6 +206,14 @@ const logoutTarget = navigation?.sessionSource === 'portal_specialist' ? '/mi-ap
     logoutBtn?.addEventListener('click', async () => {
       await fetch('/api/operacion/logout', { method: 'POST' });
       window.location.href = logoutBtn.getAttribute('data-logout-target') || '/operacion/login';
+    });
+
+    // Course tree: toggle modules
+    document.querySelectorAll('[data-toggle-tree-module]').forEach((header) => {
+      header.addEventListener('click', () => {
+        const module = header.closest('.sidebar-tree-module');
+        if (module) module.classList.toggle('is-collapsed');
+      });
     });
   })();
 </script>

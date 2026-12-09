@@ -68,6 +68,101 @@ export const VALID_ENTREGABLE_FORMATOS = ['texto', 'archivo', 'enlace'];
 export const VALID_HERRAMIENTA_MODOS = ['nativa', 'iframe', 'enlace_app'];
 export { NATIVE_TOOLS_CATALOG, VALID_NATIVE_TOOL_IDS };
 
+/**
+ * Iconos emoji por estación de la lección.
+ * Proporcionan identificación visual inmediata del tipo de contenido en cada estación.
+ */
+export const STATION_ICONS = {
+  introduccion: '🎯',
+  capsula: '💊',
+  descargables: '📥',
+  herramienta: '🔧',
+  evaluacion: '📝',
+  entregable: '📤',
+  reto: '🏆',
+};
+
+/**
+ * Iconos emoji por tipo de bloque Strapi (Dynamic Zone component).
+ */
+export const BLOCK_TYPE_ICONS = {
+  'leccion.texto-enriquecido': '📄',
+  'leccion.video-externo': '🎬',
+  'leccion.recurso-descargable': '📎',
+  'leccion.checklist': '✅',
+  'leccion.quiz': '❓',
+  'leccion.campo-10-pasos': '🌱',
+  'leccion.referencia-externa': '🔗',
+};
+
+/**
+ * Iconos emoji por tipo de pieza dentro de la cápsula.
+ */
+export const CAPSULA_ITEM_ICONS = {
+  texto: '📄',
+  video: '🎬',
+  audio: '🎧',
+  animacion: '🎞️',
+};
+
+/**
+ * Resuelve el icono y tipo de contenido predominante de una lección.
+ * Útil para mostrar un icono representativo en vistas de lista (currículo, sidebar).
+ * @param {object} leccionOrStructure - Lección con estructura o bloques, o estructura directa.
+ * @returns {{ icon: string, type: string, label: string }}
+ */
+export function resolveLessonIcon(leccionOrStructure) {
+  const est =
+    leccionOrStructure?.estaciones
+      ? leccionOrStructure.estaciones
+      : resolveLessonStructure(leccionOrStructure)?.estaciones || {};
+
+  // Cápsula: video o lectura
+  const capItems = Array.isArray(est.capsula?.items) ? est.capsula.items : [];
+  if (capItems.length > 0) {
+    const firstVideo = capItems.find((it) => it?.tipo === 'video');
+    if (firstVideo) return { icon: '🎬', type: 'video', label: 'Video' };
+    const firstText = capItems.find((it) => it?.tipo === 'texto');
+    if (firstText) return { icon: '📖', type: 'lecture', label: 'Lectura' };
+    const firstAudio = capItems.find((it) => it?.tipo === 'audio');
+    if (firstAudio) return { icon: '🎧', type: 'audio', label: 'Audio' };
+    const firstAnim = capItems.find((it) => it?.tipo === 'animacion');
+    if (firstAnim) return { icon: '🎞️', type: 'animation', label: 'Animación' };
+  }
+
+  // Descargables
+  const descItems = Array.isArray(est.descargables?.items) ? est.descargables.items : [];
+  const descEnlaces = Array.isArray(est.descargables?.enlaces) ? est.descargables.enlaces : [];
+  if (descItems.length > 0) return { icon: '📥', type: 'download', label: 'Descargables' };
+  if (descEnlaces.length > 0) return { icon: '🔗', type: 'link', label: 'Enlaces' };
+
+  // Herramienta
+  if (est.herramienta?.activo) return { icon: '🔧', type: 'tool', label: 'Herramienta' };
+
+  // Evaluación
+  if (est.evaluacion?.activo && Array.isArray(est.evaluacion.preguntas) && est.evaluacion.preguntas.length > 0) {
+    return { icon: '📝', type: 'quiz', label: 'Evaluación' };
+  }
+
+  // Entregable
+  if (est.entregable?.activo) return { icon: '📤', type: 'deliverable', label: 'Entregable' };
+
+  // Reto
+  const retoOk =
+    (est.reto?.desafio && est.reto.desafio.trim()) ||
+    (Array.isArray(est.reto?.pasos) && est.reto.pasos.length > 0);
+  if (retoOk) return { icon: '🏆', type: 'challenge', label: 'Reto' };
+
+  // Introducción (si tiene contenido)
+  const introOk =
+    (est.introduccion?.contenido && est.introduccion.contenido.trim()) ||
+    (Array.isArray(est.introduccion?.objetivos) && est.introduccion.objetivos.length > 0) ||
+    est.introduccion?.video?.video_id;
+  if (introOk) return { icon: '🎯', type: 'intro', label: 'Introducción' };
+
+  return { icon: '📄', type: 'lesson', label: 'Lección' };
+}
+
 function optStr(val) {
   if (val === undefined || val === null) return null;
   const s = String(val).trim();
