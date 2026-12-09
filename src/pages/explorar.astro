@@ -38,6 +38,25 @@ try {
 const filtered = filterPublicResources(allItems, values);
 const grupos = agruparPorCategoria(filtered);
 const activeCategoria = categoriaParam ? CATEGORIA_BY_SLUG[categoriaParam] || null : null;
+
+// Búsqueda semántica cuando hay query
+let busquedaSemantica: { ok: boolean; tipo: string; total: number; neural: boolean; grupos: any[]; recursos: any[] } | null = null;
+if (qParam && tabParam === 'explorador') {
+  try {
+    const buscarUrl = new URL('/api/buscar', Astro.url.origin);
+    buscarUrl.searchParams.set('q', qParam);
+    if (categoriaParam) buscarUrl.searchParams.set('categoria', categoriaParam);
+    if (tipoParam) buscarUrl.searchParams.set('tipo', tipoParam);
+    if (momentoParam) buscarUrl.searchParams.set('momento', momentoParam);
+    buscarUrl.searchParams.set('limit', '20');
+    const resp = await fetch(buscarUrl.toString());
+    if (resp.ok) {
+      busquedaSemantica = await resp.json();
+    }
+  } catch {
+    // Fallback a búsqueda léxica
+  }
+}
 const hasActiveFilters = Object.values(values).some(Boolean);
 const filterProps = { facets, values, categoriaParam, hasActiveFilters };
 const filterLabels: Record<string, string> = { q: 'Búsqueda', marca: 'Marca', categoria: 'Categoría', tipo: 'Tipo', subtipo: 'Subtipo', modalidad: 'Modalidad', acceso: 'Acceso', disponibilidad: 'Disponibilidad', momento: 'Necesidad', contexto: 'Contexto', objetivo: 'Objetivo' };
@@ -270,68 +289,98 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
       </div>
     ) : (
       <div>
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <p class="text-sm text-[var(--ids-color-muted)]" role="status"><strong class="text-[var(--color-text)]">{filtered.length}</strong> de {allItems.length} recursos</p>
-          <div class="flex items-center gap-2">
-            <div class="inline-flex rounded-lg border border-[var(--color-border)]" role="group" aria-label="Modo de vista">
-              <a href={construirPaginaHref(1).replace(/vista=lista&?/, '').replace(/[&?]$/, '')} class={`inline-flex h-9 w-9 items-center justify-center rounded-l-lg border-r border-[var(--color-border)] text-xs ${vistaParam === 'grid' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--ids-color-muted)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={vistaParam === 'grid' ? 'true' : 'false'} aria-label="Vista cuadrícula"><Icon name="grid" class="h-4 w-4" /></a>
-              <a href={`${construirPaginaHref(1)}${construirPaginaHref(1).includes('?') ? '&' : '?'}vista=lista`} class={`inline-flex h-9 w-9 items-center justify-center rounded-r-lg text-xs ${vistaParam === 'lista' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--ids-color-muted)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={vistaParam === 'lista' ? 'true' : 'false'} aria-label="Vista lista"><Icon name="lista" class="h-4 w-4" /></a>
+        {busquedaSemantica && busquedaSemantica.ok ? (
+          <!-- Resultados de búsqueda semántica -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <p class="text-sm text-[var(--ids-color-muted)]" role="status">
+                <strong class="text-[var(--color-text)]">{busquedaSemantica.total}</strong> recursos encontrados
+                {busquedaSemantica.neural && <span class="ml-2 inline-flex items-center gap-1 rounded bg-[var(--ids-color-soft-green)] px-2 py-0.5 text-xs font-semibold text-[var(--ids-color-forest)]">Búsqueda semántica</span>}
+              </p>
+              <a href="/explorar" class="ui-button-secondary text-sm">Limpiar búsqueda</a>
             </div>
-            <button id="catalog-filter-open" type="button" aria-controls="catalog-filter-dialog" class="ui-button-secondary lg:hidden text-sm">Filtros {activeFilters.length ? `(${activeFilters.length})` : ''}</button>
-          </div>
-        </div>
-        {allItems.length === 0 ? <EmptyState title="Aún no hay recursos publicados" description="El catálogo se actualizará automáticamente cuando haya nuevos contenidos." actionHref="/" actionLabel="Volver al inicio" /> : filtered.length === 0 ? <EmptyState title="No encontramos coincidencias" description="Prueba con una búsqueda más amplia o limpia los filtros." actionHref="/explorar" actionLabel="Ver todos los recursos" /> : vistaParam === 'lista' ? (
-          <div class="space-y-3">
-            {itemsPagina.map((recurso) => {
-              const cat = recurso.categoria || {};
-              const tipo = recurso.tipoRecurso || '';
-              const esEncuentro = ['taller', 'evento', 'actividad'].includes(tipo);
-              const esAcompanamiento = tipo === 'acompanamiento';
-              const primeraEdicion = (recurso.edicionesAbiertas || [])[0] || null;
-              const metaCertificacion = recurso.certificable ? `${recurso.horasCertificadas || '?'} h certificadas` : null;
-              const metaAcompanamiento = recurso.acompanamiento?.subtipoLabel || recurso.acompanamiento?.formatoParticipacionLabel || null;
-              const metaEncuentro = primeraEdicion?.fechaInicio ? new Date(primeraEdicion.fechaInicio).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : primeraEdicion?.modalidad || null;
-              const metaMadurez = recurso.madurezLabel || null;
-              const metaPrincipal = metaCertificacion || (esAcompanamiento ? metaAcompanamiento : null) || (esEncuentro ? metaEncuentro : null) || metaMadurez;
-              return (
-                <a href={`/p/${recurso.slug}`} class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5 transition hover:border-[var(--ids-color-forest)]">
-                  <div class="flex min-w-0 flex-1 flex-col gap-1">
-                    <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span class="font-semibold uppercase tracking-wider text-[var(--ids-color-forest)]">{cat.nombreCorto || 'Conocimiento'}</span>
-                      <span class="text-[var(--ids-color-muted)]">{recurso.tipoRecursoLabel}</span>
-                      <span class="text-[var(--ids-color-muted)]">·</span>
-                      <span class="text-[var(--ids-color-muted)]">{recurso.modalidadEntregaLabel}</span>
-                      {metaPrincipal && <><span class="text-[var(--ids-color-muted)]">·</span><span class="text-[var(--ids-color-forest)]">{metaPrincipal}</span></>}
-                    </div>
-                    <h3 class="text-base font-semibold leading-snug">{recurso.titulo}</h3>
-                    {recurso.resumen && <p class="line-clamp-1 text-sm text-[var(--ids-color-muted)]">{recurso.resumen}</p>}
-                  </div>
-                  <div class="flex shrink-0 items-center gap-3 text-xs">
-                    <AvailabilityBadge adquirible={Boolean(recurso.adquirible)} disponibilidad={recurso.estadoDisponibilidadVisible} disponibilidadLabel={recurso.disponibilidadLabel} condicionAcceso={recurso.condicionAcceso} precioCop={recurso.precioCop} moneda={recurso.moneda} />
-                    <span class="max-w-[8rem] truncate text-right text-[var(--ids-color-muted)]">{recurso.marca?.nombre || 'Hub Iwagé'}</span>
-                  </div>
-                </a>
-              );
-            })}
-            {totalPaginas > 1 && (
-              <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Paginación del catálogo">
-                {paginaActual > 1 && <a href={construirPaginaHref(paginaActual - 1)} class="ui-button-secondary inline-flex items-center gap-1"><span aria-hidden="true">←</span> Anterior</a>}
-                <span class="px-3 text-sm text-[var(--ids-color-muted)]">Página {paginaActual} de {totalPaginas}</span>
-                {paginaActual < totalPaginas && <a href={construirPaginaHref(paginaActual + 1)} class="ui-button-secondary inline-flex items-center gap-1">Siguiente <span aria-hidden="true">→</span></a>}
-              </nav>
+            {busquedaSemantica.total === 0 ? (
+              <EmptyState title="No encontramos coincidencias" description={`Prueba con otros términos o explora el catálogo completo.`} actionHref="/explorar" actionLabel="Ver todos los recursos" />
+            ) : (
+              <div class="space-y-8">{busquedaSemantica.grupos.map((grupo: any) => (
+                <section key={grupo.slug} aria-labelledby={`grupo-${grupo.slug}`}>
+                  <header class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#aeb8a9] pb-2">
+                    <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2">{grupo.icono && <span>{grupo.icono}</span>}{grupo.nombreCorto}</h2>
+                    <p class="text-xs text-[var(--ids-color-muted)]">{grupo.total} {grupo.total === 1 ? 'recurso' : 'recursos'}</p>
+                  </header>
+                  {grupo.descripcion && <p class="mb-3 max-w-2xl text-sm text-[var(--ids-color-muted)]">{grupo.descripcion}</p>}
+                  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{grupo.items.map((recurso: any) => <ResourceCard recurso={recurso} />)}</div>
+                </section>
+              ))}</div>
             )}
           </div>
         ) : (
-          <div class="space-y-8">{grupos.map((grupo) => (
-            <section key={grupo.slug} aria-labelledby={`grupo-${grupo.slug}`}>
-              <header class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#aeb8a9] pb-2">
-                <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2">{grupo.icono && <span>{grupo.icono}</span>}{grupo.nombreCorto}</h2>
-                <p class="text-xs text-[var(--ids-color-muted)]">{grupo.total} {grupo.total === 1 ? 'recurso' : 'recursos'}</p>
-              </header>
-              {grupo.descripcion && <p class="mb-3 max-w-2xl text-sm text-[var(--ids-color-muted)]">{grupo.descripcion}</p>}
-              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{grupo.items.map((recurso) => <ResourceCard recurso={recurso} />)}</div>
-            </section>
-          ))}</div>
+          <!-- Resultados léxicos / catálogo normal -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <p class="text-sm text-[var(--ids-color-muted)]" role="status"><strong class="text-[var(--color-text)]">{filtered.length}</strong> de {allItems.length} recursos</p>
+              <div class="flex items-center gap-2">
+                <div class="inline-flex rounded-lg border border-[var(--color-border)]" role="group" aria-label="Modo de vista">
+                  <a href={construirPaginaHref(1).replace(/vista=lista&?/, '').replace(/[&?]$/, '')} class={`inline-flex h-9 w-9 items-center justify-center rounded-l-lg border-r border-[var(--color-border)] text-xs ${vistaParam === 'grid' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--ids-color-muted)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={vistaParam === 'grid' ? 'true' : 'false'} aria-label="Vista cuadrícula"><Icon name="grid" class="h-4 w-4" /></a>
+                  <a href={`${construirPaginaHref(1)}${construirPaginaHref(1).includes('?') ? '&' : '?'}vista=lista`} class={`inline-flex h-9 w-9 items-center justify-center rounded-r-lg text-xs ${vistaParam === 'lista' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--ids-color-muted)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={vistaParam === 'lista' ? 'true' : 'false'} aria-label="Vista lista"><Icon name="lista" class="h-4 w-4" /></a>
+                </div>
+                <button id="catalog-filter-open" type="button" aria-controls="catalog-filter-dialog" class="ui-button-secondary lg:hidden text-sm">Filtros {activeFilters.length ? `(${activeFilters.length})` : ''}</button>
+              </div>
+            </div>
+            {allItems.length === 0 ? <EmptyState title="Aún no hay recursos publicados" description="El catálogo se actualizará automáticamente cuando haya nuevos contenidos." actionHref="/" actionLabel="Volver al inicio" /> : filtered.length === 0 ? <EmptyState title="No encontramos coincidencias" description="Prueba con una búsqueda más amplia o limpia los filtros." actionHref="/explorar" actionLabel="Ver todos los recursos" /> : vistaParam === 'lista' ? (
+              <div class="space-y-3">
+                {itemsPagina.map((recurso) => {
+                  const cat = recurso.categoria || {};
+                  const tipo = recurso.tipoRecurso || '';
+                  const esEncuentro = ['taller', 'evento', 'actividad'].includes(tipo);
+                  const esAcompanamiento = tipo === 'acompanamiento';
+                  const primeraEdicion = (recurso.edicionesAbiertas || [])[0] || null;
+                  const metaCertificacion = recurso.certificable ? `${recurso.horasCertificadas || '?'} h certificadas` : null;
+                  const metaAcompanamiento = recurso.acompanamiento?.subtipoLabel || recurso.acompanamiento?.formatoParticipacionLabel || null;
+                  const metaEncuentro = primeraEdicion?.fechaInicio ? new Date(primeraEdicion.fechaInicio).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : primeraEdicion?.modalidad || null;
+                  const metaMadurez = recurso.madurezLabel || null;
+                  const metaPrincipal = metaCertificacion || (esAcompanamiento ? metaAcompanamiento : null) || (esEncuentro ? metaEncuentro : null) || metaMadurez;
+                  return (
+                    <a href={`/p/${recurso.slug}`} class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5 transition hover:border-[var(--ids-color-forest)]">
+                      <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span class="font-semibold uppercase tracking-wider text-[var(--ids-color-forest)]">{cat.nombreCorto || 'Conocimiento'}</span>
+                          <span class="text-[var(--ids-color-muted)]">{recurso.tipoRecursoLabel}</span>
+                          <span class="text-[var(--ids-color-muted)]">·</span>
+                          <span class="text-[var(--ids-color-muted)]">{recurso.modalidadEntregaLabel}</span>
+                          {metaPrincipal && <><span class="text-[var(--ids-color-muted)]">·</span><span class="text-[var(--ids-color-forest)]">{metaPrincipal}</span></>}
+                        </div>
+                        <h3 class="text-base font-semibold leading-snug">{recurso.titulo}</h3>
+                        {recurso.resumen && <p class="line-clamp-1 text-sm text-[var(--ids-color-muted)]">{recurso.resumen}</p>}
+                      </div>
+                      <div class="flex shrink-0 items-center gap-3 text-xs">
+                        <AvailabilityBadge adquirible={Boolean(recurso.adquirible)} disponibilidad={recurso.estadoDisponibilidadVisible} disponibilidadLabel={recurso.disponibilidadLabel} condicionAcceso={recurso.condicionAcceso} precioCop={recurso.precioCop} moneda={recurso.moneda} />
+                        <span class="max-w-[8rem] truncate text-right text-[var(--ids-color-muted)]">{recurso.marca?.nombre || 'Hub Iwagé'}</span>
+                      </div>
+                    </a>
+                  );
+                })}
+                {totalPaginas > 1 && (
+                  <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Paginación del catálogo">
+                    {paginaActual > 1 && <a href={construirPaginaHref(paginaActual - 1)} class="ui-button-secondary inline-flex items-center gap-1"><span aria-hidden="true">←</span> Anterior</a>}
+                    <span class="px-3 text-sm text-[var(--ids-color-muted)]">Página {paginaActual} de {totalPaginas}</span>
+                    {paginaActual < totalPaginas && <a href={construirPaginaHref(paginaActual + 1)} class="ui-button-secondary inline-flex items-center gap-1">Siguiente <span aria-hidden="true">→</span></a>}
+                  </nav>
+                )}
+              </div>
+            ) : (
+              <div class="space-y-8">{grupos.map((grupo) => (
+                <section key={grupo.slug} aria-labelledby={`grupo-${grupo.slug}`}>
+                  <header class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#aeb8a9] pb-2">
+                    <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2">{grupo.icono && <span>{grupo.icono}</span>}{grupo.nombreCorto}</h2>
+                    <p class="text-xs text-[var(--ids-color-muted)]">{grupo.total} {grupo.total === 1 ? 'recurso' : 'recursos'}</p>
+                  </header>
+                  {grupo.descripcion && <p class="mb-3 max-w-2xl text-sm text-[var(--ids-color-muted)]">{grupo.descripcion}</p>}
+                  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{grupo.items.map((recurso) => <ResourceCard recurso={recurso} />)}</div>
+                </section>
+              ))}</div>
+            )}
+          </div>
         )}
       </div>
     )}
