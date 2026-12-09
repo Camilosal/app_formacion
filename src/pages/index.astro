@@ -53,27 +53,25 @@ const worldCovers: Record<string, string> = {
 <PortalLayout title="Iwagé Conocimiento · Aprender haciendo" activeNav="explorar">
   <!-- Hero editorial -->
   <section class="relative overflow-hidden bg-[var(--ids-color-soft-green)]">
-    <Container class="py-8 lg:py-10">
-      <div class="grid gap-4 lg:grid-cols-3 items-center">
-        <div class="lg:col-span-2">
-          <h1 class="font-[var(--font-display)] text-[clamp(2.125rem,4.3vw,3.75rem)] font-semibold leading-[1.15] tracking-[-0.035em] text-[var(--ids-color-forest)] mb-3">
-            No te quedes en aprender.<br />
-            <em class="text-[var(--ids-color-clay-deep)]">Hazlo realidad.</em>
-          </h1>
-          <p class="ui-lead mb-6">Conocimiento, herramientas, experiencias y personas para transformar tus ideas en proyectos reales.</p>
-          <div class="flex flex-wrap gap-3 mb-5">
-            <a href="/explorar" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] whitespace-nowrap">Explorar catálogo</a>
-            <a href="/portafolio" class="ui-button-secondary border-[var(--ids-color-forest)] text-[var(--ids-color-forest)] hover:bg-[var(--ids-color-soft-green)] whitespace-nowrap">Ver portafolio</a>
-          </div>
-          <p class="text-sm text-[var(--ids-color-muted)] italic">El conocimiento se cultiva. Las ideas se construyen.</p>
-        </div>
-        <div class="relative flex justify-center lg:justify-end">
-          <div class="w-full max-w-[340px] aspect-square rounded-lg bg-[var(--ids-color-soft-green)] overflow-hidden">
-            <img src="/images/iwage-ciclo-del-conocimiento.gif" alt="Ciclo del conocimiento aplicado de Iwagé" class="w-full h-full object-contain" loading="eager" />
-          </div>
-        </div>
+    <div class="mx-auto grid max-w-[var(--container-page)] grid-cols-1 items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]">
+      <!-- Imagen a sangre: el GIF ya trae la pastilla y los dots del carrusel integrados -->
+      <div class="relative order-1 aspect-square lg:order-2">
+        <img src="/iwage-hero-ciclista-cuadrado.gif" alt="Ilustración animada de una persona en bicicleta recorriendo un camino entre cultivos y colinas" class="absolute inset-0 h-full w-full object-cover" width="540" height="540" loading="eager" decoding="async" />
       </div>
-    </Container>
+      <!-- Columna de texto -->
+      <div class="order-2 px-[clamp(1rem,4vw,2.5rem)] py-10 lg:order-1 lg:py-16">
+        <h1 class="font-[var(--font-display)] text-[clamp(2.125rem,4.3vw,3.75rem)] font-semibold leading-[1.15] tracking-[-0.035em] text-[var(--ids-color-forest)] mb-3">
+          No te quedes en aprender.<br />
+          <em class="text-[var(--ids-color-clay-deep)]">Hazlo realidad.</em>
+        </h1>
+        <p class="ui-lead mb-6">Conocimiento, herramientas, experiencias y personas para transformar tus ideas en proyectos reales.</p>
+        <div class="flex flex-wrap gap-3 mb-5">
+          <a href="/explorar" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] whitespace-nowrap">Explorar catálogo</a>
+          <a href="/portafolio" class="ui-button-secondary border-[var(--ids-color-forest)] text-[var(--ids-color-forest)] hover:bg-[var(--ids-color-soft-green)] whitespace-nowrap">Ver portafolio</a>
+        </div>
+        <p class="text-sm text-[var(--ids-color-muted)] italic">El conocimiento se cultiva. Las ideas se construyen.</p>
+      </div>
+    </div>
   </section>
 
   <!-- 02 — Seis momentos del conocimiento aplicado -->
