@@ -60,3 +60,4 @@ strapi/node_modules
 .kh*-wt/
 .tmp-kh*/
 .superpowers/
+.tmp-*/
