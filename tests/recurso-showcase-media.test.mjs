@@ -167,10 +167,12 @@ test('Contratos UI y Studio de galería visual + vistas previas PDF automáticas
   assert.match(uploadApi, /renderPdfPreviewPages/);
   assert.match(uploadApi, /generar_vistas_previas/);
 
-  const studioRecurso = read('src/pages/operacion/recursos/[slug].astro');
-  assert.match(studioRecurso, /id="form-showcase-upload-img"/);
-  assert.match(studioRecurso, /id="form-showcase-add-video"/);
-  assert.match(studioRecurso, /name="generar_vistas_previas"/);
+  const studioShowcaseEditor = read('src/components/operacion/studio/StudioShowcaseEditor.astro');
+  assert.match(studioShowcaseEditor, /id="form-showcase-upload-img"/);
+  assert.match(studioShowcaseEditor, /id="form-showcase-add-video"/);
+
+  const studioArchivosPanel = read('src/components/operacion/studio/StudioArchivosPanel.astro');
+  assert.match(studioArchivosPanel, /name="generar_vistas_previas"/);
 
   const dockerfile = read('Dockerfile');
   assert.match(dockerfile, /poppler-utils/);

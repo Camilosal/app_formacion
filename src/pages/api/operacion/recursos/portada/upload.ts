@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { GOVERNANCE_CAPABILITIES } from '../../../../../../lib/kh-governance-core.mjs';
-import { loadEditableResourceBundle, recordGovernanceAudit } from '../../../../../../lib/kh-governance-audit';
-import { loadKnowledgeResourceBundle } from '../../../../../../lib/kh-resource-loader';
-import { assertOperatorCapability, opJson, requireOperator } from '../../../../../../lib/operacion-recursos-auth';
-import { strapiUpdate, strapiUploadFile } from '../../../../../../lib/strapi';
+import { GOVERNANCE_CAPABILITIES } from '../../../../../lib/kh-governance-core.mjs';
+import { loadEditableResourceBundle, recordGovernanceAudit } from '../../../../../lib/kh-governance-audit';
+import { loadKnowledgeResourceBundle } from '../../../../../lib/kh-resource-loader';
+import { assertOperatorCapability, opJson, requireOperator } from '../../../../../lib/operacion-recursos-auth';
+import { strapiUpdate, strapiUploadFile } from '../../../../../lib/strapi';
 
 const MAX_PORTADA_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);

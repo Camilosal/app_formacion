@@ -1,13 +1,15 @@
+---
 import StatusBadge from '../../ui/StatusBadge.astro';
 import {
   EDITORIAL_ROLE_LABELS,
   PEDAGOGICAL_GATE_CRITERIA,
+  PRODUCTION_STATES,
 } from '../../../lib/kh-governance-core.mjs';
 import {
   HUMAN_EDITORIAL_STATE_LABELS,
   HUMAN_MATURITY_LABELS,
 } from '../../../lib/studio-ux-core.mjs';
-import { MATURITY_LEVELS, PRODUCTION_STATES } from '../../../lib/kh-domain-core.mjs';
+import { MATURITY_LEVELS } from '../../../lib/kh-domain-core.mjs';
 
 interface Props {
   recurso: Record<string, any>;
