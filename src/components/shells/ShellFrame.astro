@@ -5,8 +5,8 @@ import QuickActionsFAB from '../operations/QuickActionsFAB.astro';
 import Breadcrumb from '../operations/Breadcrumb.astro';
 import GinaChat from '../ui/GinaChat.astro';
 import SearchModal from '../search/SearchModal';
-interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; operatorSession?: any; activeNav?: string; brandName?: string; courseTree?: any; }
-const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, operatorSession = null, activeNav, brandName = 'Formación Hub', courseTree = null } = Astro.props;
+interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; programaSlug?: string | null; operatorName?: string; operatorSession?: any; activeNav?: string; brandName?: string; courseTree?: any; }
+const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, programaSlug = null, operatorName, operatorSession = null, activeNav, brandName = 'Formación Hub', courseTree = null } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
 const headerLinks = shell === 'operations'
   ? navigation.groups.filter((g) => !g.collapsed && g.id !== 'curso-actual').flatMap((g) => g.items).slice(0, 5)
@@ -48,9 +48,8 @@ function isGroupActive(group: { pages: string[] }) {
 <header class="ui-shell-chrome sticky top-0 z-30 border-b border-[#aeb8a9] bg-[var(--color-surface-raised)]">
   <div class="ui-container flex items-center justify-between gap-4 min-h-[68px]">
     <!-- Brand -->
-    <a href="/" class="flex flex-col leading-none no-underline text-[var(--ids-color-forest)] min-w-[125px]" aria-label="Iwagé Conocimiento, inicio">
-      <strong class="font-[var(--font-display)] text-[32px] tracking-[-2px]">iwagé.</strong>
-      <span class="text-[10px] tracking-[2px] mt-1 uppercase">CONOCIMIENTO</span>
+    <a href="/" class="flex items-center no-underline" aria-label="Iwagé Conocimiento, inicio">
+      <img src="/iwage-logo.png" alt="Iwagé Conocimiento" class="h-10 sm:h-12 w-auto" width="837" height="262" />
     </a>
 
     <!-- Desktop navigation -->
@@ -130,7 +129,7 @@ function isGroupActive(group: { pages: string[] }) {
 {shell === 'operations' && <OperationsIconRail currentPath={currentPath} operatorSession={operatorSession} pendingDeliveriesCount={0} />}
 
 <div class={`flex-1 ${shell === 'operations' ? 'flex' : ''}`}>
-  {shell === 'operations' && <OperationsContextPanel currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} navigation={navigation} operatorName={operatorName} courseTree={courseTree} />}
+  {shell === 'operations' && <OperationsContextPanel currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} programaSlug={programaSlug} navigation={navigation} operatorName={operatorName} courseTree={courseTree} />}
   <main id="main-content" tabindex="-1" class="min-w-0 flex-1">
     {shell === 'operations' && <Breadcrumb currentPath={currentPath} courseTree={courseTree} />}
     <slot />
@@ -144,9 +143,8 @@ function isGroupActive(group: { pages: string[] }) {
     <div class="flex flex-col gap-8 lg:flex-row lg:justify-between">
       <!-- Brand -->
       <div class="flex flex-col gap-2 max-w-xs">
-        <a href="/" class="flex flex-col leading-none no-underline text-[var(--ids-color-forest)]" aria-label="Iwagé Conocimiento, inicio">
-          <strong class="font-[var(--font-display)] text-[28px] tracking-[-2px]">iwagé.</strong>
-          <span class="text-[10px] tracking-[2px] mt-1 uppercase">CONOCIMIENTO</span>
+        <a href="/" class="flex items-center no-underline" aria-label="Iwagé Conocimiento, inicio">
+          <img src="/iwage-logo.png" alt="Iwagé Conocimiento" class="h-10 w-auto" width="837" height="262" loading="lazy" />
         </a>
         <p class="font-[var(--font-display)] text-lg italic text-[var(--ids-color-forest)] mt-2">Del saber al campo. De la idea a la obra.</p>
       </div>
