@@ -12,6 +12,7 @@ import { agruparPorCategoria, filterPublicResources } from '../lib/kh-catalog-co
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
 import { loadPublishedRoutesCatalog } from '../lib/kh12-routes-loader';
 import { CATEGORIAS_MARKETPLACE, CATEGORIA_BY_SLUG } from '../lib/tema-marca';
+import { searchPublicQdrantChunks } from '../lib/kh-rag-qdrant.ts';
 
 const POR_PAGINA = 12;
 const valoresBase = ['q', 'marca', 'categoria', 'tipo', 'subtipo', 'modalidad', 'acceso', 'disponibilidad', 'momento', 'contexto', 'objetivo'];
@@ -39,22 +40,40 @@ const filtered = filterPublicResources(allItems, values);
 const grupos = agruparPorCategoria(filtered);
 const activeCategoria = categoriaParam ? CATEGORIA_BY_SLUG[categoriaParam] || null : null;
 
-// Búsqueda semántica cuando hay query
+// Búsqueda semántica cuando hay query (llamada directa, sin HTTP roundtrip)
 let busquedaSemantica: { ok: boolean; tipo: string; total: number; neural: boolean; grupos: any[]; recursos: any[] } | null = null;
 if (qParam && tabParam === 'explorador') {
+  const SEMANTIC_LIMIT = 20;
   try {
-    const buscarUrl = new URL('/api/buscar', Astro.url.origin);
-    buscarUrl.searchParams.set('q', qParam);
-    if (categoriaParam) buscarUrl.searchParams.set('categoria', categoriaParam);
-    if (tipoParam) buscarUrl.searchParams.set('tipo', tipoParam);
-    if (momentoParam) buscarUrl.searchParams.set('momento', momentoParam);
-    buscarUrl.searchParams.set('limit', '20');
-    const resp = await fetch(buscarUrl.toString());
-    if (resp.ok) {
-      busquedaSemantica = await resp.json();
+    const ragResult = await searchPublicQdrantChunks({ query: qParam, limit: SEMANTIC_LIMIT * 2 }).catch(() => ({ ok: false, available: false, reason: 'error', neural: false, hits: [] }));
+    const ragHits = ragResult.ok && ragResult.available ? ragResult.hits : [];
+
+    if (ragHits.length > 0) {
+      const slugToItem = new Map(allItems.map((item) => [item.slug, item]));
+      const recursosEncontrados: Array<Record<string, any>> = [];
+      const vistos = new Set<string>();
+      for (const hit of ragHits) {
+        const slug = String(hit.payload?.recurso_slug || '').trim();
+        if (!slug || vistos.has(slug)) continue;
+        const item = slugToItem.get(slug);
+        if (!item) continue;
+        if (categoriaParam && item.categoria?.slug !== categoriaParam) continue;
+        if (tipoParam && item.tipoRecurso !== tipoParam) continue;
+        if (momentoParam && !item.momentosNecesidad?.includes(momentoParam)) continue;
+        vistos.add(slug);
+        recursosEncontrados.push({ ...item, score: hit.score, rag: true });
+        if (recursosEncontrados.length >= SEMANTIC_LIMIT) break;
+      }
+      busquedaSemantica = { ok: true, tipo: 'semantica', total: recursosEncontrados.length, neural: ragResult.neural || false, grupos: agruparPorCategoria(recursosEncontrados), recursos: recursosEncontrados };
+    } else {
+      // Sin hits vectoriales → fallback léxico
+      const filtered = filterPublicResources(allItems, values);
+      busquedaSemantica = { ok: true, tipo: 'lexica', total: filtered.length, neural: false, grupos: agruparPorCategoria(filtered.slice(0, SEMANTIC_LIMIT)), recursos: filtered.slice(0, SEMANTIC_LIMIT) };
     }
   } catch {
-    // Fallback a búsqueda léxica
+    // Fallback a búsqueda léxica si todo falla
+    const filtered = filterPublicResources(allItems, values);
+    busquedaSemantica = { ok: true, tipo: 'lexica', total: filtered.length, neural: false, grupos: agruparPorCategoria(filtered.slice(0, 20)), recursos: filtered.slice(0, 20) };
   }
 }
 const hasActiveFilters = Object.values(values).some(Boolean);
@@ -148,14 +167,14 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
       </div>
       <div class="flex items-end gap-1.5">
         <button type="submit" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] text-sm">Buscar</button>
-        <a href="/explorar{tabParam !== 'explorador' ? `?tab=${tabParam}` : ''}" class="ui-button-secondary text-sm">Limpiar</a>
+        <a href={tabParam !== 'explorador' ? `/explorar?tab=${tabParam}` : '/explorar'} class="ui-button-secondary text-sm">Limpiar</a>
       </div>
     </form>
 
     <!-- Active filters -->
     {activeFilters.length > 0 && <div class="flex flex-wrap gap-2 mb-4" aria-label="Filtros activos">
       {activeFilters.map((filter) => <a key={filter.key} href={filter.href} class="inline-flex min-h-9 items-center gap-2 rounded bg-[var(--ids-color-soft-green)] px-3 py-1 text-xs font-semibold text-[var(--ids-color-forest)]"><span>{filter.label}: {filter.value}</span><span aria-hidden="true">×</span></a>)}
-      <a href="/explorar{tabParam !== 'explorador' ? `?tab=${tabParam}` : ''}" class="inline-flex min-h-9 items-center px-2 text-xs font-semibold underline">Limpiar todo</a>
+      <a href={tabParam !== 'explorador' ? `/explorar?tab=${tabParam}` : '/explorar'} class="inline-flex min-h-9 items-center px-2 text-xs font-semibold underline">Limpiar todo</a>
     </div>}
   </Container>
 
