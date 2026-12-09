@@ -32,12 +32,12 @@ const necesidades = necesidadesDestacadas(facets.momentos);
 
 // Six pedagogical moments (orientación pedagógica — no sustituyen momentos_necesidad reales)
 const seisMomentos = [
-  { nombre: 'Tengo una idea', desc: 'Exploración y orientación', detalle: 'Recorre el catálogo abierto, identifica temas y recursos que se conectan con tu interés. Ideal cuando no sabes por dónde empezar.', icono: 'M12 21v-8M12 13c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6ZM12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z', cta: '/explorar', ctaLabel: 'Explorar el catálogo' },
-  { nombre: 'Necesito saber cómo hacerlo', desc: 'Conocimiento y formación', detalle: 'Accede a cursos, microlecciones y guías explicativas para entender un tema antes de ponerlo en práctica.', icono: 'M12 5v15M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z', cta: '/explorar?tipo=curso', ctaLabel: 'Ver cursos disponibles' },
-  { nombre: 'Necesito herramientas y apoyo', desc: 'Recursos y acompañamiento', detalle: 'Encuentra formatos, planos y kits técnicos para diseñar tu proyecto antes de ejecutarlo. Todo listo para trabajar.', icono: 'M9 4.5h6v2.5H9zM8 5.5H6.5A1.5 1.5 0 0 0 5 7v12a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V7a1.5 1.5 0 0 0-1.5-1.5H16', cta: '/explorar?tipo=formato', ctaLabel: 'Ver formatos y planos' },
-  { nombre: 'Quiero comprobar que funciona', desc: 'Experimentación y aprendizaje práctico', detalle: 'Protocolos de campo y guías prácticas para probar soluciones en contexto real, recoger resultados y ajustar.', icono: 'M13 2.5 4.5 14H11l-1 7.5L18.5 10H12l1-7.5Z', cta: '/explorar?tipo=protocolo', ctaLabel: 'Ver protocolos de campo' },
-  { nombre: 'Quiero hacerlo realidad', desc: 'Implementación y proyectos', detalle: 'Rutas de aprendizaje completas que te llevan paso a paso desde la idea hasta la implementación en el territorio.', icono: 'M20 12a8 8 0 1 1-2.4-5.7M20 4.5V8h-3.5', cta: '/explorar?tab=rutas', ctaLabel: 'Ver rutas de aprendizaje' },
-  { nombre: 'Quiero generar valor y compartirlo', desc: 'Resultados, comunidad y oportunidades', detalle: 'Documenta y comparte tus resultados con la comunidad. Tu experiencia puede ayudar a otros en su propio proceso.', icono: 'M4 19h16M7 16V9.5M12 16v-4M17 16V6.5', cta: '/comunidad', ctaLabel: 'Ir a la comunidad' },
+  { nombre: 'Tengo una idea', desc: 'Exploración y orientación', detalle: 'Recorre el catálogo abierto, identifica temas y recursos que se conectan con tu interés. Ideal cuando no sabes por dónde empezar.', icono: 'M12 21v-8M12 13c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6ZM12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z', cta: '/explorar', ctaLabel: 'Explorar el catálogo', imagen: '/ciclo/1-idea.webp' },
+  { nombre: 'Necesito saber cómo hacerlo', desc: 'Conocimiento y formación', detalle: 'Accede a cursos, microlecciones y guías explicativas para entender un tema antes de ponerlo en práctica.', icono: 'M12 5v15M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z', cta: '/explorar?tipo=curso', ctaLabel: 'Ver cursos disponibles', imagen: '/ciclo/2-saber.webp' },
+  { nombre: 'Necesito herramientas y apoyo', desc: 'Recursos y acompañamiento', detalle: 'Encuentra formatos, planos y kits técnicos para diseñar tu proyecto antes de ejecutarlo. Todo listo para trabajar.', icono: 'M9 4.5h6v2.5H9zM8 5.5H6.5A1.5 1.5 0 0 0 5 7v12a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V7a1.5 1.5 0 0 0-1.5-1.5H16', cta: '/explorar?tipo=formato', ctaLabel: 'Ver formatos y planos', imagen: '/ciclo/3-herramientas.webp' },
+  { nombre: 'Quiero comprobar que funciona', desc: 'Experimentación y aprendizaje práctico', detalle: 'Protocolos de campo y guías prácticas para probar soluciones en contexto real, recoger resultados y ajustar.', icono: 'M13 2.5 4.5 14H11l-1 7.5L18.5 10H12l1-7.5Z', cta: '/explorar?tipo=protocolo', ctaLabel: 'Ver protocolos de campo', imagen: '/ciclo/4-comprobar.webp' },
+  { nombre: 'Quiero hacerlo realidad', desc: 'Implementación y proyectos', detalle: 'Rutas de aprendizaje completas que te llevan paso a paso desde la idea hasta la implementación en el territorio.', icono: 'M20 12a8 8 0 1 1-2.4-5.7M20 4.5V8h-3.5', cta: '/explorar?tab=rutas', ctaLabel: 'Ver rutas de aprendizaje', imagen: '/ciclo/5-implementar.webp' },
+  { nombre: 'Quiero generar valor y compartirlo', desc: 'Resultados, comunidad y oportunidades', detalle: 'Documenta y comparte tus resultados con la comunidad. Tu experiencia puede ayudar a otros en su propio proceso.', icono: 'M4 19h16M7 16V9.5M12 16v-4M17 16V6.5', cta: '/comunidad', ctaLabel: 'Ir a la comunidad', imagen: '/ciclo/6-compartir.webp' },
 ];
 
 // World covers mapping
@@ -86,9 +86,14 @@ const worldCovers: Record<string, string> = {
     <div class="ui-journey-grid">
       {seisMomentos.map((m, i) => (
         <button type="button" class="ui-journey-item momento-trigger" data-momento={String(i)} style="cursor:pointer;text-align:left;width:100%;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={m.icono} /></svg>
-          <strong>{m.nombre}</strong>
-          <span>{m.desc}</span>
+          <span class="ui-journey-media"><img src={m.imagen} alt="" width="508" height="508" loading="lazy" decoding="async" /></span>
+          <span class="ui-journey-body">
+            <span class="ui-journey-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={m.icono} /></svg>
+              <strong>{m.nombre}</strong>
+            </span>
+            <span class="ui-journey-desc">{m.desc}</span>
+          </span>
         </button>
       ))}
     </div>
