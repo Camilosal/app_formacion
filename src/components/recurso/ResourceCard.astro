@@ -17,12 +17,12 @@ const metaEncuentro = primeraEdicion?.fechaInicio ? new Date(primeraEdicion.fech
 const metaMadurez = recurso.madurezLabel || null;
 const metaPrincipal = metaCertificacion || (esAcompanamiento ? metaAcompanamiento : null) || (esEncuentro ? metaEncuentro : null) || metaMadurez;
 ---
-<a href={`/p/${recurso.slug}`} title={recurso.resumen || recurso.titulo} class="group ui-card flex flex-col overflow-hidden transition duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-md)]">
+<a href={`/p/${recurso.slug}`} title={recurso.resumen || recurso.titulo} class="group ui-card ui-card--resource flex flex-col overflow-hidden transition duration-200 hover:border-[var(--ids-color-forest)] hover:shadow-[var(--shadow-sm)]">
   <div class="relative aspect-[16/10] overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]">
     <ResourceImage src={recurso.portadaUrl || '/images/cursos/hero-ecosistema.webp'} alt="" width={800} height={500} class="h-full w-full transition duration-300 group-hover:scale-[1.03]" />
     <div class="absolute left-3 top-3 flex flex-wrap gap-1.5"><span class="rounded-full bg-[var(--color-surface-raised)]/95 px-2.5 py-1 text-[11px] font-semibold shadow-sm">{recurso.tipoRecursoLabel}</span></div>
   </div>
-  <div class="flex flex-1 flex-col p-5">
+  <div class="flex flex-1 flex-col p-4">
     <div class="flex items-center justify-between gap-2 text-[11px]"><span class="font-semibold uppercase tracking-wider text-[var(--color-brand)]">{cat.nombreCorto || 'Conocimiento'}</span><span class="text-[var(--color-text-muted)]">{recurso.modalidadEntregaLabel}</span></div>
     <h3 class="mt-3 line-clamp-2 text-base font-semibold leading-snug group-hover:text-[var(--color-brand)]">{recurso.titulo}</h3>
     {recurso.resumen && <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--color-text-muted)]">{recurso.resumen}</p>}

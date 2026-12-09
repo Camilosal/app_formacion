@@ -1,5 +1,6 @@
 ---
 import OperacionSidebar from '../OperacionSidebar.astro';
+import GinaChat from '../ui/GinaChat.astro';
 interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; brandName?: string; }
 const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav, brandName = 'Formación Hub' } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
@@ -26,8 +27,8 @@ function isGroupActive(group: { pages: string[] }) {
 }
 ---
 <a href="#main-content" class="skip-link">Saltar al contenido</a>
-<header class="ui-shell-chrome sticky top-0 z-30 border-b border-[#aeb8a9] bg-[var(--color-surface-raised)]/95 backdrop-blur">
-  <div class="ui-container flex items-center justify-between gap-4 py-2.5">
+<header class="ui-shell-chrome sticky top-0 z-30 border-b border-[#aeb8a9] bg-[var(--color-surface-raised)]">
+  <div class="ui-container flex items-center justify-between gap-4 min-h-[68px]">
     <!-- Brand -->
     <a href="/" class="flex flex-col leading-none no-underline text-[var(--ids-color-forest)] min-w-[125px]" aria-label="Iwagé Conocimiento, inicio">
       <strong class="font-[var(--font-display)] text-[32px] tracking-[-2px]">iwagé.</strong>
@@ -67,6 +68,8 @@ function isGroupActive(group: { pages: string[] }) {
           <label for="header-search-q" class="sr-only">Buscar</label>
           <input id="header-search-q" type="search" name="q" placeholder="Buscar…" class="bg-transparent border-0 outline-none text-sm w-full min-w-0 text-[var(--color-text)] placeholder-[var(--ids-color-muted)]" />
         </form>
+        <!-- Gina header button -->
+        <GinaChat variant="header" />
         <!-- Mi espacio CTA -->
         <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="ui-button bg-[var(--ids-color-forest)] text-white border-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)]">{cta?.label || 'Mi espacio'}</a>
       </nav>
@@ -111,7 +114,7 @@ function isGroupActive(group: { pages: string[] }) {
   <main id="main-content" tabindex="-1" class="min-w-0 flex-1"><slot /></main>
 </div>
 
-{shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-16 border-t border-[#aeb8a9] bg-[var(--color-surface-raised)]">
+{shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-8 border-t border-[#aeb8a9] bg-[var(--color-surface-raised)]">
   <div class="ui-container py-8">
     <div class="flex flex-col gap-8 lg:flex-row lg:justify-between">
       <!-- Brand -->
@@ -122,46 +125,34 @@ function isGroupActive(group: { pages: string[] }) {
         </a>
         <p class="font-[var(--font-display)] text-lg italic text-[var(--ids-color-forest)] mt-2">Del saber al campo. De la idea a la obra.</p>
       </div>
-      <!-- Links -->
-      <nav class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-sm" aria-label="Enlaces del pie">
-        <a href="/explorar" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Explorar</a>
-        <a href="/comunidad" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Comunidad</a>
-        <a href="/mi-aprendizaje/proyectos" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Proyectos</a>
-        <a href="/portafolio" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Portafolio</a>
-        {links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Mi espacio</a>}
-        <a href="/ayuda" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Más</a>
-        <a href="/confianza" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Confianza</a>
-        <a href="/nosotros" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Conoce Iwagé</a>
-        <a href="/contacto" class="py-1.5 text-[var(--ids-color-forest)] hover:underline no-underline">Contacto</a>
+      <!-- Footer link groups -->
+      <nav class="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-6 text-sm" aria-label="Enlaces del pie">
+        <div class="flex flex-col gap-1.5">
+          <h4 class="text-[var(--ids-color-forest)] font-semibold text-[13px] uppercase tracking-wide mb-1">Conocimiento</h4>
+          <a href="/explorar" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Explorar</a>
+          <a href="/portafolio" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Portafolio</a>
+          {links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Mi espacio</a>}
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <h4 class="text-[var(--ids-color-forest)] font-semibold text-[13px] uppercase tracking-wide mb-1">Comunidad y proyectos</h4>
+          <a href="/comunidad" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Comunidad</a>
+          <a href="/mi-aprendizaje/proyectos" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Proyectos</a>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <h4 class="text-[var(--ids-color-forest)] font-semibold text-[13px] uppercase tracking-wide mb-1">Información institucional y confianza</h4>
+          <a href="/confianza" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Confianza</a>
+          <a href="/nosotros" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Conoce Iwagé</a>
+          <a href="/contacto" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Contacto</a>
+          <a href="/ayuda" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Centro de Ayuda</a>
+        </div>
       </nav>
     </div>
     <p class="text-xs text-[var(--ids-color-muted)] mt-6 pt-4 border-t border-[#d5dbcf]">Ilustraciones originales esquemáticas; no fotografías del territorio.</p>
   </div>
 </footer>}
 
-<!-- Gina FAB — contextual guidance -->
-{shell === 'public' && (
-  <button type="button" id="gina-fab" class="ui-gina-fab" aria-label="Gina, orientación contextual">
-    ✳ Gina
-  </button>
-)}
-
-<!-- Gina dialog -->
-{shell === 'public' && (
-  <dialog id="gina-dialog" aria-labelledby="gina-title" class="max-w-[480px] w-[calc(100%-2rem)] border border-[var(--color-border)] rounded-xl p-6 text-[var(--color-text)] bg-[var(--color-surface)]">
-    <div class="flex items-center justify-between mb-4">
-      <h2 id="gina-title" class="text-lg font-semibold m-0">Gina · Tu orientadora</h2>
-      <button type="button" data-close-dialog="gina-dialog" class="border-0 bg-transparent text-lg cursor-pointer">Cerrar</button>
-    </div>
-    <p>¿Qué quieres comprender, resolver o construir hoy?</p>
-    <p class="text-sm text-[var(--ids-color-muted)]">Orientación contextual hacia recursos, rutas y ayuda del portal.</p>
-    <div class="mt-4 space-y-2">
-      <a href="/explorar" class="flex items-center justify-between py-3 border-b border-[#d5dbcf] text-[var(--ids-color-forest)] font-semibold no-underline hover:bg-[var(--ids-color-soft-green)] px-2 rounded">Encontrar recursos <span aria-hidden="true">→</span></a>
-      <a href="/rutas" class="flex items-center justify-between py-3 border-b border-[#d5dbcf] text-[var(--ids-color-forest)] font-semibold no-underline hover:bg-[var(--ids-color-soft-green)] px-2 rounded">Explorar rutas por objetivos <span aria-hidden="true">→</span></a>
-      <a href="/ayuda" class="flex items-center justify-between py-3 border-b border-[#d5dbcf] text-[var(--ids-color-forest)] font-semibold no-underline hover:bg-[var(--ids-color-soft-green)] px-2 rounded">Resolver una duda <span aria-hidden="true">→</span></a>
-    </div>
-  </dialog>
-)}
+<!-- Gina chat (FAB for public shell) -->
+{shell === 'public' && <GinaChat variant="fab" />}
 
 <script is:inline>
   (function () {
@@ -207,12 +198,6 @@ function isGroupActive(group: { pages: string[] }) {
       }
     });
 
-    // Gina FAB
-    const ginaFab = document.getElementById('gina-fab');
-    const ginaDialog = document.getElementById('gina-dialog');
-    if (ginaFab && ginaDialog) {
-      ginaFab.addEventListener('click', () => ginaDialog.showModal());
-    }
     // Close dialogs via data-close-dialog
     document.querySelectorAll('[data-close-dialog]').forEach(btn => {
       btn.addEventListener('click', () => {

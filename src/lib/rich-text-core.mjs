@@ -154,6 +154,8 @@ export function sanitizeRichHtml(input) {
     if (attrs.class) {
       for (const cls of attrs.class.split(/\s+/)) {
         if (ALLOWED_CLASSES.has(cls)) classes.add(cls);
+        // Allow language-* classes on <code> for syntax highlighting
+        if (tag === 'code' && /^language-[\w-]+$/i.test(cls)) classes.add(cls);
       }
     }
     if (attrs.style) {
@@ -278,6 +280,10 @@ export function markdownOrPlainToSafeHtml(raw) {
   let inMathBlock = false;
   let mathBuf = [];
   let paraBuf = [];
+  let inCodeBlock = false;
+  let codeBuf = [];
+  let codeLang = '';
+  let tableBuf = [];
 
   const flushPara = () => {
     if (paraBuf.length === 0) return;
@@ -294,6 +300,39 @@ export function markdownOrPlainToSafeHtml(raw) {
       inOl = false;
     }
   };
+  const closeCodeBlock = () => {
+    if (!inCodeBlock) return;
+    const code = codeBuf.join('\n');
+    const langAttr = codeLang ? ` class="language-${escapeHtml(codeLang)}"` : '';
+    html.push(`<pre><code${langAttr}>${escapeHtml(code)}</code></pre>`);
+    inCodeBlock = false;
+    codeBuf = [];
+    codeLang = '';
+  };
+  const flushTable = () => {
+    if (tableBuf.length < 2) {
+      tableBuf.forEach((line) => paraBuf.push(line));
+      tableBuf = [];
+      return;
+    }
+    const headerCells = splitTableRow(tableBuf[0]);
+    const rows = tableBuf.slice(2).map(splitTableRow);
+    const theadCells = headerCells.map((c) => `<th>${renderInlineMarkdown(c)}</th>`).join('');
+    const tbodyRows = rows.map((cells) => {
+      const tds = cells.map((c) => `<td>${renderInlineMarkdown(c)}</td>`).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    html.push(`<table><thead><tr>${theadCells}</tr></thead><tbody>${tbodyRows}</tbody></table>`);
+    tableBuf = [];
+  };
+  const splitTableRow = (line) => {
+    const trimmed = line.trim();
+    const inner = trimmed.startsWith('|') ? trimmed.slice(1) : trimmed;
+    const withoutTrailing = inner.endsWith('|') ? inner.slice(0, -1) : inner;
+    return withoutTrailing.split('|').map((c) => c.trim());
+  };
+  const isTableSeparator = (line) => /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(line.trim());
+  const isTableRow = (line) => /^\|.+/.test(line.trim());
 
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
@@ -312,9 +351,20 @@ export function markdownOrPlainToSafeHtml(raw) {
       continue;
     }
 
+    if (inCodeBlock) {
+      const fenceMatch = trimmed.match(/^```(\w*)$/);
+      if (fenceMatch) {
+        closeCodeBlock();
+      } else {
+        codeBuf.push(rawLine);
+      }
+      continue;
+    }
+
     if (!trimmed) {
       flushPara();
       closeLists();
+      flushTable();
       continue;
     }
 
@@ -332,6 +382,17 @@ export function markdownOrPlainToSafeHtml(raw) {
       closeLists();
       inMathBlock = true;
       mathBuf = [];
+      continue;
+    }
+
+    const codeFence = trimmed.match(/^```(\w*)$/);
+    if (codeFence) {
+      flushPara();
+      closeLists();
+      flushTable();
+      inCodeBlock = true;
+      codeLang = codeFence[1] || '';
+      codeBuf = [];
       continue;
     }
 
@@ -405,12 +466,31 @@ export function markdownOrPlainToSafeHtml(raw) {
       continue;
     }
 
+    // Markdown table: buffer rows; confirm on separator or flush as paragraph
+    if (isTableRow(trimmed)) {
+      if (tableBuf.length === 1 && isTableSeparator(trimmed)) {
+        tableBuf.push(trimmed);
+      } else if (tableBuf.length === 0) {
+        flushPara();
+        closeLists();
+        tableBuf.push(trimmed);
+      } else {
+        tableBuf.push(trimmed);
+      }
+      continue;
+    }
+    if (tableBuf.length > 0) {
+      flushTable();
+    }
+
     closeLists();
     paraBuf.push(trimmed);
   }
 
   flushPara();
   closeLists();
+  flushTable();
+  closeCodeBlock();
   return sanitizeRichHtml(html.join('\n'));
 }
 

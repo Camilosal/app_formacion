@@ -1,0 +1,360 @@
+---
+/**
+ * GinaChat — Asistente conversacional del sitio.
+ *
+ * Componente reutilizable que renderiza:
+ *   - FAB (botón flotante inferior derecho)
+ *   - Botón de header (alternativa de activación)
+ *   - Panel de chat con historial, input y render de respuestas
+ *
+ * Memoria de sesión via sessionStorage:
+ *   - gina:historial — mensajes de la conversación actual
+ *   - gina:momento — resultado del diagnóstico Gina (si existe)
+ *
+ * Props:
+ *   variant — 'fab' (flotante) | 'header' (inline) | 'both' (default: 'both')
+ */
+import '../../styles/gina-chat.css';
+const { variant = 'both' } = Astro.props;
+---
+
+<!-- FAB -->
+{variant !== 'header' && (
+  <button
+    type="button"
+    id="gina-fab"
+    class="gina-fab"
+    aria-label="Pregúntale a Gina"
+    data-gina-action="toggle"
+  >
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
+    </svg>
+  </button>
+)}
+
+<!-- Header trigger -->
+{variant !== 'fab' && (
+  <button
+    type="button"
+    id="gina-header-btn"
+    class="gina-header-btn"
+    data-gina-action="toggle"
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
+    </svg>
+    <span class="gina-header-label">Gina</span>
+  </button>
+)}
+
+<!-- Chat panel (only render once, in FAB instance) -->
+{variant === 'fab' && (
+<div id="gina-panel" class="gina-panel" role="dialog" aria-label="Gina — Asistente" hidden>
+  <div class="gina-panel-inner">
+    <!-- Panel header -->
+    <div class="gina-panel-header">
+      <div class="gina-panel-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
+        </svg>
+      </div>
+      <div class="gina-panel-title-group">
+        <h3 class="gina-panel-title">Gina</h3>
+        <p class="gina-panel-subtitle">Asistente del sitio</p>
+      </div>
+      <button type="button" class="gina-panel-close" data-gina-action="close" aria-label="Cerrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+      </button>
+    </div>
+
+    <!-- Messages area -->
+    <div class="gina-messages" data-gina-el="messages">
+      <!-- Welcome message (static) -->
+      <div class="gina-message gina-message--gina">
+        <div class="gina-message-avatar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
+          </svg>
+        </div>
+        <div class="gina-message-body">
+          <p class="gina-message-text">Hola, soy Gina. Pregúntame sobre cursos, recursos, rutas o cómo empezar en Iwagé.</p>
+          <div class="gina-followups" data-gina-el="welcome-followups">
+            <button type="button" class="gina-followup-btn" data-gina-followup="¿Qué recursos hay disponibles?">¿Qué recursos hay disponibles?</button>
+            <button type="button" class="gina-followup-btn" data-gina-followup="¿Cómo empiezo en Iwagé?">¿Cómo empiezo?</button>
+            <button type="button" class="gina-followup-btn" data-gina-followup="¿Qué es un momento de aprendizaje?">¿Qué es un momento de aprendizaje?</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing indicator -->
+    <div class="gina-typing" data-gina-el="typing" hidden>
+      <div class="gina-typing-dot"></div>
+      <div class="gina-typing-dot"></div>
+      <div class="gina-typing-dot"></div>
+    </div>
+
+    <!-- Input area -->
+    <div class="gina-input-area">
+      <label for="gina-input" class="sr-only">Escribe tu pregunta</label>
+      <input
+        id="gina-input"
+        type="text"
+        class="gina-input"
+        placeholder="Escribe tu pregunta…"
+        autocomplete="off"
+        data-gina-el="input"
+      />
+      <button type="button" class="gina-send-btn" data-gina-action="send" aria-label="Enviar" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+)}
+
+<script>
+  (() => {
+    const panel = document.getElementById('gina-panel');
+    const messagesEl = panel?.querySelector('[data-gina-el="messages"]');
+    const typingEl = panel?.querySelector('[data-gina-el="typing"]');
+    const inputEl = panel?.querySelector('[data-gina-el="input"]');
+    const sendBtn = panel?.querySelector('[data-gina-action="send"]');
+    const fab = document.getElementById('gina-fab');
+    const headerBtn = document.getElementById('gina-header-btn');
+
+    if (!panel || !messagesEl || !inputEl) return;
+
+    // Session memory
+    const STORAGE_KEY = 'gina:historial';
+    const MOMENTO_KEY = 'gina:momento';
+
+    function getHistorial() {
+      try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+    }
+    function setHistorial(h) {
+      try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(h.slice(-20))); } catch {}
+    }
+    function getMomento() {
+      return sessionStorage.getItem(MOMENTO_KEY) || '';
+    }
+
+    let isOpen = false;
+    let isLoading = false;
+
+    function openPanel() {
+      isOpen = true;
+      panel.hidden = false;
+      // Add backdrop on mobile
+      if (window.innerWidth < 640) {
+        let backdrop = document.getElementById('gina-backdrop');
+        if (!backdrop) {
+          backdrop = document.createElement('div');
+          backdrop.id = 'gina-backdrop';
+          backdrop.className = 'gina-backdrop';
+          backdrop.addEventListener('click', closePanel);
+          document.body.appendChild(backdrop);
+        }
+      }
+      inputEl.focus();
+      scrollToBottom();
+    }
+
+    function closePanel() {
+      isOpen = false;
+      panel.hidden = true;
+      const backdrop = document.getElementById('gina-backdrop');
+      if (backdrop) backdrop.remove();
+    }
+
+    function scrollToBottom() {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function togglePanel() {
+      if (isOpen) closePanel(); else openPanel();
+    }
+
+    // Event listeners for open/close
+    fab?.addEventListener('click', togglePanel);
+    headerBtn?.addEventListener('click', togglePanel);
+    panel.querySelector('[data-gina-action="close"]')?.addEventListener('click', closePanel);
+
+    // Follow-up buttons (delegated)
+    panel.addEventListener('click', (e) => {
+      const followup = e.target.closest('[data-gina-followup]');
+      if (followup) {
+        const text = followup.getAttribute('data-gina-followup');
+        if (text) sendMessage(text);
+        return;
+      }
+    });
+
+    // Input handling
+    inputEl.addEventListener('input', () => {
+      sendBtn.disabled = !inputEl.value.trim();
+    });
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && inputEl.value.trim()) {
+        e.preventDefault();
+        sendMessage(inputEl.value.trim());
+      }
+    });
+    sendBtn.addEventListener('click', () => {
+      if (inputEl.value.trim()) sendMessage(inputEl.value.trim());
+    });
+
+    function addUserMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'gina-message gina-message--user';
+      div.innerHTML = `
+        <div class="gina-message-avatar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 12 0v1"/></svg>
+        </div>
+        <div class="gina-message-body">
+          <p class="gina-message-text">${escapeHtml(text)}</p>
+        </div>`;
+      messagesEl.appendChild(div);
+      scrollToBottom();
+    }
+
+    function addGinaMessage(resp) {
+      const div = document.createElement('div');
+      div.className = 'gina-message gina-message--gina';
+
+      let html = `
+        <div class="gina-message-avatar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
+          </svg>
+        </div>
+        <div class="gina-message-body">
+          <p class="gina-message-text">${escapeHtml(resp.texto)}</p>`;
+
+      // Citas
+      if (resp.citas && resp.citas.length > 0) {
+        html += '<div class="gina-citas">';
+        for (const c of resp.citas) {
+          const tipoLabel = c.tipo === 'recurso' ? (c.tipo_recurso || 'recurso') : c.tipo === 'ayuda' ? 'ayuda' : 'comunidad';
+          html += `<a class="gina-cita" href="${escapeAttr(c.canonical)}">
+            <span class="gina-cita-tipo">${escapeHtml(tipoLabel)}</span>
+            <span class="gina-cita-texto">${escapeHtml(c.titulo)}${c.excerpt ? ' — ' + escapeHtml(c.excerpt.slice(0, 80)) : ''}</span>
+          </a>`;
+        }
+        html += '</div>';
+      }
+
+      // Follow-ups
+      if (resp.followUps && resp.followUps.length > 0) {
+        html += '<div class="gina-followups">';
+        for (const f of resp.followUps) {
+          html += `<button type="button" class="gina-followup-btn" data-gina-followup="${escapeAttr(f)}">${escapeHtml(f)}</button>`;
+        }
+        html += '</div>';
+      }
+
+      // Navegación
+      if (resp.navegacion && resp.navegacion.length > 0) {
+        html += '<div class="gina-nav-links">';
+        for (const n of resp.navegacion) {
+          html += `<a class="gina-nav-link" href="${escapeAttr(n.href)}">${escapeHtml(n.label)} →</a>`;
+        }
+        html += '</div>';
+      }
+
+      // Escalamiento
+      if (resp.escalamiento && resp.escalamiento.length > 0) {
+        html += '<div class="gina-escalamiento">';
+        for (const e of resp.escalamiento) {
+          html += `<a href="${escapeAttr(e.url)}">${escapeHtml(e.etiqueta)}</a>`;
+        }
+        html += '</div>';
+      }
+
+      html += '</div>';
+      div.innerHTML = html;
+      messagesEl.appendChild(div);
+      scrollToBottom();
+    }
+
+    async function sendMessage(text) {
+      if (isLoading || !text.trim()) return;
+      isLoading = true;
+
+      addUserMessage(text);
+      inputEl.value = '';
+      sendBtn.disabled = true;
+
+      // Save to history
+      const historial = getHistorial();
+      historial.push({ role: 'user', text });
+      setHistorial(historial);
+
+      // Show typing
+      typingEl.hidden = false;
+      scrollToBottom();
+
+      try {
+        const resp = await fetch('/api/asistente/gina', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-gina-momento': getMomento(),
+            'x-gina-historial': JSON.stringify(historial.slice(-5).map((h) => h.text)),
+          },
+          body: JSON.stringify({
+            query: text,
+            pagina: window.location.pathname,
+            momento: getMomento() || undefined,
+            historial: historial.slice(-5).map((h) => h.text),
+          }),
+        });
+
+        const data = await resp.json();
+        if (data.ok && data.texto) {
+          addGinaMessage(data);
+          historial.push({ role: 'gina', text: data.texto });
+          setHistorial(historial);
+        } else {
+          addGinaMessage({
+            texto: data.error || 'No pude procesar tu consulta. Intenta de nuevo.',
+            citas: [], followUps: [], navegacion: [],
+            escalamiento: [{ etiqueta: 'Centro de Ayuda', url: '/ayuda' }],
+          });
+        }
+      } catch {
+        addGinaMessage({
+          texto: 'Hubo un error de conexión. Revisa tu conexión e intenta de nuevo.',
+          citas: [], followUps: [], navegacion: [],
+          escalamiento: [{ etiqueta: 'Centro de Ayuda', url: '/ayuda' }],
+        });
+      } finally {
+        typingEl.hidden = true;
+        isLoading = false;
+        inputEl.focus();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    // Restore history on open
+    const historial = getHistorial();
+    if (historial.length > 0) {
+      for (const msg of historial) {
+        if (msg.role === 'user') {
+          addUserMessage(msg.text);
+        } else {
+          addGinaMessage({ texto: msg.text, citas: [], followUps: [], navegacion: [], escalamiento: [] });
+        }
+      }
+    }
+  })();
+</script>

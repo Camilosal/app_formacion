@@ -69,19 +69,19 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
 <PortalLayout title={pageTitle} activeNav={tabParam === 'rutas' ? 'rutas' : 'explorar'}>
   <!-- Mini-hero -->
   <Container class="pt-6 pb-2">
-    <header class="ui-mini-hero">
-      <div>
-        <p class="ui-eyebrow">Iwagé Conocimiento</p>
-        <h1>Explorar conocimiento</h1>
-        <p class="ui-lead">Encuentra recursos y rutas para tu próximo paso.</p>
-      </div>
-      <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
-        <img src="/images/cursos/hero-naturaleza.webp" alt="" class="w-full h-full object-cover" style="min-height:115px;max-height:160px;" loading="eager" />
-      </div>
-    </header>
+    <div class="rounded-xl bg-[var(--ids-color-soft-green)] p-6 sm:p-8 mb-4">
+      <p class="ui-eyebrow mb-2">Iwagé Conocimiento</p>
+      <h1 class="font-[var(--font-display)] text-[clamp(1.75rem,3.5vw,2.75rem)] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--ids-color-forest)] mb-3">¿Qué quieres hacer realidad?</h1>
+      <p class="text-base text-[var(--ids-color-muted)] mb-5 max-w-2xl">No importa si tienes una idea, un problema por resolver o un proyecto en marcha. Encuentra el conocimiento, las herramientas y las personas que necesitas para dar tu siguiente paso.</p>
+      <form method="get" action="/explorar" class="flex flex-col sm:flex-row gap-3 mb-4">
+        <input type="search" name="q" placeholder="Quiero construir, aprender, mejorar..." class="ui-control flex-1 text-base py-3" />
+        <button type="submit" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] whitespace-nowrap py-3 text-base">Encontrar mi camino →</button>
+      </form>
+      <p class="text-sm text-[var(--ids-color-muted)]">¿Todavía no tienes claridad? <button type="button" id="gina-open-explorar" class="font-semibold text-[var(--ids-color-forest)] hover:underline bg-transparent border-0 p-0 cursor-pointer">Gina te orienta</button>.</p>
+    </div>
 
     <!-- Help buttons -->
-    <div class="flex flex-wrap gap-2 mt-4 mb-2">
+    <div class="flex flex-wrap gap-2 mb-2">
       <button type="button" id="btn-como-explorar" class="ui-button-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer">
         <Icon name="ayuda" class="h-4 w-4 shrink-0" />
         <span>Cómo explorar</span>
@@ -89,10 +89,6 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
       <button type="button" id="btn-tipos-contenido" class="ui-button-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer">
         <Icon name="resultados" class="h-4 w-4 shrink-0" />
         <span>Tipos de contenido</span>
-      </button>
-      <button type="button" id="gina-open-explorar" class="ui-button-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer">
-        <Icon name="brujula" class="h-4 w-4 shrink-0" />
-        <span>¿No sabes en qué momento estás?</span>
       </button>
     </div>
 

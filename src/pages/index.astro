@@ -32,12 +32,12 @@ const necesidades = necesidadesDestacadas(facets.momentos);
 
 // Six pedagogical moments (orientación pedagógica — no sustituyen momentos_necesidad reales)
 const seisMomentos = [
-  { nombre: 'Explorar', desc: 'Descubrir posibilidades', detalle: 'Recorre el catálogo abierto, identifica temas y recursos que se conectan con tu interés. Ideal cuando no sabes por dónde empezar.', icono: 'M12 21v-8M12 13c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6ZM12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z', cta: '/explorar', ctaLabel: 'Explorar el catálogo' },
-  { nombre: 'Comprender', desc: 'Aprender y aclarar dudas', detalle: 'Accede a cursos, microlecciones y guías explicativas para entender un tema antes de ponerlo en práctica.', icono: 'M12 5v15M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z', cta: '/explorar?tipo=curso', ctaLabel: 'Ver cursos disponibles' },
-  { nombre: 'Preparar', desc: 'Diseñar y organizar recursos', detalle: 'Encuentra formatos, planos y kits técnicos para diseñar tu proyecto antes de ejecutarlo. Todo listo para trabajar.', icono: 'M9 4.5h6v2.5H9zM8 5.5H6.5A1.5 1.5 0 0 0 5 7v12a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V7a1.5 1.5 0 0 0-1.5-1.5H16', cta: '/explorar?tipo=formato', ctaLabel: 'Ver formatos y planos' },
-  { nombre: 'Experimentar', desc: 'Probar, ajustar y mejorar', detalle: 'Protocolos de campo y guías prácticas para probar soluciones en contexto real, recoger resultados y ajustar.', icono: 'M13 2.5 4.5 14H11l-1 7.5L18.5 10H12l1-7.5Z', cta: '/explorar?tipo=protocolo', ctaLabel: 'Ver protocolos de campo' },
-  { nombre: 'Implementar', desc: 'Hacer realidad el proyecto', detalle: 'Rutas de aprendizaje completas que te llevan paso a paso desde la idea hasta la implementación en el territorio.', icono: 'M20 12a8 8 0 1 1-2.4-5.7M20 4.5V8h-3.5', cta: '/explorar?tab=rutas', ctaLabel: 'Ver rutas de aprendizaje' },
-  { nombre: 'Compartir', desc: 'Transmitir aprendizajes', detalle: 'Documenta y comparte tus resultados con la comunidad. Tu experiencia puede ayudar a otros en su propio proceso.', icono: 'M4 19h16M7 16V9.5M12 16v-4M17 16V6.5', cta: '/comunidad', ctaLabel: 'Ir a la comunidad' },
+  { nombre: 'Tengo una idea', desc: 'Exploración y orientación', detalle: 'Recorre el catálogo abierto, identifica temas y recursos que se conectan con tu interés. Ideal cuando no sabes por dónde empezar.', icono: 'M12 21v-8M12 13c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6ZM12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z', cta: '/explorar', ctaLabel: 'Explorar el catálogo' },
+  { nombre: 'Necesito saber cómo hacerlo', desc: 'Conocimiento y formación', detalle: 'Accede a cursos, microlecciones y guías explicativas para entender un tema antes de ponerlo en práctica.', icono: 'M12 5v15M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z', cta: '/explorar?tipo=curso', ctaLabel: 'Ver cursos disponibles' },
+  { nombre: 'Necesito herramientas y apoyo', desc: 'Recursos y acompañamiento', detalle: 'Encuentra formatos, planos y kits técnicos para diseñar tu proyecto antes de ejecutarlo. Todo listo para trabajar.', icono: 'M9 4.5h6v2.5H9zM8 5.5H6.5A1.5 1.5 0 0 0 5 7v12a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V7a1.5 1.5 0 0 0-1.5-1.5H16', cta: '/explorar?tipo=formato', ctaLabel: 'Ver formatos y planos' },
+  { nombre: 'Quiero comprobar que funciona', desc: 'Experimentación y aprendizaje práctico', detalle: 'Protocolos de campo y guías prácticas para probar soluciones en contexto real, recoger resultados y ajustar.', icono: 'M13 2.5 4.5 14H11l-1 7.5L18.5 10H12l1-7.5Z', cta: '/explorar?tipo=protocolo', ctaLabel: 'Ver protocolos de campo' },
+  { nombre: 'Quiero hacerlo realidad', desc: 'Implementación y proyectos', detalle: 'Rutas de aprendizaje completas que te llevan paso a paso desde la idea hasta la implementación en el territorio.', icono: 'M20 12a8 8 0 1 1-2.4-5.7M20 4.5V8h-3.5', cta: '/explorar?tab=rutas', ctaLabel: 'Ver rutas de aprendizaje' },
+  { nombre: 'Quiero generar valor y compartirlo', desc: 'Resultados, comunidad y oportunidades', detalle: 'Documenta y comparte tus resultados con la comunidad. Tu experiencia puede ayudar a otros en su propio proceso.', icono: 'M4 19h16M7 16V9.5M12 16v-4M17 16V6.5', cta: '/comunidad', ctaLabel: 'Ir a la comunidad' },
 ];
 
 // World covers mapping
@@ -53,38 +53,36 @@ const worldCovers: Record<string, string> = {
 <PortalLayout title="Iwagé Conocimiento · Aprender haciendo" activeNav="explorar">
   <!-- Hero editorial -->
   <section class="relative overflow-hidden bg-[var(--ids-color-soft-green)]">
-    <Container class="py-10 sm:py-14 lg:py-20">
-      <div class="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] items-center">
-        <div>
-          <p class="ui-eyebrow mb-3">01 / Estudio de conocimiento aplicado</p>
-          <h1 class="font-[var(--font-display)] text-[clamp(2.125rem,4.3vw,3.75rem)] font-normal leading-[1.06] tracking-[-0.035em] text-[var(--ids-color-forest)] mb-3">
-            El conocimiento se cultiva.<br />
-            <em class="text-[var(--ids-color-clay-deep)]">Las ideas se construyen.</em>
+    <Container class="py-8 lg:py-10">
+      <div class="grid gap-6 lg:grid-cols-[1fr_auto] items-center">
+        <div class="max-w-2xl">
+          <h1 class="font-[var(--font-display)] text-[clamp(2.125rem,4.3vw,3.75rem)] font-semibold leading-[1.15] tracking-[-0.035em] text-[var(--ids-color-forest)] mb-3">
+            No te quedes en aprender.<br />
+            <em class="text-[var(--ids-color-clay-deep)]">Hazlo realidad.</em>
           </h1>
-          <p class="ui-lead mb-6">Herramientas, experiencias y personas para pasar de una inquietud a una solución en el territorio.</p>
-          <div class="flex flex-wrap gap-3">
-            <a href="/rutas" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] whitespace-nowrap">Explorar rutas</a>
-            <button type="button" id="gina-open-hero" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] whitespace-nowrap">¿No sabes en qué momento estás?</button>
+          <p class="ui-lead mb-6">Conocimiento, herramientas, experiencias y personas para transformar tus ideas en proyectos reales.</p>
+          <div class="flex flex-wrap gap-3 mb-5">
+            <a href="/explorar" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] whitespace-nowrap">Explorar catálogo</a>
+            <a href="/portafolio" class="ui-button-secondary border-[var(--ids-color-forest)] text-[var(--ids-color-forest)] hover:bg-[var(--ids-color-soft-green)] whitespace-nowrap">Ver portafolio</a>
           </div>
+          <p class="text-sm text-[var(--ids-color-muted)] italic">El conocimiento se cultiva. Las ideas se construyen.</p>
         </div>
-        <div class="relative hidden lg:block">
-          <div class="aspect-[1.65/1] max-h-[285px] rounded bg-[var(--ids-color-soft-green)] overflow-hidden">
-            <img src="/images/cursos/hero-granja.webp" alt="" class="w-full h-full object-cover" loading="eager" />
+        <div class="relative flex justify-center lg:justify-end">
+          <div class="w-full max-w-[340px] aspect-square rounded-lg bg-[var(--ids-color-soft-green)] overflow-hidden">
+            <img src="/images/iwage-ciclo-del-conocimiento.gif" alt="Ciclo del conocimiento aplicado de Iwagé" class="w-full h-full object-contain" loading="eager" />
           </div>
-          <p class="text-[11px] text-[var(--ids-color-muted)] mt-1.5">Ilustración de territorio / cuaderno de campo 01</p>
         </div>
       </div>
     </Container>
   </section>
 
   <!-- 02 — Seis momentos del conocimiento aplicado -->
-  <Container class="py-8 sm:py-10">
-    <p class="ui-eyebrow mb-2">02 / Encuentra tu punto de partida</p>
+  <Container class="py-8 lg:py-10">
     <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)] mb-2">¿En qué momento estás?</h2>
     <p class="text-sm text-[var(--ids-color-muted)] mb-5">Elige el momento que mejor describe lo que necesitas. No hay un orden obligatorio.</p>
     <div class="ui-journey-grid">
       {seisMomentos.map((m, i) => (
-        <button type="button" class="ui-journey-item momento-trigger" data-momento={String(i)} style="cursor:pointer;text-align:left;border:0;width:100%;">
+        <button type="button" class="ui-journey-item momento-trigger" data-momento={String(i)} style="cursor:pointer;text-align:left;width:100%;">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={m.icono} /></svg>
           <strong>{m.nombre}</strong>
           <span>{m.desc}</span>
@@ -98,7 +96,7 @@ const worldCovers: Record<string, string> = {
   </Container>
 
   <!-- Rutas publicadas -->
-  {publishedRoutes.length > 0 && <Container class="pb-8">
+  {publishedRoutes.length > 0 && <Container class="py-8 lg:py-10">
     <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end mb-5">
       <div>
         <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)]">Proyectos con propósito</h2>
@@ -124,7 +122,7 @@ const worldCovers: Record<string, string> = {
   </Container>}
 
   <!-- Mundos de conocimiento -->
-  <Container class="pb-8">
+  <Container class="py-8 lg:py-10">
     <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end mb-2">
       <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)]">Mundos de conocimiento</h2>
       <a href="/explorar" class="text-sm font-semibold text-[var(--ids-color-forest)] hover:underline">Explorar catálogo →</a>
@@ -146,7 +144,7 @@ const worldCovers: Record<string, string> = {
   </Container>
 
   <!-- Algunos de nuestros recursos -->
-  {destacados.length > 0 && <Container class="pb-8">
+  {destacados.length > 0 && <Container class="py-8 lg:py-10">
     <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end mb-5">
       <div>
         <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)]">Algunos de nuestros recursos</h2>
@@ -159,9 +157,8 @@ const worldCovers: Record<string, string> = {
   </Container>}
 
   <!-- Community strip -->
-  <Container class="pb-8">
+  <Container class="py-8 lg:py-10">
     <div class="ui-strip">
-      <p class="ui-eyebrow mb-2" style="color: white; opacity: 0.85;">03 / Comunidad de práctica</p>
       <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)] mb-2" style="color: white;">El conocimiento crece cuando se comparte.</h2>
       <p class="text-sm mb-4" style="color: rgba(255,255,255,0.85);">Encuentros, acompañamiento y aprendizajes documentados.</p>
       <div class="flex flex-wrap gap-3">
@@ -172,8 +169,7 @@ const worldCovers: Record<string, string> = {
   </Container>
 
   <!-- Conoce el portal -->
-  <Container class="pb-12">
-    <p class="ui-eyebrow mb-2">04 / Información para decidir</p>
+  <Container class="py-8 lg:py-10">
     <h2 class="ui-editorial text-[clamp(1.4375rem,2.25vw,2.25rem)] mb-5">Conoce el portal con tranquilidad.</h2>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <article class="ui-card flex flex-col gap-2">
@@ -257,9 +253,6 @@ const worldCovers: Record<string, string> = {
     modalDoc?.querySelector('.modal-close')?.addEventListener('click', () => modalDoc.close());
     modalDoc?.addEventListener('click', (e) => { if (e.target === modalDoc) modalDoc.close(); });
 
-    // Gina: abrir cuestionario desde el hero
-    document.getElementById('gina-open-hero')?.addEventListener('click', () => {
-      document.getElementById('gina-dialog')?.showModal();
-    });
+    // Gina: abrir cuestionario desde explorar (el hero ya no tiene botón Gina)
   </script>
 </PortalLayout>

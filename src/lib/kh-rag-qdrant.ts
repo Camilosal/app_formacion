@@ -4,12 +4,18 @@ import {
   embedTextDeterministic,
   RAG_EMBEDDING_DIM,
 } from './kh-rag-core.mjs';
+import { embedText, getEmbeddingDim, isNeuralAvailable } from './gina-embeddings.mjs';
 
 export function resolveQdrantConfig() {
+  const useNeural = process.env.GINA_NEURAL_EMBEDDINGS === 'true';
+  const baseCollection = (process.env.QDRANT_COLLECTION || 'kh09_staging_conocimiento').trim() || 'kh09_staging_conocimiento';
+  const collection = useNeural ? `${baseCollection}_neural` : baseCollection;
+  
   return {
     url: (process.env.QDRANT_URL || 'http://qdrant:6333').replace(/\/+$/, ''),
-    collection: (process.env.QDRANT_COLLECTION || 'kh09_staging_conocimiento').trim() || 'kh09_staging_conocimiento',
+    collection,
     apiKey: (process.env.QDRANT_API_KEY || '').trim(),
+    useNeural,
   };
 }
 
@@ -43,9 +49,10 @@ export async function checkQdrantHealth(): Promise<{ ok: boolean; status: number
   }
 }
 
-export async function ensureQdrantCollection(): Promise<{ ok: boolean; created: boolean; collection: string; error?: string }> {
+export async function ensureQdrantCollection(): Promise<{ ok: boolean; created: boolean; collection: string; dim: number; error?: string }> {
   const cfg = resolveQdrantConfig();
   const headers = buildHeaders(cfg.apiKey);
+  const dim = cfg.useNeural ? getEmbeddingDim() : RAG_EMBEDDING_DIM;
 
   try {
     const check = await fetch(`${cfg.url}/collections/${encodeURIComponent(cfg.collection)}`, {
@@ -54,10 +61,10 @@ export async function ensureQdrantCollection(): Promise<{ ok: boolean; created: 
       signal: AbortSignal.timeout(4000),
     });
     if (check.ok) {
-      return { ok: true, created: false, collection: cfg.collection };
+      return { ok: true, created: false, collection: cfg.collection, dim };
     }
     if (check.status !== 404) {
-      return { ok: false, created: false, collection: cfg.collection, error: `HTTP ${check.status}` };
+      return { ok: false, created: false, collection: cfg.collection, dim, error: `HTTP ${check.status}` };
     }
 
     const createRes = await fetch(`${cfg.url}/collections/${encodeURIComponent(cfg.collection)}`, {
@@ -65,7 +72,7 @@ export async function ensureQdrantCollection(): Promise<{ ok: boolean; created: 
       headers,
       body: JSON.stringify({
         vectors: {
-          size: RAG_EMBEDDING_DIM,
+          size: dim,
           distance: 'Cosine',
         },
       }),
@@ -73,7 +80,7 @@ export async function ensureQdrantCollection(): Promise<{ ok: boolean; created: 
     });
     if (!createRes.ok) {
       const txt = await createRes.text().catch(() => '');
-      return { ok: false, created: false, collection: cfg.collection, error: `PUT collection HTTP ${createRes.status}: ${txt.slice(0, 140)}` };
+      return { ok: false, created: false, collection: cfg.collection, dim, error: `PUT collection HTTP ${createRes.status}: ${txt.slice(0, 140)}` };
     }
 
     for (const fieldName of ['recurso_slug', 'marca_slug']) {
@@ -85,9 +92,9 @@ export async function ensureQdrantCollection(): Promise<{ ok: boolean; created: 
       }).catch(() => {});
     }
 
-    return { ok: true, created: true, collection: cfg.collection };
+    return { ok: true, created: true, collection: cfg.collection, dim };
   } catch (err: any) {
-    return { ok: false, created: false, collection: cfg.collection, error: err?.message || 'qdrant_error' };
+    return { ok: false, created: false, collection: cfg.collection, dim, error: err?.message || 'qdrant_error' };
   }
 }
 
@@ -233,6 +240,80 @@ export async function upsertResourceChunksToQdrant(
       recursoSlug,
       error: err?.message || 'qdrant_upsert_failed',
     };
+  }
+}
+
+export async function searchPublicQdrantChunks(input: {
+  query: string;
+  limit?: number;
+  brandSlug?: string | null;
+}): Promise<{
+  ok: boolean;
+  available: boolean;
+  reason: string;
+  neural: boolean;
+  hits: Array<{ id: string | number; score: number; payload: Record<string, any> }>;
+}> {
+  const cfg = resolveQdrantConfig();
+  
+  // Verificar si el modelo neuronal está realmente disponible
+  // Si no, usar la colección determinista aunque GINA_NEURAL_EMBEDDINGS=true
+  let effectiveNeural = cfg.useNeural;
+  let effectiveCollection = cfg.collection;
+  let vector: number[];
+  
+  if (cfg.useNeural) {
+    const neuralAvailable = await isNeuralAvailable();
+    if (!neuralAvailable) {
+      // Fallback: usar colección determinista
+      effectiveNeural = false;
+      const baseCollection = (process.env.QDRANT_COLLECTION || 'kh09_staging_conocimiento').trim() || 'kh09_staging_conocimiento';
+      effectiveCollection = baseCollection;
+      vector = embedTextDeterministic(input.query);
+    } else {
+      vector = await embedText(input.query);
+    }
+  } else {
+    vector = embedTextDeterministic(input.query);
+  }
+  
+  const limit = Math.min(8, Math.max(1, Number(input.limit || 5)));
+
+  const filter: Record<string, any> | undefined = input.brandSlug
+    ? { must: [{ key: 'marca_slug', match: { value: input.brandSlug } }] }
+    : undefined;
+
+  try {
+    const res = await fetch(`${cfg.url}/collections/${encodeURIComponent(effectiveCollection)}/points/search`, {
+      method: 'POST',
+      headers: buildHeaders(cfg.apiKey),
+      body: JSON.stringify({
+        vector,
+        ...(filter ? { filter } : {}),
+        limit,
+        with_payload: true,
+        with_vector: false,
+      }),
+      signal: AbortSignal.timeout(4500),
+    });
+
+    if (res.status === 404) {
+      return { ok: true, available: false, reason: 'collection_not_initialized', neural: effectiveNeural, hits: [] };
+    }
+    if (!res.ok) {
+      return { ok: true, available: false, reason: `qdrant_http_${res.status}`, neural: effectiveNeural, hits: [] };
+    }
+
+    const json = (await res.json().catch(() => ({}))) as { result?: Array<Record<string, any>> };
+    const hits = (Array.isArray(json.result) ? json.result : []).map((row) => ({
+      id: row.id,
+      score: Number(row.score ?? 0),
+      payload: (row.payload && typeof row.payload === 'object' ? row.payload : {}) as Record<string, any>,
+    }));
+
+    return { ok: true, available: true, reason: 'ok', neural: effectiveNeural, hits };
+  } catch {
+    return { ok: true, available: false, reason: 'qdrant_timeout_or_unreachable', neural: effectiveNeural, hits: [] };
   }
 }
 
