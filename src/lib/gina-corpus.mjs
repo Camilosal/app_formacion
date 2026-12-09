@@ -18,10 +18,18 @@ const CLAVE_CACHE = 'gina:corpus:v1';
 const TTL_SEGUNDOS = 300;
 
 const TIPO_RECURSO_LABEL = {
-  curso: 'curso',
-  formato: 'formato o plantilla',
-  protocolo: 'protocolo de campo',
-  ruta: 'ruta de aprendizaje',
+  curso: 'Curso aplicado',
+  guia: 'Guía técnica',
+  protocolo: 'Protocolo de campo',
+  formato: 'Formato operativo',
+  plano: 'Plano constructivo',
+  kit_tecnico: 'Kit técnico',
+  taller: 'Taller práctico',
+  evento: 'Evento / Encuentro',
+  actividad: 'Actividad en sitio',
+  acompanamiento: 'Acompañamiento especializado',
+  programa_ruta: 'Ruta de aprendizaje',
+  microleccion: 'Microlección',
 };
 
 /**

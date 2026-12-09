@@ -24,6 +24,132 @@ function isActive(href, currentPath, currentSearch = '') {
   return new URLSearchParams(currentSearch).get('tab') === new URLSearchParams(query).get('tab');
 }
 
+/**
+ * Icon Rail: 7 secciones principales para navegación de 3 capas (Fase 1)
+ * 
+ * Retorna los items del icon rail (capa más externa, 60px) según permisos.
+ * Cada item tiene: id, label, href, icon, active, badge?
+ * 
+ * @param {Object} options
+ * @param {string} options.currentPath - Ruta actual para marcar activo
+ * @param {Object} options.operatorSession - Sesión del operador
+ * @param {number} [options.pendingDeliveriesCount] - Entregas pendientes para badge
+ * @returns {Array} Array de items del icon rail
+ */
+export function buildIconRailItems({ currentPath = '/', operatorSession = null, pendingDeliveriesCount = 0 } = {}) {
+  const path = currentPath.split('?')[0].replace(/\/+$/, '') || '/';
+  
+  // Especialistas solo ven acompañamientos
+  if (operatorSession && isSpecialistOnlySession(operatorSession)) {
+    return [
+      {
+        id: 'acompanamientos',
+        label: 'Mis acompañamientos',
+        href: '/operacion/acompanamientos',
+        icon: '🎓',
+        active: path.startsWith('/operacion/acompanamientos'),
+      },
+    ];
+  }
+  
+  const can = (capability) => operatorSession && hasOperatorCapability(operatorSession, capability);
+  const roles = operatorSession ? normalizeEditorialRoles(operatorSession) : [];
+  const isAdmin = roles.includes('superadmin');
+  // Gobernanza visible si tiene permiso VIEW_GOVERNANCE Y no es solo facilitador_mediador
+  const showGovernance = (can(CAP.VIEW_GOVERNANCE) || isAdmin) &&
+    !(roles.includes('facilitador_mediador') && !roles.some((role) => role !== 'facilitador_mediador'));
+  const canReviewEvidencias = operatorSession?.canReviewEvidencias || false;
+  const canCreate = roles.some((r) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+  
+  const items = [];
+  
+  // 1. Inicio (Mi trabajo)
+  items.push({
+    id: 'inicio',
+    label: 'Mi trabajo',
+    href: '/operacion',
+    icon: '🏠',
+    active: path === '/operacion' || path === '/operacion/',
+  });
+  
+  // 2. Crear (hub de creación)
+  if (canCreate) {
+    items.push({
+      id: 'crear',
+      label: 'Crear',
+      href: '/operacion/nuevo',
+      icon: '➕',
+      active: path === '/operacion/nuevo',
+    });
+  }
+  
+  // 3. Cursos
+  items.push({
+    id: 'cursos',
+    label: 'Cursos',
+    href: '/operacion/cursos',
+    icon: '📚',
+    active: path.startsWith('/operacion/cursos'),
+  });
+  
+  // 4. Recursos (Catálogo)
+  items.push({
+    id: 'recursos',
+    label: 'Catálogo',
+    href: '/operacion/recursos',
+    icon: '📦',
+    active: path.startsWith('/operacion/recursos'),
+  });
+  
+  // 5. Acompañamientos
+  items.push({
+    id: 'acompanamientos',
+    label: 'Acompañamientos',
+    href: '/operacion/acompanamientos',
+    icon: '🎓',
+    active: path.startsWith('/operacion/acompanamientos'),
+  });
+  
+  // 6. Entregas (solo si puede revisar evidencias)
+  if (canReviewEvidencias) {
+    const entregasItem = {
+      id: 'entregas',
+      label: 'Entregas',
+      href: '/operacion/entregas',
+      icon: '✅',
+      active: path.startsWith('/operacion/entregas'),
+    };
+    if (pendingDeliveriesCount > 0) {
+      entregasItem.badge = pendingDeliveriesCount;
+    }
+    items.push(entregasItem);
+  }
+  
+  // 7. Gobernanza (solo si tiene permiso)
+  if (showGovernance) {
+    items.push({
+      id: 'gobernanza',
+      label: 'Gobernanza',
+      href: '/operacion/gobernanza',
+      icon: '📊',
+      active: path.startsWith('/operacion/gobernanza'),
+    });
+  }
+  
+  // 8. Más herramientas (Aliados, Comunidad, Asistente, CMS)
+  items.push({
+    id: 'mas',
+    label: 'Más',
+    href: '/operacion/aliados',
+    icon: '⚙️',
+    active: path.startsWith('/operacion/aliados') || 
+            path.startsWith('/operacion/comunidad') || 
+            path.startsWith('/operacion/asistente'),
+  });
+  
+  return items;
+}
+
 function publicNavigation(currentPath, currentSearch, hasPortalSession) {
   const links = [
     item('Explorar', '/explorar', { active: isActive('/explorar', currentPath) }),

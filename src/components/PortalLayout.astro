@@ -100,8 +100,8 @@ const Shell = { public: PublicShell, learning: LearningShell, operations: Operat
     <meta name="twitter:image" content={ogImageUrl} />
     {loadKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
   </head>
-  <body data-embed={isEmbed ? '1' : undefined} class="min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)] antialiased" style={themeStyleVars(theme)}>
-    <Shell navigation={navigation} currentPath={currentPath} currentSearch={Astro.url.search} activeCursoSlug={navigation.activeCursoSlug || cursoSlug} operatorName={operatorSession?.username} activeNav={activeNav} brandName={brandName} courseTree={courseTree}>
+  <body data-embed={isEmbed ? '1' : undefined} class:list={['min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)] antialiased', navigation.shell === 'operations' && 'has-icon-rail']} style={themeStyleVars(theme)}>
+    <Shell navigation={navigation} currentPath={currentPath} currentSearch={Astro.url.search} activeCursoSlug={navigation.activeCursoSlug || cursoSlug} operatorName={operatorSession?.username} operatorSession={operatorSession} activeNav={activeNav} brandName={brandName} courseTree={courseTree}>
       <slot />
     </Shell>
     <InlineHelp show={showOperacionNav && activeNav === 'operacion'} />

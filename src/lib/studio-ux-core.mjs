@@ -1,18 +1,18 @@
 import { GOVERNANCE_CAPABILITIES, hasOperatorCapability, normalizeEditorialRoles } from './kh-governance-core.mjs';
 
 export const HUMAN_RESOURCE_TYPE_LABELS = {
-  curso: 'Curso',
+  curso: 'Curso aplicado',
   programa_ruta: 'Ruta de aprendizaje',
   microleccion: 'Microlección',
-  guia: 'Guía práctica',
-  protocolo: 'Protocolo técnico',
-  formato: 'Plantilla / formato',
-  plano: 'Plano técnico',
+  guia: 'Guía técnica',
+  protocolo: 'Protocolo de campo',
+  formato: 'Formato operativo',
+  plano: 'Plano constructivo',
   kit_tecnico: 'Kit técnico',
   taller: 'Taller práctico',
-  evento: 'Evento / encuentro',
+  evento: 'Evento / Encuentro',
   actividad: 'Actividad en sitio',
-  acompanamiento: 'Acompañamiento',
+  acompanamiento: 'Acompañamiento especializado',
 };
 
 export const HUMAN_MODALITY_LABELS = {
@@ -53,7 +53,7 @@ export const HUMAN_MATURITY_LABELS = {
 export const CREATION_TEMPLATES = [
   {
     id: 'curso',
-    title: 'Curso estructurado',
+    title: 'Curso aplicado',
     subtitle: 'Organiza módulos, lecciones, lecturas y certificado final.',
     audienceHint: 'Ideal cuando hay varias clases secuenciales o práctica evaluada.',
     defaultTipo: 'curso',
@@ -63,20 +63,20 @@ export const CREATION_TEMPLATES = [
   },
   {
     id: 'descargable',
-    title: 'Guía, Plantilla o Kit',
+    title: 'Guía, Formato o Kit',
     subtitle: 'Entrega documentos PDF, hojas de cálculo, planos o archivos técnicos.',
     audienceHint: 'El usuario lo descarga gratis o tras completar su compra.',
     defaultTipo: 'guia',
     defaultModalidad: 'descargable',
     endpointKind: 'recurso',
     subTipos: [
-      { value: 'guia', label: 'Guía práctica' },
-      { value: 'protocolo', label: 'Protocolo técnico' },
-      { value: 'formato', label: 'Plantilla / formato' },
-      { value: 'plano', label: 'Plano técnico' },
-      { value: 'kit_tecnico', label: 'Kit técnico' },
+      { value: 'guia', label: 'Guía técnica', description: 'Paso a paso con instrucciones claras para lograr un resultado específico.' },
+      { value: 'protocolo', label: 'Protocolo de campo', description: 'Procedimiento estandarizado con criterios de calidad y puntos de control.' },
+      { value: 'formato', label: 'Formato operativo', description: 'Modelo reutilizable para llenar: registros, checklists, formatos de campo.' },
+      { value: 'plano', label: 'Plano constructivo', description: 'Diagrama, esquema o plano con medidas, especificaciones y detalles técnicos.' },
+      { value: 'kit_tecnico', label: 'Kit técnico', description: 'Conjunto de archivos complementarios: guías, planos, formatos y referencias.' },
     ],
-    ctaLabel: 'Crear descargable y subir archivo',
+    ctaLabel: 'Crear recurso',
   },
   {
     id: 'evento',
@@ -87,15 +87,15 @@ export const CREATION_TEMPLATES = [
     defaultModalidad: 'presencial',
     endpointKind: 'recurso',
     subTipos: [
-      { value: 'taller', label: 'Taller práctico' },
-      { value: 'evento', label: 'Evento / encuentro' },
-      { value: 'actividad', label: 'Actividad en sitio' },
+      { value: 'taller', label: 'Taller práctico', description: 'Sesión hands-on con ejercicios guiados y práctica real durante el encuentro.' },
+      { value: 'evento', label: 'Evento / Encuentro', description: 'Conferencia, charla o encuentro con ponentes, networking y agenda definida.' },
+      { value: 'actividad', label: 'Actividad en sitio', description: 'Visita, jornada o actividad práctica realizada en finca, taller o campo.' },
     ],
     ctaLabel: 'Crear taller y fijar fechas',
   },
   {
     id: 'acompanamiento',
-    title: 'Acompañamiento con especialista',
+    title: 'Acompañamiento especializado',
     subtitle: 'Sesión individual o paquete de sesiones con sala virtual automática y notas.',
     audienceHint: 'La persona compra primero y luego elige horario con el especialista.',
     defaultTipo: 'acompanamiento',

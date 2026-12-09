@@ -462,4 +462,28 @@ const courseTree = modulos.map((mod) => {
       ensureBtn.textContent = '+ Crear expediente de publicación';
     });
   </script>
+
+  <!-- Register course visit for Course Switcher (Fase 3) -->
+  <script is:inline data-course-register data-slug={programa.slug} data-title={programa.titulo}>
+    (function() {
+      var slug = document.currentScript.getAttribute('data-slug');
+      var title = document.currentScript.getAttribute('data-title');
+      if (!slug || !title) return;
+      try {
+        var KEY = 'op_recent_courses';
+        var MAX = 5;
+        var raw = localStorage.getItem(KEY);
+        var courses = [];
+        try { courses = JSON.parse(raw) || []; } catch(e) { courses = []; }
+        if (!Array.isArray(courses)) courses = [];
+        // Remove existing entry for this slug
+        courses = courses.filter(function(c) { return c.slug !== slug; });
+        // Add to front
+        courses.unshift({ slug: slug, title: title, visitedAt: Date.now() });
+        // Trim to max
+        courses = courses.slice(0, MAX);
+        localStorage.setItem(KEY, JSON.stringify(courses));
+      } catch(e) { /* silent */ }
+    })();
+  </script>
 </PortalLayout>

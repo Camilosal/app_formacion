@@ -1,0 +1,281 @@
+---
+import { buildQuickActions } from '../../lib/quick-actions-context.mjs';
+
+interface Props {
+  currentPath: string;
+  contextType?: string;
+}
+
+const { currentPath, contextType = '' } = Astro.props;
+const actions = buildQuickActions(currentPath, contextType);
+const hasActions = actions.length > 0;
+---
+
+{hasActions && (
+  <div class="op-fab" data-testid="quick-actions-fab">
+    <button
+      type="button"
+      class="op-fab__trigger"
+      data-fab-trigger
+      aria-expanded="false"
+      aria-haspopup="true"
+      aria-controls="op-fab-menu"
+      aria-label="Acciones rápidas"
+      title="Acciones rápidas"
+    >
+      <span class="op-fab__icon" aria-hidden="true">+</span>
+    </button>
+    <div
+      id="op-fab-menu"
+      class="op-fab__menu"
+      role="menu"
+      aria-label="Acciones rápidas"
+      hidden
+    >
+      {actions.map((action) => (
+        <a
+          href={action.href || '#'}
+          class="op-fab__item"
+          role="menuitem"
+          data-action-id={action.id}
+          title={action.description || action.label}
+        >
+          <span class="op-fab__item-icon" aria-hidden="true">{action.icon}</span>
+          <span class="op-fab__item-label">{action.label}</span>
+          {action.shortcut && (
+            <kbd class="op-fab__item-shortcut">{action.shortcut}</kbd>
+          )}
+        </a>
+      ))}
+    </div>
+  </div>
+)}
+
+<style>
+.op-fab {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 45;
+}
+
+.op-fab__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: none;
+  background: var(--color-brand, #10b981);
+  color: var(--color-on-brand, #fff);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15), 0 2px 4px rgb(0 0 0 / 0.1);
+  transition: all 0.2s ease;
+}
+
+.op-fab__trigger:hover {
+  background: var(--color-brand-hover, #059669);
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.2), 0 3px 6px rgb(0 0 0 / 0.12);
+}
+
+.op-fab__trigger[aria-expanded="true"] {
+  transform: rotate(45deg);
+  background: var(--color-text-muted, #6b7280);
+}
+
+.op-fab__trigger[aria-expanded="true"]:hover {
+  background: var(--color-text, #111827);
+}
+
+.op-fab__icon {
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.op-fab__menu {
+  position: absolute;
+  bottom: 64px;
+  right: 0;
+  min-width: 220px;
+  background: var(--color-surface-raised, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.08);
+  padding: 0.5rem 0;
+  transform-origin: bottom right;
+}
+
+.op-fab__menu[hidden] {
+  display: none;
+}
+
+.op-fab__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem;
+  text-decoration: none;
+  color: var(--color-text, #111827);
+  transition: background 0.15s ease;
+  border-radius: 0;
+}
+
+.op-fab__item:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.op-fab__item:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.op-fab__item:last-child {
+  border-radius: 0 0 12px 12px;
+}
+
+.op-fab__item-icon {
+  font-size: 18px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.op-fab__item-label {
+  font-size: 13px;
+  font-weight: 500;
+  flex: 1;
+}
+
+.op-fab__item-shortcut {
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--color-surface-muted, #f3f4f6);
+  color: var(--color-text-muted, #6b7280);
+  border: 1px solid var(--color-border, #e5e7eb);
+  flex-shrink: 0;
+}
+
+/* Responsive: En móvil, ajustar posición */
+@media (max-width: 1023px) {
+  .op-fab {
+    bottom: 1rem;
+    right: 1rem;
+  }
+  
+  .op-fab__trigger {
+    width: 48px;
+    height: 48px;
+  }
+  
+  .op-fab__icon {
+    font-size: 24px;
+  }
+}
+</style>
+
+<script is:inline>
+(function() {
+  'use strict';
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var trigger = document.querySelector('[data-fab-trigger]');
+    var menu = document.getElementById('op-fab-menu');
+    if (!trigger || !menu) return;
+
+    function toggleMenu() {
+      var isOpen = trigger.getAttribute('aria-expanded') === 'true';
+      if (isOpen) {
+        closeMenu();
+      } else {
+        menu.removeAttribute('hidden');
+        trigger.setAttribute('aria-expanded', 'true');
+        // Focus first item
+        var firstItem = menu.querySelector('[role="menuitem"]');
+        if (firstItem) firstItem.focus();
+      }
+    }
+
+    function closeMenu() {
+      menu.setAttribute('hidden', '');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    }
+
+    // Toggle on click
+    trigger.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleMenu();
+    });
+
+    // Close on outside click
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.op-fab')) {
+        closeMenu();
+      }
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {
+        closeMenu();
+      }
+    });
+
+    // Keyboard navigation within menu
+    menu.addEventListener('keydown', function(e) {
+      var items = Array.from(menu.querySelectorAll('[role="menuitem"]'));
+      var currentIndex = items.indexOf(document.activeElement);
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        var nextIndex = (currentIndex + 1) % items.length;
+        items[nextIndex].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        var prevIndex = (currentIndex - 1 + items.length) % items.length;
+        items[prevIndex].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      }
+    });
+
+    // Register keyboard shortcuts for actions
+    items = menu.querySelectorAll('[role="menuitem"]');
+    items.forEach(function(item) {
+      var shortcutEl = item.querySelector('.op-fab__item-shortcut');
+      if (!shortcutEl) return;
+      var shortcutText = shortcutEl.textContent.trim();
+      if (!shortcutText) return;
+
+      document.addEventListener('keydown', function(e) {
+        // Parse shortcut (e.g., "Ctrl+N")
+        var parts = shortcutText.split('+');
+        var needCtrl = parts.indexOf('Ctrl') >= 0;
+        var needShift = parts.indexOf('Shift') >= 0;
+        var needAlt = parts.indexOf('Alt') >= 0;
+        var key = parts[parts.length - 1].toLowerCase();
+
+        // Don't trigger if in input
+        var active = document.activeElement;
+        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) {
+          return;
+        }
+
+        if (e.ctrlKey === needCtrl && e.shiftKey === needShift && e.altKey === needAlt && e.key.toLowerCase() === key) {
+          e.preventDefault();
+          item.click();
+        }
+      });
+    });
+  });
+})();
+</script>

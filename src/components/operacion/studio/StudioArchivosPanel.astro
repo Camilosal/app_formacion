@@ -1,0 +1,111 @@
+import StatusBadge from '../../ui/StatusBadge.astro';
+
+interface Props {
+  recurso: Record<string, any>;
+  activos: Array<Record<string, any>>;
+  versionVigente: Record<string, any> | null;
+}
+
+const { recurso: rec, activos, versionVigente } = Astro.props;
+---
+
+<div class="ui-card p-6 space-y-4 text-xs">
+  <div>
+    <h2 class="text-base font-bold text-[var(--color-text)]">Paso 2 · Archivos entregables</h2>
+    <p class="text-[var(--color-text-muted)] mt-0.5">
+      Sube el documento o kit que recibirán tus estudiantes ({activos.length} archivo(s) cargados).
+    </p>
+  </div>
+
+  {activos.length > 0 && (
+    <ul class="space-y-1.5">
+      {activos.map((act: any) => {
+        const isPdfAsset =
+          String(act.formato || '').toLowerCase() === 'pdf' ||
+          String(act.nombre_archivo || '').toLowerCase().endsWith('.pdf');
+        return (
+          <li class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span><strong>{act.titulo || act.nombre_archivo}</strong> · {act.formato || 'archivo'} ({act.rol_entregable})</span>
+            <div class="flex flex-wrap items-center gap-2">
+              {isPdfAsset && act.asset_key && (
+                <button
+                  type="button"
+                  data-generate-pdf-preview={act.asset_key}
+                  class="ui-button-secondary px-2.5 py-1 text-[11px] cursor-pointer"
+                >
+                  Generar muestras desde PDF existente
+                </button>
+              )}
+              <StatusBadge tone="success">Cargado</StatusBadge>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+
+  {versionVigente ? (
+    <form id="form-asset-upload" class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+      <input type="hidden" name="recursoSlug" value={rec.slug} />
+      <input type="hidden" name="semver" value={versionVigente.semver || '1.0.0'} />
+      <input type="hidden" name="versionDocumentId" value={versionVigente.documentId} />
+      <input type="hidden" name="asset_key" value={`asset-${rec.slug}-${Date.now().toString(36)}`} />
+      <input type="hidden" name="rol_entregable" value="obligatorio" />
+      <label class="block">
+        <span class="font-semibold">Nombre del archivo visible</span>
+        <input name="titulo" required placeholder="Ej. Guía práctica completa (PDF)" class="mt-1 w-full ui-control" />
+      </label>
+      <label class="block">
+        <span class="font-semibold">Formato</span>
+        <select name="formato" class="mt-1 w-full ui-control">
+          <option value="pdf">PDF</option>
+          <option value="xlsx">Hoja de cálculo (XLSX)</option>
+          <option value="zip">Paquete ZIP</option>
+          <option value="dxf">Plano DXF</option>
+          <option value="markdown">Markdown</option>
+        </select>
+      </label>
+      <label class="block sm:col-span-2">
+        <span class="font-semibold">Selecciona el archivo desde tu equipo</span>
+        <input type="file" name="archivo" required class="mt-1 w-full ui-control" />
+      </label>
+      <label class="flex items-center gap-2 sm:col-span-2 cursor-pointer text-xs text-[var(--color-text)]">
+        <input type="checkbox" name="generar_vistas_previas" value="1" checked />
+        <span>Generar automáticamente vistas previas (primeras 3 páginas) si el archivo es PDF</span>
+      </label>
+      <button type="submit" class="ui-button cursor-pointer">Subir archivo entregable</button>
+    </form>
+  ) : (
+    <p class="text-[var(--color-warning)]">Primero activa la versión inicial 1.0.0 arriba para adjuntar el archivo.</p>
+  )}
+</div>
+
+<script is:inline define:vars={{ recursoSlug: rec.slug }}>
+  (function () {
+    function showToast(msg, tone) {
+      var el = document.getElementById('editor-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'ui-alert text-xs';
+      el.setAttribute('data-tone', tone || 'success');
+      el.classList.remove('hidden');
+    }
+    var form = document.getElementById('form-asset-upload');
+    if (!form) return;
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(ev.target);
+      fetch('/api/operacion/recursos/activos/upload', { method: 'POST', body: fd })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) {
+          if (j.ok) {
+            var n = Array.isArray(j.pdfPreviews) ? j.pdfPreviews.length : 0;
+            showToast(n > 0 ? 'Archivo subido y ' + n + ' página(s) agregada(s) a la galería.' : 'Archivo subido correctamente.', 'success');
+            setTimeout(function () { window.location.reload(); }, 600);
+          } else {
+            showToast(j.error || 'No se pudo subir el archivo.', 'danger');
+          }
+        });
+    });
+  })();
+</script>

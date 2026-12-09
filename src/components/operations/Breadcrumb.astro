@@ -1,0 +1,127 @@
+---
+import { buildBreadcrumb } from '../../lib/breadcrumb-builder.mjs';
+
+interface Props {
+  currentPath: string;
+  courseTree?: any[] | null;
+  courseTitle?: string;
+  lessonTitle?: string;
+}
+
+const { currentPath, courseTree = null, courseTitle, lessonTitle } = Astro.props;
+const crumbs = buildBreadcrumb(currentPath, courseTree, { courseTitle, lessonTitle });
+const showBreadcrumb = crumbs.length > 0;
+---
+
+{showBreadcrumb && (
+  <nav class="op-breadcrumb" data-testid="operations-breadcrumb" aria-label="Ruta de navegación">
+    <ol class="op-breadcrumb__list" itemscope itemtype="https://schema.org/BreadcrumbList">
+      {crumbs.map((crumb, index) => (
+        <li
+          class={`op-breadcrumb__item ${crumb.current ? 'op-breadcrumb__item--current' : ''}`}
+          itemprop="itemListElement"
+          itemscope
+          itemtype="https://schema.org/ListItem"
+          itemid={crumb.href}
+        >
+          {index > 0 && <span class="op-breadcrumb__separator" aria-hidden="true">/</span>}
+          {crumb.current ? (
+            <span
+              class="op-breadcrumb__text op-breadcrumb__text--current"
+              itemprop="name"
+              aria-current="page"
+            >
+              {crumb.label}
+            </span>
+          ) : (
+            <a
+              class="op-breadcrumb__link"
+              href={crumb.href}
+              itemprop="item"
+            >
+              <span itemprop="name">{crumb.label}</span>
+            </a>
+          )}
+          <meta itemprop="position" content={String(index + 1)} />
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
+
+<style>
+.op-breadcrumb {
+  padding: 0.5rem 0;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+}
+
+.op-breadcrumb__list {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.op-breadcrumb__list::-webkit-scrollbar {
+  display: none;
+}
+
+.op-breadcrumb__item {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.op-breadcrumb__separator {
+  margin: 0 0.375rem;
+  font-size: 12px;
+  color: var(--color-text-muted, #6b7280);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.op-breadcrumb__link {
+  font-size: 12px;
+  color: var(--color-text-muted, #6b7280);
+  text-decoration: none;
+  transition: color 0.15s ease;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.op-breadcrumb__link:hover {
+  color: var(--color-text, #111827);
+  text-decoration: underline;
+}
+
+.op-breadcrumb__text--current {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text, #111827);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Responsive: en móvil, ajustar tamaños */
+@media (max-width: 767px) {
+  .op-breadcrumb__link,
+  .op-breadcrumb__text--current {
+    font-size: 11px;
+  }
+  
+  .op-breadcrumb__separator {
+    font-size: 10px;
+    margin: 0 0.25rem;
+  }
+}
+</style>

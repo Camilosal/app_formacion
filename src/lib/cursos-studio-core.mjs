@@ -238,6 +238,8 @@ export function validateAndBuildProgramaPayload(raw = {}) {
     certificable,
     horas_certificadas,
     ...(minutos_practica_campo !== undefined ? { minutos_practica_campo } : {}),
+    requisitos_previos: cleanOptionalString(raw.requisitos_previos),
+    competencias_tags_json: Array.isArray(raw.competencias_tags_json) ? raw.competencias_tags_json : undefined,
     reglas_certificado_json,
   };
 

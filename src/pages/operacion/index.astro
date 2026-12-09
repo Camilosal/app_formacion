@@ -1,7 +1,6 @@
 ---
 import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
-import ActionLink from '../../components/ui/ActionLink.astro';
 import Container from '../../components/ui/Container.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
@@ -91,15 +90,6 @@ const workQueue = buildOperatorWorkQueue({
   expedientesActivos: stats.expedientesActivos,
 });
 
-const quickActions = [
-  canCreate && { label: '+ Crear contenido', href: '/operacion/nuevo', primary: true, desc: 'Asistente guiado por tipo' },
-  (canEdit || canReview) && { label: 'Abrir catálogo', href: '/operacion/recursos', primary: false, desc: 'Cursos, guías, talleres y acompañamientos' },
-  (canEdit || canReview) && { label: 'Rutas agregadoras', href: '/operacion/rutas', primary: false, desc: 'Articular etapas, tiendas e hitos por objetivo' },
-  canReview && { label: 'Revisiones', href: '/operacion/gobernanza', primary: false, desc: 'Aprobar calidad y publicar' },
-  canOperateAcomp && { label: 'Acompañamientos', href: '/operacion/acompanamientos', primary: false, desc: 'Sesiones, salas virtuales y expedientes' },
-  canOperate && { label: 'Asistencia QR', href: '/operacion/asistencia', primary: false, desc: 'Control de ingreso en talleres' },
-  session.canReviewEvidencias && { label: 'Evaluar entregas', href: '/operacion/entregas', primary: false, desc: 'Prácticas enviadas por aprendices' },
-].filter(Boolean) as Array<{ label: string; href: string; primary: boolean; desc: string }>;
 ---
 
 <PortalLayout title="Mi trabajo · Studio de Operación" activeNav="operacion">
@@ -111,9 +101,6 @@ const quickActions = [
       class="pb-5 border-b border-[var(--color-border)]"
     >
       <div class="flex flex-wrap items-center gap-2 pt-1">
-        {canCreate && (
-          <ActionLink href="/operacion/nuevo">+ Crear contenido</ActionLink>
-        )}
         <button id="op-logout" type="button" class="ui-button-secondary cursor-pointer">
           Salir
         </button>
@@ -144,25 +131,6 @@ const quickActions = [
               </a>
             </div>
           </article>
-        ))}
-      </div>
-    </section>
-
-    <section aria-labelledby="actions-heading" class="space-y-3">
-      <h2 id="actions-heading" class="text-base font-bold text-[var(--color-text)]">Accesos rápidos según tu rol</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {quickActions.map((act) => (
-          <a
-            href={act.href}
-            class={`ui-card p-4 transition hover:-translate-y-0.5 hover:shadow-sm ${
-              act.primary ? 'border-[var(--color-brand)]/50 bg-[var(--color-brand)]/5' : ''
-            }`}
-          >
-            <p class={`text-sm font-bold ${act.primary ? 'text-[var(--brand-primary)]' : 'text-[var(--color-text)]'}`}>
-              {act.label}
-            </p>
-            <p class="mt-1 text-xs text-[var(--color-text-muted)]">{act.desc}</p>
-          </a>
         ))}
       </div>
     </section>

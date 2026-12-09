@@ -1,0 +1,179 @@
+import StatusBadge from '../../ui/StatusBadge.astro';
+import { EVENT_EDITION_TYPES, EVENT_MODALITIES } from '../../../lib/kh-events-core.mjs';
+
+interface Props {
+  recurso: Record<string, any>;
+  ediciones: Array<Record<string, any>>;
+}
+
+const { recurso: rec, ediciones } = Astro.props;
+---
+
+<div class="ui-card p-6 space-y-4 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-base font-bold text-[var(--color-text)]">Paso 2 · Fechas, horarios y cupos</h2>
+      <p class="text-[var(--color-text-muted)] mt-0.5">
+        Programa las fechas disponibles y sincroniza los cupos para reservas y asistencia QR.
+      </p>
+    </div>
+    <a href="/operacion/asistencia" class="ui-button-secondary text-xs">
+      Abrir Asistencia QR →
+    </a>
+  </div>
+
+  <form id="form-edicion-recurso" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+    <input type="hidden" name="recursoDocumentId" value={rec.documentId} />
+    <input type="hidden" name="recursoSlug" value={rec.slug} />
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Código de cohorte</span>
+      <input name="codigo" required placeholder="EVT-2026-12" class="mt-1 w-full ui-control font-mono uppercase" />
+    </label>
+    <label class="block sm:col-span-2">
+      <span class="font-semibold text-[var(--color-text)]">Nombre de la jornada</span>
+      <input name="titulo" placeholder="Jornada práctica" class="mt-1 w-full ui-control" />
+    </label>
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Tipo</span>
+      <select name="tipo_evento" class="mt-1 w-full ui-control">
+        {EVENT_EDITION_TYPES.map((t) => <option value={t} selected={t === (rec.tipo_recurso === 'taller' ? 'taller' : 'evento')}>{t}</option>)}
+      </select>
+    </label>
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Modalidad</span>
+      <select name="modalidad" class="mt-1 w-full ui-control">
+        {EVENT_MODALITIES.map((m) => <option value={m}>{m}</option>)}
+      </select>
+    </label>
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Cupo máximo</span>
+      <input name="cupo_maximo" type="number" min="1" value="15" class="mt-1 w-full ui-control" />
+    </label>
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Inicio</span>
+      <input name="fecha_inicio" type="datetime-local" class="mt-1 w-full ui-control" />
+    </label>
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Fin</span>
+      <input name="fecha_fin" type="datetime-local" class="mt-1 w-full ui-control" />
+    </label>
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Horario legible</span>
+      <input name="horario_texto" placeholder="Sáb 08:30–12:30" class="mt-1 w-full ui-control" />
+    </label>
+    <label class="block sm:col-span-2">
+      <span class="font-semibold text-[var(--color-text)]">Lugar físico o enlace</span>
+      <input name="ubicacion_o_url" placeholder="Granja Iwagé · Vereda ..." class="mt-1 w-full ui-control" />
+    </label>
+    <label class="block">
+      <span class="font-semibold text-[var(--color-text)]">Facilitador / Anfitrión</span>
+      <input name="instructor_nombre" placeholder="Nombre completo" class="mt-1 w-full ui-control" />
+    </label>
+    <input type="hidden" name="reservas_recurso_slug" value="" />
+    <input type="hidden" name="agenda_sesiones_json" value="" />
+    <label class="flex items-center gap-2 sm:col-span-2">
+      <input type="checkbox" name="syncReservas" value="true" checked />
+      <span class="font-semibold text-[var(--color-text)]">Sincronizar cupos en Reservas automáticamente</span>
+    </label>
+    <button type="submit" class="sm:col-span-3 ui-button cursor-pointer">
+      + Agregar fecha y sincronizar cupos
+    </button>
+  </form>
+
+  <div class="space-y-2 pt-2 border-t border-[var(--color-border)]">
+    {ediciones.length === 0 ? (
+      <p class="text-[var(--color-text-muted)]">Todavía no has programado ninguna fecha para este taller.</p>
+    ) : (
+      ediciones.map((ed: any) => (
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-[var(--color-text)]">
+              <span class="font-mono text-[var(--color-success)]">{ed.codigo}</span> · {ed.titulo || ed.codigo}
+              <span class="ui-badge ml-1.5 text-[10px]">{ed.modalidad || 'presencial'} · {ed.estado}</span>
+            </p>
+            <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+              {ed.horario_texto || ed.fecha_inicio || 'Horario por definir'}
+              {ed.ubicacion_o_url ? ` · ${ed.ubicacion_o_url}` : ''}
+              {ed.cupo_maximo ? ` · Cupo máx: ${ed.cupo_maximo}` : ''}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-sync-ed-id={ed.documentId} class="sync-ed-btn ui-button-secondary text-xs cursor-pointer">
+              Sincronizar
+            </button>
+            <a href={`/operacion/asistencia?edicion=${encodeURIComponent(ed.codigo)}`} class="ui-button-secondary text-xs">
+              Asistentes
+            </a>
+            <button type="button" data-del-ed-id={ed.documentId} class="del-ed-btn ui-button-ghost text-xs text-[var(--color-danger)] cursor-pointer">
+              Quitar
+            </button>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+</div>
+
+<script is:inline define:vars={{ recursoSlug: rec.slug }}>
+  (function () {
+    function showToast(msg, tone) {
+      var el = document.getElementById('editor-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'ui-alert text-xs';
+      el.setAttribute('data-tone', tone || 'success');
+      el.classList.remove('hidden');
+    }
+
+    var form = document.getElementById('form-edicion-recurso');
+    if (form) {
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(ev.target);
+        fetch('/api/operacion/recursos/ediciones', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'create',
+            recursoDocumentId: fd.get('recursoDocumentId'),
+            recursoSlug: fd.get('recursoSlug'),
+            codigo: fd.get('codigo'), titulo: fd.get('titulo'),
+            tipo_evento: fd.get('tipo_evento'), modalidad: fd.get('modalidad'),
+            cupo_maximo: fd.get('cupo_maximo'),
+            fecha_inicio: fd.get('fecha_inicio'), fecha_fin: fd.get('fecha_fin'),
+            horario_texto: fd.get('horario_texto'), ubicacion_o_url: fd.get('ubicacion_o_url'),
+            instructor_nombre: fd.get('instructor_nombre'),
+            reservas_recurso_slug: fd.get('reservas_recurso_slug'),
+            agenda_sesiones_json: [],
+            syncReservas: fd.get('syncReservas') === 'true',
+          }),
+        })
+          .then(function (r) { return r.json().catch(function () { return {}; }); })
+          .then(function (j) {
+            if (j.ok) { showToast('Fecha creada correctamente.', 'success'); setTimeout(function () { window.location.reload(); }, 500); }
+            else { showToast(j.error || 'No se pudo crear la fecha.', 'danger'); }
+          });
+      });
+    }
+
+    document.querySelectorAll('.sync-ed-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        fetch('/api/operacion/recursos/ediciones', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'sync', recursoSlug: recursoSlug, edicionDocumentId: btn.getAttribute('data-sync-ed-id') }),
+        })
+          .then(function (r) { return r.json().catch(function () { return {}; }); })
+          .then(function (j) { showToast(j.ok ? 'Cupos sincronizados con Reservas.' : (j.error || 'Error al sincronizar.'), j.ok ? 'success' : 'danger'); });
+      });
+    });
+
+    document.querySelectorAll('.del-ed-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        fetch('/api/operacion/recursos/ediciones', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', recursoSlug: recursoSlug, edicionDocumentId: btn.getAttribute('data-del-ed-id') }),
+        }).then(function (r) { if (r.ok) window.location.reload(); });
+      });
+    });
+  })();
+</script>

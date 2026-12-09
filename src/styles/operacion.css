@@ -520,8 +520,7 @@
 .modulo-delete-btn,
 .leccion-reorder-btn,
 .toggle-lec-edit-btn,
-.leccion-delete-btn,
-.add-leccion-form {
+.leccion-delete-btn {
   /* These are now hidden; new UI replaces them */
   display: none !important;
 }
@@ -705,22 +704,7 @@
   opacity: 0.3;
 }
 
-/* Barra lateral operativa colapsable */
-@media (min-width: 1024px) {
-  .op-sidebar[data-collapsed="true"] {
-    width: 4.25rem;
-  }
-  .op-sidebar[data-collapsed="true"] .op-sb-label,
-  .op-sidebar[data-collapsed="true"] .op-sb-role,
-  .op-sidebar[data-collapsed="true"] .sidebar-course-tree {
-    display: none;
-  }
-  .op-sidebar[data-collapsed="true"] .op-sb-link {
-    justify-content: center;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-  }
-}
+/* (Old .op-sidebar styles removed — migrated to OperationsContextPanel.astro scoped styles) */
 
 /* Station emoji icons — lesson editor panel header */
 .station-icon-emoji {

@@ -124,6 +124,33 @@ describe(
         ]);
 
         // Crear lección dentro del módulo
+        // Asegurar que el módulo esté expandido (layout con colapso/expansión)
+        const expandBtn = page.locator('#studio-expand-all-btn');
+        if (await expandBtn.isVisible().catch(() => false)) {
+          await expandBtn.click();
+        }
+        // Debug: diagnosticar visibilidad del formulario
+        const formDiag = await page.evaluate(() => {
+          const form = document.querySelector('.add-leccion-form');
+          if (!form) return { found: false };
+          const content = form.closest('.studio-module-content');
+          const mod = form.closest('.studio-module');
+          return {
+            found: true,
+            formVisible: form.offsetParent !== null,
+            contentDisplay: content ? getComputedStyle(content).display : 'NO_CONTENT_PARENT',
+            contentClasses: content ? content.className : '',
+            moduleClasses: mod ? mod.className : 'NO_MODULE',
+            moduleCount: document.querySelectorAll('.studio-module').length,
+            collapsedCount: document.querySelectorAll('.studio-module.is-collapsed').length,
+          };
+        });
+        if (!formDiag.found || !formDiag.formVisible) {
+          await page.screenshot({ path: '/tmp/e2e-studio-debug.png', fullPage: true });
+        }
+        assert.ok(formDiag.found, 'debe existir el formulario .add-leccion-form en el DOM');
+        assert.equal(formDiag.collapsedCount, 0, `ningún módulo colapsado (hay ${formDiag.collapsedCount}), classes: ${formDiag.moduleClasses}`);
+        await page.waitForSelector('.add-leccion-form input[name="titulo"]', { state: 'visible' });
         const lecTitle = 'Cálculo de ración con calculadora';
         const lecSlug = 'calculo-de-racion-con-calculadora';
         const lecForm = page.locator('.add-leccion-form').first();

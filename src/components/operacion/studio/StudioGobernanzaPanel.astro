@@ -1,0 +1,325 @@
+import StatusBadge from '../../ui/StatusBadge.astro';
+import {
+  EDITORIAL_ROLE_LABELS,
+  PEDAGOGICAL_GATE_CRITERIA,
+} from '../../../lib/kh-governance-core.mjs';
+import {
+  HUMAN_EDITORIAL_STATE_LABELS,
+  HUMAN_MATURITY_LABELS,
+} from '../../../lib/studio-ux-core.mjs';
+import { MATURITY_LEVELS, PRODUCTION_STATES } from '../../../lib/kh-domain-core.mjs';
+
+interface Props {
+  recurso: Record<string, any>;
+  editorialRoles: Array<string>;
+  pedGate: Record<string, any>;
+  ficha22: Record<string, any>;
+  allowedTransitions: Array<Record<string, any>>;
+  canSaveGovernanceChecklist: boolean;
+  canUpdateMaturity: boolean;
+  canUpdateProduction: boolean;
+  resourceAuditLog: Array<Record<string, any>>;
+  ofertaPrincipal: Record<string, any> | null;
+}
+
+const {
+  recurso: rec,
+  editorialRoles,
+  pedGate,
+  ficha22,
+  allowedTransitions,
+  canSaveGovernanceChecklist,
+  canUpdateMaturity,
+  canUpdateProduction,
+  resourceAuditLog,
+  ofertaPrincipal,
+} = Astro.props;
+---
+
+<div id="gobernanza-panel" class="ui-card p-6 space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
+    <div>
+      <h2 class="text-base font-bold text-[var(--color-text)]">Paso 4 · Checklist educativo y publicación</h2>
+      <p class="text-xs text-[var(--color-text-muted)] mt-1">
+        Tus roles: <strong>{editorialRoles.map((r) => EDITORIAL_ROLE_LABELS[r] || r).join(' · ')}</strong> ·
+        Estado actual: <strong>{HUMAN_EDITORIAL_STATE_LABELS[rec.estado_editorial || 'borrador'] || 'Borrador'}</strong> ·
+        Ficha completa: <strong>{ficha22.filled}/{ficha22.total}</strong>
+      </p>
+    </div>
+    <StatusBadge tone={pedGate.ok ? 'success' : 'warning'}>
+      Calidad educativa: {pedGate.passedCount}/{pedGate.totalCriteria}
+    </StatusBadge>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+    <form id="form-gobernanza-compuerta" class="space-y-4">
+      <h3 class="text-sm font-bold text-[var(--color-text)]">Checklist de calidad educativa (8 criterios)</h3>
+      <div class="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-3.5">
+        {PEDAGOGICAL_GATE_CRITERIA.map((cr) => (
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              name={`gate_${cr.key}`}
+              value="true"
+              checked={Boolean(pedGate.criterios[cr.key])}
+              class="mt-0.5"
+            />
+            <span>
+              <strong class="text-[var(--color-text)]">{cr.label}</strong>
+              <span class="block text-[11px] text-[var(--color-text-muted)]">{cr.description}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="block">
+          <span class="font-semibold text-[var(--color-text)]">Autor responsable</span>
+          <input name="f22_autor_responsable" value={ficha22.fields.autor_responsable} class="mt-1 w-full ui-control" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[var(--color-text)]">Fuente o experiencia base</span>
+          <input name="f22_fuente_original" value={ficha22.fields.fuente_original} class="mt-1 w-full ui-control" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[var(--color-text)]">Proyecto o territorio ref.</span>
+          <input name="f22_proyecto_experimento_ref" value={ficha22.fields.proyecto_experimento_ref} class="mt-1 w-full ui-control" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[var(--color-text)]">Evidencia o respaldo técnico</span>
+          <input name="f22_evidencia_validacion" value={ficha22.fields.evidencia_validacion} class="mt-1 w-full ui-control" />
+        </label>
+        <label class="block sm:col-span-2">
+          <span class="font-semibold text-[var(--color-text)]">Criterios de revisión técnica</span>
+          <textarea name="criteriosTecnicos" rows="2" class="mt-1 w-full ui-control">{ficha22.fields.criterios_revision_tecnica}</textarea>
+        </label>
+        <label class="block sm:col-span-2">
+          <span class="font-semibold text-[var(--color-text)]">Observaciones del revisor</span>
+          <input name="observacionesChecklist" placeholder="Notas breves para dejar constancia" class="mt-1 w-full ui-control" />
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        disabled={!canSaveGovernanceChecklist}
+        class="ui-button cursor-pointer disabled:opacity-40"
+      >
+        Guardar checklist y respaldo
+      </button>
+    </form>
+
+    <div class="space-y-5">
+      <div class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
+        <h3 class="text-sm font-bold text-[var(--color-text)]">Publicación y transiciones de estado</h3>
+        <p class="text-[11px] text-[var(--color-text-muted)]">
+          Camino estándar: Borrador → Revisión técnica → Revisión pedagógica → Publicado.
+        </p>
+        <label class="block">
+          <span class="font-semibold text-[var(--color-text)]">Nota o motivo (obligatorio al devolver o archivar)</span>
+          <textarea id="gov-tr-notes" rows="2" placeholder="Escribe aquí si solicitas ajustes o apruebas" class="mt-1 w-full ui-control"></textarea>
+        </label>
+        {rec.estado_editorial !== 'publicado' && ofertaPrincipal?.disponibilidad_comercial === 'pausada' && (
+          <label class="flex items-start gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-3 py-2 text-[11px] cursor-pointer">
+            <input id="gov-activate-offer-on-publish" type="checkbox" checked class="mt-0.5" />
+            <span>
+              <strong class="text-[var(--color-text)]">Activar oferta comercial como disponible automáticamente al publicar</strong>
+              <span class="block text-[var(--color-text-muted)]">Tu oferta está pausada; al aprobar la publicación pasará a Disponible en un solo paso.</span>
+            </span>
+          </label>
+        )}
+        <div class="flex flex-wrap gap-2">
+          {allowedTransitions.length === 0 ? (
+            <span class="text-[11px] text-[var(--color-text-muted)]">No tienes acciones de transición disponibles desde el estado actual.</span>
+          ) : (
+            allowedTransitions.map((tr) => (
+              <button
+                type="button"
+                data-tr-to={tr.to}
+                class="gov-slug-tr-btn ui-button text-xs cursor-pointer"
+              >
+                {tr.label}
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+
+      <details class="rounded-xl border border-[var(--color-border)] p-4 space-y-3">
+        <summary class="cursor-pointer font-bold text-[var(--color-text)]">
+          Madurez técnica y estado de producción (avanzado)
+        </summary>
+        <div class="grid grid-cols-1 gap-3 pt-2">
+          <form id="form-gov-maturity" class="space-y-2">
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Madurez técnica</span>
+              <select name="madurez_tecnica" class="mt-1 w-full ui-control">
+                {MATURITY_LEVELS.map((lv) => (
+                  <option value={lv} selected={lv === rec.madurez_tecnica}>{HUMAN_MATURITY_LABELS[lv] || lv}</option>
+                ))}
+              </select>
+            </label>
+            <input name="observaciones" required placeholder="Motivo de cambio de madurez" class="w-full ui-control" />
+            <button type="submit" disabled={!canUpdateMaturity} class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40">
+              Actualizar madurez
+            </button>
+          </form>
+
+          <form id="form-gov-production" class="space-y-2 pt-2 border-t border-[var(--color-border)]">
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Estado de producción interna</span>
+              <select name="estado_produccion" class="mt-1 w-full ui-control">
+                {PRODUCTION_STATES.map((ps) => (
+                  <option value={ps} selected={ps === rec.estado_produccion}>{ps.replaceAll('_', ' ')}</option>
+                ))}
+              </select>
+            </label>
+            <input name="observaciones" placeholder="Nota opcional" class="w-full ui-control" />
+            <button type="submit" disabled={!canUpdateProduction} class="ui-button-secondary text-xs cursor-pointer disabled:opacity-40">
+              Actualizar producción
+            </button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="pt-3 border-t border-[var(--color-border)] space-y-2">
+    <h3 class="text-sm font-bold text-[var(--color-text)]">Historial de cambios ({resourceAuditLog.length})</h3>
+    <div class="space-y-1.5 max-h-56 overflow-y-auto text-xs" data-testid="resource-audit-history">
+      {resourceAuditLog.length === 0 ? (
+        <p class="text-[var(--color-text-muted)]">Todavía no hay movimientos registrados.</p>
+      ) : (
+        resourceAuditLog.map((ev: any) => (
+          <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong>{ev.actor_username}</strong> ({EDITORIAL_ROLE_LABELS[ev.editorial_role || ev.actor_role] || ev.actor_role})
+              {ev.estado_editorial_anterior || ev.estado_editorial_nuevo ? (
+                <span class="ml-1.5">· {HUMAN_EDITORIAL_STATE_LABELS[ev.estado_editorial_anterior] || ev.estado_editorial_anterior || '—'} → {HUMAN_EDITORIAL_STATE_LABELS[ev.estado_editorial_nuevo] || ev.estado_editorial_nuevo || '—'}</span>
+              ) : null}
+              {ev.observaciones ? <span class="ml-2 text-[var(--color-text-muted)]">— {ev.observaciones}</span> : null}
+            </div>
+            <span class="font-mono text-[10px] text-[var(--color-text-muted)]">{String(ev.ocurrido_at || '').slice(0, 19).replace('T', ' ')}</span>
+          </div>
+        ))
+      )}
+    </div>
+  </div>
+</div>
+
+<script is:inline define:vars={{ recursoSlug: rec.slug }}>
+  (function () {
+    function showToast(msg, tone) {
+      var el = document.getElementById('editor-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'ui-alert text-xs';
+      el.setAttribute('data-tone', tone || 'success');
+      el.classList.remove('hidden');
+    }
+
+    var collectGateCriteria = function () {
+      var form = document.getElementById('form-gobernanza-compuerta');
+      var criteria = {};
+      if (!form) return criteria;
+      form.querySelectorAll('input[type="checkbox"][name^="gate_"]').forEach(function (el) {
+        criteria[el.name.replace(/^gate_/, '')] = Boolean(el.checked);
+      });
+      return criteria;
+    };
+
+    document.getElementById('form-gobernanza-compuerta')?.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(ev.target);
+      var res = await fetch('/api/operacion/recursos/gobernanza', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_checklist',
+          recursoSlug: recursoSlug,
+          criteriosPedagogicos: collectGateCriteria(),
+          criteriosTecnicos: fd.get('criteriosTecnicos'),
+          observaciones: fd.get('observacionesChecklist'),
+          fichaProduccion22: {
+            autor_responsable: fd.get('f22_autor_responsable'),
+            fuente_original: fd.get('f22_fuente_original'),
+            proyecto_experimento_ref: fd.get('f22_proyecto_experimento_ref'),
+            evidencia_validacion: fd.get('f22_evidencia_validacion'),
+            criterios_revision_tecnica: fd.get('criteriosTecnicos'),
+          },
+        }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      showToast(j.ok ? 'Checklist guardado.' : (j.error || 'No se pudo guardar el checklist.'), j.ok ? 'success' : 'danger');
+      if (res.ok && j.ok) setTimeout(function () { window.location.reload(); }, 500);
+    });
+
+    document.querySelectorAll('.gov-slug-tr-btn').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var toState = btn.getAttribute('data-tr-to');
+        var notesEl = document.getElementById('gov-tr-notes');
+        var criteriosTecnicosEl = document.querySelector('#form-gobernanza-compuerta textarea[name="criteriosTecnicos"]');
+        var activateOfferEl = document.getElementById('gov-activate-offer-on-publish');
+        var res = await fetch('/api/operacion/recursos/gobernanza', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'transition_editorial',
+            recursoSlug: recursoSlug,
+            toState: toState,
+            observaciones: notesEl ? notesEl.value.trim() : '',
+            criteriosPedagogicos: collectGateCriteria(),
+            criteriosTecnicos: criteriosTecnicosEl ? criteriosTecnicosEl.value.trim() : '',
+            activarOfertaAlPublicar: toState === 'publicado' && Boolean(activateOfferEl && activateOfferEl.checked),
+          }),
+        });
+        var j = await res.json().catch(function () { return {}; });
+        var toastMsg = j.ok ? 'Estado editorial actualizado.' : (j.error || 'No se pudo cambiar el estado.');
+        var toastTone = j.ok ? 'success' : 'danger';
+        if (j.ok && j.ofertaActivada) {
+          toastMsg = 'Recurso publicado y oferta activada como disponible.';
+        } else if (j.ok && j.ofertaActivadaWarning) {
+          toastMsg = j.ofertaActivadaWarning;
+          toastTone = 'warning';
+        }
+        showToast(toastMsg, toastTone);
+        if (res.ok && j.ok) setTimeout(function () { window.location.reload(); }, 500);
+      });
+    });
+
+    document.getElementById('form-gov-maturity')?.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(ev.target);
+      var res = await fetch('/api/operacion/recursos/gobernanza', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_maturity',
+          recursoSlug: recursoSlug,
+          madurez_tecnica: fd.get('madurez_tecnica'),
+          observaciones: fd.get('observaciones'),
+        }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      showToast(j.ok ? 'Madurez técnica actualizada.' : (j.error || 'No se pudo actualizar la madurez.'), j.ok ? 'success' : 'danger');
+      if (res.ok && j.ok) setTimeout(function () { window.location.reload(); }, 500);
+    });
+
+    document.getElementById('form-gov-production')?.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(ev.target);
+      var res = await fetch('/api/operacion/recursos/gobernanza', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_production',
+          recursoSlug: recursoSlug,
+          estado_produccion: fd.get('estado_produccion'),
+          observaciones: fd.get('observaciones'),
+        }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      showToast(j.ok ? 'Estado de producción actualizado.' : (j.error || 'Error actualizando producción.'), j.ok ? 'success' : 'danger');
+      if (res.ok && j.ok) setTimeout(function () { window.location.reload(); }, 500);
+    });
+  })();
+</script>

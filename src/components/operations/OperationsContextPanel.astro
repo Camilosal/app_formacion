@@ -1,0 +1,730 @@
+---
+import { helpAttrs } from '../../lib/operacion-help.mjs';
+
+// Panel links unique to each rail item
+interface PanelLink {
+  label: string;
+  href: string;
+  primary?: boolean;
+  external?: boolean;
+}
+
+const RAIL_PANEL_LINKS: Record<string, PanelLink[]> = {
+  'inicio': [
+    { label: 'Mi trabajo', href: '/operacion' },
+    { label: '+ Crear contenido', href: '/operacion/nuevo', primary: true },
+  ],
+  'crear': [
+    { label: 'Ver mis creaciones →', href: '/operacion/cursos', primary: true },
+    { label: '✦ Curso aplicado', href: '/operacion/nuevo?tipo=curso' },
+    { label: '✦ Guía técnica', href: '/operacion/nuevo?tipo=descargable&subtipo=guia' },
+    { label: '✦ Protocolo de campo', href: '/operacion/nuevo?tipo=descargable&subtipo=protocolo' },
+    { label: '✦ Formato operativo', href: '/operacion/nuevo?tipo=descargable&subtipo=formato' },
+    { label: '✦ Plano constructivo', href: '/operacion/nuevo?tipo=descargable&subtipo=plano' },
+    { label: '✦ Kit técnico', href: '/operacion/nuevo?tipo=descargable&subtipo=kit_tecnico' },
+    { label: '✦ Taller práctico', href: '/operacion/nuevo?tipo=evento&subtipo=taller' },
+    { label: '✦ Evento / Encuentro', href: '/operacion/nuevo?tipo=evento&subtipo=evento' },
+    { label: '✦ Actividad en sitio', href: '/operacion/nuevo?tipo=evento&subtipo=actividad' },
+    { label: '✦ Acompañamiento especializado', href: '/operacion/nuevo?tipo=acompanamiento' },
+  ],
+  'cursos': [
+    { label: '+ Crear curso', href: '/operacion/nuevo', primary: true },
+    { label: 'Catálogo de cursos', href: '/operacion/cursos' },
+    { label: 'Borradores', href: '/operacion/cursos?tab=borradores' },
+    { label: 'Publicados', href: '/operacion/cursos?tab=publicados' },
+  ],
+  'recursos': [
+    { label: '+ Crear recurso', href: '/operacion/nuevo', primary: true },
+    { label: 'Descargables', href: '/operacion/recursos?tipo=descargable' },
+    { label: 'Guías prácticas', href: '/operacion/recursos?tipo=guia' },
+    { label: 'Plantillas', href: '/operacion/recursos?tipo=plantilla' },
+  ],
+  'acompanamientos': [
+    { label: '+ Crear sesión', href: '/operacion/acompanamientos?nueva=true', primary: true },
+    { label: 'Mis acompañamientos', href: '/operacion/acompanamientos' },
+    { label: 'Especialistas', href: '/operacion/aliados' },
+  ],
+  'entregas': [
+    { label: 'Por revisar', href: '/operacion/entregas?estado=pendiente' },
+    { label: 'Revisadas', href: '/operacion/entregas?estado=revisada' },
+    { label: 'Con observaciones', href: '/operacion/entregas?estado=observada' },
+  ],
+  'gobernanza': [
+    { label: 'Revisiones técnicas', href: '/operacion/gobernanza?tipo=tecnica' },
+    { label: 'Revisiones pedagógicas', href: '/operacion/gobernanza?tipo=pedagogica' },
+    { label: 'Historial editorial', href: '/operacion/editorial/revisiones' },
+  ],
+  'mas': [
+    { label: 'Aliados y especialistas', href: '/operacion/aliados' },
+    { label: 'Comunidad', href: '/operacion/comunidad' },
+    { label: 'Asistente IA', href: '/operacion/asistente' },
+    { label: 'CMS técnico', href: '/admin', external: true },
+  ],
+};
+
+function getInitialRailId(currentPath: string): string {
+  const path = currentPath.split('?')[0].replace(/\/+$/, '') || '/';
+  if (path === '/operacion' || path === '/operacion/') return 'inicio';
+  if (path === '/operacion/nuevo') return 'crear';
+  if (path.startsWith('/operacion/cursos')) return 'cursos';
+  if (path.startsWith('/operacion/recursos')) return 'recursos';
+  if (path.startsWith('/operacion/acompanamientos')) return 'acompanamientos';
+  if (path.startsWith('/operacion/entregas')) return 'entregas';
+  if (path.startsWith('/operacion/gobernanza')) return 'gobernanza';
+  if (path.startsWith('/operacion/aliados') || path.startsWith('/operacion/comunidad') || path.startsWith('/operacion/asistente')) return 'mas';
+  return 'inicio';
+}
+
+function getPanelLinks(railId: string): PanelLink[] {
+  return RAIL_PANEL_LINKS[railId] || [];
+}
+
+interface Props {
+  currentPath: string;
+  currentSearch?: string;
+  activeCursoSlug?: string | null;
+  navigation?: {
+    specialistOnly?: boolean;
+    sessionSource?: string;
+    roles?: string[];
+    groups: Array<{
+      id: string;
+      label: string;
+      collapsed?: boolean;
+      items: Array<{ label: string; href: string; active?: boolean; external?: boolean; compact?: boolean; primary?: boolean }>;
+    }>;
+  };
+  operatorName?: string;
+  courseTree?: Array<{
+    documentId: string;
+    titulo: string;
+    orden: number;
+    status?: string;
+    completedCount?: number;
+    totalCount?: number;
+    lecciones: Array<{
+      documentId: string;
+      titulo: string;
+      slug: string;
+      orden: number;
+      tipo?: string;
+      icon?: string;
+      iconLabel?: string;
+      status?: string;
+    }>;
+  }> | null;
+}
+
+const { 
+  currentPath, 
+  currentSearch = '', 
+  activeCursoSlug = null, 
+  navigation, 
+  operatorName, 
+  courseTree = null 
+} = Astro.props;
+
+const roles = navigation?.roles || [];
+const isSuperadmin = roles.includes('superadmin');
+const canCreate = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+const canReview = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor'].includes(r));
+const canOperate = roles.some((r: string) => ['superadmin', 'director_marca', 'coordinador_acompanamiento'].includes(r));
+const canReviewEvidencias = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+
+const isSpecialistOnly = Boolean(navigation?.specialistOnly);
+const logoutTarget = navigation?.sessionSource === 'portal_specialist' ? '/mi-aprendizaje' : '/operacion/login';
+const isOnLessonPage = currentPath.includes('/lecciones/');
+const currentLessonId = isOnLessonPage ? currentPath.split('/lecciones/')[1]?.split('/')[0] : null;
+const initialRailId = getInitialRailId(currentPath);
+
+// Build role-based quick access links for "inicio" rail
+function buildInicioLinks(): PanelLink[] {
+  const base = RAIL_PANEL_LINKS['inicio'] || [];
+  const quickAccess: PanelLink[] = [];
+  if (canCreate) quickAccess.push({ label: 'Abrir catálogo', href: '/operacion/recursos' });
+  if (canCreate) quickAccess.push({ label: 'Rutas agregadoras', href: '/operacion/rutas' });
+  if (canReview) quickAccess.push({ label: 'Revisiones', href: '/operacion/gobernanza' });
+  if (canOperate) quickAccess.push({ label: 'Acompañamientos', href: '/operacion/acompanamientos' });
+  if (canOperate) quickAccess.push({ label: 'Asistencia QR', href: '/operacion/asistencia' });
+  if (canReviewEvidencias) quickAccess.push({ label: 'Evaluar entregas', href: '/operacion/entregas' });
+  return [...base, ...quickAccess];
+}
+
+// Server-side: get panel links for the active rail
+const panelLinks = initialRailId === 'inicio' ? buildInicioLinks() : getPanelLinks(initialRailId);
+---
+
+<aside 
+  id="op-context-panel" 
+  class="op-context-panel" 
+  style="width:240px;min-width:240px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;align-self:stretch" 
+  aria-label="Panel contextual de operación"
+  data-testid="operations-context-panel"
+  data-initial-rail={initialRailId}
+>
+  <!-- Header del panel -->
+  <div class="op-context-panel__header">
+    <div class="op-context-panel__title">
+      <p class="op-context-panel__eyebrow">
+        {isSpecialistOnly ? 'Espacio de especialista' : 'Studio de creación'}
+      </p>
+      <p class="op-context-panel__name">
+        {activeCursoSlug ? `Curso · ${activeCursoSlug}` : (isSpecialistOnly ? 'Mis acompañamientos' : 'Formación Hub')}
+      </p>
+      {operatorName && <p class="op-context-panel__user">{operatorName}</p>}
+    </div>
+    <button 
+      id="op-context-panel-collapse-btn" 
+      type="button" 
+      aria-label="Colapsar panel contextual"
+      class="op-context-panel__collapse-btn"
+    >
+      <span aria-hidden="true">⟪</span>
+    </button>
+  </div>
+
+  <!-- Navegación contextual -->
+  <nav class="op-context-panel__nav" aria-label="Tareas operativas">
+    <!-- Links del rail activo -->
+    {panelLinks.length > 0 && (
+      <ul class="op-context-panel__group-items">
+        {/* Primary links (e.g., "Mis creaciones") - green, no dot */}
+        {panelLinks.filter((l) => l.primary).map((link) => {
+          const fullCurrentUrl = currentPath + (currentSearch || '');
+          const linkPath = link.href.split('?')[0];
+          const isSamePath = currentPath === linkPath;
+          const isActive = isSamePath && (currentPath.includes('/nuevo') ? fullCurrentUrl === link.href : true);
+          return (
+            <li>
+              <a 
+                href={link.href} 
+                target={link.external ? '_blank' : undefined} 
+                rel={link.external ? 'noopener noreferrer' : undefined}
+                aria-current={isActive ? 'page' : undefined}
+                title={link.label}
+                class={`op-context-panel__link op-context-panel__link--action ${isActive ? 'op-context-panel__link--active' : ''}`}
+              >
+                <span class="op-context-panel__link-text">{link.label}{link.external ? ' ↗' : ''}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <ul class="op-context-panel__group-items">
+        {/* Regular content type links - with dot */}
+        {panelLinks.filter((l) => !l.primary).map((link) => {
+          const fullCurrentUrl = currentPath + (currentSearch || '');
+          const linkPath = link.href.split('?')[0];
+          const isSamePath = currentPath === linkPath;
+          const isActive = isSamePath && (currentPath.includes('/nuevo') ? fullCurrentUrl === link.href : true);
+          return (
+            <li>
+              <a 
+                href={link.href} 
+                target={link.external ? '_blank' : undefined} 
+                rel={link.external ? 'noopener noreferrer' : undefined}
+                aria-current={isActive ? 'page' : undefined}
+                title={link.label}
+                class={`op-context-panel__link ${isActive ? 'op-context-panel__link--active' : ''}`}
+              >
+                <span class="op-context-panel__link-dot" aria-hidden="true"></span>
+                <span class="op-context-panel__link-text">{link.label}{link.external ? ' ↗' : ''}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+
+    <!-- Árbol del curso (contexto específico) -->
+    {courseTree && courseTree.length > 0 && activeCursoSlug && (
+      <div class="op-context-panel__course-tree">
+        <div class="op-context-panel__course-tree-header">
+          <span class="op-context-panel__course-tree-title">Contenido del curso</span>
+          <a href={`/operacion/cursos/${activeCursoSlug}?tab=curriculo`} class="op-context-panel__course-tree-link">Editar</a>
+        </div>
+        {courseTree.map((mod) => (
+          <div class="op-context-panel__tree-module" data-module-id={mod.documentId}>
+            <div class="op-context-panel__tree-module-header" data-toggle-tree-module>
+              <span class="op-context-panel__tree-chevron">
+                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+              </span>
+              <span class="op-context-panel__tree-module-name" title={mod.titulo}>{mod.titulo}</span>
+              {mod.status && (
+                <span class={`op-context-panel__tree-status op-context-panel__tree-status--${mod.status}`} title={mod.status === 'complete' ? 'Completo' : mod.status === 'progress' ? 'En progreso' : 'Vacío'}></span>
+              )}
+              <span class="op-context-panel__tree-count">{mod.completedCount ?? 0}/{mod.totalCount ?? mod.lecciones?.length ?? 0}</span>
+            </div>
+            <div class="op-context-panel__tree-lessons">
+              {(mod.lecciones || []).map((lec) => {
+                const isActive = currentLessonId === lec.documentId;
+                const lecStatus = lec.status || 'empty';
+                return (
+                  <a
+                    href={`/operacion/cursos/${activeCursoSlug}/lecciones/${lec.documentId}`}
+                    class={`op-context-panel__tree-lesson ${isActive ? 'op-context-panel__tree-lesson--active' : ''}`}
+                    title={lec.iconLabel ? `${lec.iconLabel}: ${lec.titulo}` : lec.titulo}
+                  >
+                    <span class="op-context-panel__tree-lesson-icon" data-type={lec.tipo || 'lesson'} aria-hidden="true">{lec.icon || '📄'}</span>
+                    <span class="op-context-panel__tree-lesson-name">{lec.titulo}</span>
+                    <span class={`op-context-panel__tree-lesson-status op-context-panel__tree-lesson-status--${lecStatus === 'complete' ? 'ok' : lecStatus === 'pending' ? 'pending' : 'empty'}`} title={lecStatus === 'complete' ? 'Completo' : lecStatus === 'pending' ? 'En progreso' : 'Vacío'}></span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+
+    <!-- Botón de sincronización (solo para no especialistas) -->
+    {!isSpecialistOnly && (
+      <div class="op-context-panel__actions">
+        <button id="sidebar-sync-reservas-btn" type="button" class="op-context-panel__sync-btn" {...helpAttrs('sync_reservas_global')}>
+          Sincronizar con Reservas
+        </button>
+        <p id="sidebar-sync-msg" role="status" class="hidden op-context-panel__sync-msg"></p>
+      </div>
+    )}
+  </nav>
+
+  <!-- Footer del panel -->
+  <div class="op-context-panel__footer">
+    <button 
+      id="sidebar-logout-btn" 
+      type="button" 
+      data-logout-target={logoutTarget}
+      class="op-context-panel__logout-btn"
+    >
+      Salir de operación
+    </button>
+  </div>
+</aside>
+
+<style>
+.op-context-panel {
+  width: 240px;
+  min-width: 240px;
+  flex-shrink: 0;
+  align-self: stretch;
+  background: var(--color-surface-raised, #fff);
+  border-right: 1px solid var(--color-border, #e5e7eb);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.2s ease;
+}
+
+.op-context-panel[data-collapsed="true"] {
+  width: 0;
+  min-width: 0;
+  border-right: none;
+}
+
+.op-context-panel__header {
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.op-context-panel__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted, #6b7280);
+  margin: 0 0 0.25rem 0;
+}
+
+.op-context-panel__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #111827);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op-context-panel__user {
+  font-size: 12px;
+  color: var(--color-text-muted, #6b7280);
+  margin: 0.25rem 0 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op-context-panel__collapse-btn {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.op-context-panel__collapse-btn:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.op-context-panel__nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+
+.op-context-panel__group,
+.op-context-panel__section {
+  margin-bottom: 1rem;
+}
+
+.op-context-panel__group-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted, #6b7280);
+  padding: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.op-context-panel__group-items {
+  list-style: none;
+  margin: 0.25rem 0 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-context-panel__link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--color-text, #111827);
+  font-size: 14px;
+  transition: background 0.15s ease;
+  min-height: 44px;
+}
+
+.op-context-panel__link:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.op-context-panel__link--active {
+  background: var(--color-surface-muted, #f3f4f6);
+  color: var(--color-text, #111827);
+  font-weight: 600;
+}
+
+.op-context-panel__link--action {
+  background: var(--color-brand, #10b981);
+  color: var(--color-on-brand, #fff);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.op-context-panel__link--action:hover {
+  background: color-mix(in srgb, var(--color-brand, #10b981) 85%, black);
+}
+
+.op-context-panel__link-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.op-context-panel__link-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op-context-panel__course-tree {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border, #e5e7eb);
+}
+
+.op-context-panel__course-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.5rem 0.5rem 0.5rem;
+}
+
+.op-context-panel__course-tree-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text, #111827);
+}
+
+.op-context-panel__course-tree-link {
+  font-size: 12px;
+  color: var(--color-brand, #10b981);
+  text-decoration: none;
+}
+
+.op-context-panel__course-tree-link:hover {
+  text-decoration: underline;
+}
+
+.op-context-panel__tree-module {
+  margin-bottom: 0.5rem;
+}
+
+.op-context-panel__tree-module-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.op-context-panel__tree-module-header:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.op-context-panel__tree-chevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted, #6b7280);
+  transition: transform 0.2s ease;
+}
+
+.op-context-panel__tree-module-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text, #111827);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op-context-panel__tree-status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.op-context-panel__tree-status--complete {
+  background: var(--color-success, #10b981);
+}
+
+.op-context-panel__tree-status--progress {
+  background: var(--color-warning, #f59e0b);
+}
+
+.op-context-panel__tree-status--empty {
+  background: var(--color-text-muted, #6b7280);
+  opacity: 0.3;
+}
+
+.op-context-panel__tree-count {
+  font-size: 11px;
+  color: var(--color-text-muted, #6b7280);
+  flex-shrink: 0;
+}
+
+.op-context-panel__tree-lessons {
+  margin-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-context-panel__tree-lesson {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--color-text, #111827);
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+
+.op-context-panel__tree-lesson:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.op-context-panel__tree-lesson--active {
+  background: var(--color-brand, #10b981);
+  color: var(--color-on-brand, #fff);
+}
+
+.op-context-panel__tree-lesson-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.op-context-panel__tree-lesson-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op-context-panel__tree-lesson-status {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.op-context-panel__tree-lesson-status--ok {
+  background: var(--color-success, #10b981);
+}
+
+.op-context-panel__tree-lesson-status--pending {
+  background: var(--color-warning, #f59e0b);
+}
+
+.op-context-panel__tree-lesson-status--empty {
+  background: var(--color-text-muted, #6b7280);
+  opacity: 0.3;
+}
+
+.op-context-panel__actions {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border, #e5e7eb);
+}
+
+.op-context-panel__sync-btn {
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text, #111827);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.op-context-panel__sync-btn:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.op-context-panel__sync-msg {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--color-warning-soft, #fef3c7);
+  color: var(--color-warning, #f59e0b);
+  font-size: 12px;
+}
+
+.op-context-panel__footer {
+  padding: 0.75rem;
+  border-top: 1px solid var(--color-border, #e5e7eb);
+}
+
+.op-context-panel__logout-btn {
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-danger, #ef4444);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.op-context-panel__logout-btn:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+/* Responsive: ocultar en móvil */
+@media (max-width: 1023px) {
+  .op-context-panel {
+    display: none;
+  }
+}
+</style>
+
+<script is:inline>
+  (function () {
+    const panel = document.getElementById('op-context-panel');
+    const collapseBtn = document.getElementById('op-context-panel-collapse-btn');
+    
+    if (!panel) return;
+
+    // Default: panel visible (no auto-collapse from stale localStorage)
+    panel.setAttribute('data-collapsed', 'false');
+
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', () => {
+        const isCollapsed = panel.getAttribute('data-collapsed') === 'true';
+        panel.setAttribute('data-collapsed', String(!isCollapsed));
+        collapseBtn.querySelector('span').textContent = isCollapsed ? '⟪' : '⟫';
+      });
+    }
+
+    // Toggle módulos del árbol
+    document.querySelectorAll('[data-toggle-tree-module]').forEach((header) => {
+      header.addEventListener('click', () => {
+        const module = header.closest('.op-context-panel__tree-module');
+        if (module) {
+          const lessons = module.querySelector('.op-context-panel__tree-lessons');
+          if (lessons) {
+            lessons.style.display = lessons.style.display === 'none' ? 'flex' : 'none';
+          }
+        }
+      });
+    });
+
+    // Sincronización con Reservas
+    const syncBtn = document.getElementById('sidebar-sync-reservas-btn');
+    const syncMsg = document.getElementById('sidebar-sync-msg');
+    
+    syncBtn?.addEventListener('click', async () => {
+      syncBtn.disabled = true;
+      try {
+        const response = await fetch('/api/operacion/sync-reservas', { method: 'POST' });
+        const data = await response.json().catch(() => ({}));
+        if (syncMsg) {
+          syncMsg.textContent = `Sincronización completa · ${(data.synced || []).length} actualizados, ${(data.errors || []).length} errores`;
+          syncMsg.classList.remove('hidden');
+        }
+      } catch {
+        if (syncMsg) {
+          syncMsg.textContent = 'No fue posible sincronizar con Reservas.';
+          syncMsg.classList.remove('hidden');
+        }
+      } finally {
+        syncBtn.disabled = false;
+      }
+    });
+
+    // Logout
+    const logoutBtn = document.getElementById('sidebar-logout-btn');
+    logoutBtn?.addEventListener('click', async () => {
+      await fetch('/api/operacion/logout', { method: 'POST' });
+      window.location.href = logoutBtn.getAttribute('data-logout-target') || '/operacion/login';
+    });
+  })();
+</script>

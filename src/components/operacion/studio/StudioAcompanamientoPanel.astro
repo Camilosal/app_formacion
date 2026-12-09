@@ -1,0 +1,300 @@
+import StatusBadge from '../../ui/StatusBadge.astro';
+
+interface Props {
+  recurso: Record<string, any>;
+  acompJson: Record<string, any>;
+  acompPoliticaText: string;
+  habilitaciones: Array<Record<string, any>>;
+  perfilesProductores: Array<Record<string, any>>;
+  session: Record<string, any>;
+  canManageHabilitaciones: boolean;
+  acompJsonInitial: Record<string, any>;
+}
+
+const {
+  recurso: rec,
+  acompJson,
+  acompPoliticaText,
+  habilitaciones,
+  perfilesProductores,
+  session,
+  canManageHabilitaciones,
+  acompJsonInitial,
+} = Astro.props;
+---
+
+<div class="ui-card p-6 space-y-4 text-xs">
+  <div>
+    <h2 class="text-base font-bold text-[var(--color-text)]">Paso 2 · Especialista habilitado y reglas del servicio</h2>
+    <p class="text-[var(--color-text-muted)] mt-0.5">
+      Asigna al especialista activo que atenderá las sesiones. Si aún no figura en la lista, puedes habilitarlo aquí mismo.
+    </p>
+  </div>
+
+  <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3.5 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <p class="font-semibold text-[var(--color-text)]">
+        Especialista asignado actualmente:{' '}
+        <span class={acompJson.especialista_habilitado?.habilitado ? 'text-[var(--color-success)]' : 'text-[var(--color-warning)]'}>
+          {acompJson.especialista_habilitado?.nombre || acompJson.especialista_habilitado?.especialista_id || 'Ninguno asignado todavía'}
+        </span>
+      </p>
+      {acompJson.capacidad_operativa?.prestador_id && (
+        <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+          Prestador operativo: <span class="font-mono">{acompJson.capacidad_operativa.prestador_id}</span> · Zona horaria: {acompJson.capacidad_operativa.zona_horaria || 'America/Bogota'}
+        </p>
+      )}
+    </div>
+    <StatusBadge tone={acompJson.especialista_habilitado?.habilitado ? 'success' : 'warning'}>
+      {acompJson.especialista_habilitado?.habilitado ? 'Asignado' : 'Pendiente'}
+    </StatusBadge>
+  </div>
+
+  <form id="form-assign-specialist" class="space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="block sm:col-span-2">
+        <span class="font-semibold text-[var(--color-text)]">Elegir especialista activo existente</span>
+        <select id="sel-existing-hab" class="mt-1 w-full ui-control">
+          <option value="">— Selecciona una habilitación activa —</option>
+          {habilitaciones.map((h: any) => (
+            <option
+              value={h.codigo}
+              data-subject={h.especialista_subject_key}
+              data-prestador={h.prestador_operativo_id}
+              data-nombre={h.perfil_productor?.nombre_publico || h.especialista_subject_key}
+              data-tz={h.zona_horaria || 'America/Bogota'}
+              data-hasta={h.vigencia_hasta || '2027-12-31T23:59:59Z'}
+              selected={h.especialista_subject_key === acompJson.especialista_habilitado?.especialista_id}
+            >
+              {(h.perfil_productor?.nombre_publico || h.especialista_subject_key)} · {h.prestador_operativo_id} ({h.codigo})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="font-semibold text-[var(--color-text)]">Identificador estable del especialista</span>
+        <input id="inp-acomp-esp-id" required value={acompJson.especialista_habilitado?.especialista_id || ''} placeholder="Ej. usr_maria_garcia (sin @)" class="mt-1 w-full ui-control font-mono" />
+      </label>
+      <label class="block">
+        <span class="font-semibold text-[var(--color-text)]">ID operativo en agenda (Reservas)</span>
+        <input id="inp-acomp-prestador-id" required value={acompJson.especialista_habilitado?.prestador_id || acompJson.capacidad_operativa?.prestador_id || ''} placeholder="Ej. prest_maria_01" class="mt-1 w-full ui-control font-mono" />
+      </label>
+      <label class="block">
+        <span class="font-semibold text-[var(--color-text)]">Nombre visible para el estudiante</span>
+        <input id="inp-acomp-esp-nombre" required value={acompJson.especialista_habilitado?.nombre || ''} placeholder="Nombre completo del especialista" class="mt-1 w-full ui-control" />
+      </label>
+      <label class="block">
+        <span class="font-semibold text-[var(--color-text)]">Responsable que respalda este servicio</span>
+        <input id="inp-acomp-responsable" required value={acompJson.responsable_curaduria || session.username} class="mt-1 w-full ui-control" />
+      </label>
+      <label class="block">
+        <span class="font-semibold text-[var(--color-text)]">Zona horaria de atención</span>
+        <input id="inp-acomp-tz" required value={acompJson.capacidad_operativa?.zona_horaria || 'America/Bogota'} class="mt-1 w-full ui-control" />
+      </label>
+      <label class="block">
+        <span class="font-semibold text-[var(--color-text)]">Reglas de cancelación y vigencia</span>
+        <input id="inp-acomp-politica" required value={acompPoliticaText || 'Cambio o cancelación sin penalidad hasta 24 horas antes; paquete vigente por 90 días.'} class="mt-1 w-full ui-control" />
+      </label>
+    </div>
+
+    <button type="submit" class="ui-button cursor-pointer">
+      Guardar especialista y reglas en este acompañamiento
+    </button>
+  </form>
+
+  {canManageHabilitaciones && (
+    <details class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+      <summary class="cursor-pointer font-semibold text-[var(--brand-primary)]">
+        + Habilitar un especialista nuevo ahora mismo
+      </summary>
+      <form id="form-new-habilitacion" class="mt-3 space-y-3">
+        <p class="text-[11px] text-[var(--color-text-muted)]">
+          Registra al especialista activo para esta marca y servicio (sin usar correo como identificador estable).
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {perfilesProductores.length > 0 && (
+            <label class="block sm:col-span-2">
+              <span class="font-semibold">Vincular a perfil de productor existente (opcional)</span>
+              <select name="perfilProductorDocumentId" id="hab-perfil-select" class="mt-1 w-full ui-control">
+                <option value="">— Sin perfil vinculado / crear independiente —</option>
+                {perfilesProductores.map((p: any) => (
+                  <option
+                    value={p.documentId}
+                    data-subject={p.subject_key || ''}
+                    data-prestador={p.prestador_operativo_id || ''}
+                    data-nombre={p.nombre_publico || ''}
+                  >
+                    {p.nombre_publico} ({p.codigo})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label class="block">
+            <span class="font-semibold">Identificador estable (sin @)</span>
+            <input name="especialista_subject_key" id="hab-subject" required placeholder="Ej. spec_ana_ruiz" class="mt-1 w-full ui-control font-mono" />
+          </label>
+          <label class="block">
+            <span class="font-semibold">ID prestador operativo</span>
+            <input name="prestador_operativo_id" id="hab-prestador" required placeholder="Ej. prest_ana_ruiz" class="mt-1 w-full ui-control font-mono" />
+          </label>
+          <label class="block">
+            <span class="font-semibold">Modalidad autorizada</span>
+            <select name="modalidad_hab" class="mt-1 w-full ui-control">
+              <option value="sincronico">En vivo por videollamada</option>
+              <option value="presencial">Presencial</option>
+              <option value="hibrido">Híbrido</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-semibold">Zona horaria</span>
+            <input name="zona_horaria" value="America/Bogota" required class="mt-1 w-full ui-control" />
+          </label>
+        </div>
+        <button type="submit" class="ui-button-secondary cursor-pointer">
+          Activar habilitación y usar arriba
+        </button>
+      </form>
+    </details>
+  )}
+</div>
+
+<script is:inline define:vars={{
+  recursoDocId: rec.documentId,
+  recursoSlug: rec.slug,
+  recursoTitulo: rec.titulo,
+  recursoTipo: rec.tipo_recurso,
+  recursoModalidad: rec.modalidad_entrega,
+  recursoLicencia: rec.licencia_tipo,
+  recursoEstado: rec.estado_editorial,
+  recursoMadurez: rec.madurez_tecnica,
+  recursoMarcaId: rec.marca?.documentId,
+  recursoMarcaSlug: rec.marca?.slug,
+  acompJsonInitial,
+}}>
+  (function () {
+    function showToast(msg, tone) {
+      var el = document.getElementById('editor-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'ui-alert text-xs';
+      el.setAttribute('data-tone', tone || 'success');
+      el.classList.remove('hidden');
+    }
+
+    var espIdInput = document.getElementById('inp-acomp-esp-id');
+    var prestadorInput = document.getElementById('inp-acomp-prestador-id');
+    var espNombreInput = document.getElementById('inp-acomp-esp-nombre');
+    var tzInput = document.getElementById('inp-acomp-tz');
+
+    var habSelect = document.getElementById('sel-existing-hab');
+    habSelect?.addEventListener('change', function () {
+      var opt = habSelect.selectedOptions?.[0];
+      if (!opt || !opt.value) return;
+      if (espIdInput) espIdInput.value = opt.getAttribute('data-subject') || '';
+      if (prestadorInput) prestadorInput.value = opt.getAttribute('data-prestador') || '';
+      if (espNombreInput) espNombreInput.value = opt.getAttribute('data-nombre') || '';
+      if (tzInput) tzInput.value = opt.getAttribute('data-tz') || 'America/Bogota';
+    });
+
+    document.getElementById('form-assign-specialist')?.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var espId = String(espIdInput?.value || '').trim();
+      var prestadorId = String(prestadorInput?.value || '').trim();
+      var espNombre = String(espNombreInput?.value || '').trim();
+      var responsable = String(document.getElementById('inp-acomp-responsable')?.value || '').trim();
+      var tz = String(tzInput?.value || 'America/Bogota').trim();
+      var politica = String(document.getElementById('inp-acomp-politica')?.value || '').trim();
+
+      var nextAcomp = Object.assign({}, acompJsonInitial && typeof acompJsonInitial === 'object' ? acompJsonInitial : {}, {
+        responsable_curaduria: responsable,
+        politica_servicio: politica,
+        especialista_habilitado: {
+          habilitado: true,
+          especialista_id: espId,
+          prestador_id: prestadorId,
+          nombre: espNombre,
+          vigencia_hasta: '2027-12-31T23:59:59Z',
+        },
+        capacidad_operativa: {
+          verificada: true,
+          zona_horaria: tz,
+          prestador_id: prestadorId,
+        },
+      });
+
+      var res = await fetch('/api/operacion/recursos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          documentId: recursoDocId, slug: recursoSlug, titulo: recursoTitulo,
+          tipo_recurso: recursoTipo, modalidad_entrega: recursoModalidad,
+          licencia_tipo: recursoLicencia, estado_editorial: recursoEstado,
+          madurez_tecnica: recursoMadurez, marcaDocumentId: recursoMarcaId,
+          acompanamiento_json: nextAcomp,
+        }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (res.ok && j.ok) {
+        showToast('Especialista y reglas guardados correctamente.', 'success');
+        setTimeout(function () { window.location.reload(); }, 500);
+      } else {
+        showToast(j.error || 'No se pudo asignar el especialista.', 'danger');
+      }
+    });
+
+    var perfilSelect = document.getElementById('hab-perfil-select');
+    var habSubInput = document.getElementById('hab-subject');
+    var habPrestInput = document.getElementById('hab-prestador');
+    perfilSelect?.addEventListener('change', function () {
+      var opt = perfilSelect.selectedOptions?.[0];
+      if (!opt || !opt.value) return;
+      var sub = opt.getAttribute('data-subject') || '';
+      var pre = opt.getAttribute('data-prestador') || '';
+      if (sub && habSubInput) habSubInput.value = sub;
+      if (pre && habPrestInput) habPrestInput.value = pre;
+    });
+
+    document.getElementById('form-new-habilitacion')?.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(ev.target);
+      var subjectKey = String(fd.get('especialista_subject_key') || '').trim();
+      var prestadorId = String(fd.get('prestador_operativo_id') || '').trim();
+      if (subjectKey.includes('@')) {
+        showToast('El identificador estable no puede ser un correo; usa un código o nombre de usuario.', 'danger');
+        return;
+      }
+      var perfilId = String(fd.get('perfilProductorDocumentId') || '').trim();
+      var modalidadHab = String(fd.get('modalidad_hab') || 'sincronico');
+
+      var res = await fetch('/api/operacion/recursos/habilitaciones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recursoDocumentId: recursoDocId, recursoSlug: recursoSlug,
+          marcaDocumentId: recursoMarcaId || undefined, marcaSlug: recursoMarcaSlug || undefined,
+          ...(perfilId ? { perfilProductorDocumentId: perfilId } : {}),
+          especialista_subject_key: subjectKey,
+          prestador_operativo_id: prestadorId,
+          estado: 'activa',
+          subtipos_habilitados_json: [acompJsonInitial?.subtipo || 'asesoria_tecnica'],
+          modalidades_habilitadas_json: [modalidadHab],
+          vigencia_desde: new Date().toISOString(),
+          vigencia_hasta: new Date(Date.now() + 365 * 86400000).toISOString(),
+          zona_horaria: String(fd.get('zona_horaria') || 'America/Bogota').trim(),
+          criterios_curaduria_json: { aprobado_tecnico: true, aprobado_editorial: true },
+        }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (res.ok && j.ok) {
+        if (espIdInput) espIdInput.value = subjectKey;
+        if (prestadorInput) prestadorInput.value = prestadorId;
+        if (espNombreInput && !espNombreInput.value.trim()) espNombreInput.value = subjectKey;
+        showToast('Habilitación activada. Ahora haz clic en "Guardar especialista y reglas" para vincularla a este servicio.', 'success');
+      } else {
+        showToast(j.error || 'No se pudo activar la habilitación.', 'danger');
+      }
+    });
+  })();
+</script>

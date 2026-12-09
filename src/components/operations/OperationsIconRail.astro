@@ -1,0 +1,418 @@
+---
+import { buildIconRailItems } from '../../lib/ui-navigation.mjs';
+
+interface Props {
+  currentPath: string;
+  operatorSession?: any;
+  pendingDeliveriesCount?: number;
+}
+
+const { currentPath, operatorSession = null, pendingDeliveriesCount = 0 } = Astro.props;
+const items = buildIconRailItems({ currentPath, operatorSession, pendingDeliveriesCount });
+const isOnCoursePage = currentPath.startsWith('/operacion/cursos');
+---
+
+<nav 
+  class="op-icon-rail" 
+  data-testid="operations-icon-rail" 
+  aria-label="Navegación principal de operaciones"
+>
+  <ul class="op-icon-rail__list">
+    {items.map((item) => {
+      const isCursos = item.id === 'cursos';
+      return (
+        <li>
+          {isCursos ? (
+            <div class="op-icon-rail__curso-wrapper">
+              <button
+                type="button"
+                class={`op-icon-rail__item ${item.active ? 'op-icon-rail__item--active' : ''}`}
+                data-rail-item="cursos"
+                data-active={item.active ? 'true' : 'false'}
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-controls="op-cursos-dropdown"
+                title={item.label}
+              >
+                <span class="op-icon-rail__icon" data-rail-icon aria-hidden="true">
+                  {item.icon}
+                </span>
+                {item.badge && item.badge > 0 && (
+                  <span class="op-icon-rail__badge" data-rail-badge aria-label={`${item.badge} pendientes`}>
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
+                <span class="op-icon-rail__label sr-only">{item.label}</span>
+              </button>
+              <div
+                id="op-cursos-dropdown"
+                class="op-icon-rail__dropdown"
+                role="menu"
+                aria-label="Cursos recientes"
+                hidden
+              >
+                <div class="op-icon-rail__dropdown-header">
+                  <span class="op-icon-rail__dropdown-title">Cursos recientes</span>
+                </div>
+                <ul class="op-icon-rail__dropdown-list" data-recent-courses>
+                  <li class="op-icon-rail__dropdown-empty">Sin cursos recientes</li>
+                </ul>
+                <div class="op-icon-rail__dropdown-footer">
+                  <a href="/operacion/cursos" class="op-icon-rail__dropdown-all" role="menuitem">
+                    Ver todos los cursos →
+                  </a>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              class={`op-icon-rail__item ${item.active ? 'op-icon-rail__item--active' : ''}`}
+              data-rail-item={item.id}
+              data-rail-href={item.href}
+              data-active={item.active ? 'true' : 'false'}
+              title={item.label}
+            >
+              <span class="op-icon-rail__icon" data-rail-icon aria-hidden="true">
+                {item.icon}
+              </span>
+              {item.badge && item.badge > 0 && (
+                <span class="op-icon-rail__badge" data-rail-badge aria-label={`${item.badge} pendientes`}>
+                  {item.badge > 99 ? '99+' : item.badge}
+                </span>
+              )}
+              <span class="op-icon-rail__label sr-only">{item.label}</span>
+            </button>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+</nav>
+
+<style>
+.op-icon-rail {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 60px;
+  background: var(--color-surface-raised, #fff);
+  border-right: 1px solid var(--color-border, #e5e7eb);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 0;
+}
+
+.op-icon-rail__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.op-icon-rail__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--color-text-muted, #6b7280);
+  transition: all 0.2s ease;
+}
+
+.op-icon-rail__item:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+  color: var(--color-text, #111827);
+}
+
+.op-icon-rail__item--active {
+  background: var(--color-brand, #10b981);
+  color: var(--color-on-brand, #fff);
+}
+
+.op-icon-rail__item--active:hover {
+  background: var(--color-brand-hover, #059669);
+  color: var(--color-on-brand, #fff);
+}
+
+.op-icon-rail__icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.op-icon-rail__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--color-danger, #ef4444);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.op-icon-rail__label {
+  /* Screen reader only */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Course switcher wrapper */
+.op-icon-rail__curso-wrapper {
+  position: relative;
+}
+
+.op-icon-rail__curso-wrapper button.op-icon-rail__item {
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  width: 48px;
+  height: 48px;
+}
+
+/* Course switcher dropdown */
+.op-icon-rail__dropdown {
+  position: fixed;
+  left: 64px;
+  top: auto;
+  min-width: 240px;
+  max-width: 300px;
+  background: var(--color-surface-raised, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  z-index: 50;
+  padding: 0.5rem 0;
+}
+
+.op-icon-rail__dropdown[hidden] {
+  display: none;
+}
+
+.op-icon-rail__dropdown-header {
+  padding: 0.5rem 1rem 0.25rem;
+}
+
+.op-icon-rail__dropdown-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.op-icon-rail__dropdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.op-icon-rail__dropdown-list li a {
+  display: block;
+  padding: 0.5rem 1rem;
+  font-size: 13px;
+  color: var(--color-text, #111827);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0;
+  transition: background 0.15s ease;
+}
+
+.op-icon-rail__dropdown-list li a:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+.op-icon-rail__dropdown-empty {
+  padding: 0.75rem 1rem;
+  font-size: 12px;
+  color: var(--color-text-muted, #6b7280);
+  font-style: italic;
+}
+
+.op-icon-rail__dropdown-footer {
+  border-top: 1px solid var(--color-border, #e5e7eb);
+  padding: 0.25rem 0;
+}
+
+.op-icon-rail__dropdown-all {
+  display: block;
+  padding: 0.5rem 1rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-brand, #10b981);
+  text-decoration: none;
+}
+
+.op-icon-rail__dropdown-all:hover {
+  background: var(--color-surface-muted, #f3f4f6);
+}
+
+/* Responsive: En móvil, ocultar el rail por defecto */
+@media (max-width: 1023px) {
+  .op-icon-rail {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+  
+  .op-icon-rail[data-mobile-open="true"] {
+    transform: translateX(0);
+  }
+}
+
+/* Desktop: ajustar el layout para que el rail no se superponga */
+@media (min-width: 1024px) {
+  :global(body.has-icon-rail) {
+    padding-left: 60px;
+  }
+}
+</style>
+
+<script is:inline>
+(function() {
+  'use strict';
+
+  var RECENT_COURSES_KEY = 'op_recent_courses';
+  var MAX_RECENT = 5;
+
+  function getRecentCourses() {
+    try {
+      var raw = localStorage.getItem(RECENT_COURSES_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.slice(0, MAX_RECENT);
+    } catch(e) {
+      return [];
+    }
+  }
+
+  function renderRecentCourses(dropdown) {
+    var list = dropdown.querySelector('[data-recent-courses]');
+    if (!list) return;
+    var courses = getRecentCourses();
+    if (courses.length === 0) {
+      list.innerHTML = '<li class="op-icon-rail__dropdown-empty">Sin cursos recientes</li>';
+      return;
+    }
+    list.innerHTML = courses.map(function(c) {
+      return '<li><a href="/operacion/cursos/' + c.slug + '" role="menuitem">' + c.title + '</a></li>';
+    }).join('');
+  }
+
+  function positionDropdown(btn, dropdown) {
+    var rect = btn.getBoundingClientRect();
+    dropdown.style.top = rect.top + 'px';
+  }
+
+  function closeDropdown(btn, dropdown) {
+    dropdown.setAttribute('hidden', '');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleDropdown(btn, dropdown) {
+    var isOpen = btn.getAttribute('aria-expanded') === 'true';
+    if (isOpen) {
+      closeDropdown(btn, dropdown);
+    } else {
+      document.querySelectorAll('.op-icon-rail__dropdown:not([hidden])').forEach(function(d) {
+        d.setAttribute('hidden', '');
+        var otherBtn = document.querySelector('[aria-controls="' + d.id + '"]');
+        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+      });
+      renderRecentCourses(dropdown);
+      positionDropdown(btn, dropdown);
+      dropdown.removeAttribute('hidden');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  // Emit rail:select event and navigate
+  function selectRailItem(railId, href) {
+    // Update active state visually
+    document.querySelectorAll('[data-rail-item]').forEach(function(btn) {
+      btn.classList.remove('op-icon-rail__item--active');
+      btn.setAttribute('data-active', 'false');
+    });
+    var activeBtn = document.querySelector('[data-rail-item="' + railId + '"]');
+    if (activeBtn) {
+      activeBtn.classList.add('op-icon-rail__item--active');
+      activeBtn.setAttribute('data-active', 'true');
+    }
+    // Notify panel to filter groups
+    window.dispatchEvent(new CustomEvent('rail:select', { detail: { railId: railId } }));
+    // Navigate after a brief delay so panel can update
+    if (href && window.location.pathname !== href) {
+      setTimeout(function() { window.location.href = href; }, 150);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Rail item click handlers (all items are now buttons)
+    document.querySelectorAll('[data-rail-item]').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var railId = btn.getAttribute('data-rail-item');
+        var href = btn.getAttribute('data-rail-href');
+        // Special handling for cursos (has dropdown)
+        if (railId === 'cursos') {
+          var dropdown = document.getElementById('op-cursos-dropdown');
+          if (dropdown) {
+            toggleDropdown(btn, dropdown);
+          }
+          // Also notify panel
+          window.dispatchEvent(new CustomEvent('rail:select', { detail: { railId: 'cursos' } }));
+        } else {
+          selectRailItem(railId, href);
+        }
+      });
+    });
+
+    // Cursos dropdown
+    var cursoBtn = document.querySelector('[data-rail-item="cursos"]');
+    var dropdown = document.getElementById('op-cursos-dropdown');
+    if (cursoBtn && dropdown) {
+      document.addEventListener('click', function(e) {
+        if (!e.target.closest('.op-icon-rail__curso-wrapper')) {
+          closeDropdown(cursoBtn, dropdown);
+        }
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+          closeDropdown(cursoBtn, dropdown);
+          cursoBtn.focus();
+        }
+      });
+    }
+  });
+})();
+</script>

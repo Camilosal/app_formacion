@@ -1,15 +1,32 @@
 ---
-import OperacionSidebar from '../OperacionSidebar.astro';
+import OperationsIconRail from '../operations/OperationsIconRail.astro';
+import OperationsContextPanel from '../operations/OperationsContextPanel.astro';
+import QuickActionsFAB from '../operations/QuickActionsFAB.astro';
+import Breadcrumb from '../operations/Breadcrumb.astro';
 import GinaChat from '../ui/GinaChat.astro';
 import SearchModal from '../search/SearchModal';
-interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; activeNav?: string; brandName?: string; courseTree?: any; }
-const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, activeNav, brandName = 'Formación Hub', courseTree = null } = Astro.props;
+interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; operatorName?: string; operatorSession?: any; activeNav?: string; brandName?: string; courseTree?: any; }
+const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, operatorName, operatorSession = null, activeNav, brandName = 'Formación Hub', courseTree = null } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
 const headerLinks = shell === 'operations'
   ? navigation.groups.filter((g) => !g.collapsed && g.id !== 'curso-actual').flatMap((g) => g.items).slice(0, 5)
   : links;
 const cta = navigation.cta || null;
 const isApp = shell === 'operations' || shell === 'learning';
+// Determine context type for Quick Actions FAB
+function resolveContextType(path: string): string {
+  if (path.match(/^\/operacion\/cursos\/[^/]+/)) return 'course';
+  if (path === '/operacion/cursos') return 'resource-list';
+  if (path.startsWith('/operacion/recursos')) return 'resource-list';
+  if (path.startsWith('/operacion/acompanamientos')) return 'accompaniment';
+  if (path.startsWith('/operacion/entregas')) return 'delivery-list';
+  if (path.startsWith('/operacion/gobernanza')) return 'governance';
+  if (path.startsWith('/operacion/aliados')) return 'ally';
+  if (path.startsWith('/operacion/comunidad')) return 'community';
+  if (path === '/operacion' || path === '/operacion/') return 'dashboard';
+  return '';
+}
+const contextType = shell === 'operations' ? resolveContextType(currentPath) : '';
 // Grouped navigation for public shell (aligned with IC-UX-005 prototype)
 const publicNavGroups = shell === 'public' ? [
   { label: 'Explorar', href: '/explorar', pages: ['/explorar'] },
@@ -86,7 +103,7 @@ function isGroupActive(group: { pages: string[] }) {
     <!-- Right side controls -->
     <div class="flex items-center gap-2">
       {shell === 'operations' && <button id="toggle-inline-help-btn" type="button" aria-pressed="true" class="ui-button-secondary hidden text-xs xl:inline-flex">Ayuda inline: ON</button>}
-      {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-sidebar" aria-label="Abrir menú operativo" class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)]" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
+      {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-context-panel" aria-label="Abrir menú operativo" class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)]" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
       {(shell === 'public' || shell === 'learning') && <button id="shell-menu-open" type="button" aria-expanded="false" aria-controls="shell-mobile-menu" aria-label="Abrir menú de navegación" class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] lg:hidden"><span aria-hidden="true">☰</span></button>}
     </div>
   </div>
@@ -110,10 +127,17 @@ function isGroupActive(group: { pages: string[] }) {
   </nav>
 </div>}
 
+{shell === 'operations' && <OperationsIconRail currentPath={currentPath} operatorSession={operatorSession} pendingDeliveriesCount={0} />}
+
 <div class={`flex-1 ${shell === 'operations' ? 'flex' : ''}`}>
-  {shell === 'operations' && <OperacionSidebar currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} navigation={navigation} operatorName={operatorName} courseTree={courseTree} />}
-  <main id="main-content" tabindex="-1" class="min-w-0 flex-1"><slot /></main>
+  {shell === 'operations' && <OperationsContextPanel currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} navigation={navigation} operatorName={operatorName} courseTree={courseTree} />}
+  <main id="main-content" tabindex="-1" class="min-w-0 flex-1">
+    {shell === 'operations' && <Breadcrumb currentPath={currentPath} courseTree={courseTree} />}
+    <slot />
+  </main>
 </div>
+
+{shell === 'operations' && <QuickActionsFAB currentPath={currentPath} contextType={contextType} />}
 
 {shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-8 border-t border-[#aeb8a9] bg-[var(--color-surface-raised)]">
   <div class="ui-container py-8">

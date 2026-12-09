@@ -1,0 +1,48 @@
+import StatusBadge from '../../ui/StatusBadge.astro';
+import {
+  HUMAN_EDITORIAL_STATE_LABELS,
+  HUMAN_MODALITY_LABELS,
+  HUMAN_RESOURCE_TYPE_LABELS,
+} from '../../../lib/studio-ux-core.mjs';
+
+interface Props {
+  recurso: Record<string, any>;
+  bundle: Record<string, any>;
+}
+
+const { recurso: rec, bundle } = Astro.props;
+---
+
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border)]">
+  <div>
+    <div class="text-xs text-[var(--color-text-muted)] mb-1 flex flex-wrap gap-1.5">
+      <a href="/operacion" class="hover:underline">Mi trabajo</a>
+      <span>/</span>
+      <a href="/operacion/recursos" class="hover:underline">Catálogo</a>
+      <span>/</span>
+      <span class="text-[var(--color-text)]">{rec.titulo}</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <h1 class="ui-title">{rec.titulo}</h1>
+      <StatusBadge tone={rec.estado_editorial === 'publicado' ? 'success' : 'warning'}>
+        {HUMAN_EDITORIAL_STATE_LABELS[rec.estado_editorial || 'borrador'] || 'Borrador'}
+      </StatusBadge>
+    </div>
+    <p class="text-xs text-[var(--color-text-muted)] mt-1">
+      {HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso} · {HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega} · {rec.marca?.nombre || 'Formación Hub'}
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="/operacion/gobernanza" class="ui-button-secondary text-xs">
+      Ver cola de revisiones
+    </a>
+    <a href={`/p/${rec.slug}`} target="_blank" rel="noopener noreferrer" class="ui-button-secondary text-xs">
+      Vista previa pública ↗
+    </a>
+    {bundle.programa?.slug && (
+      <a href={`/operacion/cursos/${bundle.programa.slug}`} class="ui-button text-xs">
+        Editar lecciones del curso ↗
+      </a>
+    )}
+  </div>
+</div>

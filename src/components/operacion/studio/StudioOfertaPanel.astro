@@ -1,0 +1,198 @@
+import StatusBadge from '../../ui/StatusBadge.astro';
+
+interface Props {
+  recurso: Record<string, any>;
+  ofertas: Array<Record<string, any>>;
+  ofertaPrincipal: Record<string, any> | null;
+}
+
+const { recurso: rec, ofertas, ofertaPrincipal } = Astro.props;
+---
+
+<div class="ui-card p-6 space-y-4 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-base font-bold text-[var(--color-text)]">Paso 3 · Precio, oferta comercial y acceso</h2>
+      <p class="text-[var(--color-text-muted)] mt-0.5">
+        Configura si será gratuito o de pago en pesos colombianos (COP).
+      </p>
+    </div>
+    <button id="btn-retry-sync-recurso" type="button" class="ui-button-secondary text-xs cursor-pointer">
+      Sincronizar con Reservas
+    </button>
+  </div>
+
+  {ofertas.length > 0 && (
+    <div class="space-y-2">
+      <p class="font-semibold text-[var(--color-text)]">Ofertas registradas:</p>
+      {ofertas.map((of: any) => {
+        const syncEst = of.sincronizado_reservas_estado || (of.es_gratuita && !of.reservas_recurso_slug ? 'omitida' : 'pendiente');
+        return (
+          <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>{of.codigo}</strong> ·{' '}
+              {of.es_gratuita ? 'Acceso gratuito' : `$${Number(of.precio_cop || 0).toLocaleString('es-CO')} COP`} ·{' '}
+              Estado: <strong>{of.disponibilidad_comercial}</strong>
+            </span>
+            <StatusBadge tone={syncEst === 'ok' ? 'success' : syncEst === 'error' ? 'danger' : 'warning'}>
+              Reservas: {syncEst}
+            </StatusBadge>
+          </div>
+        );
+      })}
+    </div>
+  )}
+
+  <form id="form-oferta-recurso" class="space-y-3 pt-3 border-t border-[var(--color-border)]">
+    <input type="hidden" name="recursoSlug" value={rec.slug} />
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="font-semibold">Código de oferta</span>
+        <input
+          name="codigo"
+          required
+          value={ofertaPrincipal?.codigo || `OF-${String(rec.slug || '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 24)}-01`}
+          class="mt-1 w-full ui-control font-mono"
+        />
+      </label>
+      <label class="block">
+        <span class="font-semibold">Nombre comercial</span>
+        <input
+          name="titulo"
+          value={ofertaPrincipal?.titulo || `Acceso a ${rec.titulo}`}
+          class="mt-1 w-full ui-control"
+        />
+      </label>
+
+      <label class="flex items-center gap-2 sm:col-span-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2.5 cursor-pointer">
+        <input id="chk-oferta-gratis" type="checkbox" name="es_gratuita" checked={Boolean(ofertaPrincipal?.es_gratuita)} />
+        <span class="font-semibold text-[var(--color-text)]">Es gratuito (no requiere cobro en pasarela)</span>
+      </label>
+
+      <label id="wrap-oferta-precio" class={`block ${ofertaPrincipal?.es_gratuita ? 'opacity-50' : ''}`}>
+        <span class="font-semibold">Valor en COP</span>
+        <input
+          id="inp-oferta-precio"
+          type="number"
+          min="0"
+          step="1000"
+          name="precio_cop"
+          value={ofertaPrincipal?.precio_cop ?? 180000}
+          class="mt-1 w-full ui-control"
+        />
+      </label>
+
+      <label class="block">
+        <span class="font-semibold">Estado comercial de la oferta</span>
+        <select name="disponibilidad_comercial" class="mt-1 w-full ui-control">
+          <option
+            value="disponible"
+            disabled={rec.estado_editorial !== 'publicado'}
+            selected={rec.estado_editorial === 'publicado' && (!ofertaPrincipal || ofertaPrincipal?.disponibilidad_comercial === 'disponible')}
+          >
+            {rec.estado_editorial === 'publicado'
+              ? 'Disponible inmediatamente'
+              : 'Disponible inmediatamente (se activa al publicar)'}
+          </option>
+          <option value="pausada" selected={rec.estado_editorial !== 'publicado' && (!ofertaPrincipal || ofertaPrincipal?.disponibilidad_comercial === 'pausada')}>
+            Pausada (mientras se publica el recurso)
+          </option>
+          <option value="agotada" selected={ofertaPrincipal?.disponibilidad_comercial === 'agotada'}>Agotada</option>
+          <option value="retirada" selected={ofertaPrincipal?.disponibilidad_comercial === 'retirada'}>Retirada</option>
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="font-semibold">Actualizaciones incluidas</span>
+        <select name="version_scope" class="mt-1 w-full ui-control">
+          <option value="fixed_version" selected={ofertaPrincipal?.version_scope === 'fixed_version'}>Solo esta versión</option>
+          <option value="minor_updates" selected={!ofertaPrincipal || ofertaPrincipal?.version_scope === 'minor_updates'}>Incluye mejoras menores</option>
+          <option value="all_versions" selected={ofertaPrincipal?.version_scope === 'all_versions'}>Todas las versiones futuras</option>
+          <option value="time_boxed" selected={ofertaPrincipal?.version_scope === 'time_boxed'}>Acceso por tiempo limitado</option>
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="font-semibold">Enlace en tienda Reservas (opcional)</span>
+        <input
+          name="reservas_recurso_slug"
+          value={ofertaPrincipal?.reservas_recurso_slug || rec.slug}
+          class="mt-1 w-full ui-control font-mono"
+        />
+      </label>
+    </div>
+
+    {rec.estado_editorial !== 'publicado' && (
+      <p class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-3 py-2 text-[11px] text-[var(--color-warning)]">
+        Consejo: mientras el recurso siga en Borrador o Revisión, guarda la oferta como <strong>Pausada</strong>; en el Paso 4 podrás marcar la casilla para activarla automáticamente como Disponible al publicar, sin tener que volver aquí.
+      </p>
+    )}
+
+    <button type="submit" class="ui-button cursor-pointer">
+      Guardar oferta y continuar →
+    </button>
+  </form>
+</div>
+
+<script is:inline define:vars={{ recursoSlug: rec.slug }}>
+  (function () {
+    function showToast(msg, tone) {
+      var el = document.getElementById('editor-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'ui-alert text-xs';
+      el.setAttribute('data-tone', tone || 'success');
+      el.classList.remove('hidden');
+    }
+
+    var chkGratis = document.getElementById('chk-oferta-gratis');
+    var wrapPrecio = document.getElementById('wrap-oferta-precio');
+    var inpPrecio = document.getElementById('inp-oferta-precio');
+    var syncGratisUi = function () {
+      var isFree = Boolean(chkGratis?.checked);
+      wrapPrecio?.classList.toggle('opacity-50', isFree);
+      if (inpPrecio) inpPrecio.disabled = isFree;
+    };
+    chkGratis?.addEventListener('change', syncGratisUi);
+    syncGratisUi();
+
+    document.getElementById('form-oferta-recurso')?.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var fd = new FormData(ev.target);
+      var esGratuita = fd.has('es_gratuita');
+      var res = await fetch('/api/operacion/recursos/ofertas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recursoSlug: fd.get('recursoSlug'),
+          codigo: fd.get('codigo'), titulo: fd.get('titulo'),
+          es_gratuita: esGratuita,
+          precio_cop: esGratuita ? 0 : Number(fd.get('precio_cop') || 0),
+          disponibilidad_comercial: fd.get('disponibilidad_comercial'),
+          version_scope: fd.get('version_scope'),
+          reservas_recurso_slug: fd.get('reservas_recurso_slug'),
+        }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (res.ok && j.ok) {
+        showToast('Oferta guardada. Pasando al Paso 4...', 'success');
+        setTimeout(function () {
+          window.location.href = '/operacion/recursos/' + encodeURIComponent(recursoSlug) + '?paso=4';
+        }, 500);
+      } else {
+        showToast(j.error || 'No se pudo guardar la oferta.', 'danger');
+      }
+    });
+
+    document.getElementById('btn-retry-sync-recurso')?.addEventListener('click', async function () {
+      var res = await fetch('/api/operacion/sync-reservas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recursoSlug: recursoSlug }),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      showToast(j.ok ? 'Sincronización completada.' : (j.error || 'Error al sincronizar.'), j.ok ? 'success' : 'danger');
+      if (res.ok && j.ok) setTimeout(function () { window.location.reload(); }, 500);
+    });
+  })();
+</script>

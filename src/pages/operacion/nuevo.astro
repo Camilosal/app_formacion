@@ -1,11 +1,11 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
-import ActionLink from '../../components/ui/ActionLink.astro';
 import Container from '../../components/ui/Container.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import { getAdminSession, getAdminSessionToken } from '../../lib/auth';
 import { normalizeEditorialRoles } from '../../lib/kh-governance-core.mjs';
 import { CREATION_TEMPLATES, HUMAN_LICENSE_LABELS, HUMAN_MODALITY_LABELS } from '../../lib/studio-ux-core.mjs';
+import { CATEGORIAS_MARKETPLACE } from '../../lib/categorias-marketplace.mjs';
 import { strapiFetch } from '../../lib/strapi';
 
 const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
@@ -22,7 +22,16 @@ if (!canCreate) {
 }
 
 const preselectedType = String(Astro.url.searchParams.get('tipo') || 'curso').trim();
+const preselectedSubtipo = String(Astro.url.searchParams.get('subtipo') || '').trim();
 const initialTemplate = CREATION_TEMPLATES.find((t) => t.id === preselectedType) || CREATION_TEMPLATES[0];
+
+// Resolve specific subtipo label and description for title (e.g., "Guía práctica" instead of "Guía, Plantilla o Kit")
+const subtipoEntry = preselectedSubtipo && initialTemplate.subTipos
+  ? initialTemplate.subTipos.find((st) => st.value === preselectedSubtipo)
+  : null;
+const displayTitle = subtipoEntry?.label || initialTemplate.title;
+const modalidadLabel = HUMAN_MODALITY_LABELS[initialTemplate.defaultModalidad] || initialTemplate.defaultModalidad;
+const displayDescription = `${subtipoEntry?.description || initialTemplate.subtitle} Entrega: ${modalidadLabel}.`;
 
 let marcas: Array<Record<string, any>> = [];
 try {
@@ -42,59 +51,20 @@ const scopedBrands = (session.marcas || []).length > 0 && !session.marcas.includ
 const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
 ---
 
-<PortalLayout title="Crear contenido · Studio" activeNav="operacion">
+<PortalLayout title={`Crear ${displayTitle} · Studio`} activeNav="operacion">
   <Container class="py-8 space-y-6">
     <PageHeader
-      eyebrow="Inicio / Crear nuevo contenido"
-      title="¿Qué quieres ofrecer hoy?"
-      description="Elige el formato adecuado; te pediremos solo la información inicial y crearemos la estructura lista para completar."
+      eyebrow="Crear contenido"
+      title={displayTitle}
+      description={displayDescription}
       class="pb-4 border-b border-[var(--color-border)]"
-    >
-      <ActionLink href="/operacion" variant="secondary">← Volver a Mi trabajo</ActionLink>
-    </PageHeader>
+    />
 
-    <section aria-labelledby="step-type-title" class="space-y-3">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-brand)] text-xs font-bold text-[var(--color-on-brand)]">1</span>
-        <h2 id="step-type-title" class="text-base font-bold text-[var(--color-text)]">Elige el tipo de experiencia</h2>
-      </div>
-
-      <div id="template-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {CREATION_TEMPLATES.map((tpl) => {
-          const isSelected = tpl.id === initialTemplate.id;
-          return (
-            <button
-              type="button"
-              data-template-id={tpl.id}
-              aria-pressed={isSelected ? 'true' : 'false'}
-              class={`tpl-card text-left ui-card p-5 transition cursor-pointer border-2 ${
-                isSelected
-                  ? 'border-[var(--color-brand)] bg-[var(--color-brand)]/5 shadow-sm'
-                  : 'border-[var(--color-border)] hover:border-[var(--color-brand)]/50'
-              }`}
-            >
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="text-base font-bold text-[var(--color-text)]">{tpl.title}</h3>
-                <span class={`tpl-check inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                  isSelected ? 'bg-[var(--color-brand)] text-[var(--color-on-brand)]' : 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]'
-                }`}>
-                  {isSelected ? '✓' : '+'}
-                </span>
-              </div>
-              <p class="mt-1.5 text-sm text-[var(--color-text)]">{tpl.subtitle}</p>
-              <p class="mt-2 text-xs text-[var(--color-text-muted)]">{tpl.audienceHint}</p>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-
-    <section aria-labelledby="step-details-title" class="ui-card p-6 space-y-5">
+    <section aria-labelledby="details-title" class="ui-card p-6 space-y-5">
       <div class="flex items-center gap-2 border-b border-[var(--color-border)] pb-3">
-        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-brand)] text-xs font-bold text-[var(--color-on-brand)]">2</span>
         <div>
-          <h2 id="step-details-title" class="text-base font-bold text-[var(--color-text)]">Datos básicos para arrancar</h2>
-          <p id="tpl-hint" class="text-xs text-[var(--color-text-muted)]">{initialTemplate.subtitle}</p>
+          <h2 id="details-title" class="text-base font-bold text-[var(--color-text)]">Datos básicos para arrancar</h2>
+          <p id="tpl-hint" class="text-xs text-[var(--color-text-muted)]">{displayDescription}</p>
         </div>
       </div>
 
@@ -114,6 +84,16 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             />
           </label>
 
+          <label class="block md:col-span-2">
+            <span class="font-semibold text-[var(--color-text)]">Subtítulo <span class="font-normal text-[var(--color-text-muted)]">(opcional, se muestra en la ficha pública)</span></span>
+            <input
+              id="inp-subtitulo"
+              name="subtitulo"
+              placeholder="Ej. Guía paso a paso para principiantes"
+              class="mt-1 w-full ui-control"
+            />
+          </label>
+
           <label class="block">
             <span class="font-semibold text-[var(--color-text)]">Marca o escuela responsable</span>
             <select id="inp-marca" name="marcaSlug" required class="mt-1 w-full ui-control">
@@ -123,23 +103,19 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             </select>
           </label>
 
-          <div id="subtipo-wrap" class="hidden">
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">Formato específico</span>
-              <select id="inp-subtipo" name="tipoRecurso" class="mt-1 w-full ui-control"></select>
-            </label>
-          </div>
+          <label class="block">
+            <span class="font-semibold text-[var(--color-text)]">Tema / categoría <span class="font-normal text-[var(--color-text-muted)]">(opcional)</span></span>
+            <select id="inp-categoria" name="categoria_slug" class="mt-1 w-full ui-control">
+              <option value="">Sin asignar (definir después)</option>
+              {CATEGORIAS_MARKETPLACE.map((cat) => (
+                <option value={cat.slug}>{cat.nombreCorto}</option>
+              ))}
+            </select>
+          </label>
 
-          <div id="modalidad-wrap">
-            <label class="block">
-              <span class="font-semibold text-[var(--color-text)]">¿Cómo se entrega?</span>
-              <select id="inp-modalidad" name="modalidad" class="mt-1 w-full ui-control">
-                {Object.entries(HUMAN_MODALITY_LABELS).map(([val, label]) => (
-                  <option value={val}>{label}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <input type="hidden" id="inp-subtipo" name="tipoRecurso" value={preselectedSubtipo || initialTemplate.defaultTipo || ''} />
+
+          <input type="hidden" id="inp-modalidad" name="modalidad" value={initialTemplate.defaultModalidad} />
 
           <div id="licencia-wrap">
             <label class="block">
@@ -162,6 +138,139 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
               class="mt-1 w-full ui-control"
             ></textarea>
           </label>
+
+          <label class="block md:col-span-2">
+            <span class="font-semibold text-[var(--color-text)]">Descripción u objetivos de aprendizaje</span>
+            <textarea
+              id="inp-descripcion"
+              name="descripcion"
+              rows="3"
+              placeholder="Describe el contenido, qué aprenderán o qué incluye."
+              class="mt-1 w-full ui-control"
+            ></textarea>
+          </label>
+
+          <label class="block md:col-span-2">
+            <span class="font-semibold text-[var(--color-text)]">Palabras clave (separadas por coma)</span>
+            <input
+              id="inp-tags"
+              name="tags"
+              placeholder="Ej. apicultura, sostenibilidad, principiante"
+              class="mt-1 w-full ui-control"
+            />
+          </label>
+        </div>
+
+        <!-- Portada / imagen de presentación -->
+        <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+          <span class="font-semibold text-[var(--color-text)]">Imagen de portada <span class="font-normal text-[var(--color-text-muted)]">(opcional, se puede subir después)</span></span>
+          <input
+            id="inp-portada"
+            name="portada"
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,.avif"
+            class="sr-only"
+          />
+          <div class="mt-2 flex items-center gap-3">
+            <button type="button" id="btn-seleccionar-portada" class="py-2 px-4 rounded-lg text-sm font-semibold bg-[var(--color-brand)] text-white hover:opacity-90 transition-opacity">
+              Seleccionar imagen
+            </button>
+            <span id="portada-nombre" class="text-sm text-[var(--color-text-muted)]">Ninguna imagen seleccionada</span>
+          </div>
+          <div id="portada-preview-wrap" class="hidden mt-3">
+            <img id="portada-preview" alt="Vista previa de portada" class="max-h-32 rounded-lg border border-[var(--color-border)] object-cover" />
+          </div>
+          <p class="mt-2 text-xs text-[var(--color-text-muted)]">JPG, PNG, WEBP o AVIF. Máx. 5 MB. Recomendado: 1200×630 px.</p>
+        </div>
+
+        <!-- Subgrupos: Precio y Archivo lado a lado -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Subgrupo: Precio -->
+          <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+            <label class="block">
+              <span class="font-semibold text-[var(--color-text)]">Precio (COP)</span>
+              <div class="mt-2 flex items-center gap-2">
+                <input type="checkbox" id="inp-gratis" name="gratis" checked class="h-4 w-4" />
+                <span class="text-sm text-[var(--color-text)]">Gratis</span>
+              </div>
+              <input
+                id="inp-precio"
+                name="precio"
+                type="number"
+                min="0"
+                step="1000"
+                placeholder="0"
+                disabled
+                class="mt-2 w-full ui-control"
+              />
+            </label>
+          </div>
+
+          <!-- Subgrupo: Archivo (solo para descargables) -->
+          <div id="archivo-fields" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+            <span class="font-semibold text-[var(--color-text)]">Documento del recurso</span>
+            <input
+              id="inp-archivo"
+              name="archivo"
+              type="file"
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip"
+              class="sr-only"
+            />
+            <div class="mt-2 flex items-center gap-3">
+              <button type="button" id="btn-seleccionar-archivo" class="py-2 px-4 rounded-lg text-sm font-semibold bg-[var(--color-brand)] text-white hover:opacity-90 transition-opacity">
+                Seleccionar archivo
+              </button>
+              <span id="archivo-nombre" class="text-sm text-[var(--color-text-muted)]">Ningún archivo seleccionado</span>
+            </div>
+            <p class="mt-2 text-xs text-[var(--color-text-muted)]">PDF, Word, Excel, PowerPoint, imágenes, ZIP. Máx. 50MB.</p>
+          </div>
+        </div>
+
+        <!-- Campos específicos para eventos/talleres -->
+        <div id="evento-fields" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4 space-y-3">
+          <p class="text-xs font-semibold text-[var(--color-text)]">Configuración del evento</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs font-medium text-[var(--color-text)]">Fecha y hora</span>
+              <input id="inp-evento-fecha" type="datetime-local" class="mt-1 w-full ui-control text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-[var(--color-text)]">Duración (horas)</span>
+              <input id="inp-evento-duracion" type="number" min="1" max="48" value="2" class="mt-1 w-full ui-control text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-[var(--color-text)]">Cupo máximo</span>
+              <input id="inp-evento-cupo" type="number" min="1" max="500" value="20" class="mt-1 w-full ui-control text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-[var(--color-text)]">Ubicación</span>
+              <input id="inp-evento-ubicacion" type="text" placeholder="Presencial: dirección / Virtual: enlace" class="mt-1 w-full ui-control text-xs" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Campos específicos para cursos -->
+        <div id="curso-fields" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4 space-y-3">
+          <p class="text-xs font-semibold text-[var(--color-text)]">Configuración del curso</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label class="block">
+              <span class="text-xs font-medium text-[var(--color-text)]">Nivel</span>
+              <select id="inp-curso-nivel" class="mt-1 w-full ui-control text-xs">
+                <option value="principiante">Principiante</option>
+                <option value="intermedio">Intermedio</option>
+                <option value="avanzado">Avanzado</option>
+                <option value="todos" selected>Todos los niveles</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-[var(--color-text)]">Duración estimada (horas)</span>
+              <input id="inp-curso-duracion" type="number" min="1" max="200" value="10" class="mt-1 w-full ui-control text-xs" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-[var(--color-text)]">Requisitos previos</span>
+              <input id="inp-curso-requisitos" type="text" placeholder="Ninguno o describe requisitos" class="mt-1 w-full ui-control text-xs" />
+            </label>
+          </div>
         </div>
 
         <div id="acomp-quick-fields" class="hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -224,20 +333,74 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
     </section>
   </Container>
 
-  <script is:inline define:vars={{ templates: CREATION_TEMPLATES }}>
+  <script is:inline define:vars={{ templates: CREATION_TEMPLATES, initialTipo: preselectedType, initialSubtipo: preselectedSubtipo }}>
     (function () {
       const form = document.getElementById('wizard-create-form');
       const tplInput = document.getElementById('inp-template-id');
       const tituloInput = document.getElementById('inp-titulo');
       const slugInput = document.getElementById('inp-slug');
-      const subtipoWrap = document.getElementById('subtipo-wrap');
-      const subtipoSelect = document.getElementById('inp-subtipo');
-      const modalidadSelect = document.getElementById('inp-modalidad');
       const licenciaWrap = document.getElementById('licencia-wrap');
       const acompFields = document.getElementById('acomp-quick-fields');
-      const hintEl = document.getElementById('tpl-hint');
+      const eventoFields = document.getElementById('evento-fields');
+      const cursoFields = document.getElementById('curso-fields');
+      const archivoFields = document.getElementById('archivo-fields');
       const submitBtn = document.getElementById('wizard-submit');
       const msgEl = document.getElementById('wizard-msg');
+
+      // Precio: toggle input when gratis checkbox changes
+      const gratisCheckbox = document.getElementById('inp-gratis');
+      const precioInput = document.getElementById('inp-precio');
+      gratisCheckbox?.addEventListener('change', () => {
+        if (gratisCheckbox.checked) {
+          precioInput.value = '';
+          precioInput.disabled = true;
+        } else {
+          precioInput.disabled = false;
+          precioInput.focus();
+        }
+      });
+
+      // Archivo: botón personalizado para seleccionar
+      const archivoInput = document.getElementById('inp-archivo');
+      const btnSeleccionarArchivo = document.getElementById('btn-seleccionar-archivo');
+      const archivoNombre = document.getElementById('archivo-nombre');
+      btnSeleccionarArchivo?.addEventListener('click', () => {
+        archivoInput?.click();
+      });
+      archivoInput?.addEventListener('change', () => {
+        if (archivoInput.files && archivoInput.files.length > 0) {
+          archivoNombre.textContent = archivoInput.files[0].name;
+        } else {
+          archivoNombre.textContent = 'Ningún archivo seleccionado';
+        }
+      });
+
+      // Portada: botón personalizado + preview
+      const portadaInput = document.getElementById('inp-portada');
+      const btnSeleccionarPortada = document.getElementById('btn-seleccionar-portada');
+      const portadaNombre = document.getElementById('portada-nombre');
+      const portadaPreviewWrap = document.getElementById('portada-preview-wrap');
+      const portadaPreview = document.getElementById('portada-preview');
+      btnSeleccionarPortada?.addEventListener('click', () => {
+        portadaInput?.click();
+      });
+      portadaInput?.addEventListener('change', () => {
+        if (portadaInput.files && portadaInput.files.length > 0) {
+          portadaNombre.textContent = portadaInput.files[0].name;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            if (portadaPreview && portadaPreviewWrap) {
+              portadaPreview.src = e.target?.result || '';
+              portadaPreviewWrap.classList.remove('hidden');
+            }
+          };
+          reader.readAsDataURL(portadaInput.files[0]);
+        } else {
+          portadaNombre.textContent = 'Ninguna imagen seleccionada';
+          portadaPreviewWrap?.classList.add('hidden');
+          if (portadaPreview) portadaPreview.src = '';
+        }
+      });
 
       let slugManuallyEdited = false;
 
@@ -260,57 +423,24 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
         }
       });
 
-      function selectTemplate(id) {
-        const tpl = templates.find((t) => t.id === id) || templates[0];
-        if (!tpl) return;
-        tplInput.value = tpl.id;
-        if (hintEl) hintEl.textContent = tpl.subtitle;
+      // Configure form fields for the pre-selected template (from rail)
+      const tpl = templates.find((t) => t.id === initialTipo) || templates[0];
+      if (tpl) {
         if (submitBtn) submitBtn.textContent = `${tpl.ctaLabel} →`;
-
-        document.querySelectorAll('.tpl-card').forEach((card) => {
-          const active = card.getAttribute('data-template-id') === tpl.id;
-          card.setAttribute('aria-pressed', String(active));
-          card.classList.toggle('border-[var(--color-brand)]', active);
-          card.classList.toggle('bg-[var(--color-brand)]/5', active);
-          card.classList.toggle('shadow-sm', active);
-          card.classList.toggle('border-[var(--color-border)]', !active);
-          const check = card.querySelector('.tpl-check');
-          if (check) {
-            check.textContent = active ? '✓' : '+';
-            check.classList.toggle('bg-[var(--color-brand)]', active);
-            check.classList.toggle('text-[var(--color-on-brand)]', active);
-            check.classList.toggle('bg-[var(--color-surface-muted)]', !active);
-            check.classList.toggle('text-[var(--color-text-muted)]', !active);
-          }
-        });
-
-        if (tpl.subTipos && tpl.subTipos.length > 0 && subtipoSelect) {
-          subtipoSelect.innerHTML = tpl.subTipos
-            .map((st) => `<option value="${st.value}">${st.label}</option>`)
-            .join('');
-          subtipoWrap?.classList.remove('hidden');
-        } else {
-          subtipoWrap?.classList.add('hidden');
-        }
-
-        if (modalidadSelect) {
-          modalidadSelect.value = tpl.defaultModalidad;
-        }
-        licenciaWrap?.classList.remove('hidden');
+        // Show type-specific fields
         if (tpl.id === 'acompanamiento') {
           acompFields?.classList.remove('hidden');
-        } else {
-          acompFields?.classList.add('hidden');
+        }
+        if (tpl.id === 'evento') {
+          eventoFields?.classList.remove('hidden');
+        }
+        if (tpl.id === 'curso') {
+          cursoFields?.classList.remove('hidden');
+        }
+        if (tpl.id === 'descargable') {
+          archivoFields?.classList.remove('hidden');
         }
       }
-
-      document.querySelectorAll('.tpl-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          selectTemplate(card.getAttribute('data-template-id') || 'curso');
-        });
-      });
-
-      selectTemplate(tplInput?.value || 'curso');
 
       function showError(text) {
         if (!msgEl) return;
@@ -338,28 +468,72 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
         submitBtn?.setAttribute('disabled', 'true');
         if (submitBtn) submitBtn.textContent = 'Creando espacio de trabajo...';
 
+        // Helper: convertir tags string a array de objetos para competencias_tags_json
+        function parseTagsToArr(raw) {
+          return String(raw || '').split(',').map(t => t.trim()).filter(Boolean).map(nombre => ({ nombre }));
+        }
+
+        const subtitulo = String(document.getElementById('inp-subtitulo')?.value || '').trim() || undefined;
+        const categoriaSlug = String(document.getElementById('inp-categoria')?.value || '').trim() || undefined;
+        const tagsRaw = String(document.getElementById('inp-tags')?.value || '').trim();
+        const tagsArr = tagsRaw ? parseTagsToArr(tagsRaw) : undefined;
+
         try {
           if (tpl.endpointKind === 'programa') {
-            const modProg = modalidadSelect?.value === 'presencial'
+            const modVal = document.getElementById('inp-modalidad')?.value || tpl.defaultModalidad;
+            const modProg = modVal === 'presencial'
               ? 'taller_presencial'
-              : modalidadSelect?.value === 'hibrido'
+              : modVal === 'hibrido'
                 ? 'cohorte_hibrida'
                 : 'curso_asincrono';
-            const res = await fetch('/api/operacion/cursos/programa', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                titulo,
-                slug,
-                descripcion_corta: String(document.getElementById('inp-resumen')?.value || '').trim() || undefined,
-                marcaDocumentId: marcaDocId || undefined,
-                modalidad: modProg,
-                nivel: 'todos',
-                nivel_acceso: 'L2_intro_gratis',
-                licenciaTipo: document.getElementById('inp-licencia')?.value || 'uso_personal_no_redistribuible',
-                estadoPublicacion: 'draft',
-              }),
-            });
+            const cursoNivel = document.getElementById('inp-curso-nivel')?.value || 'todos';
+            const cursoDuracion = Number(document.getElementById('inp-curso-duracion')?.value || 10);
+            const cursoRequisitos = String(document.getElementById('inp-curso-requisitos')?.value || '').trim();
+            const esGratisCurso = document.getElementById('inp-gratis')?.checked ?? true;
+
+            // Construir payload del curso
+            const cursoPayload = {
+              action: 'create',
+              titulo,
+              slug,
+              subtitulo: subtitulo || '',
+              descripcion_corta: String(document.getElementById('inp-resumen')?.value || '').trim(),
+              descripcion: String(document.getElementById('inp-descripcion')?.value || '').trim(),
+              marcaDocumentId: marcaDocId || undefined,
+              modalidad: modProg,
+              nivel: cursoNivel,
+              horas_certificadas: cursoDuracion,
+              requisitos_previos: cursoRequisitos || '',
+              nivel_acceso: 'L2_intro_gratis',
+              licenciaTipo: document.getElementById('inp-licencia')?.value || 'uso_personal_no_redistribuible',
+              requiere_pago: !esGratisCurso,
+              precio_cop: esGratisCurso ? 0 : Number(document.getElementById('inp-precio')?.value || 0),
+              competencias_tags_json: tagsArr ? JSON.stringify(tagsArr) : undefined,
+              categoriaSlug: categoriaSlug || '',
+              estadoPublicacion: 'draft',
+            };
+
+            // Si hay portada, enviar como FormData; si no, como JSON
+            const portadaInput = document.getElementById('inp-portada');
+            const portadaFile = portadaInput?.files?.[0];
+            let res;
+            if (portadaFile) {
+              const fd = new FormData();
+              for (const [k, v] of Object.entries(cursoPayload)) {
+                if (v !== undefined && v !== null) fd.append(k, String(v));
+              }
+              fd.append('portada', portadaFile);
+              res = await fetch('/api/operacion/cursos/programa', {
+                method: 'POST',
+                body: fd,
+              });
+            } else {
+              res = await fetch('/api/operacion/cursos/programa', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(cursoPayload),
+              });
+            }
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data?.ok || !data?.programa?.slug) {
               showError(data?.error || 'No fue posible crear el curso.');
@@ -369,19 +543,28 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             return;
           }
 
-          const tipoRecurso = tpl.subTipos?.length ? subtipoSelect.value : tpl.defaultTipo;
+          const tipoRecurso = document.getElementById('inp-subtipo')?.value || tpl.defaultTipo;
+          const esGratis = document.getElementById('inp-gratis')?.checked ?? true;
+          const precioVal = esGratis ? 0 : Number(document.getElementById('inp-precio')?.value || 0);
+
           const payload = {
             titulo,
             slug,
+            subtitulo,
             tipo_recurso: tipoRecurso,
-            modalidad_entrega: modalidadSelect?.value || tpl.defaultModalidad,
+            modalidad_entrega: document.getElementById('inp-modalidad')?.value || tpl.defaultModalidad,
             licencia_tipo: document.getElementById('inp-licencia')?.value || 'uso_personal_no_redistribuible',
             madurez_tecnica: 'preliminar',
             estado_editorial: 'borrador',
             marcaSlug,
+            categoria_slug: categoriaSlug,
+            nivel: document.getElementById('inp-curso-nivel')?.value || 'todos',
             resumen: String(document.getElementById('inp-resumen')?.value || '').trim(),
+            descripcion: String(document.getElementById('inp-descripcion')?.value || '').trim() || undefined,
+            competencias_tags_json: tagsArr,
           };
 
+          // Campos específicos para acompañamiento
           if (tpl.id === 'acompanamiento') {
             const sub = document.getElementById('inp-acomp-subtipo')?.value || 'asesoria_tecnica';
             const dur = Number(document.getElementById('inp-acomp-duracion')?.value || 60);
@@ -402,6 +585,18 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             };
           }
 
+          // Datos de evento como procedencia (las ediciones se configuran en el Studio)
+          if (tpl.id === 'evento') {
+            const evFecha = document.getElementById('inp-evento-fecha')?.value || '';
+            const evDuracion = document.getElementById('inp-evento-duracion')?.value || '2';
+            const evCupo = document.getElementById('inp-evento-cupo')?.value || '20';
+            const evUbicacion = String(document.getElementById('inp-evento-ubicacion')?.value || '').trim();
+            payload.procedencia_json = {
+              propuesta_valor: `Evento: ${evFecha || 'fecha por definir'} · ${evDuracion}h · Cupo: ${evCupo}${evUbicacion ? ' · ' + evUbicacion : ''}`,
+            };
+          }
+
+          // 1. Crear el recurso (siempre JSON)
           const createRes = await fetch('/api/operacion/recursos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -413,12 +608,63 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             return;
           }
 
-          // Crea automáticamente la versión inicial 1.0.0 publicada para evitar un paso técnico extra en Studio
+          const recursoSlug = createJson.recurso.slug;
+          const recursoDocId = createJson.recurso.documentId;
+
+          // 2. Subir portada si hay imagen seleccionada
+          const portadaInput = document.getElementById('inp-portada');
+          const portadaFile = portadaInput?.files?.[0];
+          if (portadaFile) {
+            const portadaForm = new FormData();
+            portadaForm.append('archivo', portadaFile);
+            portadaForm.append('recursoSlug', recursoSlug);
+            await fetch('/api/operacion/recursos/portada/upload', {
+              method: 'POST',
+              body: portadaForm,
+            }).catch(() => {});
+          }
+
+          // 3. Subir archivo si es descargable con archivo seleccionado
+          const archivoInput = document.getElementById('inp-archivo');
+          const archivoFile = archivoInput?.files?.[0];
+          if (tpl.id === 'descargable' && archivoFile) {
+            const uploadForm = new FormData();
+            uploadForm.append('archivo', archivoFile);
+            uploadForm.append('recursoSlug', recursoSlug);
+            uploadForm.append('semver', '1.0.0');
+            uploadForm.append('titulo', archivoFile.name);
+            uploadForm.append('rol_entregable', 'obligatorio');
+            uploadForm.append('visibilidad', 'publico');
+            await fetch('/api/operacion/recursos/activos/upload', {
+              method: 'POST',
+              body: uploadForm,
+            }).catch(() => {});
+          }
+
+          // 4. Crear oferta comercial si hay precio
+          if (!esGratis || precioVal > 0) {
+            await fetch('/api/operacion/recursos/ofertas', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                recursoSlug,
+                codigo: 'principal',
+                titulo: `Oferta principal — ${titulo}`,
+                es_gratuita: esGratis,
+                precio_cop: precioVal,
+                moneda: 'COP',
+                disponibilidad_comercial: 'disponible',
+                version_scope: 'minor_updates',
+              }),
+            }).catch(() => {});
+          }
+
+          // 5. Crear versión inicial publicada
           await fetch('/api/operacion/recursos/versiones', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              recursoDocumentId: createJson.recurso.documentId,
+              recursoDocumentId: recursoDocId,
               semver: '1.0.0',
               estado: 'publicada',
               es_vigente: true,
@@ -426,7 +672,12 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             }),
           }).catch(() => {});
 
-          window.location.href = `/operacion/recursos/${encodeURIComponent(createJson.recurso.slug)}?paso=2`;
+          // 6. Redirigir según el tipo
+          if (tpl.id === 'evento') {
+            window.location.href = `/operacion/recursos/${encodeURIComponent(recursoSlug)}?tab=ediciones`;
+          } else {
+            window.location.href = `/operacion/recursos/${encodeURIComponent(recursoSlug)}`;
+          }
         } catch {
           showError('Error de conexión al guardar. Intenta de nuevo.');
         } finally {
