@@ -185,7 +185,10 @@ test('evaluateLessonMinimums y evaluateCourseLessonsMinimums detectan exactament
 
 test('Studio, Aula y APIs cumplen contratos de estaciones, repaso, audio privado y bloqueo al publicar', () => {
   const editor = lee('src/pages/operacion/cursos/[slug]/lecciones/[leccionId].astro');
-  assert.match(editor, /Mapa de la lección/);
+  // El mapa de la lección es la navegación de estaciones (`#stations-nav`); se afirma por su
+  // contrato real de DOM y su nombre accesible, no por un literal de encabezado.
+  assert.match(editor, /id="stations-nav"/);
+  assert.match(editor, /aria-label="Estaciones de la lección"/);
   assert.doesNotMatch(editor, /\b(KH-05|KH-07|KH-09|KH-11|LTEM)\b/);
 
   const aula = lee('src/pages/aula/[programa]/[leccion].astro');
