@@ -136,7 +136,7 @@ export function buildIconRailItems({ currentPath = '/', operatorSession = null, 
     });
   }
   
-  // 7. Más herramientas (Aliados, Comunidad, Asistente, CMS)
+  // 7. Más herramientas (Aliados, Comunidad, PQR, Asistente, CMS)
   items.push({
     id: 'mas',
     label: 'Más',
@@ -144,6 +144,7 @@ export function buildIconRailItems({ currentPath = '/', operatorSession = null, 
     icon: '⚙️',
     active: path.startsWith('/operacion/aliados') || 
             path.startsWith('/operacion/comunidad') || 
+            path.startsWith('/operacion/pqr') ||
             path.startsWith('/operacion/asistente'),
   });
   

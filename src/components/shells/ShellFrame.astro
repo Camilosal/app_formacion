@@ -137,7 +137,7 @@ function isGroupActive(group: { pages: string[] }) {
 {shell === 'operations' && <OperationsIconRail currentPath={currentPath} operatorSession={operatorSession} pendingDeliveriesCount={0} />}
 
 <div class={`flex-1 ${shell === 'operations' ? 'flex' : ''}`}>
-  {shell === 'operations' && <OperationsContextPanel currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} programaSlug={programaSlug} navigation={navigation} operatorName={operatorName} courseTree={courseTree} />}
+  {shell === 'operations' && <OperationsContextPanel currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} programaSlug={programaSlug} navigation={navigation} operatorName={operatorName} operatorSession={operatorSession} courseTree={courseTree} />}
   <main id="main-content" tabindex="-1" class="min-w-0 flex-1">
     {shell === 'operations' && <Breadcrumb currentPath={currentPath} courseTree={courseTree} />}
     <slot />

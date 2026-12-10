@@ -1,6 +1,7 @@
 ---
 import { NOMBRE_PRODUCTO } from '../../lib/marca-producto.mjs';
 import { helpAttrs } from '../../lib/operacion-help.mjs';
+import { hasOperatorCapability, GOVERNANCE_CAPABILITIES as CAP } from '../../lib/kh-governance-core.mjs';
 
 // Panel links unique to each rail item
 // La sección «cursos» se absorbió en «recursos» (Studio único): mantener ambas era
@@ -56,6 +57,7 @@ const RAIL_PANEL_LINKS: Record<string, PanelLink[]> = {
   'mas': [
     { label: 'Aliados y especialistas', href: '/operacion/aliados' },
     { label: 'Comunidad', href: '/operacion/comunidad' },
+    { label: 'PQR', href: '/operacion/pqr' },
     { label: 'Asistente IA', href: '/operacion/asistente' },
     { label: 'CMS técnico', href: '/admin', external: true },
   ],
@@ -71,7 +73,7 @@ function getInitialRailId(currentPath: string): string {
   if (path.startsWith('/operacion/acompanamientos')) return 'acompanamientos';
   if (path.startsWith('/operacion/entregas')) return 'entregas';
   if (path.startsWith('/operacion/gobernanza')) return 'gobernanza';
-  if (path.startsWith('/operacion/aliados') || path.startsWith('/operacion/comunidad') || path.startsWith('/operacion/asistente')) return 'mas';
+  if (path.startsWith('/operacion/aliados') || path.startsWith('/operacion/comunidad') || path.startsWith('/operacion/pqr') || path.startsWith('/operacion/asistente')) return 'mas';
   return 'inicio';
 }
 
@@ -97,6 +99,7 @@ interface Props {
     }>;
   };
   operatorName?: string;
+  operatorSession?: any;
   courseTree?: Array<{
     documentId: string;
     titulo: string;
@@ -124,6 +127,7 @@ const {
   programaSlug = null,
   navigation, 
   operatorName, 
+  operatorSession = null,
   courseTree = null 
 } = Astro.props;
 // Studio único: `/operacion/recursos/<slug>` es la ruta canónica del editor, pero el
@@ -131,12 +135,12 @@ const {
 const baseRecurso = `/operacion/recursos/${activeCursoSlug}`;
 const basePrograma = `/operacion/cursos/${programaSlug || activeCursoSlug}`;
 
-const roles = navigation?.roles || [];
-const isSuperadmin = roles.includes('superadmin');
-const canCreate = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
-const canReview = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor'].includes(r));
-const canOperate = roles.some((r: string) => ['superadmin', 'director_marca', 'coordinador_acompanamiento'].includes(r));
-const canReviewEvidencias = roles.some((r: string) => ['superadmin', 'director_marca', 'autor_productor', 'coautor'].includes(r));
+// Permisos derivados de capacidades (fuente única: hasOperatorCapability)
+const can = (capability: string) => operatorSession && hasOperatorCapability(operatorSession, capability);
+const canCreate = can(CAP.EDIT_RESOURCE_DRAFT);
+const canReview = can(CAP.APPROVE_TECHNICAL_REVIEW) || can(CAP.APPROVE_PEDAGOGICAL_GATE_AND_PUBLISH);
+const canOperate = can(CAP.OPERATE_EDITIONS);
+const canReviewEvidencias = operatorSession?.canReviewEvidencias || false;
 
 const isSpecialistOnly = Boolean(navigation?.specialistOnly);
 const logoutTarget = navigation?.sessionSource === 'portal_specialist' ? '/mi-aprendizaje' : '/operacion/login';
@@ -150,7 +154,7 @@ function buildInicioLinks(): PanelLink[] {
   const quickAccess: PanelLink[] = [];
   if (canCreate) quickAccess.push({ label: 'Abrir catálogo', href: '/operacion/recursos' });
   if (canCreate) quickAccess.push({ label: 'Rutas agregadoras', href: '/operacion/rutas' });
-  if (canReview) quickAccess.push({ label: 'Revisiones', href: '/operacion/gobernanza' });
+  if (canReview) quickAccess.push({ label: 'Gobernanza', href: '/operacion/gobernanza' });
   if (canOperate) quickAccess.push({ label: 'Acompañamientos', href: '/operacion/acompanamientos' });
   if (canOperate) quickAccess.push({ label: 'Asistencia QR', href: '/operacion/asistencia' });
   if (canReviewEvidencias) quickAccess.push({ label: 'Evaluar entregas', href: '/operacion/entregas' });
