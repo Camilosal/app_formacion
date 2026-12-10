@@ -154,7 +154,7 @@ const worldCovers: Record<string, string> = {
     {CATEGORIAS_MARKETPLACE.map((cat, i) => (
       <dialog id={`modal-mundo-${i}`} class="fixed inset-0 m-auto max-h-[92vh] w-[80vw] overflow-y-auto rounded-lg border-0 bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-xl backdrop:bg-[#262c29]/50 md:w-[33.333vw] md:min-w-[22rem] md:max-w-[30rem]" aria-label={cat.nombre}>
         <div class="relative aspect-square w-full overflow-hidden bg-[var(--ids-color-soft-green)]">
-          <img src={worldCovers[cat.slug]} alt="" class="absolute inset-0 h-full w-full object-cover" width="900" height="675" loading="lazy" decoding="async" />
+          <img src={worldCovers[cat.slug]} alt="" class="absolute inset-0 h-full w-full object-contain" width="900" height="675" loading="lazy" decoding="async" />
         </div>
         <div class="p-5">
           <div class="flex items-start gap-3 mb-3">
