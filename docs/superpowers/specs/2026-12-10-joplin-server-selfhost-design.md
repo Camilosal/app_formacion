@@ -37,7 +37,7 @@ Fuente: `packages/server/src/env.ts` y `.env-sample` del repo `laurent22/joplin`
 |---|---|---|---|
 | `APP_PORT` | 22300 | 22300 | puerto del servidor |
 | `APP_BASE_URL` | `''` | `https://<domain>` | URL base pública; **no** se llama `APP_URL` |
-| `COOKIES_SECURE` | false | **true** | detrás del túnel todo es HTTPS; cookies de sesión nunca en claro |
+| `COOKIES_SECURE` | false | **false** | Joplin 3.7.6 no confia en X-Forwarded-Proto (sin `app.proxy=true` en Koa); una cookie Secure revienta sobre el HTTP plano del tunnel. Ver correccion 7 del plan. |
 | `SIGNUP_ENABLED` | **false** | false | ya es el default; se declara explícito, no es un "cierre" activo |
 | `DEFAULT_ADMIN_PASSWORD` | `admin` | desde env, obligatoria | el servicio va expuesto; no se deja `admin` |
 | `DB_CLIENT` | `sqlite3` | `pg` | producción |
