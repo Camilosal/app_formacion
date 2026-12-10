@@ -1,6 +1,7 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
+import DocumentMetaRail from '../../components/ui/DocumentMetaRail.astro';
 import { findInsBySlug } from '../../lib/kh13-institucional-data';
 import { resolverLegadoEditorial } from '../../lib/kh13-legado';
 import { strapiFetch } from '../../lib/strapi';
@@ -61,97 +62,92 @@ if (sinContenido || error === 'no_encontrado') {
 
 const titulo = publicada ? revision.titulo || articulo.titulo : estatica?.titulo || 'Página no encontrada';
 const identificador = publicada ? articulo.clave || estatica?.id : estatica?.id || '';
+// Lo que se dice DEL documento (clave, revisión, sello, fuente) viaja al rail; la columna de lectura se
+// queda con el texto. Las filas sin valor las descarta DocumentMetaRail, así que la página no repite
+// condicionales y un documento sin sello no deja una línea vacía.
+const metaFilas = [
+  { etiqueta: 'Clave', valor: identificador, mono: true },
+  { etiqueta: 'Revisión', valor: publicada ? revision.numero : undefined },
+  { etiqueta: 'Publicada', valor: publicada ? String(revision.publicada_at || '').slice(0, 10) : undefined },
+  { etiqueta: 'Huella de la versión', valor: revision?.digest ? etiquetaSello(revision.digest) : undefined, mono: true },
+  { etiqueta: 'Fuente', valor: !publicada ? estatica?.fuente : undefined },
+];
 ---
 
 <PortalLayout title={`${titulo} — Nosotros`}>
-  <Container size="md" class="px-4 py-8 space-y-8">
+  <Container class="px-4 py-8 space-y-8">
     <nav aria-label="Migas de ruta" class="text-sm text-[var(--color-text-muted)]">
       <a href="/nosotros" class="hover:underline">Nosotros</a>
       <span aria-hidden="true"> → </span>
       <span>{titulo}</span>
     </nav>
 
-    <header>
-      {identificador && (
-        <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{identificador}</p>
-      )}
-      <h1 class="ui-title">{titulo}</h1>
-      {publicada && revision.resumen && (
-        <p class="mt-2 text-lg text-[var(--color-text-muted)]">{revision.resumen}</p>
-      )}
-      <div class="mt-3 flex flex-wrap gap-2 text-xs text-[var(--color-text-muted)]">
-        {publicada && (
-          <>
-            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión {revision.numero}</span>
-            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-              Publicada: {String(revision.publicada_at || '').slice(0, 10)}
-            </span>
-            {revision.digest && (
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-                Huella de la versión: <code class="font-mono">{etiquetaSello(revision.digest)}</code>
-              </span>
-            )}
-          </>
-        )}
-        {!publicada && estatica?.fase && (
-          <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Fase: {estatica.fase}</span>
-        )}
-      </div>
-    </header>
+    {/* La ficha institucional se sirve en el contenedor de página, como el resto del sitio: venía dentro
+        de un Container de 768px, así que el texto quedaba apilado al centro con ~296px de margen a cada
+        lado. La columna llena su track y solo el renglón se limita con .ui-lectura, igual que en /p. */}
+    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="min-w-0 space-y-6">
+        <header>
+          {identificador && (
+            <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">{identificador}</p>
+          )}
+          <h1 class="ui-title">{titulo}</h1>
+          {publicada && revision.resumen && (
+            <p class="ui-lectura mt-2 text-lg text-[var(--color-text-muted)]">{revision.resumen}</p>
+          )}
+        </header>
 
-    {publicada && !error && <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />}
+        {publicada && !error && <div class="ui-lectura prose prose-sm" set:html={renderRichHtmlForAula(revision.cuerpo)} />}
 
-    {sinContenido && (
-      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <h2 class="ui-card-title">Página no encontrada</h2>
-        <p class="mt-1 text-sm text-[var(--color-text-muted)]">
-          Esta página institucional no existe o fue retirada del sitio.
-        </p>
-      </div>
-    )}
-
-    {!publicada && estatica && (
-      <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-        <p class="text-[var(--color-text)]">{estatica.mensaje}</p>
-        <dl class="mt-4 space-y-2 text-sm">
-          <div class="flex gap-2">
-            <dt class="font-medium text-[var(--color-text-muted)]">Fuente:</dt>
-            <dd class="text-[var(--color-text)]">{estatica.fuente}</dd>
+        {sinContenido && (
+          <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+            <h2 class="ui-card-title">Página no encontrada</h2>
+            <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+              Esta página institucional no existe o fue retirada del sitio.
+            </p>
           </div>
-          <div class="flex gap-2">
-            <dt class="font-medium text-[var(--color-text-muted)]">Fase:</dt>
-            <dd>
-                            {estatica.fase === 'L0' ? (
-                <span class="rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-2 py-0.5 text-[var(--color-success,green)]">Núcleo base</span>
+        )}
+
+        {!publicada && estatica && (
+          <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+            <p class="text-[var(--color-text)]">{estatica.mensaje}</p>
+            <p class="mt-4 text-xs text-[var(--color-text-muted)]">
+              Fase:
+              {estatica.fase === 'L0' ? (
+                <span class="ml-1 rounded bg-[var(--color-success-soft,rgba(34,197,94,0.1))] px-2 py-0.5 text-[var(--color-success,green)]">{estatica.fase} · Núcleo base</span>
               ) : (
-                <span class="rounded bg-[var(--color-warning-soft)] px-2 py-0.5 text-[var(--color-warning)]">En preparación</span>
+                <span class="ml-1 rounded bg-[var(--color-warning-soft)] px-2 py-0.5 text-[var(--color-warning)]">{estatica.fase} · En preparación</span>
               )}
-            </dd>
+            </p>
           </div>
-        </dl>
+        )}
+
+        {!publicada && estatica && error !== 'integridad_no_verificable' && (
+          <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
+            <p class="font-semibold">Contenido en desarrollo editorial</p>
+            <p class="mt-1">
+              Esta página tiene su estructura y metadatos definidos. El contenido narrativo completo
+              será publicado tras la revisión editorial y la aprobación institucional.
+            </p>
+          </div>
+        )}
+
+        {error === 'integridad_no_verificable' && (
+          <p class="rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-soft,rgba(220,38,38,0.1))] p-4 text-sm text-[var(--color-danger)]">
+            La revisión publicada no pudo verificarse; se muestra el texto del catálogo institucional.
+          </p>
+        )}
+
+        <footer class="border-t border-[var(--color-border)] pt-4">
+          <a href="/nosotros" class="text-sm text-[var(--color-primary)] hover:underline">
+            ← Volver a Nosotros
+          </a>
+        </footer>
       </div>
-    )}
 
-    {!publicada && estatica && error !== 'integridad_no_verificable' && (
-      <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
-        <p class="font-semibold">Contenido en desarrollo editorial</p>
-        <p class="mt-1">
-          Esta página tiene su estructura y metadatos definidos. El contenido narrativo completo
-          será publicado tras la revisión editorial y la aprobación institucional.
-        </p>
-      </div>
-    )}
-
-    {error === 'integridad_no_verificable' && (
-      <p class="rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-soft,rgba(220,38,38,0.1))] p-4 text-sm text-[var(--color-danger)]">
-        La revisión publicada no pudo verificarse; se muestra el texto del catálogo institucional.
-      </p>
-    )}
-
-    <footer class="border-t border-[var(--color-border)] pt-4">
-      <a href="/nosotros" class="text-sm text-[var(--color-primary)] hover:underline">
-        ← Volver a Nosotros
-      </a>
-    </footer>
+      <aside class="min-w-0 space-y-4" aria-label="Sobre esta página institucional">
+        <DocumentMetaRail titulo="Sobre esta página" filas={metaFilas} />
+      </aside>
+    </div>
   </Container>
 </PortalLayout>

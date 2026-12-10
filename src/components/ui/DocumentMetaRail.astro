@@ -1,0 +1,35 @@
+---
+/**
+ * DocumentMetaRail — ficha identificativa del documento, para el rail lateral de las fichas de
+ * artículo (/confianza, /ayuda, /ayuda/glosario, /nosotros).
+ *
+ * Las cuatro fichas muestran lo mismo sobre su documento (clave, revisión, publicación, sello) y
+ * ninguna debería reescribir la tarjeta. Cada página pasa las filas que tiene: la que quede sin
+ * valor no se pinta, así que un documento sin sello no deja una línea vacía.
+ */
+interface Props {
+  titulo?: string;
+  filas?: Array<{ etiqueta: string; valor?: string | number | null; mono?: boolean }>;
+}
+const { titulo = 'Sobre este documento', filas = [] } = Astro.props;
+const visibles = filas.filter((fila) => fila.valor !== null && fila.valor !== undefined && String(fila.valor).trim() !== '');
+// Una tarjeta sin filas no dice nada: en la ficha 404 el rail simplemente no aparece, en vez de
+// quedarse con un título vacío al lado del aviso.
+const mostrar = visibles.length > 0 || Astro.slots.has('default');
+---
+{mostrar && (
+  <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+    <h2 class="ui-card-title mb-2 text-sm">{titulo}</h2>
+    {visibles.length > 0 && (
+      <dl class="space-y-2.5 text-xs">
+        {visibles.map((fila) => (
+          <div>
+            <dt class="ui-meta">{fila.etiqueta}</dt>
+            <dd class:list={['mt-0.5 text-[var(--color-text)]', { 'break-all font-mono': fila.mono }]}>{fila.valor}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    <slot />
+  </section>
+)}

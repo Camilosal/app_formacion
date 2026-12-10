@@ -1,0 +1,155 @@
+import test, { after, before, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+
+import { entryPath, startIsolatedFormacionServer } from './helpers/e2e-isolated-harness.mjs';
+
+/**
+ * Kh-14 · Header público de controles de icono y ancho real de las fichas de artículo.
+ *
+ * Dos problemas medidos en el header y en las fichas del conocimiento editorial:
+ *  - El header público acumulaba tres accesos (Gina con letrero, pastilla de búsqueda de 180-240px y
+ *    el botón "Mi espacio") y vivía dentro del <nav class="hidden lg:flex">: bajo 1024 px no quedaba
+ *    ni buscador. Gina además se duplicaba con el FAB del mismo shell.
+ *  - Las cuatro fichas de artículo (confianza, ayuda, glosario, nosotros) eran las únicas páginas del
+ *    sitio con un contenedor distinto al de página: 768 px dentro de un shell de 1360 px, es decir
+ *    ~296 px de margen a cada lado y todo el contenido apilado al centro.
+ *
+ * Verificación en dos planos: contrato de fuente (qué se pinta y con qué clases) y SSR compilado
+ * (el HTML real del header y de una ficha servida desde el catálogo estático).
+ */
+
+const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
+const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
+
+const shell = read('src/components/shells/ShellFrame.astro');
+const css = read('src/styles/components.css');
+const FICHAS = [
+  'src/pages/confianza/[slug].astro',
+  'src/pages/ayuda/[slug].astro',
+  'src/pages/ayuda/glosario/[slug].astro',
+  'src/pages/nosotros/[slug].astro',
+];
+
+// Recorte del bloque de controles derechos del header: lo que siempre está en la barra, a cualquier
+// ancho de viewport.
+const controles = shell.slice(shell.indexOf('<!-- Right side controls -->')).split('</header>')[0];
+// Recorte del nav público, que solo se pinta desde 1024 px.
+const navPublico = shell.slice(
+  shell.indexOf("shell === 'public' && ("),
+  shell.indexOf('<!-- Learning shell nav -->'),
+);
+
+test('Gina deja de tener un segundo acceso en el header y se retira el código que nada renderiza', () => {
+  assert.doesNotMatch(shell, /<GinaChat variant="header"/, 'el header no puede repetir el acceso al chat');
+  assert.match(shell, /<GinaChat/, 'el FAB del sitio público sigue siendo el acceso');
+  const gina = read('src/components/ui/GinaChat.astro');
+  assert.doesNotMatch(gina, /gina-header-btn|gina-header-label/, 'la rama header queda inalcanzable');
+  assert.doesNotMatch(read('src/styles/gina-chat.css'), /\.gina-header/, 'y su css también');
+});
+
+test('buscar y cuenta viajan en los controles siempre visibles, no dentro del nav de escritorio', () => {
+  assert.match(controles, /id="header-search-btn"/, 'el buscador sigue en el header');
+  assert.match(controles, /href=\{cuenta\.href\}/, 'el acceso a la cuenta sigue saliendo del modelo de navegación');
+  assert.match(controles, /aria-label="Buscar en el catálogo"/, 'un icono sin texto necesita su nombre accesible');
+  assert.match(controles, /aria-label=\{cuenta\.label\}/, 'igual que el acceso a la cuenta');
+  assert.doesNotMatch(navPublico, /header-search-btn|cuenta\.href|GinaChat/, 'dentro del nav oculto bajo 1024px no puede quedar ninguno');
+  // Cada control lleva la primitiva como única clase: si además le ponen "hidden" o un "lg:",
+  // vuelve a desaparecer del header móvil, que es justo el defecto que se está cerrando.
+  assert.equal((controles.match(/class="ui-shell-icon"/g) || []).length, 2, 'los dos controles llevan solo la primitiva, sin clases de visibilidad');
+});
+
+test('los dos controles son icono puro, con blanco táctil de 44px y foco visible', () => {
+  assert.doesNotMatch(controles, />Buscar…<|<kbd/, 'la pastilla con texto y la tecla ⌘K salen del header');
+  assert.match(controles, /class="ui-shell-icon"/, 'los dos comparten la primitiva de control de icono');
+  assert.match(controles, /<Icon name="buscar"/, 'la lupa viene del registro de iconos, no de un svg suelto');
+  assert.match(controles, /<Icon name="cuenta"/, 'y la cuenta también');
+
+  const iconos = read('src/lib/ui-iconos.mjs');
+  assert.match(iconos, /^\s*buscar: 'M/m, 'buscar debe seguir registrado');
+  assert.match(iconos, /^\s*cuenta: 'M/m, 'cuenta debe existir en el registro');
+  // Cierre real de la capa components en el archivo: todo lo declarado despues queda sin capa y ya no
+  // lo gana ninguna utilidad. El control de icono tiene que seguir dentro, para poder ajustarse.
+  const capa = css.slice(css.indexOf('@layer components'), css.indexOf('[hidden] { display: none !important; }'));
+  assert.ok(capa.includes('.ui-shell-icon {'), 'la primitiva vive en la capa components');
+  assert.match(capa, /\.ui-shell-icon \{[^}]*width: 2\.75rem/, '44px de área útil como el botón del menú móvil');
+  assert.match(capa, /\.ui-shell-icon \{[^}]*height: 2\.75rem/);
+  // El anillo de foco lo da la regla global de base.css, que está fuera de capa y por eso gana a
+  // cualquier regla de @layer components (MEDIDO en Chrome: 3px sólido, offset 3px). Declarar uno
+  // propio sería código muerto, así que aquí se comprueba justo lo contrario.
+  assert.doesNotMatch(css, /\.ui-shell-icon:focus-visible/, 'sin regla propia de foco: la global sin capa la aplasta');
+  assert.match(
+    read('src/styles/base.css'),
+    /:focus-visible \{ outline: 3px solid var\(--color-focus\)/,
+    'el anillo visible viene de la regla global del sitio',
+  );
+});
+
+test('el icono de cuenta nombra su destino según la sesión', () => {
+  // Sin texto visible, el aria-label es lo único que dice adónde lleva: visitante inicia sesión,
+  // con sesión abre su espacio. El href viene del modelo de navegación, no se reimprime aquí.
+  assert.match(shell, /includes\('\/auth\/login'\)[\s\S]{0,60}Iniciar sesión/, 'el nombre depende de si el destino es el login');
+  assert.match(shell, /cta\?\.label \|\| 'Mi espacio'/, 'y respeta la etiqueta del modelo cuando ya hay sesión');
+  assert.doesNotMatch(shell, /class="ui-button bg-\[var\(--ids-color-forest\)\]"/, 'el botón con relleno del header ya no existe');
+});
+
+test('las cuatro fichas de artículo usan el contenedor de página con rail lateral', () => {
+  for (const rel of FICHAS) {
+    const page = read(rel);
+    assert.doesNotMatch(page, /<Container size="md"/, `${rel} no puede seguir encogido a 768px`);
+    assert.match(
+      page,
+      /grid items-start gap-8 lg:grid-cols-\[minmax\(0,1fr\)_20rem\]/,
+      `${rel} debe repartir el ancho de página entre lectura y rail, como la ficha de recurso`,
+    );
+    assert.match(page, /<aside[^>]*aria-label="[^"]+"/, `${rel} necesita un rail con nombre accesible`);
+    assert.match(page, /ui-lectura/, `${rel} debe limitar la medida del párrafo, no la de la página`);
+  }
+  assert.match(css, /\.ui-lectura \{[^}]*max-width: 76ch/, 'la medida de lectura vive en una primitiva');
+  // .prose fija su max-width sin capa (gana a cualquier utilidad), asi que la medida de la ficha solo
+  // se cumple si .ui-lectura esta declarada despues: al reves, el renglon seguiria en 65ch.
+  assert.ok(css.indexOf('.prose {') < css.indexOf('.ui-lectura {'), '.ui-lectura tiene que ir despues de .prose');
+});
+
+describe('SSR: header público y ficha de artículo compilados', {
+  skip: existsSync(entryPath) ? false : 'Requiere dist/server/entry.mjs compilado (npm run build)',
+}, () => {
+  let started;
+
+  before(async () => {
+    started = await startIsolatedFormacionServer();
+  });
+
+  after(async () => {
+    await started?.stop();
+  });
+
+  test('el header público pinta dos iconos y ningún letrero de Gina', async () => {
+    const res = await fetch(`${started.baseUrl}/`);
+    const html = await res.text();
+    assert.equal(res.status, 200);
+    assert.match(html, /<button type="button" id="header-search-btn" class="ui-shell-icon" aria-label="Buscar en el catálogo">/);
+    assert.match(html, /<a href="\/auth\/login\?volver=%2Fmi-aprendizaje" class="ui-shell-icon" aria-label="Iniciar sesión">/);
+    assert.doesNotMatch(html, /gina-header-btn/, 'el chat solo se abre desde el FAB');
+    assert.doesNotMatch(html, /aria-label="Buscar en el catálogo"[^>]*>\s*Buscar/, 'el control no lleva texto visible');
+    // Los dos iconos viven en el div de controles, que no lleva clases de visibilidad: está en la
+    // barra también bajo 1024px.
+    const barra = html.slice(html.indexOf('<div class="flex items-center gap-2">')).split('</header>')[0];
+    assert.match(barra, /id="header-search-btn"/, 'en móvil queda el buscador');
+    assert.match(barra, /ui-shell-icon" aria-label="Iniciar sesión"/, 'y el acceso a la cuenta');
+  });
+
+  test('/nosotros/origen/ sale del contenedor de 768px y usa su rail', async () => {
+    const res = await fetch(`${started.baseUrl}/nosotros/origen/`);
+    const html = await res.text();
+    assert.equal(res.status, 200);
+    assert.doesNotMatch(html, /max-width: var\(--container-md\)/, 'la ficha no puede venir encogida');
+    assert.match(html, /grid items-start gap-8 lg:grid-cols-\[minmax\(0,1fr\)_20rem\]/);
+    assert.match(html, /<aside class="min-w-0 space-y-4" aria-label="Sobre esta página institucional">/);
+    // La medida (.ui-lectura) va sobre el renglón y no sobre la columna, así que en este harness, sin
+    // núcleo editorial publicado, no hay cuerpo que la lleve: aquí se comprueba el contenedor y el rail;
+    // el renglón medido se verificó en Chrome real contra el Strapi con contenido publicado.
+  });
+});

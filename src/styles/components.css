@@ -66,6 +66,16 @@
 .ui-nav-link { display: inline-flex; min-height: 2.75rem; align-items: center; padding: 0.5rem 0; color: var(--ids-color-forest); font-size: var(--text-sm); font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; transition: border-color var(--motion-fast); }
 .ui-nav-link:hover { color: var(--ids-color-forest); border-bottom-color: var(--ids-color-soft-green); }
 .ui-nav-link[aria-current="page"] { border-bottom-color: var(--ids-color-forest); }
+/* Controles de icono del chrome del sitio: la barra superior se escanea, no se lee. Buscador y cuenta
+   son iconos sin letrero, del mismo blanco táctil de 44px del botón del menú móvil, y viven en el
+   bloque de controles derechos, que se pinta a cualquier ancho: bajo 1024px el nav desaparece y sin
+   ese sitio fijo el visitante se queda sin buscar ni entrar a su cuenta desde el celular.
+   El trazo es decorativo (Icon.astro); el nombre accesible lo pone cada control.
+   No lleva regla propia de foco: el anillo lo da el :focus-visible global de base.css, que está fuera
+   de capa y por eso gana a todo lo declarado dentro de @layer components (MEDIDO en Chrome: 3px
+   sólido con offset 3px sobre ambos controles). Duplicarlo aquí sería código muerto. */
+.ui-shell-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: transparent; color: var(--ids-color-forest); transition: background var(--motion-fast); }
+.ui-shell-icon:hover { background: var(--ids-color-soft-green); }
 .ui-table-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
 .ui-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .ui-table th, .ui-table td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: top; }
@@ -274,3 +284,10 @@ body[data-focus-mode="1"] [data-aula-focus-hide] { display: none; }
 .prose-sm h2 { font-size: var(--text-xl); }
 .prose-sm h3 { font-size: var(--text-lg); }
 .prose-sm h4 { font-size: var(--text-base); }
+/* Medida de lectura de las fichas de artículo: se limita el renglón, no la columna. En /p/<slug>, la
+   ficha ya aprobada del sitio, la columna llena su track y solo el texto fluido lleva medida; haciendo
+   lo mismo, avisos, listas y divisores llegan hasta el rail en vez de dejar ~241px de hueco suelto.
+   Va después de .prose y fuera de toda capa por una razón concreta: .prose fija su max-width sin capa,
+   así que ninguna utilidad (ni max-w-none) la deshace y, con la especificidad empatada, .ui-lectura
+   solo gana sobre ella si se declara después. 76 caracteres siguen siendo una medida cómoda. */
+.ui-lectura { max-width: 76ch; }

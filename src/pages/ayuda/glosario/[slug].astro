@@ -1,6 +1,7 @@
 ---
 import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
+import DocumentMetaRail from '../../../components/ui/DocumentMetaRail.astro';
 import { findGloBySlug } from '../../../lib/kh13-glosario-data';
 import { resolverLegadoEditorial } from '../../../lib/kh13-legado';
 import { strapiFetch } from '../../../lib/strapi';
@@ -64,10 +65,20 @@ if (sinContenido || error === 'no_encontrado') {
 
 const termino = publicada ? revision.titulo || articulo.titulo : estatico?.termino || 'Término no encontrado';
 const identificador = publicada ? articulo.clave || estatico?.id : estatico?.id || '';
+
+// Ficha del término para el rail. Estaba en letreros bajo el título, compitiendo por la primera línea de
+// lectura de una definición de dos renglones; aquí lo que importa es la definición.
+const metaFilas = [
+  { etiqueta: 'Clave', valor: identificador, mono: true },
+  { etiqueta: 'Fase', valor: !publicada && estatico ? estatico.fase : undefined },
+  { etiqueta: 'Revisión', valor: publicada ? revision.numero : undefined },
+  { etiqueta: 'Publicada', valor: publicada ? String(revision.publicada_at || '').slice(0, 10) : undefined },
+  { etiqueta: 'Huella de la versión', valor: revision?.digest ? etiquetaSello(revision.digest) : undefined, mono: true },
+];
 ---
 
 <PortalLayout title={`${termino} — Glosario`}>
-  <Container size="md" class="px-4 py-8 space-y-8">
+  <Container class="px-4 py-8 space-y-8">
     <nav aria-label="Migas de ruta" class="text-sm text-[var(--color-text-muted)]">
       <a href="/ayuda" class="hover:underline">Ayuda</a>
       <span aria-hidden="true"> → </span>
@@ -76,79 +87,77 @@ const identificador = publicada ? articulo.clave || estatico?.id : estatico?.id 
       <span>{termino}</span>
     </nav>
 
-    <article class="space-y-6">
-      <header>
-        {identificador && (
-          <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
-            {identificador}{!publicada && estatico ? ` · ${estatico.fase}` : ''}
-          </p>
-        )}
-        <h1 class="ui-title">{termino}</h1>
-        {publicada && revision.resumen && (
-          <p class="mt-2 text-[var(--color-text-muted)]">{revision.resumen}</p>
-        )}
-        {publicada && (
-          <div class="mt-3 flex flex-wrap gap-2 text-xs text-[var(--color-text-muted)]">
-            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión {revision.numero}</span>
-            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-              Publicada: {String(revision.publicada_at || '').slice(0, 10)}
-            </span>
-            {revision.digest && (
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-                Huella de la versión: <code class="font-mono">{etiquetaSello(revision.digest)}</code>
-              </span>
-            )}
-          </div>
-        )}
-      </header>
+    {/* El término se sirve en el contenedor de página, como el resto del sitio: era un Container de 768px
+        con renglón de 65ch y ~296px de margen a cada lado. La columna llena su track y solo el renglón
+        lleva medida (.ui-lectura), igual que en /p; el ancho libre lo ocupa el rail con la ficha. */}
+    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <article class="min-w-0 space-y-6">
+        <header>
+          {identificador && (
+            <p class="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+              {identificador}{!publicada && estatico ? ` · ${estatico.fase}` : ''}
+            </p>
+          )}
+          <h1 class="ui-title">{termino}</h1>
+          {publicada && revision.resumen && (
+            <p class="ui-lectura mt-2 text-[var(--color-text-muted)]">{revision.resumen}</p>
+          )}
+        </header>
 
-      <section>
-        <h2 class="ui-section-title mb-2">Definición</h2>
-        {publicada && (
-          <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />
-        )}
+        <section>
+          <h2 class="ui-section-title mb-2">Definición</h2>
+          {publicada && (
+            <div class="ui-lectura prose prose-sm" set:html={renderRichHtmlForAula(revision.cuerpo)} />
+          )}
+          {!publicada && estatico && (
+            <p class="ui-lectura text-[var(--color-text)]">{estatico.definicion}</p>
+          )}
+          {sinContenido && (
+            <p class="text-[var(--color-text-muted)]">
+              Este término no existe en el glosario. Puede que aún no se publique o que se haya retirado.
+            </p>
+          )}
+        </section>
+
         {!publicada && estatico && (
-          <p class="text-[var(--color-text)]">{estatico.definicion}</p>
-        )}
-        {sinContenido && (
-          <p class="text-[var(--color-text-muted)]">
-            Este término no existe en el glosario. Puede que aún no se publique o que se haya retirado.
-          </p>
-        )}
-      </section>
-
-      {!publicada && estatico && (
-        <>
-          <section>
-            <h2 class="ui-card-title mb-2">Fuente y criterio de revisión</h2>
-            <p class="text-sm text-[var(--color-text-muted)]">{estatico.fuente}</p>
-          </section>
-
-          <section>
-            <h2 class="ui-card-title mb-2">Relaciones</h2>
-            <p class="text-sm text-[var(--color-text-muted)]">{estatico.relacion}</p>
-          </section>
-
           <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 text-sm text-[var(--color-warning)]">
             <p class="font-semibold">Término en validación</p>
             <p class="mt-1">
               Este término tiene definición de trabajo. No se publica hasta validar nomenclatura y definición completas.
             </p>
           </div>
-        </>
-      )}
+        )}
 
-      {error === 'integridad_no_verificable' && (
-        <p class="rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-soft,rgba(220,38,38,0.1))] p-4 text-sm text-[var(--color-danger)]">
-          La revisión publicada no pudo verificarse; se muestra la definición del glosario de trabajo.
-        </p>
-      )}
-    </article>
+        {error === 'integridad_no_verificable' && (
+          <p class="rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-soft,rgba(220,38,38,0.1))] p-4 text-sm text-[var(--color-danger)]">
+            La revisión publicada no pudo verificarse; se muestra la definición del glosario de trabajo.
+          </p>
+        )}
 
-    <footer class="border-t border-[var(--color-border)] pt-4">
-      <a href="/ayuda/glosario" class="text-sm text-[var(--color-primary)] hover:underline">
-        ← Volver al Glosario
-      </a>
-    </footer>
+        <footer class="border-t border-[var(--color-border)] pt-4">
+          <a href="/ayuda/glosario" class="text-sm text-[var(--color-primary)] hover:underline">
+            ← Volver al Glosario
+          </a>
+        </footer>
+      </article>
+
+      <aside class="min-w-0 space-y-4" aria-label="Sobre este término">
+        <DocumentMetaRail titulo="Sobre este término" filas={metaFilas} />
+
+        {!publicada && estatico && (
+          <>
+            <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <h2 class="ui-card-title mb-1.5 text-sm">Fuente y criterio de revisión</h2>
+              <p class="text-xs leading-relaxed text-[var(--color-text-muted)]">{estatico.fuente}</p>
+            </section>
+
+            <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <h2 class="ui-card-title mb-1.5 text-sm">Relaciones</h2>
+              <p class="text-xs leading-relaxed text-[var(--color-text-muted)]">{estatico.relacion}</p>
+            </section>
+          </>
+        )}
+      </aside>
+    </div>
   </Container>
 </PortalLayout>

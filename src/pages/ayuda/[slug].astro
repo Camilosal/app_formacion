@@ -1,6 +1,7 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
+import DocumentMetaRail from '../../components/ui/DocumentMetaRail.astro';
 import { strapiFetch } from '../../lib/strapi';
 import { validarSlugEditorial, canonicalUrl } from '../../lib/kh13-editorial-taxonomia.mjs';
 import { renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
@@ -93,10 +94,24 @@ const relacionados = fuentes
     else if (fam === 'glosario' && famSlug) href = `/ayuda/glosario/${famSlug}`;
     return { titulo: f.titulo || f.clave || 'Referencia', href, clave: f.clave || '' };
   });
+
+// Ficha del artículo para el rail: audiencia, revisión, publicación y sello. Estaban en letreros sobre el
+// cuerpo, compitiendo con el título por la primera línea de lectura.
+const metaFilas = [
+  { etiqueta: 'Para', valor: audiencia },
+  { etiqueta: 'Revisión', valor: revision ? `#${revision.numero}` : undefined },
+  {
+    etiqueta: 'Publicada',
+    valor: revision?.publicada_at
+      ? new Date(revision.publicada_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })
+      : undefined,
+  },
+  { etiqueta: 'Huella de la versión', valor: revision?.digest ? etiquetaSello(revision.digest) : undefined, mono: true },
+];
 ---
 
 <PortalLayout title={articulo ? articulo.titulo : 'Ayuda'}>
-  <Container size="md" class="px-4 py-8 space-y-8">
+  <Container class="px-4 py-8 space-y-8">
     {error && (
       <div class="rounded-lg border border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-6 text-center">
         <p class="font-semibold text-[var(--color-warning)]">
@@ -117,118 +132,114 @@ const relacionados = fuentes
       </div>
     )}
 
+    {/* El procedimiento se sirve en el contenedor de página: era un Container de 768px con renglón de
+        65ch y ~296px de margen a cada lado, mientras el resto del sitio usa los 1360px. La columna llena
+        su track y solo el renglón lleva medida (.ui-lectura), igual que en /p; el rail derecho se queda
+        con la ficha del artículo, los enlaces y el canal de escalamiento: consulta, no procedimiento. */}
     {articulo && revision && (
-      <article class="space-y-8">
-        <header>
-          {categoria && (
-            <a href={`/ayuda#${encodeURIComponent(categoria.toLowerCase())}`} class="mb-2 inline-block text-xs font-medium uppercase tracking-wide text-[var(--color-primary)] hover:underline">
-              {categoria}
-            </a>
-          )}
-          <h1 class="ui-title">{articulo.titulo}</h1>
-          {revision.resumen && (
-            <p class="mt-2 text-lg text-[var(--color-text-muted)]">{revision.resumen}</p>
-          )}
-          <div class="mt-3 flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)]">
-            {audiencia && <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Para: {audiencia}</span>}
-            {revision.numero && <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión #{revision.numero}</span>}
-            {revision.publicada_at && (
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-                Publicada: {new Date(revision.publicada_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })}
-              </span>
+      <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <article class="min-w-0 space-y-8">
+          <header>
+            {categoria && (
+              <a href={`/ayuda#${encodeURIComponent(categoria.toLowerCase())}`} class="mb-2 inline-block text-xs font-medium uppercase tracking-wide text-[var(--color-primary)] hover:underline">
+                {categoria}
+              </a>
             )}
-            {revision.digest && (
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-                Huella de la versión: <code class="font-mono">{etiquetaSello(revision.digest)}</code>
-              </span>
+            <h1 class="ui-title">{articulo.titulo}</h1>
+            {revision.resumen && (
+              <p class="ui-lectura mt-2 text-lg text-[var(--color-text-muted)]">{revision.resumen}</p>
             )}
-          </div>
-        </header>
+          </header>
 
-        {/* KH-13.2.02 — Precondiciones */}
-        {precondiciones.length > 0 && (
-          <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
-            <h2 class="ui-card-title mb-2">Antes de empezar</h2>
-            <ul class="list-inside list-disc space-y-1 text-sm text-[var(--color-text)]">
-              {precondiciones.map((p: string) => <li>{p}</li>)}
-            </ul>
-          </section>
-        )}
+          {/* KH-13.2.02 — Precondiciones */}
+          {precondiciones.length > 0 && (
+            <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
+              <h2 class="ui-card-title mb-2">Antes de empezar</h2>
+              <ul class="list-inside list-disc space-y-1 text-sm text-[var(--color-text)]">
+                {precondiciones.map((p: string) => <li>{p}</li>)}
+              </ul>
+            </section>
+          )}
 
-        {/* Cuerpo principal */}
-        <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />
+          {/* Cuerpo principal */}
+          <div class="ui-lectura prose prose-sm" set:html={renderRichHtmlForAula(revision.cuerpo)} />
 
-        {/* KH-13.2.02 — Pasos del procedimiento */}
-        {pasos.length > 0 && (
-          <section>
-            <h2 class="ui-section-title mb-4">Pasos</h2>
-            <ol class="space-y-3">
-              {pasos.map((paso: any, i: number) => (
-                <li class="flex gap-3">
-                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-bold text-white">
-                    {i + 1}
-                  </span>
-                  <div class="text-sm text-[var(--color-text)]">
-                    <p class="font-medium">{paso.titulo || paso.descripcion || ''}</p>
-                    {paso.descripcion && paso.titulo && <p class="mt-1 text-[var(--color-text-muted)]">{paso.descripcion}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {/* KH-13.2.04 — Artículos y políticas relacionados */}
-        {relacionados.length > 0 && (
-          <section>
-            <h2 class="ui-section-title mb-4">Ver también</h2>
-            <ul class="space-y-2">
-              {relacionados.map((rel: any) => (
-                <li>
-                  {rel.href ? (
-                    <a href={rel.href} class="text-sm text-[var(--color-primary)] hover:underline">
-                      {rel.titulo}
-                      {rel.clave && <span class="ml-1 text-xs text-[var(--color-text-muted)]">({rel.clave})</span>}
-                    </a>
-                  ) : (
-                    <span class="text-sm text-[var(--color-text-muted)]">
-                      {rel.titulo}
-                      {rel.clave && <span class="ml-1 text-xs">({rel.clave})</span>}
+          {/* KH-13.2.02 — Pasos del procedimiento */}
+          {pasos.length > 0 && (
+            <section>
+              <h2 class="ui-section-title mb-4">Pasos</h2>
+              <ol class="space-y-3">
+                {pasos.map((paso: any, i: number) => (
+                  <li class="flex gap-3">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-bold text-white">
+                      {i + 1}
                     </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                    <div class="text-sm text-[var(--color-text)]">
+                      <p class="font-medium">{paso.titulo || paso.descripcion || ''}</p>
+                      {paso.descripcion && paso.titulo && <p class="mt-1 text-[var(--color-text-muted)]">{paso.descripcion}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
-        {/* KH-13.2.02 — Escalamiento */}
-        {escalamiento && (
-          <section class="rounded-lg border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-4">
-            <h2 class="ui-card-title mb-1 text-[var(--color-primary)]">¿Necesitas más ayuda?</h2>
-            {typeof escalamiento === 'string' ? (
-              <p class="text-sm text-[var(--color-text)]">{escalamiento}</p>
-            ) : (
-              <div class="text-sm text-[var(--color-text)]">
-                {escalamiento.canal && <p><strong>Canal:</strong> {escalamiento.canal}</p>}
-                {escalamiento.contacto && <p><strong>Contacto:</strong> {escalamiento.contacto}</p>}
-                {escalamiento.descripcion && <p class="mt-1">{escalamiento.descripcion}</p>}
-              </div>
-            )}
-          </section>
-        )}
+          <footer class="border-t border-[var(--color-border)] pt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <a href="/ayuda" class="text-sm text-[var(--color-primary)] hover:underline">
+                ← Volver al Centro de Ayuda
+              </a>
+              {canonical && (
+                <span class="text-xs text-[var(--color-text-muted)]">{canonical}</span>
+              )}
+            </div>
+          </footer>
+        </article>
 
-        <footer class="border-t border-[var(--color-border)] pt-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <a href="/ayuda" class="text-sm text-[var(--color-primary)] hover:underline">
-              ← Volver al Centro de Ayuda
-            </a>
-            {canonical && (
-              <span class="text-xs text-[var(--color-text-muted)]">{canonical}</span>
-            )}
-          </div>
-        </footer>
-      </article>
+        <aside class="min-w-0 space-y-4" aria-label="Sobre este artículo y ayuda relacionada">
+          <DocumentMetaRail titulo="Sobre este artículo" filas={metaFilas} />
+
+          {/* KH-13.2.04 — Artículos y políticas relacionados */}
+          {relacionados.length > 0 && (
+            <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <h2 class="ui-card-title mb-2 text-sm">Ver también</h2>
+              <ul class="space-y-1.5 text-sm">
+                {relacionados.map((rel: any) => (
+                  <li>
+                    {rel.href ? (
+                      <a href={rel.href} class="text-[var(--color-primary)] hover:underline">
+                        {rel.titulo}
+                        {rel.clave && <span class="ml-1 text-xs text-[var(--color-text-muted)]">({rel.clave})</span>}
+                      </a>
+                    ) : (
+                      <span class="text-[var(--color-text-muted)]">
+                        {rel.titulo}
+                        {rel.clave && <span class="ml-1 text-xs">({rel.clave})</span>}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* KH-13.2.02 — Escalamiento */}
+          {escalamiento && (
+            <section class="rounded-lg border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-4">
+              <h2 class="ui-card-title mb-1 text-sm text-[var(--color-primary)]">¿Necesitas más ayuda?</h2>
+              {typeof escalamiento === 'string' ? (
+                <p class="text-sm text-[var(--color-text)]">{escalamiento}</p>
+              ) : (
+                <div class="text-sm text-[var(--color-text)]">
+                  {escalamiento.canal && <p><strong>Canal:</strong> {escalamiento.canal}</p>}
+                  {escalamiento.contacto && <p><strong>Contacto:</strong> {escalamiento.contacto}</p>}
+                  {escalamiento.descripcion && <p class="mt-1">{escalamiento.descripcion}</p>}
+                </div>
+              )}
+            </section>
+          )}
+        </aside>
+      </div>
     )}
   </Container>
 </PortalLayout>

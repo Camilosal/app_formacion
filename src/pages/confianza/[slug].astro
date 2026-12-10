@@ -1,6 +1,7 @@
 ---
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
+import DocumentMetaRail from '../../components/ui/DocumentMetaRail.astro';
 import { findPolitica, findPoliticaBySlug, politicaPorSlugJubilado } from '../../lib/kh13-politicas-framework';
 import { resolverLegadoEditorial } from '../../lib/kh13-legado';
 import { strapiFetch } from '../../lib/strapi';
@@ -85,85 +86,77 @@ const titulo = publicada ? revision.titulo || articulo.titulo : politica?.titulo
 const parrafos = !publicada && politica ? String(politica.contenido).split('\n\n') : [];
 const trazabilidad = politica?.trazabilidadMCN ?? [];
 const conceptos = politica?.conceptosPol ?? [];
+// Clave, revisión, sello y responsable: ficha del documento. Van en el rail lateral, no en una fila de
+// letreros sobre el título: el lector ve primero la política y la trazabilidad sigue a mano.
+const metaFilas = [
+  { etiqueta: 'Clave', valor: politica?.id, mono: true },
+  { etiqueta: publicada ? 'Revisión' : 'Versión', valor: publicada ? revision.numero : politica ? `v${politica.version}` : undefined },
+  { etiqueta: 'Publicada', valor: publicada ? String(revision.publicada_at || revision.createdAt || '').slice(0, 10) : undefined },
+  { etiqueta: 'Autorizada', valor: publicada ? undefined : politica?.autorizadaEn },
+  { etiqueta: 'Responsable', valor: politica?.responsablePropuesto },
+  { etiqueta: 'Sello de integridad', valor: publicada ? revision?.digest : undefined, mono: true },
+];
 ---
 
 <PortalLayout title={titulo}>
-  <Container size="md" class="px-4 py-8">
+  <Container class="px-4 py-8">
     <a href="/confianza" class="text-sm text-[var(--color-primary)] hover:underline">
       ← Centro de Confianza
     </a>
 
-    <article class="mt-4">
-      <header class="mb-6">
-        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-          {politica?.id && (
-            <span class="font-mono rounded bg-[var(--color-surface-muted)] px-2 py-1">{politica.id}</span>
-          )}
-          {publicada && (
-            <>
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Revisión {revision.numero}</span>
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">
-                Publicada: {String(revision.publicada_at || revision.createdAt || '').slice(0, 10)}
-              </span>
-            </>
-          )}
-          {!publicada && politica && (
-            <>
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">v{politica.version}</span>
-              <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Autorizada: {politica.autorizadaEn}</span>
-            </>
-          )}
-          {politica?.responsablePropuesto && (
-            <span class="rounded bg-[var(--color-surface-muted)] px-2 py-1">Responsable: {politica.responsablePropuesto}</span>
-          )}
-        </div>
-        <h1 class="ui-title mt-3">{titulo}</h1>
-        {politica?.alcance && <p class="mt-2 text-lg text-[var(--color-text-muted)]">{politica.alcance}</p>}
-        <p class="mt-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 text-sm text-[var(--color-text-muted)]">
-          {clasificacionTexto(politica?.clasificacion)}
-        </p>
-        {publicada && revision.digest && (
-          <p class="mt-3 text-xs text-[var(--color-text-muted)]">
-            Sello de integridad: <code class="font-mono break-all">{revision.digest}</code>
+    {/* Misma razón que en /nosotros y /ayuda: la política era de las únicas páginas del sitio con un
+        contenedor de 768px dentro de un shell de 1360px, con el texto 65ch y ~296px de margen a cada
+        lado. La columna llena su track y solo el renglón se limita con .ui-lectura, igual que en /p. */}
+    <div class="mt-4 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <article class="min-w-0">
+        <header class="mb-6">
+          <h1 class="ui-title">{titulo}</h1>
+          {politica?.alcance && <p class="ui-lectura mt-2 text-lg text-[var(--color-text-muted)]">{politica.alcance}</p>}
+          <p class="mt-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3 text-sm text-[var(--color-text-muted)]">
+            {clasificacionTexto(politica?.clasificacion)}
           </p>
-        )}
+          {!publicada && (
+            <p class="mt-3 text-xs text-[var(--color-warning)]">
+              Esta política aún no está publicada en el núcleo editorial: se muestra el texto autorizado
+              en el catálogo de KH-13.4.
+            </p>
+          )}
+          {error === 'integridad_no_verificable' && (
+            <p class="mt-3 text-xs text-[var(--color-danger)]">
+              El sello de la revisión publicada no se pudo verificar; no se muestra el contenido.
+            </p>
+          )}
+        </header>
+
+        {publicada && !error && <div class="ui-lectura prose prose-sm" set:html={renderRichHtmlForAula(revision.cuerpo)} />}
         {!publicada && (
-          <p class="mt-3 text-xs text-[var(--color-warning)]">
-            Esta política aún no está publicada en el núcleo editorial: se muestra el texto autorizado
-            en el catálogo de KH-13.4.
-          </p>
-        )}
-        {error === 'integridad_no_verificable' && (
-          <p class="mt-3 text-xs text-[var(--color-danger)]">
-            El sello de la revisión publicada no se pudo verificar; no se muestra el contenido.
-          </p>
-        )}
-      </header>
-
-      {publicada && !error && <div class="prose prose-sm max-w-none" set:html={renderRichHtmlForAula(revision.cuerpo)} />}
-      {!publicada && (
-        <div class="prose prose-sm max-w-none">
-          {parrafos.map((parrafo) => <p>{parrafo.trim()}</p>)}
-        </div>
-      )}
-
-      <footer class="mt-8 border-t border-[var(--color-border)] pt-4 space-y-3">
-        {trazabilidad.length > 0 && (
-          <div class="text-xs text-[var(--color-text-muted)]">
-            <span class="font-semibold">Trazabilidad MCN:</span>
-            <span class="ml-1">{trazabilidad.join(', ')}</span>
+          <div class="ui-lectura prose prose-sm">
+            {parrafos.map((parrafo) => <p>{parrafo.trim()}</p>)}
           </div>
+        )}
+
+        <footer class="mt-8 border-t border-[var(--color-border)] pt-4">
+          <a href="/confianza" class="inline-block text-sm text-[var(--color-primary)] hover:underline">
+            ← Volver al Centro de Confianza
+          </a>
+        </footer>
+      </article>
+
+      <aside class="min-w-0 space-y-4" aria-label="Sobre esta política">
+        <DocumentMetaRail titulo="Sobre esta política" filas={metaFilas} />
+        {trazabilidad.length > 0 && (
+          <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+            <h2 class="ui-card-title mb-1.5 text-sm">Trazabilidad MCN</h2>
+            <p class="text-xs leading-relaxed text-[var(--color-text-muted)]">{trazabilidad.join(', ')}</p>
+          </section>
         )}
         {conceptos.length > 0 && (
-          <div class="text-xs text-[var(--color-text-muted)]">
-            <span class="font-semibold">Conceptos:</span>
-            <span class="ml-1">{conceptos.join(', ')}</span>
-          </div>
+          <section class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+            <h2 class="ui-card-title mb-1.5 text-sm">Conceptos</h2>
+            <p class="text-xs leading-relaxed text-[var(--color-text-muted)]">{conceptos.join(', ')}</p>
+          </section>
         )}
-        <a href="/confianza" class="inline-block text-sm text-[var(--color-primary)] hover:underline">
-          ← Volver al Centro de Confianza
-        </a>
-      </footer>
-    </article>
+      </aside>
+    </div>
   </Container>
 </PortalLayout>
