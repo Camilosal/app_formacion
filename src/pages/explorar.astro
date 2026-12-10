@@ -193,7 +193,7 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
     <div class="p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold flex items-center gap-2"><Icon name="brujula" class="h-5 w-5 shrink-0 text-[var(--ids-color-forest)]" />Cómo explorar los contenidos</h2>
-        <button type="button" class="modal-close h-11 w-11 rounded-lg border border-[var(--color-border)] cursor-pointer" aria-label="Cerrar">✕</button>
+        <button type="button" class="ui-icon-control modal-close h-11 w-11 rounded-lg cursor-pointer" aria-label="Cerrar">✕</button>
       </div>
       <div class="space-y-4 text-sm leading-relaxed">
         <p>La plataforma te ofrece tres formas de encontrar lo que necesitas:</p>
@@ -230,7 +230,7 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
     <div class="p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold flex items-center gap-2"><Icon name="biblioteca" class="h-5 w-5 shrink-0 text-[var(--ids-color-forest)]" />Tipos de contenido</h2>
-        <button type="button" class="modal-close h-11 w-11 rounded-lg border border-[var(--color-border)] cursor-pointer" aria-label="Cerrar">✕</button>
+        <button type="button" class="ui-icon-control modal-close h-11 w-11 rounded-lg cursor-pointer" aria-label="Cerrar">✕</button>
       </div>
       <div class="space-y-3 text-sm">
         <p class="leading-relaxed">En la plataforma encontrarás diversos formatos de contenido, cada uno diseñado para un propósito específico:</p>
@@ -306,7 +306,7 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
 
   <!-- Mobile filter dialog -->
   <dialog id="catalog-filter-dialog" class="fixed inset-y-0 left-auto right-0 m-0 h-full w-[min(22rem,92vw)] max-w-none overflow-y-auto border-0 bg-[var(--color-surface-raised)] p-5 text-[var(--color-text)] shadow-xl backdrop:bg-[#262c29]/50" aria-label="Filtros del catálogo">
-    <div class="mb-5 flex items-center justify-between"><h2 class="flex items-center gap-2 text-lg font-semibold"><Icon name="filtro" class="h-5 w-5 shrink-0" />Filtrar catálogo</h2><button id="catalog-filter-close" type="button" aria-label="Cerrar filtros" class="h-11 w-11 rounded-lg border border-[var(--color-border)]">✕</button></div>
+    <div class="mb-5 flex items-center justify-between"><h2 class="flex items-center gap-2 text-lg font-semibold"><Icon name="filtro" class="h-5 w-5 shrink-0" />Filtrar catálogo</h2><button id="catalog-filter-close" type="button" aria-label="Cerrar filtros" class="ui-icon-control h-11 w-11 rounded-lg">✕</button></div>
     <CatalogFilterForm idPrefix="mobile" {...filterProps} />
   </dialog>
   <script is:inline>

@@ -39,7 +39,7 @@ const canOpenEnrollDialog = (recurso.adquirible && !hasAccess) || (hasAccess && 
     <div class="p-5 sm:p-7">
       <div class="flex items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div><p class="ui-eyebrow">{recurso.categoria?.nombreCorto}</p><h2 id="enroll-modal-title" class="mt-2 text-xl font-bold">{recurso.titulo}</h2><p class="mt-1 text-sm font-semibold text-[var(--color-text-muted)]">{price}</p></div>
-        <button id="close-enroll-modal" type="button" aria-label="Cerrar ventana" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)]">✕</button>
+        <button id="close-enroll-modal" type="button" aria-label="Cerrar ventana" class="ui-icon-control inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)]">✕</button>
       </div>
 
       {!isFreeOffer ? (

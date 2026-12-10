@@ -158,7 +158,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
       <dialog id={`modal-ruta-${i}`} class="fixed inset-0 m-auto max-h-[92vh] w-[80vw] overflow-y-auto rounded-lg border-0 bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-xl backdrop:bg-[#262c29]/50 md:w-[33.333vw] md:min-w-[22rem] md:max-w-[30rem]" aria-label={r.titulo}>
         <div class="relative aspect-[4/3] w-full overflow-hidden bg-[var(--ids-color-soft-green)]">
           <img src={r.imagen} alt="" class="absolute inset-0 h-full w-full object-cover" width="900" height="675" loading="lazy" decoding="async" />
-          <button type="button" class="modal-close absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)]/90 backdrop-blur cursor-pointer" aria-label="Cerrar">✕</button>
+          <button type="button" class="ui-icon-control modal-close absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-surface-raised)]/90 backdrop-blur cursor-pointer" aria-label="Cerrar">✕</button>
         </div>
         <div class="p-5">
           <h2 class="text-lg font-semibold leading-tight">{r.titulo}</h2>
@@ -210,7 +210,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
               <h2 class="text-lg font-semibold leading-tight">{cat.nombreCorto}</h2>
               <p class="text-xs text-[var(--ids-color-muted)] mt-0.5">{cat.nombre}</p>
             </div>
-            <button type="button" class="modal-close h-9 w-9 shrink-0 rounded-lg border border-[var(--color-border)] cursor-pointer" aria-label="Cerrar">✕</button>
+            <button type="button" class="ui-icon-control modal-close h-9 w-9 shrink-0 rounded-lg cursor-pointer" aria-label="Cerrar">✕</button>
           </div>
           <p class="text-sm leading-relaxed mb-5">{cat.descripcion}</p>
           <a href={`/explorar?categoria=${cat.slug}`} class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] w-full text-center justify-center">Explorar {cat.nombreCorto} →</a>
@@ -361,7 +361,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
             <h2 class="text-lg font-semibold leading-tight">{m.nombre}</h2>
             <p class="text-xs text-[var(--ids-color-muted)] mt-0.5">{m.desc}</p>
           </div>
-          <button type="button" class="modal-close h-9 w-9 shrink-0 rounded-lg border border-[var(--color-border)] cursor-pointer" aria-label="Cerrar">✕</button>
+          <button type="button" class="ui-icon-control modal-close h-9 w-9 shrink-0 rounded-lg cursor-pointer" aria-label="Cerrar">✕</button>
         </div>
         <p class="text-sm leading-relaxed mb-5">{m.detalle}</p>
         <a href={m.cta} class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] w-full text-center justify-center">{m.ctaLabel} →</a>
@@ -380,7 +380,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
           <h2 class="text-lg font-semibold">Documentar para aprender</h2>
           <p class="text-sm text-[var(--ids-color-muted)]">El registro como parte del proceso.</p>
         </div>
-        <button type="button" class="modal-close h-9 w-9 shrink-0 rounded-lg border border-[var(--color-border)] cursor-pointer" aria-label="Cerrar">✕</button>
+        <button type="button" class="ui-icon-control modal-close h-9 w-9 shrink-0 rounded-lg cursor-pointer" aria-label="Cerrar">✕</button>
       </div>
       <div class="space-y-3 text-sm leading-relaxed mb-5">
         <p>En Iwagé, documentar no es un trámite final: es parte de aprender. Cada observación, registro o evidencia que conservas se convierte en conocimiento reutilizable para ti y para otros.</p>
