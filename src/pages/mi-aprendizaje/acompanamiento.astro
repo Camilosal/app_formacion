@@ -13,10 +13,11 @@ import { loadBeneficiaryPersistentSessions } from '../../lib/kh11-sessions-proje
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { strapiFetch } from '../../lib/strapi';
 
+// Sin sesión portal el visitante se queda en formacion: /auth/login resuelve el SSO contra Mi
+// Cuenta y devuelve a esta misma ruta via ?volver, en lugar de soltarlo en reservas sin retorno.
 const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
-const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
 if (!session) {
-  return Astro.redirect(`${reservasPublicUrl}/mi-cuenta/login?volver=${encodeURIComponent('/mi-aprendizaje/acompanamiento')}`);
+  return Astro.redirect(`/auth/login?volver=${encodeURIComponent('/mi-aprendizaje/acompanamiento')}`);
 }
 
 const subjectKey = (session.subjectKey || '').trim();

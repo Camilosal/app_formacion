@@ -17,7 +17,8 @@ import { entryPath, startIsolatedFormacionServer } from './helpers/e2e-isolated-
  *
  * Dos planos de verificación:
  *  - Modelo de navegación y guardas (sin servidor): qué destino se ofrece y a dónde se manda al
- *    visitante sin sesión.
+ *    visitante sin sesión. Aplica a las cinco rutas privadas del portal, incluidas licencias y
+ *    acompañamiento, unificadas después para no dejar dos guardas con criterio distinto.
  *  - SSR compilado (harness aislado con Strapi en memoria): el 302 real y su `location`, y que
  *    /portafolio publique de hecho una entrega elegible.
  */
@@ -59,22 +60,41 @@ test('la vitrina pública sigue enlazada desde el pie del shell público', () =>
   assert.match(shell, /href="\/portafolio"/, 'el shell debe enlazar la vitrina pública');
 });
 
-test('las páginas privadas devuelven al visitante al login de formacion con ruta de retorno', () => {
-  for (const rel of [
-    'src/pages/mi-aprendizaje/proyectos.astro',
-    'src/pages/mi-aprendizaje/index.astro',
-    'src/pages/mi-aprendizaje/agenda.astro',
-  ]) {
+// Las cinco páginas privadas del portal comparten la misma guarda: sin sesión se queda dentro de
+// formacion y el ?volver apunta a su propia ruta (copiar y pegar mal mandaría al login equivocado).
+const GUARDAS = [
+  ['src/pages/mi-aprendizaje/proyectos.astro', '/mi-aprendizaje/proyectos'],
+  ['src/pages/mi-aprendizaje/index.astro', '/mi-aprendizaje'],
+  ['src/pages/mi-aprendizaje/agenda.astro', '/mi-aprendizaje/agenda'],
+  ['src/pages/mi-aprendizaje/licencias.astro', '/mi-aprendizaje/licencias'],
+  ['src/pages/mi-aprendizaje/acompanamiento.astro', '/mi-aprendizaje/acompanamiento'],
+];
+
+test('las páginas privadas devuelven al visitante al login de formacion con su propia ruta de retorno', () => {
+  for (const [rel, ruta] of GUARDAS) {
     const page = read(rel);
     assert.doesNotMatch(
       page,
       /Astro\.redirect\(portalAprendizajeUrl\)/,
       `${rel} no puede expulsar al visitante a reservas sin retorno`,
     );
-    assert.match(
-      page,
-      /Astro\.redirect\(`\/auth\/login\?volver=/,
-      `${rel} debe mandar al visitante al login propio con ?volver=`,
+    assert.ok(
+      !page.includes('Astro.redirect(`${reservasPublicUrl}'),
+      `${rel} no puede redirigir a un destino de reservas`,
+    );
+    assert.ok(
+      page.includes(`Astro.redirect(\`/auth/login?volver=\${encodeURIComponent('${ruta}')}\`)`),
+      `${rel} debe mandar al visitante al login propio con ?volver=${ruta}`,
+    );
+  }
+});
+
+test('unificar la guarda deja sin uso la constante de reservas en las dos páginas restantes', () => {
+  for (const rel of ['src/pages/mi-aprendizaje/licencias.astro', 'src/pages/mi-aprendizaje/acompanamiento.astro']) {
+    assert.doesNotMatch(
+      read(rel),
+      /RESERVAS_PUBLIC_URL|reservasPublicUrl/,
+      `${rel} ya no depende de reservas: la constante quedaría muerta`,
     );
   }
 });
@@ -114,6 +134,8 @@ describe('SSR: redirecciones de acceso y vitrina pública', {
     ['/mi-aprendizaje/proyectos', '%2Fmi-aprendizaje%2Fproyectos'],
     ['/mi-aprendizaje', '%2Fmi-aprendizaje'],
     ['/mi-aprendizaje/agenda', '%2Fmi-aprendizaje%2Fagenda'],
+    ['/mi-aprendizaje/licencias', '%2Fmi-aprendizaje%2Flicencias'],
+    ['/mi-aprendizaje/acompanamiento', '%2Fmi-aprendizaje%2Facompanamiento'],
   ];
 
   for (const [ruta, volver] of casos) {
@@ -128,6 +150,34 @@ describe('SSR: redirecciones de acceso y vitrina pública', {
       assert.ok(!location.includes('reservas.iwage.co'), 'el visitante no puede salir del producto');
     });
   }
+
+  // La guarda solo cumple su promesa si /auth/login hilvana el ?volver hasta el puente SSO: sin
+  // eso el visitante inicia sesión en reservas y aterriza en Mi Cuenta, no en la ruta que buscaba.
+  // /mi-aprendizaje es la excepción conocida: es el destino por defecto del login, así que su
+  // retorno va directo a Mi Cuenta y no necesita el puente.
+  for (const [ruta, volver] of casos.filter(([caso]) => caso !== '/mi-aprendizaje')) {
+    test(`${ruta} conserva el retorno hasta el puente SSO del login de formacion`, async () => {
+      const guard = await fetch(`${started.baseUrl}${ruta}`, { redirect: 'manual' });
+      const res = await fetch(`${started.baseUrl}${guard.headers.get('location') || ''}`);
+      const html = await res.text();
+      assert.equal(res.status, 200);
+      assert.ok(
+        html.includes(`sso-formacion%3Fredirect%3D${encodeURIComponent(volver)}`),
+        'el enlace de entrada debe devolver al visitante a su ruta tras el SSO',
+      );
+    });
+  }
+
+  test('/mi-aprendizaje no pasa por el puente porque ya es el destino por defecto del login', async () => {
+    const res = await fetch(`${started.baseUrl}/auth/login?volver=%2Fmi-aprendizaje`);
+    const html = await res.text();
+    assert.equal(res.status, 200);
+    assert.ok(
+      html.includes('volver=%2Fmi-cuenta%2Faprendizaje'),
+      'sin una ruta distinta que restituir el login debe aterrizar en Mi Cuenta',
+    );
+    assert.doesNotMatch(html, /sso-formacion/, 'no puede prometer un retorno que no hace falta');
+  });
 
   test('/portafolio publica una entrega elegible y calla la que no lo es', async () => {
     started.store['entregas-practicas'] = [
