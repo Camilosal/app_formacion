@@ -129,6 +129,10 @@
   --container-xl: 76rem;
   --container-page: 85rem; /* 1360px — wider per prototype */
 
+  /* Desplazamiento de lo que queda fijo justo debajo del chrome del portal. Vive en un token porque
+   sigue el alto del header (min-h-[68px] + borde + aire) y el modo embebido lo deja sin header. */
+  --shell-sticky-offset: 5.25rem;
+
   /* Radius */
   --radius-sm: 0.5rem;
   --radius-md: 0.5rem;

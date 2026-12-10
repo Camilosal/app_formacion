@@ -321,8 +321,12 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
             clinica={clinica}
           />
         </div>
-        <aside class="min-w-0 space-y-4" aria-label="Acceso y recursos del recurso">
-          <ResourceAccessPanel recurso={recurso} activeGrantEntry={activeGrantEntry} matricula={matricula} appPublicUrl={appPublicUrl} />
+        <aside class="min-w-0 space-y-4 lg:self-stretch" aria-label="Acceso y recursos del recurso">
+          {/* El importe y su llamada a la accion no deben perderse mientras se lee la ficha: este bloque
+              queda fijo y la tarjeta de acciones sigue fluyendo por detras. */}
+          <div class="ui-ficha-access-sticky">
+            <ResourceAccessPanel recurso={recurso} activeGrantEntry={activeGrantEntry} matricula={matricula} appPublicUrl={appPublicUrl} />
+          </div>
           {/* Las tres acciones sobre el recurso (guardar, compartir, versión) caben en una sola tarjeta
               compacta: cada panel aporta su fila con `compact` y conserva sus propios ganchos. */}
           <div class="ui-card ui-card--resource" aria-label="Acciones sobre el recurso">

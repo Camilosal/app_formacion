@@ -220,6 +220,35 @@ test('la barra lateral queda en dos bloques: acceso y acciones', () => {
   );
 });
 
+test('el bloque del precio queda fijo y la tarjeta de acciones sigue fluyendo', () => {
+  const aside = ficha.slice(ficha.indexOf('<aside'), ficha.indexOf('</aside>') + 8);
+  assert.match(
+    ficha,
+    /<aside class="[^"]*lg:self-stretch/,
+    'la columna debe estirarse a lo alto de la fila; sin eso lo fijo se despega al terminar la columna',
+  );
+  assert.match(aside, /class="ui-ficha-access-sticky">\s*<ResourceAccessPanel/, 'el panel de acceso es el bloque fijo');
+  assert.ok(
+    aside.indexOf('ui-ficha-access-sticky') < aside.indexOf('aria-label="Acciones sobre el recurso"'),
+    'las acciones quedan fuera del bloque fijo',
+  );
+  assert.match(
+    css,
+    /@media \(min-width: 64rem\) \{\s*\.ui-ficha-access-sticky \{ position: sticky; top: var\(--shell-sticky-offset\); z-index: 10; \}/,
+    'solo se fija a partir de las dos columnas, y por encima de lo que pasa detras',
+  );
+  assert.match(
+    css,
+    /body\[data-embed="1"\] \{ --shell-sticky-offset: 1rem; \}/,
+    'en modo embebido no hay header que esquivar',
+  );
+  assert.match(
+    leer('../src/styles/tokens.css'),
+    /--shell-sticky-offset: 5\.25rem/,
+    'el desplazamiento es un token del chrome, no un literal suelto en la pagina',
+  );
+});
+
 test('cada panel compacto cambia de envoltura sin duplicar su contenido', () => {
   for (const [nombre, fuente] of [['favoritos', favoritos], ['compartir', compartir], ['versión', versiones]]) {
     assert.match(fuente, /compact\?: boolean/, `${nombre} declara la variante compacta`);

@@ -86,6 +86,8 @@
 /* Modo embebido ( ?embed=1 ): la página se pide para verse dentro del modal de otra, así que el andamiaje
    del portal no debe pintarse. Fuera de la capa components para que ninguna utilidad lo vuelva a mostrar. */
 body[data-embed="1"] .ui-shell-chrome { display: none; }
+/* Sin header que esquivar, lo fijo de la ficha se pega al borde superior de la ventana emisora. */
+body[data-embed="1"] { --shell-sticky-offset: 1rem; }
 /* Modo enfoque en aula: oculta el encabezado, pie y cabecera hero para estudiar sin distracciones. */
 body[data-focus-mode="1"] .ui-shell-chrome,
 body[data-focus-mode="1"] [data-aula-focus-hide] { display: none; }
@@ -158,6 +160,15 @@ body[data-focus-mode="1"] [data-aula-focus-hide] { display: none; }
 .ui-ficha-tab[aria-selected="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
 .ui-ficha-tab-count { border-radius: 999px; background: rgb(41 76 56 / 0.10); padding: 0.0625rem 0.4rem; font-size: 11px; font-weight: 700; color: var(--color-text-muted); }
 .ui-ficha-tab[aria-selected="true"] .ui-ficha-tab-count { background: rgb(255 255 255 / 0.22); color: var(--color-on-brand); }
+
+/* Barra lateral de la ficha de recurso: el bloque de acceso (precio, modalidad, acción de compra o
+   entrada) queda fijo mientras el lector recorre la ficha, y la tarjeta de acciones sigue fluyendo y
+   pasa por detrás. Solo a partir del punto de quiebre de dos columnas: apilada, fijarla no sirve.
+   Requiere que el <aside> se estire a lo alto de la fila del grid; sin eso, lo fijo se despega en
+   cuanto termina la propia columna. */
+@media (min-width: 64rem) {
+  .ui-ficha-access-sticky { position: sticky; top: var(--shell-sticky-offset); z-index: 10; }
+}
 
 /* Document band */
 .ui-document-band { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.625rem; padding: 0.5rem 0.75rem; margin-top: 0.5rem; background: var(--ids-color-soft-warm); border-radius: 0.375rem; font-size: var(--text-sm); }
