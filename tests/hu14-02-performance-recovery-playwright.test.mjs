@@ -214,8 +214,15 @@ describe(
       // Contenido y estado honesto presentes incluso bajo red lenta: ni pantalla en blanco ni
       // promesa de contenido inexistente. Con KH13_EDITORIAL_PUBLIC_ENABLED apagado (harness),
       // la página debe mostrar el fallback real, no artículos inventados.
-      const h1 = (await page.locator('h1').first().textContent()) || '';
-      assert.match(h1, /Ayuda canónica/, 'el encabezado debe pintarse aun con red lenta');
+      //
+      // El ancla del encabezado estaba desincronizada de la copia publicada: /ayuda tituló
+      // "Ayuda canónica y orientación" en d1f0751 y 95dbdd8 la cambió a "Centro de Ayuda", el mismo patrón
+      // de nombre de superficie que llevan las otras ocho mini-heroes del portal. Lo que este caso
+      // garantiza es que el encabezado se pinta con red lenta, no esa frase, así que se ancla al título
+      // real y se le suma la primitiva tipográfica -- una comprobación más, no una relajación.
+      const encabezado = page.locator('h1').first();
+      assert.match((await encabezado.textContent()) || '', /Centro de Ayuda/, 'el encabezado debe pintarse aún con red lenta');
+      assert.match((await encabezado.getAttribute('class')) || '', /\bui-title\b/, 'y llegar tipografiado con la primitiva del sitio');
       const cuerpo = (await page.textContent('body')) || '';
       assert.match(cuerpo, /Orientación, no sustitución del criterio experto/, 'debe conservarse la nota de confianza');
       assert.match(

@@ -71,7 +71,7 @@ const visibleTarjetas = temaParam
     <header class="ui-mini-hero">
       <div>
         <p class="ui-eyebrow">Iwagé Conocimiento</p>
-        <h1>Conoce Iwagé</h1>
+        <h1 class="ui-title">Conoce Iwagé</h1>
         <p class="ui-lead">{principal.mensaje}</p>
       </div>
       <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
@@ -120,6 +120,7 @@ const visibleTarjetas = temaParam
       </aside>
 
       <div class="ui-reference-body">
+        <h2 class="ui-section-title mb-4">Páginas institucionales</h2>
         {visibleTarjetas.length === 0 ? (
           <div class="ui-notice">
             <p>No encontramos páginas{temaParam ? ` para "${temaParam}"` : ''}. Prueba con otro tema o limpia los filtros.</p>
@@ -144,7 +145,7 @@ const visibleTarjetas = temaParam
 
     <div class="ui-support-band">
       <div>
-        <h3 class="text-base font-semibold mb-1">¿Quieres saber más?</h3>
+        <h3 class="ui-card-title mb-1">¿Quieres saber más?</h3>
         <p>Explora los recursos, la ayuda o los canales de contacto.</p>
       </div>
       <div class="flex flex-wrap gap-2">

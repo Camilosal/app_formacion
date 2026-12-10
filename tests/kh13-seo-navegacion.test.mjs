@@ -165,11 +165,20 @@ describe('KH-13.8 — Navegación, SEO, accesibilidad y privacidad', () => {
     });
 
     it('páginas institucionales usan Container y ui-title', () => {
-      const nosotros = readFileSync(resolve(ROOT, 'src/pages/nosotros.astro'), 'utf8');
+      // 95dbdd8 movió /nosotros de `nosotros.astro` a `nosotros/index.astro` y en el traslado se
+      // perdieron las tres primitivas tipográficas que tenía la versión anterior (verificada con
+      // `git show 95dbdd8^:src/pages/nosotros.astro`). Se apunta al archivo que sirve la ruta: mientras
+      // la lectura apuntara a un archivo borrado, el caso no comprobaba nada del sitio publicado.
+      const nosotros = readFileSync(resolve(ROOT, 'src/pages/nosotros/index.astro'), 'utf8');
       assert.ok(nosotros.includes('Container'), 'Nosotros missing Container');
       assert.ok(nosotros.includes('ui-title'), 'Nosotros missing ui-title');
       assert.ok(nosotros.includes('ui-section-title'), 'Nosotros missing ui-section-title');
       assert.ok(nosotros.includes('ui-card-title'), 'Nosotros missing ui-card-title');
+
+      // La subpágina institucional es la que imprime el artículo: también compone el título de página.
+      const nosotrosHija = readFileSync(resolve(ROOT, 'src/pages/nosotros/[slug].astro'), 'utf8');
+      assert.ok(nosotrosHija.includes('Container'), 'Nosotros subpage missing Container');
+      assert.ok(nosotrosHija.includes('ui-title'), 'Nosotros subpage missing ui-title');
     });
 
     it('páginas de glosario e institucionales tienen breadcrumbs con aria-label', () => {

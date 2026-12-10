@@ -91,7 +91,16 @@ test('la serif se concentra en las primitivas y en el token del portal', () => {
     .map((rel) => relative(ROOT, join(ROOT, rel)));
   assert.deepEqual(offenders, [], 'toda serif debe tomar la familia de var(--font-display): ' + offenders.join(', '));
   const serifRules = [...components.matchAll(/\.([a-z-]+)\s*\{([^}]*)\}/g)].filter((m) => /font-family:\s*var\(--font-display\)/.test(m[2])).map((m) => m[1]);
-  assert.deepEqual(serifRules, ['ui-display', 'ui-editorial', 'ui-section-title'], 'únicas primitivas serif autorizadas (centralizadas, no utilidades sueltas)');
+  // Las tres primitivas serif de nacimiento, más `ui-title` serif sólo dentro del mini-hero. Antes esa
+  // misma tipografía vivía en `.ui-mini-hero h1` (selector de etiqueta) y el barrido no la veía: al pasar
+  // el anclaje a la primitiva, como exigen kh13-seo-navegacion y el propio contrato de h1 sin tallas a
+  // mano, la regla pasa a ser visible para este guard. Se declara aquí en vez de ocultarla.
+  assert.deepEqual(serifRules, ['ui-display', 'ui-editorial', 'ui-section-title', 'ui-title'], 'únicas primitivas serif autorizadas (centralizadas, no utilidades sueltas)');
+  // Y para que la lista no sirva de salvoconducto: la primitiva base no puede volverse serif global.
+  const tituloBase = components.match(/(^|\s)\.ui-title\s*\{([^}]*)\}/);
+  assert.ok(tituloBase, '.ui-title debe definirse en components.css');
+  assert.doesNotMatch(tituloBase[2], /font-family:/, 'la base de .ui-title no fija familia: el h1 de PageHeader sigue en sans');
+  assert.match(components, /\.ui-mini-hero \.ui-title \{[^}]*font-family: var\(--font-display\)/, 'el serif del título de página entra sólo por la superficie del mini-hero');
   const editorial = astroFiles.filter((rel) => /\bui-editorial\b/.test(read(rel)));
   assert.deepEqual(editorial, [join('src', 'pages', 'index.astro')], 'solo el home usa la primitiva editorial');
 });

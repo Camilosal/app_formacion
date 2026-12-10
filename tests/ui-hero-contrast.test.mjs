@@ -98,6 +98,47 @@ test('el CSS del hero asegura fondo sólido, gradiente direccional y respeto de 
   );
 });
 
+// El mini-hero estiliza su título por selector de elemento (`.ui-mini-hero h1`), mientras que
+// `.ui-lead` y `.ui-eyebrow` en la misma superficie ya se enganchan por clase. El acoplamiento a la
+// etiqueta es lo que deja el contrato indecidible: una página que titule sin primitiva (como quedó
+// /nosotros tras 95dbdd8) no puede demostrarse tipografiada, y un <h2> en el mismo header no recibe el
+// tratamiento. Se pasa la superficie a la primitiva de título: la especificidad sube de (0,1,0) a
+// (0,2,0) y gana sobre los valores de .ui-title, así que el render no cambia un píxel.
+const MINI_HERO = [
+  join('src', 'pages', 'explorar.astro'),
+  join('src', 'pages', 'portafolio', 'index.astro'),
+  join('src', 'pages', 'comunidad', 'index.astro'),
+  join('src', 'pages', 'mi-aprendizaje', 'index.astro'),
+  join('src', 'pages', 'rutas', 'index.astro'),
+  join('src', 'pages', 'confianza', 'index.astro'),
+  join('src', 'pages', 'ayuda', 'index.astro'),
+  join('src', 'pages', 'ayuda', 'glosario', 'index.astro'),
+  join('src', 'pages', 'nosotros', 'index.astro'),
+];
+
+test('el título del mini-hero es la primitiva ui-title, no un selector de elemento', () => {
+  assert.doesNotMatch(components, /\.ui-mini-hero h1/, 'sale el acoplamiento por nombre de etiqueta');
+  const regla = components.match(/\.ui-mini-hero \.ui-title \{([^}]*)\}/);
+  assert.ok(regla, 'la superficie debe seguir mandando sobre la primitiva');
+  for (const [propiedad, valor] of [
+    ['font-family', 'var\\(--font-display\\)'],
+    ['font-size', 'clamp\\(1\\.875rem, 3vw, 2\\.75rem\\)'],
+    ['font-weight', '400'],
+    ['line-height', '1\\.06'],
+    ['color', 'var\\(--ids-color-forest\\)'],
+  ]) {
+    assert.match(regla[1], new RegExp(`${propiedad}: ${valor}`), `el título del mini-hero conserva ${propiedad}`);
+  }
+  assert.match(
+    components,
+    /@media \(max-width: 639px\) \{[\s\S]{0,220}\.ui-mini-hero \.ui-title \{ font-size: 1\.625rem; \}/,
+    'y el ajuste móvil sigue enganchado a la misma primitiva',
+  );
+  for (const rel of MINI_HERO) {
+    assert.match(read(rel), /<h1 class="ui-title">/, `${rel}: el título del mini-hero tiene que nombrar la primitiva`);
+  }
+});
+
 test('todas las superficies clave abren con un encabezado de marca coherente', () => {
   const missing = HERO_SURFACES.filter((rel) => !presentaEncabezadoDeMarca(rel));
   assert.deepEqual(missing, [], `superficies sin encabezado de marca: ${missing.join(', ')}`);
