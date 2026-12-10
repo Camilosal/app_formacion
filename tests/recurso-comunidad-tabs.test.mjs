@@ -142,14 +142,14 @@ test('projectResourceRealCases filtra por programa/recurso, protege privacidad y
 
 test('Contratos UI de pestañas Proyectos y Clínica en ficha de recurso /p/[slug]', () => {
   const page = read('src/pages/p/[slug].astro');
-  // HU-03-02 · tras la fusión kh14.2-i1 la interfaz vigente de la ficha es la píldora de main: el
-  // gancho data-ficha-tab y el cablea­miento al panel (aria-controls) se declaran literales en el
-  // fuente de la página, que antes generaba <Tabs> desde la prop `atributo`. El comportamiento de
-  // teclado correspondiente lo audita ui-estados-overlays sobre el script de esta misma página.
-  assert.match(page, /role="tablist"/, 'la ficha declara su grupo de pestañas');
+  // HU-03-02 · la interfaz vigente es la píldora de main, pero la genera <Tabs variante="pildora">:
+  // el gancho data-ficha-tab y el aria-controls salen de `atributo` y de los items declarados aquí, no
+  // de literales de la página. El teclado lo audita ui-estados-overlays sobre la primitiva, única dueña.
+  assert.match(page, /<Tabs\b[\s\S]*?grupo="ficha"/, 'la ficha declara su grupo de pestañas en la primitiva');
+  assert.match(page, /variante="pildora"/, 'la ficha conserva la píldora de la hoja de componentes');
   for (const vista of ['resumen', 'casos', 'clinica']) {
-    assert.match(page, new RegExp(`data-ficha-tab="${vista}"`), `el gancho ${vista} que usan las pruebas E2E permanece`);
-    assert.match(page, new RegExp(`aria-controls="ficha-panel-${vista}"`), `la pestaña ${vista} apunta a su panel: aria-controls resuelve`);
+    assert.match(page, new RegExp(`id: '${vista}'`), `el gancho ${vista} que usan las pruebas E2E permanece`);
+    assert.match(page, new RegExp(`panel: 'ficha-panel-${vista}'`), `la pestaña ${vista} apunta a su panel: aria-controls resuelve`);
   }
   assert.match(page, /<ResourceCommunityTabs/);
 

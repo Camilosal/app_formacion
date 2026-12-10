@@ -7,14 +7,15 @@
 // cambiar de pestaña movía utilidades de Tailwind en vez de leer aria-selected. Aquí el estado vive
 // en el atributo y el CSS lo pinta: el script solo mueve selección, foco y visibilidad.
 //
-// Tras la fusión kh14.2-i1 la ficha de recurso conserva la píldora de main como interfaz: sus tests
-// fijan el marcado (ui-ficha-tab, data-ficha-tab literal) en la propia página, así que el contrato
-// APG se escribe allí sobre esos ganchos y no delega en este componente. La primitiva sirve a la
-// ficha de ruta y sigue siendo la referencia del contrato que audita ui-estados-overlays.
+// Tras la fusión kh14.2-i1 la ficha de recurso conserva la píldora de main como interfaz. La piel no
+// puede ser una segunda implementación: `variante` elige qué clases pinta el CSS y nada más, así que el
+// tab stop errante, las flechas, la guardia de panel y el enlace profundo viven solo aquí. Cuando cada
+// página escribía su propio script, el mismo contrato existía en dos sitios y divergía a la primera
+// modificación (es lo que produjo los seis fallos de la fusión).
 //
-// El panel se busca por aria-controls, que ARIA ya exige, y no por una convención de nombres: las
-// fichas tienen ids y data-atributos que otras pruebas y enlaces usan (panel-mapa, data-ficha-panel),
-// así que la primitiva se adapta a ellos en lugar de renombrarlos.
+// La primitiva no impone ids de panel: los busca por aria-controls, que ARIA ya exige, y no por una
+// convención de nombres: las fichas tienen ids y data-atributos que otras pruebas y enlaces usan
+// (panel-mapa, data-ficha-panel), así que se adapta a ellos en lugar de renombrarlos.
 //
 // Si el panel indicado no existe, la pestaña NO se activa: marcar una vista sin contenido deja una
 // pestaña activa y una pantalla vacía, que es peor que no reaccionar.
@@ -28,10 +29,19 @@ interface Props {
   activo?: string;
   sincroniza?: string;
   atributo?: string;
+  variante?: 'solapa' | 'pildora';
   class?: string;
   [key: string]: any;
 }
-const { grupo, etiqueta, items, activo, sincroniza, atributo, class: className = '', ...attrs } = Astro.props;
+const { grupo, etiqueta, items, activo, sincroniza, atributo, variante = 'solapa', class: className = '', ...attrs } = Astro.props;
+
+// Las dos pieles de la hoja de componentes. `solapa` es la pestaña subrayada del portal; `pildora` es la
+// píldora compacta de la ficha de recurso. El estado activo se lee de aria-selected en las dos.
+const pieles = {
+  solapa: { lista: 'ui-tablist', tab: 'ui-tab', contador: 'ui-tab__contador' },
+  pildora: { lista: 'flex flex-wrap items-center gap-1.5', tab: 'ui-ficha-tab', contador: 'ui-ficha-tab-count' },
+};
+const piel = pieles[variante] || pieles.solapa;
 const seleccionada = items.some((item) => item.id === activo) ? activo : items[0]?.id;
 const idTab = (item: { id: string; tab?: string }) => item.tab || `${grupo}-tab-${item.id}`;
 ---
@@ -40,9 +50,8 @@ const idTab = (item: { id: string; tab?: string }) => item.tab || `${grupo}-tab-
   aria-label={etiqueta}
   data-tabs={grupo}
   data-tabs-sincroniza={sincroniza}
-  class={`ui-tablist ${className}`}
-  {...attrs}
->
+  class={`${piel.lista} ${className}`.trim()}
+  {...attrs}>
   {items.map((item) => (
     <button
       type="button"
@@ -53,10 +62,10 @@ const idTab = (item: { id: string; tab?: string }) => item.tab || `${grupo}-tab-
       aria-selected={item.id === seleccionada ? 'true' : 'false'}
       aria-controls={item.panel}
       tabindex={item.id === seleccionada ? 0 : -1}
-      class="ui-tab"
+      class={piel.tab}
     >
       <span>{item.etiqueta}</span>
-      {item.contador !== undefined && <span class="ui-tab__contador">{item.contador}</span>}
+      {item.contador !== undefined && <span class={piel.contador}>{item.contador}</span>}
     </button>
   ))}
 </div>

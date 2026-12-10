@@ -77,6 +77,7 @@ function auditaTabs(src) {
   if (!/siguiente\.focus\(\)/.test(src)) problemas.push('la flecha mueve la selección pero no el foco');
   if (!/panelDe\(tab\) === null/.test(src)) problemas.push('se activa una pestaña sin panel: pantalla vacía con título elegido');
   if (!/setAttribute\(['"`]tabindex['"`], activo \? ['"`]0['"`] : ['`]-1['"`]\)/.test(src)) problemas.push('el tabindex errante no se mantiene al cambiar');
+  if (!/searchParams\.set\(parametro, clave\)/.test(src) || !/searchParams\.delete\(parametro\)/.test(src)) problemas.push('la URL no sigue a la pestaña: el enlace profundo se pierde');
   return problemas;
 }
 
@@ -157,34 +158,24 @@ function auditaFicha(src, { etiqueta }) {
   return problemas;
 }
 
-// Consumidor con interfaz propia (ficha de recurso). La fusión kh14.2-i1 conservó la píldora de
-// main, cuyo marcado (ui-ficha-tab, data-ficha-tab literal) está fijado por ficha-recurso-acordeon-
-// compacto en el fuente de la página; por eso NO delega en <Tabs>. Para que la decisión de interfaz
-// no cuele una pérdida de B07, este auditor verifica que la página escreba el mismo contrato APG
-// sobre sus propios ganchos: tab stop único mantenido, flechas, Home/End, foco que sigue a la
-// selección, panel buscado por aria-controls con guardia de panel ausente, enlace profundo ?vista=
-// y el gancho literal que leen las pruebas E2E. Son los mismos hilos que auditaTabs exige a la
-// primitiva; cambiar de interfaz no puede regalar teclado ni lectores de pantalla.
-function auditaPildoras(src, { etiqueta }) {
+// Consumidor con piel propia (ficha de recurso). Desde que la ficha delegó en <Tabs>, este auditor NO
+// reescribe el patrón APG: eso lo hace auditaTabs sobre la primitiva, que es la única dueña. Verifica el
+// cableado que hace que la píldora llegue al HTML servido: la piel pedida, el gancho literal que producen
+// `atributo`, el enlace profundo y que los tres paneles sigan llamándose como los referencian
+// ResourceCommunityTabs (aria-labelledby) y las pruebas E2E (data-ficha-tab).
+function auditaFichaPildora(src, { etiqueta }) {
   src = sinComentarios(src);
   const problemas = [];
-  if (!/role="tablist"/.test(src)) problemas.push(`${etiqueta}: no hay tablist`);
-  if (!/role="tab"/.test(src)) problemas.push(`${etiqueta}: no hay tabs`);
-  if (!/setAttribute\(['"`]aria-selected['"`]/.test(src)) problemas.push(`${etiqueta}: la selección no se expone desde aria-selected en el script`);
-  if (!/aria-controls=/.test(src)) problemas.push(`${etiqueta}: la píldora no apunta a su panel`);
-  if (!/tabindex=/.test(src)) problemas.push(`${etiqueta}: el tab stop inicial no se declara: todas las píldoras son tab stop`);
-  if (!/setAttribute\(['"`]tabindex['"`], activo \? ['"`]0['"`] : ['"`]-1['"`]\)/.test(src)) problemas.push(`${etiqueta}: el tabindex errante no se mantiene al cambiar: tab stop roto`);
-  if (!/ArrowRight/.test(src) || !/ArrowLeft/.test(src)) problemas.push(`${etiqueta}: faltan las flechas del patrón de pestañas`);
-  if (!/['"`]Home['"`]/.test(src) || !/['"`]End['"`]/.test(src)) problemas.push(`${etiqueta}: faltan Home/End`);
-  if (!/\.focus\(\)/.test(src)) problemas.push(`${etiqueta}: la flecha mueve la selección pero no el foco`);
-  if (!/panelDe\(tab\) === null/.test(src)) problemas.push(`${etiqueta}: se activa una píldora sin panel: pantalla vacía con título elegido`);
-  if (
-    !/searchParams\.get\(['"`]vista['"`]\)/.test(src) ||
-    !/searchParams\.set\(['"`]vista['"`]/.test(src) ||
-    !/searchParams\.delete\(['"`]vista['"`]\)/.test(src)
-  ) problemas.push(`${etiqueta}: perdió el enlace profundo ?vista=`);
+  if (!/<Tabs\b/.test(src)) problemas.push(`${etiqueta}: no usa la primitiva de pestañas`);
+  if (!/import Tabs from/.test(src)) problemas.push(`${etiqueta}: falta el import`);
+  if (!/variante="pildora"/.test(src)) problemas.push(`${etiqueta}: sin la piel pedida la ficha sale como solapa subrayada`);
   if (/activeClasses|inactiveClasses/.test(src)) problemas.push(`${etiqueta}: conserva listas de clases duplicadas`);
-  if ((src.match(/data-ficha-tab="/g) || []).length < 3) problemas.push(`${etiqueta}: perdió el data-atributo que otras pruebas leen`);
+  if (!/atributo="ficha"/.test(src)) problemas.push(`${etiqueta}: perdió el data-atributo que otras pruebas leen`);
+  if (!/sincroniza="vista"/.test(src)) problemas.push(`${etiqueta}: perdió el enlace profundo ?vista=`);
+  for (const vista of ['resumen', 'casos', 'clinica']) {
+    if (!new RegExp(`id: '${vista}'`).test(src)) problemas.push(`${etiqueta}: la vista ${vista} dejó de existir`);
+    if (!new RegExp(`panel: 'ficha-panel-${vista}'`).test(src)) problemas.push(`${etiqueta}: el panel ${vista} no resuelve por aria-controls`);
+  }
   return problemas;
 }
 
@@ -225,6 +216,7 @@ const casos = [
   ['tabs: sin flechas', () => auditaTabs(T.replace(/if \(evento\.key === 'ArrowRight'[\s\S]*?else return;/, 'return;')), /flechas|Home/],
   ['tabs: todas enfocables con Tab', () => auditaTabs(T.replace('tabindex={item.id === seleccionada ? 0 : -1}', 'tabindex={0}')), /tab stop/],
   ['tabs: activa pestaña sin panel', () => auditaTabs(T.replace('if (!lista || panelDe(tab) === null) return;', 'if (!lista) return;')), /panel/],
+  ['tabs: la URL no sigue a la pestaña', () => auditaTabs(T.replace('if (clave === primera) url.searchParams.delete(parametro);', '').replace('else url.searchParams.set(parametro, clave);', 'else void clave;')), /profundo|URL/],
   ['skeleton: formas visibles para el lector', () => auditaSkeleton(E.replace('aria-hidden="true"', '')), /aria-hidden|contenido/],
   ['skeleton: simula datos', () => auditaSkeleton(E.replace('<span class="ui-skeleton__forma" />', '<span class="ui-skeleton__forma">3 de 14 módulos</span>')), /simula/],
   ['estados: sin vocabulario offline', () => auditaEstados(V.replace("  sin_red: { tone: 'warning', etiqueta: 'Sin conexión' },\n", '')), /sin_red/],
@@ -234,13 +226,12 @@ const casos = [
   ['css: latido sin respetar el movimiento reducido', () => auditaCss(C.replace('@media (prefers-reduced-motion: no-preference) { .ui-skeleton__forma', '.ui-skeleton__forma')), /reduced-motion/],
   ['shell: vuelve el div con trampa propia', () => auditaShell(S.replace('<Dialog id="shell-mobile-menu"', '<div id="shell-mobile-menu" role="dialog" aria-modal="true"')), /aria-modal|role="dialog"/],
   ['shell: bloquea el scroll desde JS', () => auditaShell(S.replace('</Dialog>', '<scr' + 'ipt>window.addEventListener("scroll", () => { document.body.style.overflow = "hidden"; });</scr' + 'ipt></Dialog>')), /overflow/],
-  ['ficha: la selección vuelve a las clases', () => auditaPildoras(F.replace("btn.setAttribute('aria-selected', activo ? 'true' : 'false');", "btn.classList.toggle('activa', activo);"), { etiqueta: '/p/[slug]' }), /aria-selected/],
-  ['ficha: todas enfocables con Tab', () => auditaPildoras(F.replace("btn.setAttribute('tabindex', activo ? '0' : '-1');", ''), { etiqueta: '/p/[slug]' }), /tab stop/],
-  ['ficha: sin flechas', () => auditaPildoras(F.replace(/if \(evento\.key === 'ArrowRight'[\s\S]*?else return;/, 'return;'), { etiqueta: '/p/[slug]' }), /flechas|Home/],
-  ['ficha: activa píldora sin panel', () => auditaPildoras(F.replace('if (!lista || panelDe(tab) === null) return;', 'if (!lista) return;'), { etiqueta: '/p/[slug]' }), /panel/],
-  ['ficha: pierde el enlace profundo', () => auditaPildoras(F.replace("url.searchParams.delete('vista');", ''), { etiqueta: '/p/[slug]' }), /profundo/],
-  ['ficha: devuelve las clases duplicadas', () => auditaPildoras(F.replace('role="tablist"', 'role="tablist" data-clases={activo ? activeClasses : inactiveClasses}'), { etiqueta: '/p/[slug]' }), /duplicadas/],
-  ['ficha: pierde el data-ficha-tab', () => auditaPildoras(F.replaceAll('data-ficha-tab="', 'data-x="'), { etiqueta: '/p/[slug]' }), /data-atributo/],
+  ['ficha: vuelve a la solapa subrayada', () => auditaFichaPildora(F.replace('variante="pildora"', ''), { etiqueta: '/p/[slug]' }), /solapa|piel/],
+  ['ficha: pierde el enlace profundo', () => auditaFichaPildora(F.replace('sincroniza="vista"', ''), { etiqueta: '/p/[slug]' }), /profundo/],
+  ['ficha: pierde el data-atributo', () => auditaFichaPildora(F.replace('atributo="ficha"', ''), { etiqueta: '/p/[slug]' }), /data-atributo/],
+  ['ficha: suelta el panel de la clínica', () => auditaFichaPildora(F.replace("panel: 'ficha-panel-clinica'", "panel: 'panel-fantasma'"), { etiqueta: '/p/[slug]' }), /aria-controls/],
+  ['ficha: devuelve las clases duplicadas', () => auditaFichaPildora(F.replace('grupo="ficha"', 'grupo="ficha" data-clases={activo ? activeClasses : inactiveClasses}'), { etiqueta: '/p/[slug]' }), /duplicadas/],
+  ['ficha: deja la primitiva', () => auditaFichaPildora(F.replace('<Tabs', '<TabsUI'), { etiqueta: '/p/[slug]' }), /primitiva/],
   ['ruta: devuelve las clases duplicadas', () => auditaFicha(R.replace('<Tabs', '<div class={activo ? activeClasses : inactiveClasses}><Tabs'), { etiqueta: '/rutas/[slug]' }), /duplicadas/],
   ['ruta: pierde el data-atributo', () => auditaFicha(R.replace('atributo="route"', ''), { etiqueta: '/rutas/[slug]' }), /data-atributo/],
   ['ruta: deja la primitiva', () => auditaFicha(R.replace('<Tabs', '<TabsUI'), { etiqueta: '/rutas/[slug]' }), /primitiva/],
@@ -257,7 +248,7 @@ describe('HU-03-02 · auditores estáticos sobre las primitivas y sus consumidor
       ...auditaEstados(vacio).map((p) => `EmptyState: ${p}`),
       ...auditaCss(cssComponentes).map((p) => `CSS: ${p}`),
       ...auditaShell(shell).map((p) => `ShellFrame: ${p}`),
-      ...auditaPildoras(ficha, { etiqueta: '/p/[slug]' }).map((p) => `Ficha: ${p}`),
+      ...auditaFichaPildora(ficha, { etiqueta: '/p/[slug]' }).map((p) => `Ficha: ${p}`),
       ...auditaFicha(ruta, { etiqueta: '/rutas/[slug]' }).map((p) => `Ruta: ${p}`),
       ...auditaHonestidad(operacion).map((p) => `Operación: ${p}`),
     ];
@@ -273,11 +264,12 @@ describe('HU-03-02 · auditores estáticos sobre las primitivas y sus consumidor
       assert.match(ruta, new RegExp(`id="panel-${clave}"`), `panel ${clave} perdido (contrato de kh12-routes-playwright)`);
       assert.match(ruta, new RegExp(`tab: 'tab-${clave}'`), `la ruta cambió el id de su pestaña: #tab-${clave} es contrato`);
     }
-    // El enlace profundo ?vista= vivía en la prop sincroniza de <Tabs>; desde la fusión lo sostiene el
-    // script de la página: se lee al entrar y se escribe/borra al cambiar de píldora.
+    // El enlace profundo ?vista= se parte en dos: la página lo lee en el servidor para pintar la vista
+    // activa y la primitiva lo reescribe al cambiar, desde la prop `sincroniza`.
     assert.match(ficha, /searchParams\.get\(['"]vista['"]\)/, 'la ficha no lee ?vista= al entrar: el enlace profundo aterriza siempre en resumen');
-    assert.match(ficha, /searchParams\.set\(['"]vista['"]/, 'la ficha perdió el enlace profundo ?vista= al cambiar');
-    assert.match(ficha, /searchParams\.delete\(['"]vista['"]\)/, 'la primera pestaña no limpia ?vista=');
+    assert.match(ficha, /sincroniza="vista"/, 'la ficha no le entrega el parámetro a la primitiva');
+    assert.match(pestanas, /searchParams\.set\(parametro, clave\)/, 'la primitiva no escribe la pestaña en la URL');
+    assert.match(pestanas, /searchParams\.delete\(parametro\)/, 'la primera pestaña no limpia ?vista=');
   });
 
   test('cada auditor sabe fallar ante su mutación', () => {

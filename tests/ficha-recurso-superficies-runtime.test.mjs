@@ -203,6 +203,18 @@ test('la ficha del recurso nace plegada y con la barra lateral en dos bloques', 
   // Pestañas: tres píldoras gobernadas por aria-selected, sin las clases de solapa.
   assert.equal((html.match(/class="ui-ficha-tab"/g) || []).length, 3, 'las tres vistas de la ficha salen en píldora');
   assert.doesNotMatch(html, /rounded-t-\[var\(--radius-md\)\]/);
+  // El contenedor se mira sobre el HTML servido, no sobre el fuente: `ui-tablist` añade borde inferior
+  // de 2px y scroll horizontal, así que si la variante de píldora lo arrastrara la ficha saldría
+  // subrayada sin que ningún pin de componente lo notara.
+  const tablist = (html.match(/<[a-z]+[^>]*role="tablist"[^>]*>/i) || [''])[0];
+  assert.ok(tablist, 'la ficha sirve su grupo de pestañas');
+  assert.match(tablist, /aria-label="Secciones de la ficha"/, 'el grupo tiene nombre para lectores de pantalla');
+  assert.match(tablist, /class="flex flex-wrap items-center gap-1\.5"/, 'el contenedor conserva la píldora de la hoja de componentes');
+  assert.doesNotMatch(tablist, /ui-tablist/, 'la píldora no hereda el estilo de solapa (borde inferior y scroll)');
+  for (const vista of ['resumen', 'casos', 'clinica']) {
+    assert.match(html, new RegExp(`data-ficha-tab="${vista}"`), `el gancho ${vista} llega al DOM que leen las pruebas E2E`);
+    assert.match(html, new RegExp(`id="ficha-tab-${vista}"`), `el id ${vista} es el que referencian los paneles con aria-labelledby`);
+  }
 
   // Fichas modales de la página: si hay recomendaciones, cada azulejo tiene la suya y ningún id se repite.
   const ids = (html.match(/id="(modal-recurso-[^"]+)"/g) || []).map((s) => s.slice(4, -1));

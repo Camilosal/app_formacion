@@ -271,20 +271,31 @@ test('cada panel compacto cambia de envoltura sin duplicar su contenido', () => 
 });
 
 test('las pestañas de la ficha usan píldoras y su estado vive en aria-selected', () => {
-  assert.match(ficha, /class="ui-ficha-tab"/, 'las tres pestañas comparten la clase del primitivo');
-  assert.equal((ficha.match(/class="ui-ficha-tab"/g) || []).length, 3);
-  assert.match(ficha, /class="ui-ficha-tab-count"/, 'los contadores de casos y dudas siguen visibles');
+  // La píldora la genera <Tabs variante="pildora">, ya no se escribe a mano en la página. Se fijan las
+  // dos mitades del cableado: que la página pida la piel y que la primitiva la traduzca a las clases de
+  // la hoja de componentes. Ninguna de las dos sobra: si solo se pincha la primitiva, la ficha puede
+  // pedir `solapa` y salir subrayada; si solo se pincha la página, alguien puede renombrar la clase.
+  const tabs = leer('../src/components/ui/Tabs.astro');
+  assert.match(ficha, /<Tabs\b[\s\S]*?variante="pildora"/, 'la ficha no pide la piel de píldora a la primitiva');
+  assert.match(tabs, /pildora: \{[^}]*tab: 'ui-ficha-tab'/, 'la variante pildora no traduce a la clase de la hoja de componentes');
+  assert.match(tabs, /pildora: \{[^}]*contador: 'ui-ficha-tab-count'/, 'los contadores de casos y dudas siguen visibles');
   assert.doesNotMatch(ficha, /rounded-t-\[var\(--radius-md\)\]|border-b-2/, 'se retira el formato de solapa con subrayado');
   assert.doesNotMatch(ficha, /activeClasses|inactiveClasses/, 'el script ya no mantiene dos listas de clases que puedan desincronizarse');
+  assert.doesNotMatch(tabs, /activeClasses|inactiveClasses/, 'la primitiva tampoco pinta el estado moviendo clases');
   for (const vista of ['resumen', 'casos', 'clinica']) {
-    assert.match(ficha, new RegExp(`data-ficha-tab="${vista}"`), `el gancho ${vista} que usan las pruebas E2E permanece`);
+    // `atributo="ficha"` fabrica data-ficha-tab desde el id: sin ese id el gancho que leen las
+    // pruebas E2E (e2e-portal-ux) y los enlaces ?vista= desaparece del HTML servido.
+    assert.match(ficha, new RegExp(`id: '${vista}'`), `el gancho ${vista} que usan las pruebas E2E permanece`);
+    assert.match(ficha, new RegExp(`panel: 'ficha-panel-${vista}'`), `la pestaña ${vista} apunta a su panel`);
   }
+  assert.match(ficha, /atributo="ficha"/, 'sin `atributo` la primitiva no emite data-ficha-tab');
+  assert.match(ficha, /sincroniza="vista"/, 'la ficha perdió el enlace profundo al delegar en la primitiva');
   assert.match(ficha, /data-ficha-panel="resumen"/, 'el panel de resumen se monta en la página');
   for (const vista of ['casos', 'clinica']) {
     assert.match(comunidad, new RegExp(`data-ficha-panel="${vista}"`), `el panel ${vista} permanece donde se pinta`);
   }
-  assert.match(ficha, /role="tab"/);
-  assert.match(ficha, /setAttribute\('aria-selected'/, 'el estado activo se anuncia a lectores de pantalla');
+  assert.match(tabs, /role="tab"/);
+  assert.match(tabs, /setAttribute\('aria-selected'/, 'el estado activo se anuncia a lectores de pantalla');
   assert.match(ficha, /<ResourceCommunityTabs/);
 
   assert.match(css, /\.ui-ficha-tab\s*\{/, 'la píldora vive en la hoja de componentes');
