@@ -53,9 +53,7 @@ import '../../styles/gina-chat.css';
       <!-- Welcome message (static) -->
       <div class="gina-message gina-message--gina">
         <div class="gina-message-avatar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
-          </svg>
+          <img class="gina-avatar-img" src="/gina/gina-reposo.png" alt="" width="112" height="112" aria-hidden="true" />
         </div>
         <div class="gina-message-body">
           <p class="gina-message-text">Hola, soy Gina. Pregúntame sobre cursos, recursos, rutas o cómo empezar en Iwagé.</p>
@@ -70,6 +68,7 @@ import '../../styles/gina-chat.css';
 
     <!-- Typing indicator -->
     <div class="gina-typing" data-gina-el="typing" hidden>
+      <img class="gina-typing-retrato" src="/gina/gina-notas.png" alt="" width="112" height="112" aria-hidden="true" />
       <div class="gina-typing-dot"></div>
       <div class="gina-typing-dot"></div>
       <div class="gina-typing-dot"></div>
@@ -202,11 +201,14 @@ import '../../styles/gina-chat.css';
       const div = document.createElement('div');
       div.className = 'gina-message gina-message--gina';
 
+      // Pose según el tono de la respuesta. `error` llega en los dos caminos de fallo (respuesta no
+      // procesada y corte de conexión): la cara de «Algo salió mal» avisa antes de leer el texto.
+      // Es el mismo derivado ya pedido por el FAB, así que no cuesta tráfico adicional.
+      const retrato = resp.tono === 'error' ? 'gina-error' : 'gina-reposo';
+
       let html = `
         <div class="gina-message-avatar">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
-          </svg>
+          <img class="gina-avatar-img" src="/gina/${retrato}.png" alt="" width="112" height="112" aria-hidden="true" />
         </div>
         <div class="gina-message-body">
           <p class="gina-message-text">${escapeHtml(resp.texto)}</p>`;
@@ -298,6 +300,7 @@ import '../../styles/gina-chat.css';
         } else {
           addGinaMessage({
             texto: data.error || 'No pude procesar tu consulta. Intenta de nuevo.',
+            tono: 'error',
             citas: [], followUps: [], navegacion: [],
             escalamiento: [{ etiqueta: 'Centro de Ayuda', url: '/ayuda' }],
           });
@@ -305,6 +308,7 @@ import '../../styles/gina-chat.css';
       } catch {
         addGinaMessage({
           texto: 'Hubo un error de conexión. Revisa tu conexión e intenta de nuevo.',
+          tono: 'error',
           citas: [], followUps: [], navegacion: [],
           escalamiento: [{ etiqueta: 'Centro de Ayuda', url: '/ayuda' }],
         });

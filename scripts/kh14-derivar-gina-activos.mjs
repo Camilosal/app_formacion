@@ -24,6 +24,16 @@
  * ffmpeg es herramienta del taller, no dependencia del build: se corre a mano y los resultados se
  * versionan en public/gina/. El script es idempotente y auto-verifica frames, dimensiones y peso,
  * porque un derivado que crezca sin control termina pesando más que lo que reemplaza.
+ *
+ * Pose por estado (medida, no adivinada). Cada pose vive en otra parte de la lámina, así que cada
+ * una lleva su recorte: compartir el de Reposo cortaba el cuerpo de `Algo salió mal` (y 170..455).
+ *   gina-reposo  FAB animado + retratos quietos   (frames 0..24,   caja x 38..347 y 72..455)
+ *   gina-notas   indicador de escritura           (frames 190..215, caja x 43..341 y 64..455)
+ *   gina-error   respuestas de fallo              (frames 132..163, caja x 30..353 y 170..455)
+ * `En espera` (frames 164..189) se midió y se descartó: montada a 44 px es un clon de Reposo, y un
+ * activo que no se distingue no comunica estado. Las dos de estado salen quietas (PNG): cada
+ * <video autoplay> se descarga aunque esté oculto -- medido 10.2 KB con prefers-reduced-motion --,
+ * así que darles bucle sería multiplicar un gasto que el navegador no puede evitar.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
@@ -33,15 +43,23 @@ import { fileURLToPath } from 'node:url';
 const appRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const FUENTE = join(appRoot, 'docs', 'Activos', 'Gina-en-movimiento.mp4');
 const SALIDA = join(appRoot, 'public', 'gina');
-const VIDEO = join(SALIDA, 'gina-reposo.mp4');
-const POSTER = join(SALIDA, 'gina-reposo.png');
 
-// Recorte cuadrado sobre la pose "Reposo" (frames 0..24 de 25 fps ≈ 1 s), sin la banda de letreros.
-const CROPE = '336:336:24:60';
 const LADO = 112; // 2x del FAB de 56 px: alcanza para pantallas de densidad 2 sin regalar peso
 const FPS = 12; // la animación original va a ~24 fps; a 12 el aleteo sigue fluido y pesa la mitad
-const DURACION = 1.3; // un ciclo de la pose de reposo
 const PRESUPUESTO = { video: 24 * 1024, poster: 32 * 1024, frames: 20 };
+
+// `crope` es el encuadre medido por pose; `foto` el segundo del que se toma el retrato quieto;
+// `bucle` solo lo tiene la pose que se anima. Los tamaños de `espera` son 2x del avatar de mensaje.
+const POSES = [
+  {
+    nombre: 'gina-reposo',
+    crope: '336:336:24:60',
+    foto: '0.5',
+    bucle: { inicio: '0', duracion: '1.3' }, // un ciclo de la pose de reposo
+  },
+  { nombre: 'gina-notas', crope: '336:336:24:64', foto: '8.08' },
+  { nombre: 'gina-error', crope: '336:336:24:132', foto: '5.28' },
+];
 
 for (const bin of ['ffmpeg', 'ffprobe']) {
   try {
@@ -60,34 +78,43 @@ mkdirSync(SALIDA, { recursive: true });
 
 // `-ss`/`-t` van ANTES de -i: con `trim=start_frame:end_frame` dentro del grafo ffmpeg entregaba
 // 98 frames y 3,92 s en lugar de los 25 pedidos, así que el recorte por tiempo es el que funciona.
-const filtroBase = `crop=${CROPE},scale=${LADO}:${LADO}:flags=lanczos`;
+const resultados = [];
+for (const pose of POSES) {
+  const filtro = `crop=${pose.crope},scale=${LADO}:${LADO}:flags=lanczos`;
+  const png = join(SALIDA, `${pose.nombre}.png`);
 
-execFileSync(
-  'ffmpeg',
-  [
-    '-hide_banner', '-loglevel', 'error', '-y',
-    '-ss', '0', '-t', String(DURACION), '-i', FUENTE,
-    '-vf', `${filtroBase},fps=${FPS}`,
-    '-an', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '24',
-    '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
-    VIDEO,
-  ],
-  { stdio: 'inherit' },
-);
+  if (pose.bucle) {
+    const mp4 = join(SALIDA, `${pose.nombre}.mp4`);
+    execFileSync(
+      'ffmpeg',
+      [
+        '-hide_banner', '-loglevel', 'error', '-y',
+        '-ss', pose.bucle.inicio, '-t', pose.bucle.duracion, '-i', FUENTE,
+        '-vf', `${filtro},fps=${FPS}`,
+        '-an', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '24',
+        '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+        mp4,
+      ],
+      { stdio: 'inherit' },
+    );
+    resultados.push({ archivo: mp4, esVideo: true });
+  }
 
-// Póster: un frame al medio de la pose, que es el que mejor cae el retrato. `-pred largest` +
-// compresión máxima bajan el PNG sin pérdida visible a este tamaño (lo comprobó la verificación).
-execFileSync(
-  'ffmpeg',
-  [
-    '-hide_banner', '-loglevel', 'error', '-y',
-    '-ss', '0.5', '-i', FUENTE,
-    '-vf', filtroBase, '-frames:v', '1',
-    '-pred', '5', '-compression_level', '100',
-    POSTER,
-  ],
-  { stdio: 'inherit' },
-);
+  // Retrato: el frame al medio de la pose, que es el que mejor cae el rostro. `-pred 5` +
+  // compresión máxima bajan el PNG sin pérdida visible a este tamaño (se comprobó montando a 3x).
+  execFileSync(
+    'ffmpeg',
+    [
+      '-hide_banner', '-loglevel', 'error', '-y',
+      '-ss', pose.foto, '-i', FUENTE,
+      '-vf', filtro, '-frames:v', '1',
+      '-pred', '5', '-compression_level', '100',
+      png,
+    ],
+    { stdio: 'inherit' },
+  );
+  resultados.push({ archivo: png, esVideo: false });
+}
 
 function sonda(archivo) {
   const campo = execFileSync(
@@ -101,17 +128,20 @@ function sonda(archivo) {
   return { ...leido, bytes: statSync(archivo).size };
 }
 
-const v = sonda(VIDEO);
-const p = sonda(POSTER);
 const fallos = [];
-if (Number(v.width) !== LADO || Number(v.height) !== LADO) fallos.push(`video ${v.width}x${v.height} != ${LADO}x${LADO}`);
-if (Number(v.nb_read_frames) > PRESUPUESTO.frames) fallos.push(`video con ${v.nb_read_frames} frames (tope ${PRESUPUESTO.frames})`);
-if (v.bytes > PRESUPUESTO.video) fallos.push(`video de ${v.bytes} B excede ${PRESUPUESTO.video} B`);
-if (Number(p.width) !== LADO || Number(p.height) !== LADO) fallos.push(`póster ${p.width}x${p.height} != ${LADO}x${LADO}`);
-if (p.bytes > PRESUPUESTO.poster) fallos.push(`póster de ${p.bytes} B excede ${PRESUPUESTO.poster} B`);
-
-console.log(`[gina-activos] ${VIDEO}  ${v.width}x${v.height}  ${v.nb_read_frames} frames  ${v.duration} s  ${v.bytes} B`);
-console.log(`[gina-activos] ${POSTER} ${p.width}x${p.height}  ${p.bytes} B`);
+for (const { archivo, esVideo } of resultados) {
+  const m = sonda(archivo);
+  if (Number(m.width) !== LADO || Number(m.height) !== LADO) {
+    fallos.push(`${archivo} sale ${m.width}x${m.height} en vez de ${LADO}x${LADO}`);
+  }
+  if (esVideo) {
+    if (Number(m.nb_read_frames) > PRESUPUESTO.frames) fallos.push(`${archivo} con ${m.nb_read_frames} frames (tope ${PRESUPUESTO.frames})`);
+    if (m.bytes > PRESUPUESTO.video) fallos.push(`${archivo} de ${m.bytes} B excede ${PRESUPUESTO.video} B`);
+  } else if (m.bytes > PRESUPUESTO.poster) {
+    fallos.push(`${archivo} de ${m.bytes} B excede ${PRESUPUESTO.poster} B`);
+  }
+  console.log(`[gina-activos] ${archivo}  ${m.width}x${m.height}  ${esVideo ? `${m.nb_read_frames} frames  ${m.duration} s` : 'retrato'}  ${m.bytes} B`);
+}
 
 if (fallos.length) {
   console.error(`[gina-activos] Derivado fuera de presupuesto:\n- ${fallos.join('\n- ')}`);

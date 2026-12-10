@@ -105,7 +105,13 @@
   background: var(--ids-color-forest);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  /* El retrato derivado es cuadrado (112x112) y el avatar es un disco de 28px: sin recorte asoman
+     las esquinas del PNG por encima del borde redondeado. */
+  overflow: hidden;
 }
+/* Mismo retrato de la hoja de poses que llena el FAB, a 28px. Es el mismo archivo ya pedido por el
+   botón, así que el historial completo de mensajes no cuesta ni una petición extra de red. */
+.gina-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gina-message--user .gina-message-avatar {
   background: #e5e7eb;
 }
@@ -180,13 +186,20 @@
   display: flex; gap: 0.375rem; padding: 0.75rem 1.25rem;
   align-items: center;
 }
+/* Pose «Tomando notas» mientras llega la respuesta: el estado se ve, no solo late. */
+.gina-typing-retrato {
+  width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  object-fit: cover; flex-shrink: 0; margin-right: 0.25rem;
+}
 .gina-typing-dot {
   width: 0.5rem; height: 0.5rem; border-radius: 50%;
   background: var(--ids-color-muted);
   animation: gina-bounce 1.2s infinite ease-in-out;
 }
-.gina-typing-dot:nth-child(2) { animation-delay: 0.15s; }
-.gina-typing-dot:nth-child(3) { animation-delay: 0.3s; }
+/* nth-of-type y no nth-child: el retrato es el primer hijo del bloque, y con nth-child los retrasos
+   habrían caído sobre el punto equivocado (el último punto se quedaba sin animación escalonada). */
+.gina-typing-dot:nth-of-type(2) { animation-delay: 0.15s; }
+.gina-typing-dot:nth-of-type(3) { animation-delay: 0.3s; }
 @keyframes gina-bounce {
   0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
   40% { transform: scale(1); opacity: 1; }

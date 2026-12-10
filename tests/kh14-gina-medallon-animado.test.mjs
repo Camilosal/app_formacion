@@ -32,9 +32,23 @@ const derivador = read('scripts/kh14-derivar-gina-activos.mjs');
 // se llevaría el <svg> del botón de cierre, que es un glifo legítimo.
 const fab = gina.slice(gina.indexOf('id="gina-fab"'), gina.indexOf('<!-- Chat panel -->'));
 const retrato = gina.slice(gina.indexOf('gina-panel-icon'), gina.indexOf('gina-panel-title-group'));
+// Rebanadas del cuerpo del panel: la bienvenida servida, el indicador de escritura y las dos
+// funciones que construyen mensajes. Sin separarlas, el <svg> legítimo del botón de cierre o del
+// avatar del usuario se colarían en las aserciones de Gina.
+const bienvenida = gina.slice(gina.indexOf('data-gina-el="messages"'), gina.indexOf('<!-- Typing indicator -->'));
+const escritura = gina.slice(gina.indexOf('data-gina-el="typing"'), gina.indexOf('<!-- Input area -->'));
+const fnUsuario = gina.slice(gina.indexOf('function addUserMessage'), gina.indexOf('function addGinaMessage'));
+const fnGina = gina.slice(gina.indexOf('function addGinaMessage'), gina.indexOf('async function sendMessage'));
 
 const VIDEO = 'public/gina/gina-reposo.mp4';
 const POSTER = 'public/gina/gina-reposo.png';
+// Las dos poses de estado se derivan quietas: cada <video autoplay> se descarga aunque esté oculto
+// (medido: 10.2 KB con prefers-reduced-motion), así que multiplicar bucles multiplicaría un gasto
+// que el navegador no puede evitar. Para un avatar de 44 px y un indicador transitorio basta un PNG.
+const POSES_QUIETAS = [
+  ['public/gina/gina-notas.png', 32 * 1024],
+  ['public/gina/gina-error.png', 32 * 1024],
+];
 
 test('la hoja de poses deja de servirse y queda como proveniencia versionada', () => {
   assert.ok(existsSync(join(ROOT, 'docs/Activos/Gina-en-movimiento.mp4')), 'la fuente debe seguir recuperable para re-derivar');
@@ -51,8 +65,33 @@ test('los derivados existen, salen del mismo script y caben en el presupuesto', 
   assert.ok(size(POSTER) <= 32 * 1024, `${POSTER} pesa ${size(POSTER)} B`);
   // El recorte es lo que quita los letreros quemados (banda y <= 38): sin esa constante el derivado
   // vuelve a ser la hoja entera.
-  assert.match(derivador, /const CROPE = '336:336:24:60'/, 'el derivador fija el recorte sin letreros');
   assert.match(derivador, /colorkey/, 'y deja documentada por qué NO se transparenta el fondo');
+});
+
+test('cada pose se recorta por su propia caja medida, no con el encuadre de Reposo', () => {
+  // Cajas medidas por píxel sobre la hoja (banda de letreros excluida):
+  //   Tomando notas  x 43..341, y 64..455   Algo salió mal  x 30..353, y 170..455
+  // La pose del fallo vive baja en la lámina: con el recorte de Reposo (y 60..396) se le cortaba la
+  // mitad del cuerpo, que es justo donde está la expresión.
+  assert.match(derivador, /nombre: 'gina-notas',[^\n]*crope: '336:336:24:64'/, 'Tomando notas con su encuadre');
+  assert.match(derivador, /nombre: 'gina-error',[^\n]*crope: '336:336:24:132'/, 'Algo salió mal con su encuadre');
+  // En espera (frames 164..189) se midió y quedó descartada: montada a 44 px es un clon de Reposo.
+  assert.match(derivador, /En espera/, 'el descarte queda registrado, no silencioso');
+});
+
+test('las poses de estado existen, pesan poco y no traen video', () => {
+  for (const [ruta, tope] of POSES_QUIETAS) {
+    assert.ok(existsSync(join(ROOT, ruta)), `falta ${ruta}: corre node scripts/kh14-derivar-gina-activos.mjs`);
+    assert.ok(size(ruta) <= tope, `${ruta} pesa ${size(ruta)} B (tope ${tope})`);
+    assert.equal(existsSync(join(ROOT, ruta.replace(/\.png$/, '.mp4'))), false, `${ruta} no debe tener bucle: se pagaría en red aunque nadie lo vea`);
+  }
+});
+
+test('Reposo no se mueve: el medallón ya verificado en Chrome no cambia de bytes', () => {
+  // Deriva de e3943c3, donde el FAB quedó medido reproduciendo este archivo exacto. Si alguien
+  // re-deriva con otros parámetros, el medallón publicado deja de ser lo que se verificó.
+  assert.equal(size(VIDEO), 9874, 'gina-reposo.mp4 cambió de peso');
+  assert.equal(size(POSTER), 20449, 'gina-reposo.png cambió de peso');
 });
 
 test('el FAB es el medallón animado, con su póster estático como respaldo', () => {
@@ -68,11 +107,30 @@ test('el FAB es el medallón animado, con su póster estático como respaldo', (
   assert.match(fab, /<img class="gina-fab__poster" src="\/gina\/gina-reposo\.png" alt="" width="112" height="112"/, 'el póster se pinta como imagen hermano');
 });
 
-test('la cabecera del panel lleva el retrato quieto y los mensajes no se tocan', () => {
+test('la cabecera del panel lleva el retrato quieto', () => {
   assert.match(retrato, /<img class="gina-panel-retrato" src="\/gina\/gina-reposo\.png" alt="" width="112" height="112"/, 'a 36 px basta el estático: dos <video> serían la misma descarga dos veces');
   assert.doesNotMatch(retrato, /<svg/, 'y sale el brote SVG del retrato');
-  // Cada mensaje se clona por JS; meterle un video sería multiplicar peticiones en el historial.
-  assert.match(gina, /gina-message-avatar[\s\S]{0,220}<svg/, 'el avatar de mensajes sigue con su glifo');
+});
+
+test('Gina se reconoce por su retrato en cada mensaje, el usuario no', () => {
+  // Un avatar por mensaje es un <img> que el navegador cachea tras la primera respuesta: la página
+  // ya pide el mismo derivado en el FAB, así que el historial no añade ni una petición.
+  assert.match(bienvenida, /<img class="gina-avatar-img" src="\/gina\/gina-reposo\.png" alt="" width="112" height="112"/, 'la bienvenida usa el retrato, no el brote');
+  assert.doesNotMatch(bienvenida.slice(bienvenida.indexOf('gina-message-avatar'), bienvenida.indexOf('gina-message-body')), /<svg/, 'el avatar de Gina ya no es un glifo SVG');
+  // Las respuestas de Gina salen por JS: la pose depende del tono de la respuesta.
+  assert.match(fnGina, /const retrato = resp\.tono === 'error' \? 'gina-error' : 'gina-reposo';/, 'la pose se elige por tono, no a pelo');
+  assert.match(fnGina, /src="\/gina\/\$\{retrato\}\.png"/, 'y el avatar se sirve con esa pose');
+  assert.ok(fnGina.includes("'gina-error'"), 'una respuesta de fallo se anuncia con la pose de Algo salió mal');
+  // Los dos caminos de fallo tienen que llevar el tono; si uno lo pierde, Gina sonríe ante el error.
+  assert.equal((gina.match(/tono: 'error'/g) || []).length, 2, 'respuesta no procesada y corte de conexión');
+  // El avatar del usuario es una persona, no la mascota: si se le pone el retrato, Gina le habla.
+  assert.match(fnUsuario, /<svg[\s\S]{0,140}<circle/, 'el glifo de persona del usuario se queda');
+  assert.doesNotMatch(fnUsuario, /\/gina\//, 'y el usuario no se atribuye el retrato de Gina');
+});
+
+test('el indicador de escritura lleva la pose de Tomando notas', () => {
+  assert.match(escritura, /<img class="gina-typing-retrato" src="\/gina\/gina-notas\.png" alt="" width="112" height="112" aria-hidden="true"/, 'Gina escribe, se ve');
+  assert.match(escritura, /gina-typing-dot/, 'los tres puntos siguen siendo el estado para lector de pantalla');
 });
 
 test('el medallón recorta el círculo y cede el movimiento a prefers-reduced-motion', () => {
@@ -84,6 +142,12 @@ test('el medallón recorta el círculo y cede el movimiento a prefers-reduced-mo
   const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'), css.indexOf('@media (prefers-reduced-motion: reduce)') + 400);
   assert.match(reduce, /\.gina-fab__media \{ display: none; \}/, 'con movimiento reducido el video se apaga');
   assert.match(reduce, /\.gina-fab__poster \{ display: block; \}/, 'y el retrato quieto toma su lugar');
+});
+
+test('los retratos de mensaje recortan el círculo sin desfigurar', () => {
+  assert.match(css, /\.gina-avatar-img \{[^}]*width: 100%[^}]*object-fit: cover/, 'el retrato llena el avatar');
+  assert.match(css, /\.gina-message-avatar \{[^}]*overflow: hidden/, 'y se recorta al círculo del avatar');
+  assert.match(css, /\.gina-typing-retrato \{[^}]*object-fit: cover/, 'el de escritura igual');
 });
 
 describe('SSR: medallón servido y derivados accesibles', {
@@ -113,6 +177,8 @@ describe('SSR: medallón servido y derivados accesibles', {
     for (const [ruta, tipo, bytes] of [
       ['/gina/gina-reposo.mp4', 'video/mp4', size(VIDEO)],
       ['/gina/gina-reposo.png', 'image/png', size(POSTER)],
+      ['/gina/gina-notas.png', 'image/png', size('public/gina/gina-notas.png')],
+      ['/gina/gina-error.png', 'image/png', size('public/gina/gina-error.png')],
     ]) {
       const res = await fetch(`${started.baseUrl}${ruta}`);
       assert.equal(res.status, 200, `${ruta} debería servirse`);
