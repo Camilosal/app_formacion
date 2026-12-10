@@ -30,7 +30,7 @@ const {
 const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
 ---
 
-<div id="tab-panel-curriculo" class={active ? 'space-y-6' : 'hidden space-y-6'}>
+<div class="space-y-6">
   <HelpSectionCard sectionKey="tab_curriculo" />
 
   {totalLecciones > 0 && !courseStructureCheck.ok && (
@@ -47,7 +47,7 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
           Recursos vinculados en el catálogo ({relacionesCanonicas.length})
         </p>
         <p class="text-xs text-[var(--color-text)]">
-          Este curso está conectado con el catálogo <code class="font-mono bg-[var(--color-surface-raised)] px-1.5 py-0.5 rounded border border-[var(--color-border)]">{recursoSlug}</code> para gestionar precio, publicación y revisiones.
+          Este currículo pertenece al expediente <code class="font-mono bg-[var(--color-surface-raised)] px-1.5 py-0.5 rounded border border-[var(--color-border)]">{recursoSlug}</code>; precio, publicación y revisiones se gestionan en los tabs de este mismo Studio.
         </p>
         {relacionesCanonicas.length > 0 && (
           <div class="flex flex-wrap gap-1.5 pt-1">
@@ -59,12 +59,13 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
           </div>
         )}
       </div>
-      <a
-        href={`/operacion/recursos/${recursoSlug}`}
-        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-brand)] hover:bg-[var(--color-brand-soft)] shrink-0 text-center"
+      <button
+        type="button"
+        data-jump-tab="ficha"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-brand)] hover:bg-[var(--color-brand-soft)] shrink-0 text-center cursor-pointer"
       >
-        Ir a ficha y publicación ↗
-      </a>
+        Ir a ficha y publicación
+      </button>
     </div>
   )}
 

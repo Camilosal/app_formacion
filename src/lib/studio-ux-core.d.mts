@@ -20,6 +20,28 @@ export function slugifyTitle(input: unknown): string;
 export function classifyCatalogBucket(tipoRecurso: unknown, hasPrograma?: boolean): 'cursos' | 'descargables' | 'talleres' | 'acompanamientos';
 export function isSpecialistOnlySession(operatorSession: any): boolean;
 
+export type StudioTabName =
+  | 'ficha'
+  | 'contenido'
+  | 'curriculo'
+  | 'ediciones'
+  | 'estudiantes'
+  | 'precio'
+  | 'publicar';
+
+/** Orden canónico de los tabs del Studio único. */
+export const STUDIO_TABS: StudioTabName[];
+
+/** Tabs aplicables a un recurso según su tipo y su programa vinculado. */
+export function resolveStudioTabs(context?: {
+  tipoRecurso?: string;
+  tienePrograma?: boolean;
+  modulos?: number;
+  ediciones?: number;
+  matriculas?: number;
+  esPresencial?: boolean;
+}): StudioTabName[];
+
 export function translateReadinessToChecklist(
   readiness: { eligible?: boolean; blockers?: string[] } | null | undefined,
   context?: {
@@ -29,15 +51,18 @@ export function translateReadinessToChecklist(
     courseStructureSummary?: string;
     resourceStructureOk?: boolean;
     resourceStructureSummary?: string;
+    totalMatriculas?: number;
+    entregasPendientesCount?: number;
+    elegiblesSinCertificado?: number;
   },
 ): {
   readyToPublish: boolean;
   isPublishedAndReady: boolean;
   completedCount: number;
   totalCount: number;
-  nextStep: number;
-  nextAction: { id: string; done: boolean; title: string; detail: string; step: number };
-  items: Array<{ id: string; done: boolean; title: string; detail: string; step: number }>;
+  nextTab: StudioTabName;
+  nextAction: { id: string; done: boolean; title: string; detail: string; tab: StudioTabName };
+  items: Array<{ id: string; done: boolean; title: string; detail: string; tab: StudioTabName }>;
 };
 
 export function buildOperatorWorkQueue(input?: {

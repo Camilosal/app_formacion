@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../../lib/auth';
 import { loadProgramCourseStructureCheck } from '../../../../lib/course-structure-server';
-import { validateAndBuildProgramaPayload } from '../../../../lib/cursos-studio-core.mjs';
+import { resolverCodigoOfertaExpediente, validateAndBuildProgramaPayload } from '../../../../lib/cursos-studio-core.mjs';
 import { strapiCreate, strapiDelete, strapiFetch, strapiUpdate, strapiUploadFile } from '../../../../lib/strapi';
 
 const MAX_PORTADA_BYTES = 5 * 1024 * 1024;
@@ -153,10 +153,8 @@ async function ensureLinkedKnowledgeExpediente(
     });
     oferta = ofRes.data?.[0] || null;
     if (!oferta) {
-      const offerCode = `OF-${slug}-1`.slice(0, 60);
       const isFree = !programa.requiere_pago || Number(programa.precio_cop || 0) <= 0;
-      const createdO = await strapiCreate<Record<string, any>>('ofertas-comerciales', {
-        codigo: offerCode,
+      const ofertaDatos: Record<string, any> = {
         titulo: `Oferta ${programa.titulo}`.slice(0, 120),
         recurso: recurso.documentId,
         es_gratuita: isFree,
@@ -165,9 +163,31 @@ async function ensureLinkedKnowledgeExpediente(
         disponibilidad_comercial: 'pausada',
         version_scope: 'minor_updates',
         version_scope_base: 'minor_updates',
+      };
+      // `codigo` es unico y puede seguir ocupado por la oferta de un expediente
+      // borrado fuera de la aplicacion: reconectarla (o tomar el siguiente sufijo
+      // libre) evita que el puente quede truncado a medias.
+      const candidatas = await strapiFetch<Record<string, any>>('ofertas-comerciales', {
+        filters: { codigo: { $startsWith: `OF-${slug}-`.slice(0, 60) } },
+        populate: { recurso: { fields: ['documentId'] } },
+        pagination: { pageSize: 100 },
       });
-      oferta = createdO.data;
-      createdOferta = true;
+      const resolucion = resolverCodigoOfertaExpediente(slug, candidatas.data || []);
+      if (resolucion.reusarDocumentId) {
+        const recuperada = await strapiUpdate<Record<string, any>>('ofertas-comerciales', resolucion.reusarDocumentId, {
+          codigo: resolucion.codigo,
+          ...ofertaDatos,
+        });
+        oferta = recuperada.data;
+        warnings.push(`Se reconecto la oferta hurfana ${resolucion.codigo}.`);
+      } else {
+        const createdO = await strapiCreate<Record<string, any>>('ofertas-comerciales', {
+          codigo: resolucion.codigo,
+          ...ofertaDatos,
+        });
+        oferta = createdO.data;
+        createdOferta = true;
+      }
     }
   }
 
@@ -319,20 +339,11 @@ export const POST: APIRoute = async ({ request }) => {
         );
       }
       const res = await strapiCreate<Record<string, any>>('programas', built.data, { status: built.publishStatus });
-      const shouldEnsure = raw.ensureKnowledgeResource !== false && raw.ensureKnowledgeResource !== 'false';
-      let linkedExpediente: Record<string, any> | null = null;
+      // El puente automático programa -> recurso queda fuera de la creación: el
+      // tipo del recurso se declara en el recurso, no se deriva de `programa.modalidad`.
+      // `ensureLinkedKnowledgeExpediente` solo se invoca vía action: 'ensure_expediente'.
+      const linkedExpediente: Record<string, any> | null = null;
       const warnings: string[] = [];
-      if (shouldEnsure && res.data?.documentId) {
-        try {
-          linkedExpediente = await ensureLinkedKnowledgeExpediente(
-            { ...built.data, ...res.data },
-            typeof built.data.marca === 'string' ? built.data.marca : null,
-            String(raw.licenciaTipo || raw.licencia_tipo || '').trim() || null,
-          );
-        } catch (expErr: any) {
-          warnings.push(`Programa creado, pero no se pudo auto-generar el recurso vinculado: ${expErr?.message || 'error'}`);
-        }
-      }
       return jsonRes({
         ok: true,
         action: 'create',

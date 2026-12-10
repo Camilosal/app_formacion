@@ -238,8 +238,10 @@ export function validateAndBuildProgramaPayload(raw = {}) {
     certificable,
     horas_certificadas,
     ...(minutos_practica_campo !== undefined ? { minutos_practica_campo } : {}),
-    requisitos_previos: cleanOptionalString(raw.requisitos_previos),
-    competencias_tags_json: Array.isArray(raw.competencias_tags_json) ? raw.competencias_tags_json : undefined,
+    // `programa` no tiene atributos `requisitos_previos` ni `competencias_tags_json`:
+    // enviarlos hace que Strapi rechace el alta con "Invalid key". Los requisitos
+    // previos viven en el recurso (`procedencia_json.requisitos_limitaciones`) y las
+    // competencias en `recurso.competencias_tags_json`, que ya son la fuente de verdad.
     reglas_certificado_json,
   };
 
@@ -434,4 +436,33 @@ export function validateAndBuildEdicionPayload(raw = {}, isUpdate = false) {
   }
 
   return { ok: true, data };
+}
+
+/**
+ * Resuelve el `codigo` de la oferta que acompaña al expediente del recurso.
+ *
+ * `codigo` es único en Strapi y puede seguir ocupado por la oferta del expediente
+ * que se borró fuera de la aplicación (migración o API directa). Reconectar esa
+ * oferta huérfana deja el expediente con su oferta y evita el 400 de unicidad que
+ * truncaba `ensure_expediente` a medias; si el codigo lo tiene una oferta viva, se
+ * toma el siguiente sufijo libre.
+ *
+ * @param {string} slug slug del programa/recurso
+ * @param {Array<{documentId?: string, codigo?: string, recurso?: {documentId?: string}|null}>} ofertas
+ * @returns {{codigo: string, reusarDocumentId: string|null}}
+ */
+export function resolverCodigoOfertaExpediente(slug, ofertas = []) {
+  const base = `OF-${String(slug || '').trim()}`.slice(0, 60);
+  const usadas = new Map(ofertas.map((o) => [String(o?.codigo || ''), o]));
+  const limite = Math.max(ofertas.length + 1, 2);
+
+  for (let n = 1; n <= limite; n += 1) {
+    const codigo = `${base}-${n}`.slice(0, 60);
+    const dueña = usadas.get(codigo);
+    if (!dueña) return { codigo, reusarDocumentId: null };
+    if (!dueña.recurso?.documentId) {
+      return { codigo, reusarDocumentId: String(dueña.documentId || '') || null };
+    }
+  }
+  return { codigo: `${base}-${limite}`.slice(0, 60), reusarDocumentId: null };
 }

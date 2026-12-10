@@ -10,17 +10,18 @@
 
 /**
  * Construye las acciones rápidas disponibles según el contexto actual.
- * @param {string} currentPath - Ruta actual (ej: "/operacion/cursos/fotografia")
+ * @param {string} currentPath - Ruta actual (ej: "/operacion/recursos/fotografia")
  * @param {string} contextType - Tipo de contexto (course, resource-list, accompaniment, dashboard, etc.)
+ * @param {{ programaSlug?: string | null }} [context] - Slug del programa dueño del currículo.
  * @returns {Array<{ id: string, label: string, icon: string, href?: string, shortcut?: string, description?: string }>}
  */
-export function buildQuickActions(currentPath = '/', contextType = '') {
+export function buildQuickActions(currentPath = '/', contextType = '', context = {}) {
   // Solo mostrar acciones en páginas de operación
   if (!currentPath.startsWith('/operacion')) return [];
   
   switch (contextType) {
     case 'course':
-      return buildCourseActions(currentPath);
+      return buildCourseActions(currentPath, context);
     case 'resource-list':
       return buildResourceActions();
     case 'accompaniment':
@@ -40,19 +41,24 @@ export function buildQuickActions(currentPath = '/', contextType = '') {
 
 /**
  * Acciones disponibles dentro de un curso.
+ *
+ * Studio único: la ruta canónica del editor es /operacion/recursos/<slug>, pero el
+ * editor de lecciones sigue viviendo bajo /operacion/cursos/<programaSlug>. Por eso
+ * los saltos de tab usan la ruta del recurso y la lección la del programa.
  */
-function buildCourseActions(currentPath) {
-  // Extraer el slug del curso de la ruta
-  const match = currentPath.match(/^\/operacion\/cursos\/([^/]+)/);
-  const courseSlug = match ? match[1] : '';
-  const courseBase = `/operacion/cursos/${courseSlug}`;
+function buildCourseActions(currentPath, context = {}) {
+  // Extraer el slug de la ruta del Studio (canónica o legacy).
+  const match = currentPath.match(/^\/operacion\/(?:cursos|recursos)\/([^/?#]+)/);
+  const rutaSlug = match ? match[1] : '';
+  const studioBase = `/operacion/recursos/${rutaSlug}`;
+  const programaSlug = String(context.programaSlug || '').trim() || rutaSlug;
   
   return [
     {
       id: 'new-lesson',
       label: 'Nueva lección',
       icon: '📝',
-      href: `${courseBase}/lecciones/nueva`,
+      href: `/operacion/cursos/${programaSlug}/lecciones/nueva`,
       shortcut: 'Ctrl+N',
       description: 'Crear una nueva lección en este curso',
     },
@@ -60,14 +66,14 @@ function buildCourseActions(currentPath) {
       id: 'new-module',
       label: 'Nuevo módulo',
       icon: '📁',
-      href: `${courseBase}?action=new-module`,
+      href: `${studioBase}?action=new-module`,
       description: 'Agregar un nuevo módulo al curso',
     },
     {
       id: 'edit-course',
       label: 'Editar ficha',
       icon: '✏️',
-      href: `${courseBase}?tab=ficha`,
+      href: `${studioBase}?tab=ficha`,
       description: 'Editar la ficha del curso',
     },
   ];

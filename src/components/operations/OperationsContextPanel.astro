@@ -83,6 +83,8 @@ interface Props {
   currentPath: string;
   currentSearch?: string;
   activeCursoSlug?: string | null;
+  /** Slug del `programa` dueño del currículo; las lecciones viven bajo /operacion/cursos. */
+  programaSlug?: string | null;
   navigation?: {
     specialistOnly?: boolean;
     sessionSource?: string;
@@ -119,10 +121,15 @@ const {
   currentPath, 
   currentSearch = '', 
   activeCursoSlug = null, 
+  programaSlug = null, 
   navigation, 
   operatorName, 
   courseTree = null 
 } = Astro.props;
+// Studio único: `/operacion/recursos/<slug>` es la ruta canónica del editor, pero el
+// editor de lecciones sigue montado sobre el slug del programa (no siempre coinciden).
+const baseRecurso = `/operacion/recursos/${activeCursoSlug}`;
+const basePrograma = `/operacion/cursos/${programaSlug || activeCursoSlug}`;
 
 const roles = navigation?.roles || [];
 const isSuperadmin = roles.includes('superadmin');
@@ -241,7 +248,7 @@ const panelLinks = initialRailId === 'inicio' ? buildInicioLinks() : getPanelLin
       <div class="op-context-panel__course-tree">
         <div class="op-context-panel__course-tree-header">
           <span class="op-context-panel__course-tree-title">Contenido del curso</span>
-          <a href={`/operacion/cursos/${activeCursoSlug}?tab=curriculo`} class="op-context-panel__course-tree-link">Editar</a>
+          <a href={`${baseRecurso}?tab=curriculo`} class="op-context-panel__course-tree-link">Editar</a>
         </div>
         {courseTree.map((mod) => (
           <div class="op-context-panel__tree-module" data-module-id={mod.documentId}>
@@ -261,7 +268,7 @@ const panelLinks = initialRailId === 'inicio' ? buildInicioLinks() : getPanelLin
                 const lecStatus = lec.status || 'empty';
                 return (
                   <a
-                    href={`/operacion/cursos/${activeCursoSlug}/lecciones/${lec.documentId}`}
+                    href={`${basePrograma}/lecciones/${lec.documentId}`}
                     class={`op-context-panel__tree-lesson ${isActive ? 'op-context-panel__tree-lesson--active' : ''}`}
                     title={lec.iconLabel ? `${lec.iconLabel}: ${lec.titulo}` : lec.titulo}
                   >

@@ -83,8 +83,13 @@ describe(
 
         const title = 'Guía UX Completa';
         const slug = 'guia-ux-completa';
-        await page.goto(`${baseUrl}/operacion/nuevo`, { waitUntil: 'networkidle' });
-        await page.click('.tpl-card[data-template-id="descargable"]');
+        // Studio único: la plantilla se elige por URL; ya no hay tarjetas de plantilla.
+        await page.goto(`${baseUrl}/operacion/nuevo?tipo=descargable`, { waitUntil: 'networkidle' });
+        assert.equal(
+          await page.locator('#inp-template-id').inputValue(),
+          'descargable',
+          'el asistente debe iniciar con la plantilla descargable',
+        );
         await page.fill('#inp-titulo', title);
         await page.fill('#inp-resumen', 'Guía práctica con vistas previas PDF, casos reales y dudas resueltas.');
 
@@ -93,8 +98,9 @@ describe(
           page.click('#wizard-submit'),
         ]);
 
-        // 2. Ir al Paso 2 (si no está ya abierto), subir PDF sin generar vistas previas y luego usar "Generar muestras desde PDF existente"
-        await page.click('[data-step-btn="2"]');
+        // Pestaña "contenido" (antes Paso 2): subir PDF sin generar vistas previas y luego
+        // usar "Generar muestras desde PDF existente".
+        await page.click('[data-tab-target="contenido"]');
         await page.waitForSelector('#form-asset-upload', { state: 'visible' });
 
         await page.fill('#form-asset-upload input[name="titulo"]', 'Manual de Acabados PDF');

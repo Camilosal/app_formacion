@@ -8,7 +8,9 @@ import {
   classifyCatalogBucket,
   CREATION_TEMPLATES,
   isSpecialistOnlySession,
+  resolveStudioTabs,
   slugifyTitle,
+  STUDIO_TABS,
   translateReadinessToChecklist,
 } from '../src/lib/studio-ux-core.mjs';
 
@@ -89,12 +91,91 @@ test('translateReadinessToChecklist traduce bloqueadores técnicos a checklist h
     assert.ok(checklist.items.length >= 4);
     assert.equal(checklist.isPublishedAndReady, false);
     for (const item of checklist.items) {
-      assert.ok(item.step >= 1 && item.step <= 4, `step inválido en ${item.id}: ${item.step}`);
+      assert.ok(STUDIO_TABS.includes(item.tab), `tab inválido en ${item.id}: ${item.tab}`);
       assert.doesNotMatch(item.title, /_/, `snake_case en title: ${item.title}`);
       assert.doesNotMatch(item.detail, /_/, `snake_case en detail: ${item.detail}`);
       assert.ok(item.title.length > 5 && item.detail.length > 4);
     }
+    // Cada bloqueador debe apuntar al tab donde se resuelve (contrato de `data-jump-tab`).
+    const tabById = Object.fromEntries(checklist.items.map((i) => [i.id, i.tab]));
+    if (c.blockers.includes('sin_ediciones_abiertas')) assert.equal(tabById.edicion, 'ediciones');
+    if (c.blockers.includes('sin_activos_privados_reales')) assert.equal(tabById.archivo, 'contenido');
+    if (c.blockers.includes('recurso_no_publicado')) assert.equal(tabById.publicacion, 'publicar');
+    assert.ok(STUDIO_TABS.includes(checklist.nextTab), `nextTab inválido: ${checklist.nextTab}`);
   }
+});
+
+test('el checklist emite los tabs nuevos del Studio único (curriculo, ediciones, estudiantes)', () => {
+  const tabsDe = (checklist) => new Set(checklist.items.map((i) => i.tab));
+
+  const curso = translateReadinessToChecklist(
+    { eligible: false, blockers: ['lecciones_sin_estructura_minima'] },
+    { tipoRecurso: 'curso', modalidad: 'asincrono', courseStructureOk: false },
+  );
+  assert.ok(tabsDe(curso).has('curriculo'), 'un curso con lecciones incompletas debe mandar al tab curriculo');
+
+  const taller = translateReadinessToChecklist(
+    { eligible: false, blockers: ['sin_ediciones_abiertas'] },
+    { tipoRecurso: 'taller', modalidad: 'presencial' },
+  );
+  assert.ok(tabsDe(taller).has('ediciones'), 'un taller sin ediciones debe mandar al tab ediciones');
+
+  const conMatriculas = translateReadinessToChecklist(
+    { eligible: false, blockers: [] },
+    { tipoRecurso: 'curso', modalidad: 'asincrono', totalMatriculas: 3, entregasPendientesCount: 2, elegiblesSinCertificado: 1 },
+  );
+  const itemComunidad = conMatriculas.items.find((i) => i.id === 'comunidad_estudiantes');
+  assert.equal(itemComunidad?.tab, 'estudiantes');
+  assert.equal(itemComunidad?.done, false);
+});
+
+test('resolveStudioTabs decide los tabs por tipo de recurso y por datos reales', () => {
+  const basicos = ['ficha', 'contenido', 'precio', 'publicar'];
+
+  // Un descargable sin programa no tiene currículo, ediciones ni estudiantes.
+  assert.deepEqual(resolveStudioTabs({ tipoRecurso: 'guia' }), basicos);
+
+  // Un curso con programa y módulos suma currículo; con ediciones y matrículas, las otras dos.
+  assert.deepEqual(
+    resolveStudioTabs({
+      tipoRecurso: 'curso',
+      tienePrograma: true,
+      modulos: 2,
+      ediciones: 1,
+      matriculas: 4,
+    }),
+    ['ficha', 'contenido', 'curriculo', 'ediciones', 'estudiantes', 'precio', 'publicar'],
+  );
+
+  // Taller: ediciones siempre, sin currículo aunque tenga programa.
+  assert.deepEqual(
+    resolveStudioTabs({ tipoRecurso: 'taller', tienePrograma: true, modulos: 0 }),
+    ['ficha', 'contenido', 'ediciones', 'precio', 'publicar'],
+  );
+
+  // Programa presencial con ediciones pero aún sin matrículas: estudiantes exige matrículas.
+  assert.deepEqual(
+    resolveStudioTabs({ tipoRecurso: 'curso', tienePrograma: true, modulos: 1, esPresencial: true }),
+    ['ficha', 'contenido', 'curriculo', 'ediciones', 'precio', 'publicar'],
+  );
+
+  // La tabla del plan es literal: una edición abierta sin inscritos no llena el tab de estudiantes.
+  assert.deepEqual(
+    resolveStudioTabs({ tipoRecurso: 'curso', tienePrograma: true, modulos: 1, ediciones: 2, matriculas: 0 }),
+    ['ficha', 'contenido', 'curriculo', 'ediciones', 'precio', 'publicar'],
+    'ediciones abiertas no sustituyen las matrículas',
+  );
+
+  // Evento y actividad son tipos con ediciones por naturaleza, aunque no tengan programa.
+  for (const tipo of ['evento', 'actividad']) {
+    assert.ok(
+      resolveStudioTabs({ tipoRecurso: tipo }).includes('ediciones'),
+      `un ${tipo} ofrece el tab de ediciones sin necesidad de programa`,
+    );
+  }
+
+  // Acompañamiento: solo los tabs básicos.
+  assert.deepEqual(resolveStudioTabs({ tipoRecurso: 'acompanamiento' }), basicos);
 });
 
 test('buildOperatorWorkQueue prioriza acciones reales por rol editorial', () => {

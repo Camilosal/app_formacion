@@ -243,8 +243,11 @@ export function buildNavigation({
     const canCurate = can(CAP.CURATE_RELATIONS) || can(CAP.MANAGE_OFFERS);
     const isAdmin = roles.includes('superadmin');
     const isAlly = roles.includes('director_marca') && !isAdmin;
-    const courseMatch = path.match(/^\/operacion\/cursos\/([^/]+)/);
+    // Studio único: la ruta canónica es /operacion/recursos/<slug>. Se acepta también
+    // /operacion/cursos/<slug> porque esa ruta redirige 301 y puede quedar en el historial.
+    const courseMatch = path.match(/^\/operacion\/(?:cursos|recursos)\/([^/?#]+)/);
     const courseSlug = courseMatch?.[1] || null;
+    const courseBase = `/operacion/recursos/${courseSlug}`;
     const groups = [];
 
     const inicioItems = [make('Mi trabajo', '/operacion')];
@@ -254,12 +257,12 @@ export function buildNavigation({
     if (courseSlug && canEdit) {
       groups.push({
         id: 'curso-actual',
-        label: 'Curso actual',
+        label: 'Contenido actual',
         items: [
-          make('Ficha', `/operacion/cursos/${courseSlug}?tab=ficha`),
-          make('Currículo', `/operacion/cursos/${courseSlug}?tab=curriculo`),
-          make('Ediciones', `/operacion/cursos/${courseSlug}?tab=ediciones`),
-          make('Estudiantes', `/operacion/cursos/${courseSlug}?tab=estudiantes`),
+          make('Ficha', `${courseBase}?tab=ficha`),
+          make('Currículo', `${courseBase}?tab=curriculo`),
+          make('Ediciones', `${courseBase}?tab=ediciones`),
+          make('Estudiantes', `${courseBase}?tab=estudiantes`),
           make('Vista previa', `/p/${courseSlug}`, { external: true }),
         ],
       });

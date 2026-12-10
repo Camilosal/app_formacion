@@ -283,29 +283,32 @@ const { recursoSlug, initialShowcaseItems } = Astro.props;
       saveBtn.addEventListener('click', function () { persistShowcaseItems('Galería visual guardada correctamente.'); });
     }
 
-    document.querySelectorAll('[data-generate-pdf-preview]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var assetKey = btn.getAttribute('data-generate-pdf-preview') || '';
-        if (!assetKey) return;
-        btn.setAttribute('disabled', 'true');
-        var origText = btn.textContent || 'Generar muestras desde PDF existente';
-        btn.textContent = 'Generando...';
-        fetch('/api/operacion/recursos/galeria', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'generate_pdf_previews', recursoSlug: recursoSlug, assetKey: assetKey }),
+    // Delegación sobre `document`: el mismo botón lo pinta `StudioArchivosPanel`, que va después
+    // de este script en el documento, y la lista re-renderizada de la galería. Enlazar nodo por
+    // nodo dejaba el botón sin operador (clic muerto) en el Studio único.
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-generate-pdf-preview]') : null;
+      if (!btn) return;
+      var assetKey = btn.getAttribute('data-generate-pdf-preview') || '';
+      if (!assetKey) return;
+      btn.setAttribute('disabled', 'true');
+      var origText = btn.textContent || 'Generar muestras desde PDF existente';
+      btn.textContent = 'Generando...';
+      fetch('/api/operacion/recursos/galeria', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate_pdf_previews', recursoSlug: recursoSlug, assetKey: assetKey }),
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) {
+          if (j.ok && Array.isArray(j.items)) {
+            showcaseItems = j.items;
+            renderShowcaseEditorList();
+          }
+          showToast(j.ok ? 'Se generaron ' + (j.generatedCount || 0) + ' página(s) de muestra.' : (j.error || 'No se pudieron generar las vistas previas.'), j.ok ? 'success' : 'danger');
+          if (j.ok) setTimeout(function () { window.location.reload(); }, 600);
         })
-          .then(function (r) { return r.json().catch(function () { return {}; }); })
-          .then(function (j) {
-            if (j.ok && Array.isArray(j.items)) {
-              showcaseItems = j.items;
-              renderShowcaseEditorList();
-            }
-            showToast(j.ok ? 'Se generaron ' + (j.generatedCount || 0) + ' página(s) de muestra.' : (j.error || 'No se pudieron generar las vistas previas.'), j.ok ? 'success' : 'danger');
-            if (j.ok) setTimeout(function () { window.location.reload(); }, 600);
-          })
-          .finally(function () { btn.textContent = origText; btn.removeAttribute('disabled'); });
-      });
+        .finally(function () { btn.textContent = origText; btn.removeAttribute('disabled'); });
     });
   })();
 </script>

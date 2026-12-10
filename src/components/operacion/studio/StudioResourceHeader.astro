@@ -41,9 +41,13 @@ const { recurso: rec, bundle } = Astro.props;
       Vista previa pública ↗
     </a>
     {bundle.programa?.slug && (
-      <a href={`/operacion/cursos/${bundle.programa.slug}`} class="ui-button text-xs">
-        Editar lecciones del curso ↗
-      </a>
+      <button
+        type="button"
+        data-jump-tab="curriculo"
+        class="ui-button text-xs cursor-pointer"
+      >
+        Ver estructura del programa
+      </button>
     )}
   </div>
 </div>

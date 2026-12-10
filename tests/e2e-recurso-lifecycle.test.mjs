@@ -397,10 +397,273 @@ describe(
       assert.doesNotMatch(publicHtml, /\b(KH-08|KH-09\.2|LTEM|D-PED-04|AccessGrant)\b/);
     });
 
-    test('E2E curso: programa, módulo, lección con herramienta nativa, bloqueo 4/4, publicación y vista en aula', async () => {
+    // Compuerta de la Fase 1 del plan «Studio único»: el recurso debe ser dueño de su
+    // entrega y adquirirse sin programa. Los 23 enlaces de producción los escribió
+    // `scripts/kh-studio-unificacion-migracion.mjs` (no existe alta manual de enlaces), así
+    // que aquí se siembra el activo con la misma forma que dejó esa migración.
+    test('E2E compuerta Fase 1: entrega por enlace externo y adquisición gratuita sin programa', async () => {
+      const slug = 'checklist-e2e-entrada-galpon';
+      const urlExterna = 'https://jardin-digital.example.co/checklist-entrada-galpon';
+
+      const createRes = await fetch(`${baseUrl}/api/operacion/recursos`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          slug,
+          titulo: 'Checklist de ingreso a galpón (piloto enlace externo)',
+          subtitulo: 'Formato navegable del Jardín Digital',
+          resumen: 'Checklist de bioseguridad para consultar en pantalla antes de cada ingreso.',
+          tipo_recurso: 'guia',
+          modalidad_entrega: 'descargable',
+          marcaSlug: 'iwage_granja',
+          estado_editorial: 'borrador',
+          madurez_tecnica: 'validado',
+          licencia_tipo: 'abierta_cc_by',
+          momento_necesidad: 'aplicar',
+          objetivo_aprendizaje: 'Recorrer el punto de control sin omitir pasos.',
+          resultado_observable: 'Registro firmado del checklist en la entrada.',
+        }),
+      });
+      const createJson = await createRes.json();
+      assert.equal(createRes.status, 200, `creación sin programa falló: ${JSON.stringify(createJson)}`);
+      const recursoDocId = createJson.recurso.documentId;
+      assert.ok(
+        !createJson.recurso.programa_aprendizaje,
+        'el descargable nace sin programa: la entrega no depende de un expediente paralelo',
+      );
+
+      // Así queda un recurso tras la Fase 2 (programa puente borrado): el enlace guardado
+      // /operacion/cursos/<slug> debe seguir aterrizando en su Studio, no en el catálogo.
+      const legacyRes = await fetch(`${baseUrl}/operacion/cursos/${slug}`, {
+        headers: { Cookie: cookieHeader },
+        redirect: 'manual',
+      });
+      assert.equal(
+        legacyRes.status,
+        301,
+        'sin programa pero con recurso homónimo, la ruta legacy debe seguir redirigiendo a su Studio',
+      );
+      assert.equal(legacyRes.headers.get('location'), `/operacion/recursos/${slug}`);
+
+      // Y si tampoco hay recurso, no se puede inventar un destino: se devuelve al catálogo.
+      const legacyHuerfano = await fetch(`${baseUrl}/operacion/cursos/no-existe-ningun-lado`, {
+        headers: { Cookie: cookieHeader },
+        redirect: 'manual',
+      });
+      assert.equal(legacyHuerfano.status, 302, 'un slug que no es programa ni recurso no abre un Studio vacío');
+      assert.equal(legacyHuerfano.headers.get('location'), '/operacion/recursos');
+
+      const verRes = await fetch(`${baseUrl}/api/operacion/recursos/versiones`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          recursoSlug: slug,
+          semver: '1.0.0',
+          titulo_version: 'Edición navegable 1.0',
+          changelog: 'Versión piloto con entrega por enlace externo',
+          estado: 'publicada',
+          es_vigente: true,
+        }),
+      });
+      const verJson = await verRes.json();
+      assert.equal(verRes.status, 200, `versión inicial falló: ${JSON.stringify(verJson)}`);
+      const versionDocId = verJson.version.documentId;
+      assert.ok(versionDocId);
+
+      store['activos-conocimiento'].push({
+        id: 910001,
+        documentId: 'act-e2e-enlace-externo',
+        asset_key: 'external:act-e2e-enlace-externo',
+        _versionDocId: versionDocId,
+        _recursoDocId: recursoDocId,
+        titulo: 'Checklist navegable en el Jardín Digital',
+        storage_driver: 'external_url',
+        formato: 'enlace',
+        url_externa: urlExterna,
+        rol_entregable: 'obligatorio',
+        visibilidad: 'publico',
+        orden: 1,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        publishedAt: new Date().toISOString(),
+      });
+
+      const structRes = await fetch(`${baseUrl}/api/operacion/recursos/estructura`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          recursoDocumentId: recursoDocId,
+          estructura: {
+            version: 1,
+            secciones: {
+              introduccion: {
+                titulo: 'Para qué sirve este checklist',
+                contenido: '<p>Cada ingreso debe cerrar el punto de control antes de llegar a las aves.</p>',
+                objetivos: ['Identificar los 6 puntos del recorrido', 'Registrar la firma de ingreso'],
+              },
+              guia_uso: {
+                titulo: 'Cómo usarlo en la puerta',
+                contenido: '<p>Ábrelo en el celular, marca los puntos y firma al final.</p>',
+                pasos: ['Sanizar manos', 'Cambiar calzado', 'Recorrer la lista', 'Firmar'],
+              },
+            },
+          },
+        }),
+      });
+      const structJson = await structRes.json();
+      assert.equal(structRes.status, 200, `estructura falló: ${JSON.stringify(structJson)}`);
+      assert.equal(structJson.minimums.ok, true);
+
+      const offerRes = await fetch(`${baseUrl}/api/operacion/recursos/ofertas`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          recursoSlug: slug,
+          codigo: 'OFE-E2E-ENLACE-01',
+          titulo: 'Acceso libre al checklist',
+          es_gratuita: true,
+          disponibilidad_comercial: 'pausada',
+          version_scope: 'minor_updates',
+        }),
+      });
+      assert.equal(offerRes.status, 200);
+
+      for (const payload of [
+        { toState: 'revision_tecnica', observaciones: 'Piloto compuerta Fase 1' },
+        { toState: 'revision_editorial', criteriosTecnicos: 'Enlace verificado.', observaciones: 'Pasa a editorial' },
+      ]) {
+        const tr = await fetch(`${baseUrl}/api/operacion/recursos/gobernanza`, {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ action: 'transition_editorial', recursoDocumentId: recursoDocId, ...payload }),
+        });
+        assert.equal(tr.status, 200);
+      }
+
+      const pubRes = await fetch(`${baseUrl}/api/operacion/recursos/gobernanza`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          action: 'transition_editorial',
+          recursoDocumentId: recursoDocId,
+          toState: 'publicado',
+          criteriosPedagogicos: allGateCriteria,
+          observaciones: 'Publicación piloto sin programa',
+          activarOfertaAlPublicar: true,
+        }),
+      });
+      const pubJson = await pubRes.json();
+      assert.equal(pubRes.status, 200, `publicación sin programa falló: ${JSON.stringify(pubJson)}`);
+      assert.equal(pubJson.readiness?.eligible, true, 'readiness no puede exigir programa a un descargable');
+
+      const publicRes = await fetch(`${baseUrl}/p/${slug}`);
+      assert.equal(publicRes.status, 200);
+      const publicHtml = await publicRes.text();
+      const enlaceIdx = publicHtml.indexOf(urlExterna);
+      assert.ok(enlaceIdx > -1, 'la ficha pública debe publicar la URL del activo external_url');
+      const etiqueta = publicHtml.slice(publicHtml.lastIndexOf('<a ', enlaceIdx), publicHtml.indexOf('>', enlaceIdx));
+      assert.ok(etiqueta.includes('target="_blank"'), `el enlace externo abre en pestaña nueva: ${etiqueta}`);
+      assert.ok(etiqueta.includes('rel="noopener noreferrer"'), `el enlace externo no filtra el origen: ${etiqueta}`);
+      assert.ok(publicHtml.includes('Abrir recurso'), 'la acción del enlace se etiqueta «Abrir recurso ↗»');
+      const formTag = /<form id="free-enroll-form"[^>]*>/.exec(publicHtml)?.[0] || '';
+      assert.ok(formTag, 'la ficha debe ofrecer el diálogo de adquisición gratuita');
+      assert.ok(
+        formTag.includes(`data-recurso-slug="${slug}"`),
+        `el diálogo gratuito apunta al recurso: ${formTag}`,
+      );
+      assert.doesNotMatch(
+        formTag,
+        /data-programa-slug="[^"]+"/,
+        'sin programa, el formulario gratuito no puede inventar un programaSlug',
+      );
+      assert.ok(
+        formTag.includes('data-is-downloadable="true"'),
+        'siendo descargable, la adquisición va al endpoint del recurso y no al de aula',
+      );
+
+      const grantsAntes = store['concesiones-acceso'].length;
+      const adquirRes = await fetch(`${baseUrl}/api/recursos/adquirir-gratis`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recursoSlug: slug,
+          nombre: 'Operaria de E2E',
+          email: 'Operaria.E2E@iwage.co',
+        }),
+      });
+      const adquirJson = await adquirRes.json();
+      assert.equal(adquirRes.status, 200, `adquisición sin programa debe 200: ${JSON.stringify(adquirJson)}`);
+      assert.equal(adquirJson.ok, true);
+      assert.equal(adquirJson.recursoSlug, slug);
+      assert.equal(
+        adquirJson.programaSlug,
+        slug,
+        'sin programa el identificador de cara al usuario cae al slug del recurso',
+      );
+
+      const grants = store['concesiones-acceso'].slice(grantsAntes);
+      assert.equal(grants.length, 1, `debe quedar una concesión registrada: ${JSON.stringify(grants)}`);
+      assert.equal(grants[0].estado, 'activa');
+      assert.equal(grants[0].cliente_email, 'operaria.e2e@iwage.co', 'el correo se normaliza a minúsculas');
+      assert.equal(
+        grants[0].event_id,
+        `free_operaria.e2e@iwage.co_${recursoDocId}_OFE-E2E-ENLACE-01_base`,
+        'la concesión se clavea por recurso y oferta, no por programa',
+      );
+      assert.equal(store.matriculas.length, 0, 'un descargable sin programa no fabrica matrículas');
+
+      // Segunda vuelta con el mismo correo: la acción de Strapi debe absorberla sin duplicar.
+      const dupRes = await fetch(`${baseUrl}/api/recursos/adquirir-gratis`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recursoSlug: slug,
+          nombre: 'Operaria de E2E',
+          email: 'operaria.e2e@iwage.co',
+        }),
+      });
+      assert.equal(dupRes.status, 200);
+      assert.equal((await dupRes.json()).ok, true, 'readquirir un gratuito no puede romperse');
+      assert.equal(
+        store['concesiones-acceso'].length,
+        grantsAntes + 1,
+        'la readquisición con el mismo eventId no duplica la concesión',
+      );
+    });
+
+    test('E2E curso: recurso primero, programa ligado por relación, módulo, lección con herramienta nativa, bloqueo 4/4, publicación y vista en aula', async () => {
       const slug = 'curso-e2e-formulacion-racion';
 
-      // 1. Crear programa en borrador -> auto-genera recurso, versión 1.0.0 y oferta pausada
+      // 1. Studio único: el recurso de conocimiento nace primero y es quien declara
+      //    su tipo. El programa solo acompaña porque la plantilla «curso» necesita
+      //    currículo, ediciones y matrículas.
+      const recursoRes = await fetch(`${baseUrl}/api/operacion/recursos`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          slug,
+          titulo: 'Formulación práctica de raciones en granja',
+          subtitulo: 'Ajuste diario por fase productiva',
+          resumen: 'Aprende a balancear consumo diario y conversión alimenticia.',
+          descripcion: '<p>Curso modular práctico con calculadora interactiva y reto semanal.</p>',
+          tipo_recurso: 'curso',
+          modalidad_entrega: 'asincrono',
+          nivel: 'intermedio',
+          marcaSlug: 'iwage_granja',
+          estado_editorial: 'borrador',
+          madurez_tecnica: 'preliminar',
+          licencia_tipo: 'abierta_cc_by',
+          objetivos_aplicacion_json: ['Calcular la ración diaria del lote'],
+        }),
+      });
+      const recursoJson = await recursoRes.json();
+      assert.equal(recursoRes.status, 200, `creación del recurso falló: ${JSON.stringify(recursoJson)}`);
+      const recursoDocId = recursoJson.recurso.documentId;
+      assert.ok(recursoDocId);
+      assert.equal(recursoJson.recurso.tipo_recurso, 'curso', 'el tipo lo declara el recurso, no la modalidad del programa');
+      assert.equal(recursoJson.recurso.licencia_tipo, 'abierta_cc_by');
+
+      // 1b. Crear el programa en borrador ya no genera el expediente automáticamente.
       const progRes = await fetch(`${baseUrl}/api/operacion/cursos/programa`, {
         method: 'POST',
         headers: authHeaders,
@@ -423,13 +686,80 @@ describe(
       const progJson = await progRes.json();
       assert.equal(progRes.status, 200, `creación programa falló: ${JSON.stringify(progJson)}`);
       const programaDocId = progJson.programa.documentId;
-      const recursoDocId = progJson.linkedExpediente?.recurso?.documentId;
       assert.ok(programaDocId);
-      assert.ok(recursoDocId, 'debe auto-generar recurso vinculado de tipo curso');
-      assert.equal(progJson.linkedExpediente?.recurso?.tipo_recurso, 'curso');
-      assert.equal(progJson.linkedExpediente?.recurso?.licencia_tipo, 'abierta_cc_by');
-      assert.equal(progJson.linkedExpediente?.version?.estado, 'publicada');
-      assert.equal(progJson.linkedExpediente?.oferta?.disponibilidad_comercial, 'pausada');
+      assert.equal(
+        progJson.linkedExpediente,
+        null,
+        'crear un programa no puede fabricar un expediente cuyo tipo desconocemos',
+      );
+
+      // 1c. El vínculo se escribe desde el recurso, que es el lado dueño de la relación.
+      const linkRes = await fetch(`${baseUrl}/api/operacion/recursos`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          documentId: recursoDocId,
+          programaDocumentId: programaDocId,
+          titulo: 'Formulación práctica de raciones en granja',
+          slug,
+          tipo_recurso: 'curso',
+          modalidad_entrega: 'asincrono',
+          licencia_tipo: 'abierta_cc_by',
+          estado_editorial: 'borrador',
+          madurez_tecnica: 'preliminar',
+        }),
+      });
+      const linkJson = await linkRes.json();
+      assert.equal(linkRes.status, 200, `vínculo programa<->recurso falló: ${JSON.stringify(linkJson)}`);
+      assert.equal(linkJson.recurso?.programa_aprendizaje?.documentId, programaDocId);
+
+      // 1d. Versión vigente y oferta pausada: el operador las crea, no son efecto lateral.
+      const verRes = await fetch(`${baseUrl}/api/operacion/recursos/versiones`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          recursoSlug: slug,
+          semver: '1.0.0',
+          titulo_version: 'Versión inicial 1.0.0',
+          changelog: 'Alta del curso E2E',
+          estado: 'publicada',
+          es_vigente: true,
+        }),
+      });
+      assert.equal(verRes.status, 200, 'debe crear la versión vigente del recurso');
+
+      const ofertaRes = await fetch(`${baseUrl}/api/operacion/recursos/ofertas`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          recursoSlug: slug,
+          codigo: `OF-${slug}-1`,
+          titulo: 'Oferta Formulación práctica de raciones en granja',
+          es_gratuita: true,
+          precio_cop: 0,
+          moneda: 'COP',
+          disponibilidad_comercial: 'pausada',
+          version_scope: 'minor_updates',
+        }),
+      });
+      const ofertaJson = await ofertaRes.json();
+      assert.equal(ofertaRes.status, 200, `creación oferta falló: ${JSON.stringify(ofertaJson)}`);
+      assert.equal(ofertaJson.oferta?.disponibilidad_comercial, 'pausada');
+
+      // 1e. El Studio único es la ruta canónica: la vieja /operacion/cursos 301 hacia ella.
+      const studioRes = await fetch(`${baseUrl}/operacion/cursos/${slug}`, {
+        headers: { Cookie: cookieHeader },
+        redirect: 'manual',
+      });
+      assert.equal(studioRes.status, 301, '/operacion/cursos/[slug] debe ser un 301 de compatibilidad');
+      assert.equal(studioRes.headers.get('location'), `/operacion/recursos/${slug}`);
+
+      const studioHtml = await (await fetch(`${baseUrl}/operacion/recursos/${slug}`, {
+        headers: { Cookie: cookieHeader },
+      })).text();
+      assert.ok(studioHtml.includes('data-resource-tab="curriculo"'), 'un curso con programa ligado ofrece el tab de currículo');
+      assert.ok(studioHtml.includes('data-resource-tab="ficha"'), 'la ficha del recurso sigue siendo la fuente de verdad');
+      assert.ok(!studioHtml.includes('data-resource-tab="ediciones"'), 'sin ediciones ni tipo presencial no se ofrece el tab de ediciones');
 
       // 2. Crear módulo y lección vacía inicial
       const modRes = await fetch(`${baseUrl}/api/operacion/cursos/modulos`, {
@@ -631,6 +961,110 @@ describe(
 
       const embedRes = await fetch(`${baseUrl}/aula/${slug}/${lecSlug}?embed=1`);
       assert.equal(embedRes.status, 200, 'modo ?embed=1 en /aula debe renderizar 200');
+    });
+
+    test('E2E ficha única: la ficha del recurso se replica en el programa en el mismo guardado', async () => {
+      const slug = 'curso-e2e-ficha-unica';
+      const tituloRecurso = 'Manejo de pastoreo rotacional en finca pequeña';
+      const subtituloRecurso = 'Ciclos cortos para no agotar el pasto';
+      const descripcionRecurso = '<p>Rotación por parcelas con calendario de descanso y medición de residuo.</p>';
+
+      // 1. Un recurso recién creado no tiene programa: no hay destino donde replicar.
+      const recursoRes = await fetch(`${baseUrl}/api/operacion/recursos`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          slug,
+          titulo: tituloRecurso,
+          subtitulo: subtituloRecurso,
+          resumen: 'Divide la finca en parcelas y rota el descanso.',
+          descripcion: descripcionRecurso,
+          tipo_recurso: 'curso',
+          modalidad_entrega: 'asincrono',
+          nivel: 'intermedio',
+          marcaSlug: 'iwage_granja',
+          estado_editorial: 'borrador',
+          madurez_tecnica: 'preliminar',
+          licencia_tipo: 'abierta_cc_by',
+        }),
+      });
+      const recursoJson = await recursoRes.json();
+      assert.equal(recursoRes.status, 200, `creación del recurso falló: ${JSON.stringify(recursoJson)}`);
+      const recursoDocId = recursoJson.recurso.documentId;
+      assert.equal(recursoJson.programaSync?.skipped, true, 'sin programa vinculado no se escribe ningún programa');
+      assert.deepEqual(recursoJson.programaSync?.synced, []);
+
+      // 2. Programa con ficha desfasada: es exactamente la divergencia vitrina/aula que la ficha única cierra.
+      const progRes = await fetch(`${baseUrl}/api/operacion/cursos/programa`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          action: 'create',
+          titulo: 'Pastoreo (borrador viejo del curso)',
+          slug,
+          subtitulo: 'Subtítulo que se quedó atrás',
+          descripcion: '<p>Descripción vieja del programa.</p>',
+          modalidad: 'curso_asincrono',
+          nivel: 'basico',
+          nivel_acceso: 'L4_ruta',
+          marcaDocumentId: 'marca-iwage-granja',
+          estadoPublicacion: 'draft',
+          requiere_pago: false,
+        }),
+      });
+      const progJson = await progRes.json();
+      assert.equal(progRes.status, 200, `creación programa falló: ${JSON.stringify(progJson)}`);
+      const programaDocId = progJson.programa.documentId;
+      const programaAntes = store.programas.find((p) => p.documentId === programaDocId);
+      assert.equal(programaAntes.titulo, 'Pastoreo (borrador viejo del curso)');
+
+      // 3. Guardar la ficha del recurso ya ligado replica los campos duplicados sin un segundo guardado.
+      const fichaBody = {
+        documentId: recursoDocId,
+        programaDocumentId: programaDocId,
+        slug,
+        titulo: tituloRecurso,
+        subtitulo: subtituloRecurso,
+        descripcion: descripcionRecurso,
+        tipo_recurso: 'curso',
+        modalidad_entrega: 'asincrono',
+        nivel: 'intermedio',
+        licencia_tipo: 'abierta_cc_by',
+        estado_editorial: 'borrador',
+        madurez_tecnica: 'preliminar',
+      };
+      const syncRes = await fetch(`${baseUrl}/api/operacion/recursos`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify(fichaBody),
+      });
+      const syncJson = await syncRes.json();
+      assert.equal(syncRes.status, 200, `guardado de la ficha única falló: ${JSON.stringify(syncJson)}`);
+      assert.equal(syncJson.programaSync?.ok, true, `la réplica no puede fallar en silencio: ${JSON.stringify(syncJson.programaSync)}`);
+      assert.equal(syncJson.programaSync?.skipped, false, 'con ficha divergente debe haber escritura');
+      const synced = syncJson.programaSync?.synced || [];
+      for (const campo of ['titulo', 'subtitulo', 'descripcion', 'nivel']) {
+        assert.ok(synced.includes(campo), `la ficha única debe reportar «${campo}» entre lo replicado (llegaron: ${synced.join(', ') || 'nada'})`);
+      }
+      assert.ok(!synced.includes('slug'), 'un slug coincidente no es una divergencia y no debe reescribirse');
+
+      const programaDespues = store.programas.find((p) => p.documentId === programaDocId);
+      assert.equal(programaDespues.titulo, tituloRecurso, 'el aula y los certificados leen el programa: no puede quedar el título viejo');
+      assert.equal(programaDespues.subtitulo, subtituloRecurso);
+      assert.equal(programaDespues.descripcion, descripcionRecurso);
+      assert.equal(programaDespues.nivel, 'intermedio');
+      assert.equal(programaDespues.slug, slug);
+
+      // 4. Segundo guardado con la misma ficha: réplica idempotente, cero escrituras inútiles.
+      const otraRes = await fetch(`${baseUrl}/api/operacion/recursos`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify(fichaBody),
+      });
+      const otraJson = await otraRes.json();
+      assert.equal(otraRes.status, 200);
+      assert.equal(otraJson.programaSync?.skipped, true, `la ficha ya alineada no debe volver a escribirse: ${JSON.stringify(otraJson.programaSync)}`);
+      assert.deepEqual(otraJson.programaSync?.synced, []);
     });
   },
 );

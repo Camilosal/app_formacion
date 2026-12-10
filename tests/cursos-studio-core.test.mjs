@@ -5,6 +5,7 @@ import {
   computeReorderSwap,
   normalizeCodigoEdicion,
   normalizeReglasCertificado,
+  resolverCodigoOfertaExpediente,
   resolveProgramaCategoria,
   resolveProgramaCover,
   slugifyCurso,
@@ -303,4 +304,42 @@ test('resolveProgramaCover prioriza portada subida y resuelve fallback por tema/
     }),
     '/images/cursos/frente-investigacion.webp',
   );
+});
+
+test('resolverCodigoOfertaExpediente reconecta la oferta huérfana y no rompe unicidad', () => {
+  // Sin ofertas previas, el codigo canonico es el sufijo 1 y hay que crearlo.
+  assert.deepEqual(resolverCodigoOfertaExpediente('guia-fuente', []), {
+    codigo: 'OF-guia-fuente-1',
+    reusarDocumentId: null,
+  });
+
+  // El expediente se borro fuera de la app y su oferta sigue ocupando el codigo:
+  // se reconecta esa fila en vez de lanzar el 400 de unicidad de Strapi.
+  assert.deepEqual(
+    resolverCodigoOfertaExpediente('guia-fuente', [
+      { documentId: 'of-hurfana', codigo: 'OF-guia-fuente-1', recurso: null },
+    ]),
+    { codigo: 'OF-guia-fuente-1', reusarDocumentId: 'of-hurfana' },
+  );
+
+  // La -1 esta viva en otro recurso: se busca el siguiente sufijo libre.
+  assert.deepEqual(
+    resolverCodigoOfertaExpediente('guia-fuente', [
+      { documentId: 'of-viva', codigo: 'OF-guia-fuente-1', recurso: { documentId: 'rec-otro' } },
+    ]),
+    { codigo: 'OF-guia-fuente-2', reusarDocumentId: null },
+  );
+
+  // Entre una viva y una hurfana, gana la hurfana de menor sufijo.
+  assert.deepEqual(
+    resolverCodigoOfertaExpediente('guia-fuente', [
+      { documentId: 'of-viva', codigo: 'OF-guia-fuente-1', recurso: { documentId: 'rec-otro' } },
+      { documentId: 'of-hurfana', codigo: 'OF-guia-fuente-2', recurso: {} },
+    ]),
+    { codigo: 'OF-guia-fuente-2', reusarDocumentId: 'of-hurfana' },
+  );
+
+  // El codigo nunca supera los 60 caracteres que admite el campo.
+  const largo = resolverCodigoOfertaExpediente('x'.repeat(80), []);
+  assert.ok(largo.codigo.length <= 60, `codigo demasiado largo: ${largo.codigo.length}`);
 });

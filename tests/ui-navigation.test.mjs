@@ -73,16 +73,25 @@ test('superadmin gets administration but scoped allies do not', () => {
   assert.ok(!hrefs(buildNavigation({ currentPath: '/operacion', operatorSession: ally })).includes('/admin'));
 });
 
-test('course context destinations follow the active course', () => {
+test('course context destinations follow the canonical resource studio', () => {
   const nav = buildNavigation({
-    currentPath: '/operacion/cursos/mi-curso?tab=curriculo',
+    currentPath: '/operacion/recursos/mi-recurso?tab=curriculo',
     operatorSession: operator(['autor_productor']),
   });
-  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=ficha'));
-  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=curriculo'));
-  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=ediciones'));
-  assert.ok(hrefs(nav).includes('/operacion/cursos/mi-curso?tab=estudiantes'));
-  assert.ok(hrefs(nav).includes('/p/mi-curso'));
+  assert.ok(hrefs(nav).includes('/operacion/recursos/mi-recurso?tab=ficha'));
+  assert.ok(hrefs(nav).includes('/operacion/recursos/mi-recurso?tab=curriculo'));
+  assert.ok(hrefs(nav).includes('/operacion/recursos/mi-recurso?tab=ediciones'));
+  assert.ok(hrefs(nav).includes('/operacion/recursos/mi-recurso?tab=estudiantes'));
+  assert.ok(hrefs(nav).includes('/p/mi-recurso'));
+
+  // `/operacion/cursos/<slug>` sigue vivo en historiales y enlaces guardados: debe
+  // normalizar los destinos a la ruta canónica del Studio único.
+  const legado = hrefs(buildNavigation({
+    currentPath: '/operacion/cursos/mi-curso',
+    operatorSession: operator(['autor_productor']),
+  }));
+  assert.ok(legado.includes('/operacion/recursos/mi-curso?tab=curriculo'));
+  assert.ok(!legado.includes('/operacion/cursos/mi-curso?tab=curriculo'));
 });
 
 test('the login route always resolves to the minimal authentication shell', () => {

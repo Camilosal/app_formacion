@@ -24,7 +24,7 @@ interface Props {
 const { active, programa, ediciones, gradebook, theme } = Astro.props;
 ---
 
-<div id="tab-panel-estudiantes" class={active ? 'space-y-6' : 'hidden space-y-6'}>
+<div class="space-y-6">
   <HelpSectionCard sectionKey="tab_estudiantes" />
 
   <div class="grid grid-cols-2 md:grid-cols-6 gap-3">

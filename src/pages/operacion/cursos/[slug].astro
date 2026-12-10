@@ -1,20 +1,12 @@
 ---
+// Studio único: `/operacion/recursos/[slug]` es la ruta canónica.
+// Esta página solo resuelve el programa hacia su recurso y redirige 301.
+// Si el programa no tiene expediente vinculado se muestra la pantalla mínima
+// "programa huérfano" con la acción `ensure_expediente`.
 import PortalLayout from '../../../components/PortalLayout.astro';
 import Container from '../../../components/ui/Container.astro';
-import StatusBadge from '../../../components/ui/StatusBadge.astro';
-import StudioCurriculoTab from '../../../components/operacion/studio/StudioCurriculoTab.astro';
-import StudioEdicionesTab from '../../../components/operacion/studio/StudioEdicionesTab.astro';
-import StudioEstudiantesTab from '../../../components/operacion/studio/StudioEstudiantesTab.astro';
-import StudioFichaTab from '../../../components/operacion/studio/StudioFichaTab.astro';
-import StudioScripts from '../../../components/operacion/studio/StudioScripts.astro';
 import { getAdminSessionToken, validateAdminSession } from '../../../lib/auth';
-import { computeConciliatedProgramHours } from '../../../lib/certificados-core.mjs';
-import { buildGradebookRows } from '../../../lib/curso-markdown-importer.mjs';
-import { normalizeReglasCertificado } from '../../../lib/cursos-studio-core.mjs';
-import { evaluateLessonMinimums, resolveLessonIcon } from '../../../lib/lesson-structure-core.mjs';
-import { resolveReservasRecursoSlug } from '../../../lib/reservas-sync';
 import { strapiFetch } from '../../../lib/strapi';
-import { resolveBrandTheme, resolveProgramaCategoria } from '../../../lib/tema-marca';
 
 const token = getAdminSessionToken(Astro.request.headers.get('cookie'));
 if (!(await validateAdminSession(token))) {
@@ -22,468 +14,143 @@ if (!(await validateAdminSession(token))) {
 }
 
 const { slug = '' } = Astro.params;
-const rawTab = Astro.url.searchParams.get('tab');
-const requestedTab =
-  rawTab === 'curriculo'
-    ? 'curriculo'
-    : rawTab === 'ediciones'
-      ? 'ediciones'
-      : rawTab === 'estudiantes'
-        ? 'estudiantes'
-        : 'ficha';
 
-const RESERVAS_API = (process.env.RESERVAS_API_URL || 'http://reservas_app:4326').replace(/\/+$/, '');
+// Los tabs del Studio de Cursos y los del Studio unificado comparten nombre,
+// salvo `publicar`, que en el recurso vive en `precio`/`publicar` según estado.
+const TAB_VALIDO = new Set(['ficha', 'contenido', 'curriculo', 'ediciones', 'estudiantes', 'precio', 'publicar']);
+const rawTab = String(Astro.url.searchParams.get('tab') || '').trim();
+const tabQuery = TAB_VALIDO.has(rawTab) ? `?tab=${encodeURIComponent(rawTab)}` : '';
 
-let programa: any = null;
-let isPublished = false;
-let marcas: any[] = [];
-let modulos: any[] = [];
-let ediciones: any[] = [];
-let matriculas: any[] = [];
-let progresos: any[] = [];
-let recursoCanonico: any = null;
-let recursoReadiness: {
-  hasRecurso: boolean;
-  hasVersionVigente: boolean;
-  hasActivos: boolean;
-  hasOferta: boolean;
-  ofertaDisponible: boolean;
-  estadoEditorial: string | null;
-} = {
-  hasRecurso: false,
-  hasVersionVigente: false,
-  hasActivos: false,
-  hasOferta: false,
-  ofertaDisponible: false,
-  estadoEditorial: null,
-};
-let relacionesCanonicas: Array<Record<string, any>> = [];
-const disponibilidadBySlug = new Map<string, { slots: number; cupos: number }>();
-
-async function queryDisponibilidad(recursoSlug: string): Promise<{ slots: number; cupos: number }> {
-  try {
-    const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const hasta = new Date(manana.getTime() + 45 * 24 * 60 * 60 * 1000);
-    const res = await fetch(
-      `${RESERVAS_API}/api/disponibilidad?recurso=${encodeURIComponent(recursoSlug)}&desde=${manana.toISOString().slice(0, 10)}&hasta=${hasta.toISOString().slice(0, 10)}`,
-      { signal: AbortSignal.timeout(3500) },
-    );
-    if (!res.ok) return { slots: 0, cupos: 0 };
-    const j = await res.json().catch(() => ({}));
-    const list = Array.isArray(j?.data) ? j.data.filter((s: any) => Number(s?.capacidad_disponible || 0) > 0) : [];
-    const cupos = list.reduce((acc: number, s: any) => acc + Number(s?.capacidad_disponible || 0), 0);
-    return { slots: list.length, cupos };
-  } catch {
-    return { slots: 0, cupos: 0 };
-  }
-}
+let programa: Record<string, any> | null = null;
+let recursoSlug: string | null = null;
 
 try {
-  const [mRes, pubRes, draftRes] = await Promise.all([
-    strapiFetch<Record<string, any>>('marcas-origen', {
-      status: 'published',
-      sort: ['nombre:asc'],
-      pagination: { pageSize: 50 },
-    }),
+  const [pubRes, draftRes] = await Promise.all([
     strapiFetch<Record<string, any>>('programas', {
       status: 'published',
       filters: { slug: { $eq: slug } },
-      populate: { marca: true, portada: true, recurso_conocimiento: true },
+      populate: { marca: true, recurso_conocimiento: true },
       pagination: { pageSize: 1 },
     }),
     strapiFetch<Record<string, any>>('programas', {
       status: 'draft',
       filters: { slug: { $eq: slug } },
-      populate: { marca: true, portada: true, recurso_conocimiento: true },
+      populate: { marca: true, recurso_conocimiento: true },
       pagination: { pageSize: 1 },
     }),
   ]);
-
-  marcas = mRes.data || [];
-  const pubProg = pubRes.data?.[0] || null;
-  const draftProg = draftRes.data?.[0] || null;
-  isPublished = Boolean(pubProg);
-  programa = draftProg || pubProg || null;
-  recursoCanonico = pubProg?.recurso_conocimiento || draftProg?.recurso_conocimiento || null;
-
-  if (programa?.documentId) {
-    const [modRes, edRes, matRes] = await Promise.all([
-      strapiFetch<Record<string, any>>('modulos', {
-        status: 'draft',
-        filters: { programa: { documentId: { $eq: programa.documentId } } },
-        sort: ['orden:asc'],
-        populate: { lecciones: { sort: ['orden:asc'], populate: ['bloques'] } },
-        pagination: { pageSize: 100 },
-      }),
-      strapiFetch<Record<string, any>>('ediciones-cohortes', {
-        status: 'draft',
-        filters: { programa: { documentId: { $eq: programa.documentId } } },
-        sort: ['fecha_inicio:desc', 'createdAt:desc'],
-        populate: { matriculas: { fields: ['documentId', 'estado'] } },
-        pagination: { pageSize: 50 },
-      }),
-      strapiFetch<Record<string, any>>('matriculas', {
-        filters: { programa: { documentId: { $eq: programa.documentId } } },
-        sort: ['createdAt:desc'],
-        populate: ['estudiante', 'edicion', 'certificado', 'entregas', 'entregas.leccion', 'entregas.archivo'],
-        pagination: { pageSize: 200 },
-      }),
-    ]);
-    modulos = modRes.data || [];
-    ediciones = edRes.data || [];
-    matriculas = matRes.data || [];
-
-    const matDocIds = matriculas.map((m) => m.documentId).filter(Boolean);
-    if (matDocIds.length > 0) {
-      const progRes = await strapiFetch<Record<string, any>>('progresos-lecciones', {
-        filters: { matricula: { documentId: { $in: matDocIds } } },
-        populate: ['matricula', 'leccion'],
-        pagination: { pageSize: 500 },
-      }).catch(() => ({ data: [] }));
-      progresos = progRes.data || [];
-    }
-
-    if (recursoCanonico?.documentId) {
-      recursoReadiness.hasRecurso = true;
-      recursoReadiness.estadoEditorial = recursoCanonico.estado_editorial || 'borrador';
-      const [relRes, verRes, ofRes] = await Promise.all([
-        strapiFetch<Record<string, any>>('relaciones-recurso', {
-          filters: {
-            $or: [
-              { origen: { documentId: { $eq: recursoCanonico.documentId } } },
-              { destino: { documentId: { $eq: recursoCanonico.documentId } } },
-            ],
-          },
-          populate: ['origen', 'destino'],
-          sort: ['orden:asc'],
-          pagination: { pageSize: 50 },
-        }).catch(() => ({ data: [] })),
-        strapiFetch<Record<string, any>>('versiones-recurso', {
-          filters: { recurso: { documentId: { $eq: recursoCanonico.documentId } }, es_vigente: { $eq: true } },
-          populate: ['activos'],
-          pagination: { pageSize: 5 },
-        }).catch(() => ({ data: [] })),
-        strapiFetch<Record<string, any>>('ofertas-comerciales', {
-          filters: { recurso: { documentId: { $eq: recursoCanonico.documentId } } },
-          pagination: { pageSize: 5 },
-        }).catch(() => ({ data: [] })),
-      ]);
-
-      const ver = verRes.data?.[0] || null;
-      recursoReadiness.hasVersionVigente = Boolean(ver);
-      recursoReadiness.hasActivos = Array.isArray(ver?.activos) && ver.activos.length > 0;
-      const ofs = ofRes.data || [];
-      recursoReadiness.hasOferta = ofs.length > 0;
-      recursoReadiness.ofertaDisponible = ofs.some((o: any) => o.disponibilidad_comercial === 'disponible');
-
-      relacionesCanonicas = (relRes.data || []).map((rel: any) => {
-        const isOutgoing = rel.origen?.documentId === recursoCanonico.documentId;
-        const counterpart = isOutgoing ? rel.destino : rel.origen;
-        return {
-          documentId: rel.documentId,
-          tipo_relacion: rel.tipo_relacion,
-          direction: isOutgoing ? 'saliente' : 'entrante',
-          targetSlug: counterpart?.slug || '',
-          targetTitulo: counterpart?.titulo || counterpart?.slug || 'Recurso',
-        };
-      });
-    }
-
-    const slugsToCheck = new Set<string>([
-      resolveReservasRecursoSlug(programa, null),
-      ...ediciones.map((ed) => resolveReservasRecursoSlug(programa, ed)),
-    ]);
-    await Promise.all(
-      Array.from(slugsToCheck).map(async (rSlug) => {
-        disponibilidadBySlug.set(rSlug, await queryDisponibilidad(rSlug));
-      }),
-    );
-  }
+  programa = pubRes.data?.[0] || draftRes.data?.[0] || null;
+  // Se resuelve por relación (`programa.recurso_conocimiento`), nunca por slug:
+  // 8 microlecciones retiradas tienen slug de recurso distinto al del programa.
+  recursoSlug = String(programa?.recurso_conocimiento?.slug || '').trim() || null;
 } catch {
-  // graceful fallback
+  programa = null;
+}
+
+if (recursoSlug) {
+  return Astro.redirect(`/operacion/recursos/${encodeURIComponent(recursoSlug)}${tabQuery}`, 301);
 }
 
 if (!programa) {
-  return Astro.redirect('/operacion/cursos');
+  // La Fase 2 borró los programas puente: el recurso conservó el mismo slug y un enlace guardado
+  // hacia /operacion/cursos/<slug> debe seguir aterrizando en su Studio, no en el catálogo.
+  // Solo se intenta por slug de recurso cuando no hay programa: el vínculo por relación manda.
+  let slugRecurso = '';
+  try {
+    const [draftRec, pubRec] = await Promise.all([
+      strapiFetch<Record<string, any>>('recursos-conocimiento', {
+        status: 'draft',
+        filters: { slug: { $eq: slug } },
+        fields: ['slug'],
+        pagination: { pageSize: 1 },
+      }),
+      strapiFetch<Record<string, any>>('recursos-conocimiento', {
+        status: 'published',
+        filters: { slug: { $eq: slug } },
+        fields: ['slug'],
+        pagination: { pageSize: 1 },
+      }),
+    ]);
+    slugRecurso = String(draftRec.data?.[0]?.slug || pubRec.data?.[0]?.slug || '').trim();
+  } catch {
+    slugRecurso = '';
+  }
+  if (slugRecurso) {
+    return Astro.redirect(`/operacion/recursos/${encodeURIComponent(slugRecurso)}${tabQuery}`, 301);
+  }
+  return Astro.redirect('/operacion/recursos', 302);
 }
-
-const theme = resolveBrandTheme(programa.marca?.slug, programa.marca?.tema_json);
-const categoriaActual = resolveProgramaCategoria(programa);
-const explicitCategoriaSlug =
-  typeof programa.reglas_certificado_json?.categoriaSlug === 'string'
-    ? programa.reglas_certificado_json.categoriaSlug
-    : '';
-const reglasCert = normalizeReglasCertificado(programa.reglas_certificado_json);
-const baseRecursoSlug = resolveReservasRecursoSlug(programa, null);
-const isPresencial = programa.modalidad === 'taller_presencial' || programa.modalidad === 'cohorte_hibrida';
-const totalLecciones = modulos.reduce((acc, m) => acc + (Array.isArray(m.lecciones) ? m.lecciones.length : 0), 0);
-const horasConciliacion = computeConciliatedProgramHours({
-  modulos,
-  minutosPracticaCampo: programa.minutos_practica_campo ?? 0,
-  horasCertificadasDeclaradas: programa.horas_certificadas,
-  modalidad: programa.modalidad,
-  certificable: Boolean(programa.certificable),
-});
-const firstLesson = modulos.flatMap((m) => m.lecciones || [])[0] || null;
-const gradebook = buildGradebookRows({
-  matriculas,
-  progresos,
-  totalLecciones,
-  reglasCertificado: reglasCert,
-  horasConciliacion,
-  enforceD06: Boolean(programa.certificable),
-});
-
-// Build course tree for sidebar contextual navigation
-const courseTree = modulos.map((mod) => {
-  const lecciones = (Array.isArray(mod.lecciones) ? mod.lecciones : []).map((lec: any) => {
-    const lecIcon = resolveLessonIcon(lec);
-    const lecMin = evaluateLessonMinimums(lec);
-    const status = lecMin.ok ? 'complete' : lecMin.completedRequired > 0 ? 'pending' : 'empty';
-    return {
-      documentId: lec.documentId,
-      titulo: lec.titulo,
-      slug: lec.slug,
-      orden: lec.orden,
-      tipo: lecIcon.type,
-      icon: lecIcon.icon,
-      iconLabel: lecIcon.label,
-      status,
-    };
-  });
-  const modComplete = lecciones.filter((l: any) => l.status === 'complete').length;
-  const modPending = lecciones.filter((l: any) => l.status === 'pending').length;
-  const modStatus = lecciones.length > 0 && modComplete === lecciones.length
-    ? 'complete'
-    : (modComplete > 0 || modPending > 0)
-      ? 'progress'
-      : 'empty';
-  return {
-    documentId: mod.documentId,
-    titulo: mod.titulo,
-    orden: mod.orden,
-    lecciones,
-    status: modStatus,
-    completedCount: modComplete,
-    totalCount: lecciones.length,
-  };
-});
 ---
 
-<PortalLayout
-  title={`Estudio: ${programa.titulo} · Operación`}
-  theme={theme}
-  brandName={programa.marca?.nombre || 'Formación Hub'}
-  activeNav="operacion"
-  courseTree={courseTree}
-  cursoSlug={programa.slug}
->
-  <Container class="py-8 space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[var(--color-border)]">
-      <div>
-        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-          <a href="/operacion" class="hover:text-[var(--color-text)]">Panel Operativo</a>
-          <span>/</span>
-          <a href="/operacion/cursos" class="hover:text-[var(--color-text)]">Catálogo de Cursos</a>
-          <span>/</span>
-          <span class="font-mono text-[var(--color-text)]">{programa.slug}</span>
-        </div>
-        <div class="mt-2 flex flex-wrap items-center gap-3">
-          <h1 class="ui-title">{programa.titulo}</h1>
-          {isPublished ? <StatusBadge tone="success">Publicado</StatusBadge> : <StatusBadge tone="warning">Borrador</StatusBadge>}
-        </div>
-      </div>
+<PortalLayout title={`Programa huérfano · ${programa.titulo || slug}`} activeNav="operacion">
+  <Container class="py-10 max-w-2xl">
+    <div class="ui-card p-6 space-y-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-warning)]">
+        Programa sin expediente de recurso
+      </p>
+      <h1 class="ui-title">{programa.titulo || slug}</h1>
+      <p class="text-sm text-[var(--color-text-muted)]">
+        El Studio único se abre desde el <strong class="text-[var(--color-text)]">recurso de conocimiento</strong>.
+        Este programa (`{slug}`) no tiene ninguno vinculado, así que no hay a dónde redirigir.
+      </p>
+      <p class="text-sm text-[var(--color-text-muted)]">
+        Crea el expediente para poder editar ficha, contenido, precio y publicación desde un solo lugar.
+        El tipo de recurso se derivará de la modalidad del programa; podrás corregirlo en la ficha después.
+      </p>
 
-      <div class="flex flex-wrap items-center gap-2">
-        {recursoCanonico?.slug ? (
-          <a
-            href={`/operacion/recursos/${recursoCanonico.slug}`}
-            class="ui-button-secondary text-xs"
-          >
-            Recurso &amp; Misión Viva ↗
-          </a>
-        ) : (
-          <button
-            id="btn-ensure-expediente"
-            type="button"
-            data-document-id={programa.documentId}
-            class="ui-button text-xs cursor-pointer"
-          >
-            + Crear expediente de publicación
-          </button>
-        )}
-        <a
-          href={`/p/${programa.slug}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="ui-button-secondary text-xs"
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        <button
+          type="button"
+          id="ensure-expediente-btn"
+          data-document-id={programa.documentId}
+          class="ui-button cursor-pointer text-sm"
         >
-          Ver Vitrina ↗
-        </a>
-        {firstLesson && (
-          <a
-            href={`/aula/${programa.slug}/${firstLesson.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ui-button text-xs"
-            style={`background-color: ${theme.primary};`}
-          >
-            Vista previa Aula ↗
-          </a>
-        )}
+          Crear y vincular el expediente del recurso
+        </button>
+        <a href="/operacion/recursos" class="ui-button-secondary text-sm">Volver al catálogo</a>
       </div>
+
+      <p id="ensure-expediente-feedback" class="hidden text-xs rounded-xl px-4 py-2.5 border"></p>
     </div>
-
-    <div class="ui-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="font-semibold text-[var(--color-text)]">Ruta a publicación:</span>
-        <span class="ui-badge" data-tone="success">1. Programa ✓</span>
-        <span class="text-[var(--color-text-muted)]">→</span>
-        <span class="ui-badge" data-tone={recursoReadiness.hasRecurso ? 'success' : 'warning'}>
-          2. Recurso {recursoReadiness.hasRecurso ? `(${recursoReadiness.estadoEditorial}) ✓` : 'Pendiente'}
-        </span>
-        <span class="text-[var(--color-text-muted)]">→</span>
-        <span class="ui-badge" data-tone={recursoReadiness.hasVersionVigente ? 'success' : 'neutral'}>
-          3. Versión {recursoReadiness.hasVersionVigente ? '✓' : 'Pendiente'}
-        </span>
-        <span class="text-[var(--color-text-muted)]">→</span>
-        <span class="ui-badge" data-tone={recursoReadiness.hasActivos || totalLecciones > 0 ? 'success' : 'neutral'}>
-          4. Entregable {recursoReadiness.hasActivos || totalLecciones > 0 ? '✓' : 'Pendiente'}
-        </span>
-        <span class="text-[var(--color-text-muted)]">→</span>
-        <span class="ui-badge" data-tone={recursoReadiness.ofertaDisponible ? 'success' : recursoReadiness.hasOferta ? 'info' : 'neutral'}>
-          5. Oferta {recursoReadiness.ofertaDisponible ? 'Activa ✓' : recursoReadiness.hasOferta ? 'Pausada' : 'Pendiente'}
-        </span>
-      </div>
-      {!recursoReadiness.hasRecurso && (
-        <span id="ensure-expediente-msg" class="text-[var(--color-warning)]">
-          Este programa aún no tiene recurso vinculado en catálogo; créalo para poder publicarlo y comercializarlo.
-        </span>
-      )}
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] pb-3">
-      <button
-        type="button"
-        data-tab-target="ficha"
-        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'ficha' ? 'ui-button' : 'ui-button-secondary'}`}
-      >
-        1. Ficha Maestra y Certificación
-      </button>
-      <button
-        type="button"
-        data-tab-target="curriculo"
-        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'curriculo' ? 'ui-button' : 'ui-button-secondary'}`}
-      >
-        2. Estructura Curricular ({modulos.length} mód · {totalLecciones} lecc)
-      </button>
-      <button
-        type="button"
-        data-tab-target="ediciones"
-        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'ediciones' ? 'ui-button' : 'ui-button-secondary'}`}
-      >
-        3. Ediciones y Reservas ({ediciones.length})
-      </button>
-      <button
-        type="button"
-        data-tab-target="estudiantes"
-        class={`studio-tab-btn text-sm cursor-pointer transition ${requestedTab === 'estudiantes' ? 'ui-button' : 'ui-button-secondary'}`}
-      >
-        4. Estudiantes y Certificados ({gradebook.stats.totalMatriculas})
-      </button>
-    </div>
-
-    <StudioFichaTab
-      active={requestedTab === 'ficha'}
-      programa={programa}
-      isPublished={isPublished}
-      marcas={marcas}
-      categoriaActual={categoriaActual}
-      explicitCategoriaSlug={explicitCategoriaSlug}
-      reglasCert={reglasCert}
-      horasConciliacion={horasConciliacion}
-      theme={theme}
-    />
-
-    <StudioCurriculoTab
-      active={requestedTab === 'curriculo'}
-      programa={programa}
-      modulos={modulos}
-      totalLecciones={totalLecciones}
-      totalMinutos={horasConciliacion.digitalMinutes}
-      relacionesCanonicas={relacionesCanonicas}
-      recursoSlug={recursoCanonico?.slug || null}
-      theme={theme}
-    />
-
-    <StudioEdicionesTab
-      active={requestedTab === 'ediciones'}
-      programa={programa}
-      ediciones={ediciones}
-      disponibilidadBySlug={disponibilidadBySlug}
-      baseRecursoSlug={baseRecursoSlug}
-      isPresencial={isPresencial}
-      theme={theme}
-    />
-
-    <StudioEstudiantesTab
-      active={requestedTab === 'estudiantes'}
-      programa={programa}
-      ediciones={ediciones}
-      gradebook={gradebook}
-      theme={theme}
-    />
   </Container>
 
-  <StudioScripts />
   <script is:inline>
-    const ensureBtn = document.getElementById('btn-ensure-expediente');
-    ensureBtn?.addEventListener('click', async () => {
-      const docId = ensureBtn.getAttribute('data-document-id') || '';
-      if (!docId) return;
-      ensureBtn.setAttribute('disabled', 'true');
-      ensureBtn.textContent = 'Creando expediente...';
-      try {
-        const res = await fetch('/api/operacion/cursos/programa', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'ensure_expediente', documentId: docId }),
-        });
-        const j = await res.json().catch(() => ({}));
-        if (res.ok && j.ok) {
-          window.location.reload();
-          return;
-        }
-        alert(j.error || 'No se pudo crear el expediente vinculado.');
-      } catch {
-        alert('Error de conexión creando expediente.');
-      }
-      ensureBtn.removeAttribute('disabled');
-      ensureBtn.textContent = '+ Crear expediente de publicación';
-    });
-  </script>
+    (function () {
+      const btn = document.getElementById('ensure-expediente-btn');
+      const fb = document.getElementById('ensure-expediente-feedback');
+      if (!btn || !fb) return;
 
-  <!-- Register course visit for Course Switcher (Fase 3) -->
-  <script is:inline data-course-register data-slug={programa.slug} data-title={programa.titulo}>
-    (function() {
-      var slug = document.currentScript.getAttribute('data-slug');
-      var title = document.currentScript.getAttribute('data-title');
-      if (!slug || !title) return;
-      try {
-        var KEY = 'op_recent_courses';
-        var MAX = 5;
-        var raw = localStorage.getItem(KEY);
-        var courses = [];
-        try { courses = JSON.parse(raw) || []; } catch(e) { courses = []; }
-        if (!Array.isArray(courses)) courses = [];
-        // Remove existing entry for this slug
-        courses = courses.filter(function(c) { return c.slug !== slug; });
-        // Add to front
-        courses.unshift({ slug: slug, title: title, visitedAt: Date.now() });
-        // Trim to max
-        courses = courses.slice(0, MAX);
-        localStorage.setItem(KEY, JSON.stringify(courses));
-      } catch(e) { /* silent */ }
+      function say(msg, isError) {
+        fb.textContent = msg;
+        fb.className = 'ui-alert text-xs';
+        fb.setAttribute('data-tone', isError ? 'danger' : 'success');
+      }
+
+      btn.addEventListener('click', async () => {
+        btn.setAttribute('disabled', 'true');
+        btn.textContent = 'Creando expediente...';
+        try {
+          const res = await fetch('/api/operacion/cursos/programa', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'ensure_expediente',
+              documentId: btn.getAttribute('data-document-id') || '',
+            }),
+          });
+          const j = await res.json().catch(() => ({}));
+          if (res.ok && j.ok && j.links?.operacionRecursoUrl && j.links.operacionRecursoUrl !== '/operacion/recursos') {
+            say('Expediente listo. Abriendo el Studio del recurso...', false);
+            setTimeout(() => { window.location.href = j.links.operacionRecursoUrl; }, 500);
+            return;
+          }
+          say(j.error || 'No se pudo crear el expediente del recurso.', true);
+        } catch {
+          say('Error de conexión creando el expediente.', true);
+        }
+        btn.removeAttribute('disabled');
+        btn.textContent = 'Crear y vincular el expediente del recurso';
+      });
     })();
   </script>
 </PortalLayout>

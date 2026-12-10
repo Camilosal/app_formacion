@@ -19,15 +19,28 @@ test.describe('operator portal', () => {
   test('studio tab navigation switches panels client-side', async ({ page, context, request }) => {
     const cookie = await operatorSessionCookie(request);
     await context.addCookies([{ name: cookie.split('=')[0], value: cookie.split('=')[1], url: BASE_ORIGIN }]);
-    await page.goto('/operacion/cursos');
-    const estudio = page.locator('#cursos-tbody a:has-text("Estudio")').first();
-    if (!(await estudio.count())) test.skip(true, 'no courses available in this environment');
-    await estudio.click();
-    await expect(page.locator('.studio-tab-btn').first()).toBeVisible();
-    await page.locator('button.studio-tab-btn[data-tab-target="curriculo"]').click();
-    await expect(page.locator('#tab-panel-curriculo')).toBeVisible();
-    await expect(page.locator('#tab-panel-ficha')).toBeHidden();
+    await page.goto('/operacion/recursos');
+    const editar = page.locator('a:has-text("Editar")').first();
+    if (!(await editar.count())) test.skip(true, 'no resources available in this environment');
+    await Promise.all([page.waitForURL('**/operacion/recursos/*'), editar.click()]);
+    await expect(page.locator('.studio-resource-tab-btn').first()).toBeVisible();
+    const botonCurriculo = page.locator('button.studio-resource-tab-btn[data-tab-target="curriculo"]');
+    if (!(await botonCurriculo.count())) {
+      test.skip(true, 'el recurso abierto no tiene tab de currículo (no tiene programa con módulos)');
+    }
+    await botonCurriculo.click();
+    await expect(page.locator('[data-resource-tab="curriculo"]')).toBeVisible();
+    await expect(page.locator('[data-resource-tab="ficha"]')).toBeHidden();
     await expect(page).toHaveURL(/tab=curriculo/);
+  });
+
+  test('/operacion/cursos/<slug> redirige al Studio canónico del recurso', async ({ page, context, request }) => {
+    const cookie = await operatorSessionCookie(request);
+    await context.addCookies([{ name: cookie.split('=')[0], value: cookie.split('=')[1], url: BASE_ORIGIN }]);
+    await page.goto('/operacion/cursos/ep-guia-acabados-barnizado?tab=precio');
+    await expect.poll(() => page.url()).toMatch(/\/operacion\/recursos\//);
+    // El `?tab=` sobrevive al 301.
+    expect(page.url()).toContain('tab=precio');
   });
 
   test('governance board scopes rows for superadmin', async ({ page, request }) => {

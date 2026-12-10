@@ -138,98 +138,98 @@ function humanizeBlocker(code) {
         id: 'publicacion',
         title: 'Publicar el recurso',
         detail: 'Completa la revisión técnica y pedagógica para cambiar el estado a Publicado.',
-        step: 4,
+        tab: 'publicar',
       };
     case 'licencia_no_definida':
       return {
         id: 'licencia',
         title: 'Elegir tipo de licencia o uso',
         detail: 'Define cómo puede usar el contenido quien lo adquiere.',
-        step: 1,
+        tab: 'ficha',
       };
     case 'sin_version_vigente_publicada':
       return {
         id: 'version',
         title: 'Activar una versión vigente',
         detail: 'Crea y publica la versión inicial (por ejemplo 1.0.0) en el paso de entrega.',
-        step: 2,
+        tab: 'contenido',
       };
     case 'sin_activos_privados_reales':
       return {
         id: 'archivo',
-        title: 'Subir el archivo entregable',
-        detail: 'Adjunta al menos un archivo obligatorio en la versión activa para entregarlo.',
-        step: 2,
+        title: 'Dejar lista la entrega del recurso',
+        detail: 'Adjunta un archivo obligatorio o publica el enlace externo en la versión activa.',
+        tab: 'ediciones',
       };
     case 'sin_ediciones_abiertas':
       return {
         id: 'edicion',
         title: 'Abrir al menos una fecha o cohorte',
         detail: 'Programa una fecha con horario y cupo máximo para habilitar inscripciones.',
-        step: 2,
+        tab: 'contenido',
       };
     case 'sin_oferta_comercial':
       return {
         id: 'oferta',
         title: 'Definir precio o acceso gratuito',
         detail: 'Crea una oferta gratuita o establece el valor en pesos colombianos (COP).',
-        step: 3,
+        tab: 'precio',
       };
     case 'preventa_deshabilitada_v1':
       return {
         id: 'oferta',
         title: 'Cambiar la oferta de preventa a disponible',
         detail: 'La tienda solo permite ofertas gratuitas o disponibles de inmediato.',
-        step: 3,
+        tab: 'precio',
       };
     case 'politica_version_no_definida':
       return {
         id: 'oferta',
         title: 'Indicar alcance de versiones en la oferta',
         detail: 'Selecciona si incluye versión fija o actualizaciones menores.',
-        step: 3,
+        tab: 'precio',
       };
     case 'acompanamiento_definicion_incompleta':
       return {
         id: 'acomp_def',
         title: 'Completar alcance y metodología del acompañamiento',
         detail: 'Define tipo de servicio, objetivos, metodología, límites y duración de la sesión.',
-        step: 1,
+        tab: 'ficha',
       };
     case 'acompanamiento_sin_responsable':
       return {
         id: 'acomp_resp',
         title: 'Indicar responsable técnico o editorial',
         detail: 'Nombra a la persona responsable de respaldar este acompañamiento.',
-        step: 2,
+        tab: 'contenido',
       };
     case 'acompanamiento_sin_especialista_habilitado':
       return {
         id: 'acomp_esp',
         title: 'Asignar un especialista habilitado',
         detail: 'Selecciona o habilita un especialista activo y vigente para prestar las sesiones.',
-        step: 2,
+        tab: 'contenido',
       };
     case 'acompanamiento_sin_capacidad_operativa':
       return {
         id: 'acomp_cap',
         title: 'Confirmar horario y capacidad operativa',
         detail: 'Marca capacidad verificada, zona horaria y prestador operativo del especialista.',
-        step: 2,
+        tab: 'contenido',
       };
     case 'acompanamiento_sin_politica_servicio':
       return {
         id: 'acomp_pol',
         title: 'Definir reglas de cancelación y vigencia',
         detail: 'Indica horas mínimas de aviso para cancelar/reprogramar y vigencia del paquete.',
-        step: 2,
+        tab: 'contenido',
       };
     case 'venta_acompanamiento_deshabilitada':
       return {
         id: 'venta_acomp',
         title: 'Activación comercial pendiente en este entorno',
         detail: 'El módulo de venta de acompañamientos está apagado en la configuración del servidor.',
-        step: 3,
+        tab: 'precio',
       };
     default:
       if (String(code || '').startsWith('oferta_')) {
@@ -237,14 +237,14 @@ function humanizeBlocker(code) {
           id: 'oferta',
           title: 'Habilitar la disponibilidad de la oferta',
           detail: 'La oferta actual figura pausada, agotada o retirada; cámbiala a disponible.',
-          step: 3,
+          tab: 'precio',
         };
       }
       return {
         id: String(code || 'pendiente'),
         title: 'Revisar configuración pendiente',
         detail: 'Verifica los campos requeridos antes de publicar.',
-        step: 1,
+        tab: 'ficha',
       };
   }
 }
@@ -267,7 +267,7 @@ export function translateReadinessToChecklist(readiness, context = {}) {
       : blockerSet.has('licencia_no_definida')
         ? humanizeBlocker('licencia_no_definida').detail
         : 'Listo.',
-    step: 1,
+    tab: 'ficha',
   });
 
   if (tipo === 'acompanamiento') {
@@ -287,7 +287,7 @@ export function translateReadinessToChecklist(readiness, context = {}) {
       done: !missingSpec,
       title: 'Especialista activo, capacidad y reglas de servicio',
       detail: firstMissing ? humanizeBlocker(firstMissing).detail : 'Especialista habilitado y reglas listas.',
-      step: 2,
+      tab: 'contenido',
     });
   }
 
@@ -298,8 +298,8 @@ export function translateReadinessToChecklist(readiness, context = {}) {
       title: 'Lecciones completas (4 estaciones mínimas)',
       detail: context.courseStructureOk
         ? 'Todas las lecciones tienen introducción, cápsula, verificación y reto.'
-        : context.courseStructureSummary || 'Revisa el currículo del curso y completa las estaciones faltantes.',
-      step: 2,
+        : context.courseStructureSummary || 'Abre el tab de currículo y completa las estaciones faltantes.',
+      tab: 'curriculo',
     });
   } else if (typeof context.resourceStructureOk === 'boolean') {
     items.push({
@@ -308,8 +308,8 @@ export function translateReadinessToChecklist(readiness, context = {}) {
       title: 'Secciones mínimas de contenido completas',
       detail: context.resourceStructureOk
         ? 'Todas las secciones obligatorias de este recurso están listas.'
-        : context.resourceStructureSummary || 'Completa las secciones obligatorias en el paso 2.',
-      step: 2,
+        : context.resourceStructureSummary || 'Completa las secciones obligatorias en el tab de contenido.',
+      tab: 'contenido',
     });
   }
 
@@ -319,7 +319,7 @@ export function translateReadinessToChecklist(readiness, context = {}) {
     done: versionOk,
     title: 'Versión inicial activa',
     detail: versionOk ? 'Versión vigente publicada.' : humanizeBlocker('sin_version_vigente_publicada').detail,
-    step: 2,
+    tab: 'contenido',
   });
 
   if (['guia', 'protocolo', 'formato', 'plano', 'kit_tecnico'].includes(tipo) || context.modalidad === 'descargable') {
@@ -327,9 +327,11 @@ export function translateReadinessToChecklist(readiness, context = {}) {
     items.push({
       id: 'archivo',
       done: assetOk,
-      title: 'Archivo principal cargado',
-      detail: assetOk ? 'Archivo obligatorio listo para entregar.' : humanizeBlocker('sin_activos_privados_reales').detail,
-      step: 2,
+      title: 'Entrega principal cargada',
+      detail: assetOk
+        ? 'Archivo o enlace obligatorio listo para entregar.'
+        : humanizeBlocker('sin_activos_privados_reales').detail,
+      tab: 'contenido',
     });
   }
 
@@ -340,7 +342,22 @@ export function translateReadinessToChecklist(readiness, context = {}) {
       done: edOk,
       title: 'Fecha, horario y cupos abiertos',
       detail: edOk ? 'Edición abierta para inscripciones.' : humanizeBlocker('sin_ediciones_abiertas').detail,
-      step: 2,
+      tab: 'ediciones',
+    });
+  }
+
+  if (Number(context.totalMatriculas || 0) > 0) {
+    const pendientes = Number(context.entregasPendientesCount || 0);
+    const elegibles = Number(context.elegiblesSinCertificado || 0);
+    items.push({
+      id: 'comunidad_estudiantes',
+      done: pendientes === 0 && elegibles === 0,
+      title: 'Estudiantes al día (entregas y certificados)',
+      detail:
+        pendientes === 0 && elegibles === 0
+          ? 'Sin entregables por revisar ni certificados por emitir.'
+          : `${elegibles} estudiante(s) elegibles sin certificado · ${pendientes} entrega(s) pendientes de revisión.`,
+      tab: 'estudiantes',
     });
   }
 
@@ -353,7 +370,7 @@ export function translateReadinessToChecklist(readiness, context = {}) {
     done: !offerBlocker,
     title: 'Precio o acceso gratuito configurado',
     detail: offerBlocker ? humanizeBlocker(offerBlocker).detail : 'Oferta disponible.',
-    step: 3,
+    tab: 'precio',
   });
 
   const pubOk = !blockerSet.has('recurso_no_publicado');
@@ -362,7 +379,7 @@ export function translateReadinessToChecklist(readiness, context = {}) {
     done: pubOk,
     title: 'Revisión y publicación activa',
     detail: pubOk ? 'Visible en el catálogo público.' : humanizeBlocker('recurso_no_publicado').detail,
-    step: 4,
+    tab: 'publicar',
   });
 
   const pending = items.filter((it) => !it.done);
@@ -371,10 +388,47 @@ export function translateReadinessToChecklist(readiness, context = {}) {
     isPublishedAndReady: Boolean(readiness?.eligible) && pending.length === 0,
     completedCount: items.length - pending.length,
     totalCount: items.length,
-    nextStep: pending[0]?.step || 4,
-    nextAction: pending[0] || { id: 'ok', done: true, title: 'Publicado y completo', detail: 'Todo listo.', step: 4 },
+    nextTab: pending[0]?.tab || 'ficha',
+    nextAction: pending[0] || { id: 'ok', done: true, title: 'Publicado y completo', detail: 'Todo listo.', tab: 'publicar' },
     items,
   };
+}
+
+/**
+ * Orden canónico de los tabs del Studio único (/operacion/recursos/[slug]).
+ */
+export const STUDIO_TABS = ['ficha', 'contenido', 'curriculo', 'ediciones', 'estudiantes', 'precio', 'publicar'];
+
+const TIPOS_CON_CURRICULO = ['curso', 'programa_ruta'];
+const TIPOS_CON_EDICIONES = ['taller', 'evento', 'actividad'];
+
+/**
+ * Decide qué tabs muestra el Studio único. Un recurso sin programa no tiene
+ * currículo ni estudiantes; la ficha del recurso es siempre la fuente de verdad.
+ * Se conservan los nombres de tab existentes para no romper el contrato
+ * `data-resource-tab` / `data-jump-tab`.
+ */
+export function resolveStudioTabs(context = {}) {
+  const tipo = String(context.tipoRecurso || '').trim();
+  const tienePrograma = Boolean(context.tienePrograma);
+  const modulos = Number(context.modulos || 0);
+  const ediciones = Number(context.ediciones || 0);
+  const matriculas = Number(context.matriculas || 0);
+  const esPresencial = Boolean(context.esPresencial);
+
+  const aplica = {
+    ficha: true,
+    contenido: true,
+    curriculo: tienePrograma && (modulos > 0 || TIPOS_CON_CURRICULO.includes(tipo)),
+    ediciones: TIPOS_CON_EDICIONES.includes(tipo) || ediciones > 0 || (tienePrograma && esPresencial),
+    // El plan es literal: `estudiantes` solo cuando el programa tiene matrículas. Una edición
+    // abierta sin inscritos no tiene cohortes que mostrar, y un tab vacío contradice la regla
+    // de omitir los tabs que no aplican.
+    estudiantes: tienePrograma && matriculas > 0,
+    precio: true,
+    publicar: true,
+  };
+  return STUDIO_TABS.filter((tab) => aplica[tab]);
 }
 
 /**

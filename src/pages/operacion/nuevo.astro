@@ -450,6 +450,23 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
         msgEl.classList.remove('hidden');
       }
 
+      // El recurso ya quedó creado pero el programa no: hay que decirlo con una
+      // salida clara, porque reintentar el alta chocaría con el slug repetido.
+      function showErrorConSalida(text, href, etiqueta) {
+        if (!msgEl) return;
+        msgEl.textContent = '';
+        msgEl.className = 'ui-alert text-xs';
+        msgEl.setAttribute('data-tone', 'warning');
+        msgEl.classList.remove('hidden');
+        const parrafo = document.createElement('span');
+        parrafo.textContent = text;
+        const enlace = document.createElement('a');
+        enlace.href = href;
+        enlace.className = 'font-semibold underline ml-1';
+        enlace.textContent = etiqueta;
+        msgEl.append(parrafo, enlace);
+      }
+
       form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         msgEl?.classList.add('hidden');
@@ -479,6 +496,10 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
         const tagsArr = tagsRaw ? parseTagsToArr(tagsRaw) : undefined;
 
         try {
+          const tipoRecurso = document.getElementById('inp-subtipo')?.value || tpl.defaultTipo;
+          const esGratis = document.getElementById('inp-gratis')?.checked ?? true;
+          const precioVal = esGratis ? 0 : Number(document.getElementById('inp-precio')?.value || 0);
+
           if (tpl.endpointKind === 'programa') {
             const modVal = document.getElementById('inp-modalidad')?.value || tpl.defaultModalidad;
             const modProg = modVal === 'presencial'
@@ -489,63 +510,130 @@ const availableBrands = scopedBrands.length > 0 ? scopedBrands : marcas;
             const cursoNivel = document.getElementById('inp-curso-nivel')?.value || 'todos';
             const cursoDuracion = Number(document.getElementById('inp-curso-duracion')?.value || 10);
             const cursoRequisitos = String(document.getElementById('inp-curso-requisitos')?.value || '').trim();
-            const esGratisCurso = document.getElementById('inp-gratis')?.checked ?? true;
+            const resumenCurso = String(document.getElementById('inp-resumen')?.value || '').trim();
+            const descripcionCurso = String(document.getElementById('inp-descripcion')?.value || '').trim();
 
-            // Construir payload del curso
+            // Studio único: el recurso se crea PRIMERO con su tipo explícito.
+            // El programa se crea después y se le vincula; así `tipo_recurso` deja de
+            // derivarse de `programa.modalidad`.
+            // Los requisitos previos son metadato del recurso: la vitrina pública los
+            // lee de `procedencia_json.requisitos_limitaciones`, no del programa.
+            const requisitosList = cursoRequisitos
+              .split(/[;\n]+/)
+              .map((t) => t.trim())
+              .filter(Boolean)
+              .slice(0, 20);
+            const recursoPayload = {
+              titulo,
+              slug,
+              subtitulo,
+              tipo_recurso: tipoRecurso,
+              modalidad_entrega: modVal,
+              licencia_tipo: document.getElementById('inp-licencia')?.value || 'uso_personal_no_redistribuible',
+              madurez_tecnica: 'preliminar',
+              estado_editorial: 'borrador',
+              marcaSlug,
+              categoria_slug: categoriaSlug,
+              nivel: cursoNivel,
+              resumen: resumenCurso,
+              descripcion: descripcionCurso || undefined,
+              competencias_tags_json: tagsArr,
+              ...(requisitosList.length > 0 ? { procedencia_json: { requisitos_limitaciones: requisitosList } } : {}),
+            };
+
+            const recRes = await fetch('/api/operacion/recursos', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(recursoPayload),
+            });
+            const recJson = await recRes.json().catch(() => ({}));
+            if (!recRes.ok || !recJson?.ok || !recJson?.recurso?.documentId) {
+              showError(recJson?.error || 'No se pudo crear el recurso del curso.');
+              return;
+            }
+
+            const cursoRecursoSlug = recJson.recurso.slug;
+            const cursoRecursoDocId = recJson.recurso.documentId;
+
+            // La portada pertenece al recurso: se sube antes de crear el programa para
+            // que la replicación de ficha encuentre ya el archivo asociado.
+            const cursoPortadaFile = document.getElementById('inp-portada')?.files?.[0];
+            if (cursoPortadaFile) {
+              const portadaForm = new FormData();
+              portadaForm.append('archivo', cursoPortadaFile);
+              portadaForm.append('recursoSlug', cursoRecursoSlug);
+              await fetch('/api/operacion/recursos/portada/upload', {
+                method: 'POST',
+                body: portadaForm,
+              }).catch(() => {});
+            }
+
+            // Versión inicial del recurso. Antes la fabricaba el puente hacia el programa
+            // (`ensureLinkedKnowledgeExpediente`); con el orden invertido de esta fase el
+            // expediente del curso nace aquí, y sin `versiones-recurso` el Studio no tendría
+            // ni pestaña de contenido ni readiness para publicar.
+            await fetch('/api/operacion/recursos/versiones', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                recursoDocumentId: cursoRecursoDocId,
+                semver: '1.0.0',
+                estado: 'publicada',
+                es_vigente: true,
+                changelog: 'Versión inicial creada desde el asistente',
+              }),
+            }).catch(() => {});
+
             const cursoPayload = {
               action: 'create',
               titulo,
               slug,
               subtitulo: subtitulo || '',
-              descripcion_corta: String(document.getElementById('inp-resumen')?.value || '').trim(),
-              descripcion: String(document.getElementById('inp-descripcion')?.value || '').trim(),
+              descripcion_corta: resumenCurso,
+              descripcion: descripcionCurso,
               marcaDocumentId: marcaDocId || undefined,
               modalidad: modProg,
               nivel: cursoNivel,
               horas_certificadas: cursoDuracion,
-              requisitos_previos: cursoRequisitos || '',
               nivel_acceso: 'L2_intro_gratis',
-              licenciaTipo: document.getElementById('inp-licencia')?.value || 'uso_personal_no_redistribuible',
-              requiere_pago: !esGratisCurso,
-              precio_cop: esGratisCurso ? 0 : Number(document.getElementById('inp-precio')?.value || 0),
-              competencias_tags_json: tagsArr ? JSON.stringify(tagsArr) : undefined,
+              licenciaTipo: recursoPayload.licencia_tipo,
+              requiere_pago: !esGratis,
+              precio_cop: esGratis ? 0 : precioVal,
               categoriaSlug: categoriaSlug || '',
               estadoPublicacion: 'draft',
             };
 
-            // Si hay portada, enviar como FormData; si no, como JSON
-            const portadaInput = document.getElementById('inp-portada');
-            const portadaFile = portadaInput?.files?.[0];
-            let res;
-            if (portadaFile) {
-              const fd = new FormData();
-              for (const [k, v] of Object.entries(cursoPayload)) {
-                if (v !== undefined && v !== null) fd.append(k, String(v));
-              }
-              fd.append('portada', portadaFile);
-              res = await fetch('/api/operacion/cursos/programa', {
-                method: 'POST',
-                body: fd,
-              });
-            } else {
-              res = await fetch('/api/operacion/cursos/programa', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(cursoPayload),
-              });
-            }
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data?.ok || !data?.programa?.slug) {
-              showError(data?.error || 'No fue posible crear el curso.');
+            // El programa ya no arrastra archivo de portada: la vitrina del recurso manda.
+            const progRes = await fetch('/api/operacion/cursos/programa', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(cursoPayload),
+            });
+            const progJson = await progRes.json().catch(() => ({}));
+            if (!progRes.ok || !progJson?.ok || !progJson?.programa?.documentId) {
+              showErrorConSalida(
+                progJson?.error || 'El recurso se creó, pero no se pudo crear el programa.',
+                `/operacion/recursos/${encodeURIComponent(cursoRecursoSlug)}`,
+                'Abrir el Studio del recurso',
+              );
               return;
             }
-            window.location.href = `/operacion/cursos/${encodeURIComponent(data.programa.slug)}?tab=curriculo`;
+
+            // Se vuelve a guardar la ficha del recurso con el vínculo ya resuelto.
+            // Repite los mismos campos para no pisar nivel ni estado editorial.
+            await fetch('/api/operacion/recursos', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...recursoPayload,
+                documentId: cursoRecursoDocId,
+                programaDocumentId: progJson.programa.documentId,
+              }),
+            }).catch(() => {});
+
+            window.location.href = `/operacion/recursos/${encodeURIComponent(cursoRecursoSlug)}?tab=curriculo`;
             return;
           }
-
-          const tipoRecurso = document.getElementById('inp-subtipo')?.value || tpl.defaultTipo;
-          const esGratis = document.getElementById('inp-gratis')?.checked ?? true;
-          const precioVal = esGratis ? 0 : Number(document.getElementById('inp-precio')?.value || 0);
 
           const payload = {
             titulo,

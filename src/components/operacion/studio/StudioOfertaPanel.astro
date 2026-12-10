@@ -178,7 +178,7 @@ const { recurso: rec, ofertas, ofertaPrincipal } = Astro.props;
       if (res.ok && j.ok) {
         showToast('Oferta guardada. Pasando al Paso 4...', 'success');
         setTimeout(function () {
-          window.location.href = '/operacion/recursos/' + encodeURIComponent(recursoSlug) + '?paso=4';
+          window.location.href = '/operacion/recursos/' + encodeURIComponent(recursoSlug) + '?tab=publicar';
         }, 500);
       } else {
         showToast(j.error || 'No se pudo guardar la oferta.', 'danger');

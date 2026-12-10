@@ -71,11 +71,14 @@ describe(
           page.click('#op-login-form button[type="submit"]'),
         ]);
 
-        await page.goto(`${baseUrl}/operacion/nuevo`, { waitUntil: 'networkidle' });
-        const cursoCardPressed = await page
-          .locator('.tpl-card[data-template-id="curso"]')
-          .getAttribute('aria-pressed');
-        assert.equal(cursoCardPressed, 'true', 'la plantilla curso debe iniciar seleccionada');
+        // Studio único: la plantilla se elige por URL (`/operacion/nuevo?tipo=...`); ya no
+        // existen tarjetas de plantilla ni un segundo paso de asistente.
+        await page.goto(`${baseUrl}/operacion/nuevo?tipo=curso`, { waitUntil: 'networkidle' });
+        assert.equal(
+          await page.locator('#inp-template-id').inputValue(),
+          'curso',
+          'la plantilla curso debe iniciar seleccionada',
+        );
         assert.equal(
           await page.locator('#licencia-wrap').isVisible(),
           true,
@@ -91,8 +94,10 @@ describe(
           'Aprende protocolos diarios de desinfección y control de ingresos.',
         );
 
+        // El recurso se crea primero y el programa después: el asistente aterriza en la
+        // ruta canónica del recurso, con la pestaña de currículo abierta.
         await Promise.all([
-          page.waitForURL(new RegExp(`/operacion/cursos/${expectedSlug}\\?tab=curriculo`), {
+          page.waitForURL(new RegExp(`/operacion/recursos/${expectedSlug}\\?tab=curriculo`), {
             timeout: 15000,
           }),
           page.click('#wizard-submit'),
@@ -271,7 +276,7 @@ describe(
       }
     });
 
-    test('Playwright: flujo completo de Descargable vía /operacion/nuevo + Studio pasos 2, 3 y 4 + ficha pública /p/[slug]', async () => {
+    test('Playwright: flujo completo de Descargable vía /operacion/nuevo + Studio de pestañas (contenido, archivos, precio, publicar) + ficha pública /p/[slug]', async () => {
       const page = await context.newPage();
       const pageErrors = [];
       const serverErrors = [];
@@ -281,14 +286,25 @@ describe(
       });
 
       try {
-        await page.goto(`${baseUrl}/operacion/nuevo`, { waitUntil: 'networkidle' });
-
-        // Paso 1 del asistente: seleccionar plantilla "descargable"
-        await page.click('.tpl-card[data-template-id="descargable"]');
-        const descPressed = await page
-          .locator('.tpl-card[data-template-id="descargable"]')
-          .getAttribute('aria-pressed');
-        assert.equal(descPressed, 'true', 'debe activarse la plantilla descargable al hacer clic');
+        // Paso 1 del asistente: plantilla descargable seleccionada por URL.
+        await page.goto(`${baseUrl}/operacion/nuevo?tipo=descargable`, { waitUntil: 'networkidle' });
+        assert.equal(
+          await page.locator('#inp-template-id').inputValue(),
+          'descargable',
+          'la plantilla descargable debe iniciar seleccionada',
+        );
+        // `waitForSelector` en vez de un `isVisible()` instantáneo: sin espera acotada, esta
+        // comprobación era una carrera y solo reventaba bajo la corrida completa.
+        try {
+          await page.waitForSelector('#archivo-fields:not(.hidden)', { state: 'visible', timeout: 10000 });
+        } catch (err) {
+          assert.fail(
+            `un descargable debe ofrecer los campos de archivo en el asistente (clases=${await page
+              .locator('#archivo-fields')
+              .getAttribute('class')
+              .catch(() => '~')}, erroresJS=${pageErrors.join(' | ') || 'ninguno'}): ${err.message}`,
+          );
+        }
 
         const title = 'Protocolo visual de desinfección con Playwright';
         const slug = 'protocolo-visual-de-desinfeccion-con-playwright';
@@ -298,13 +314,16 @@ describe(
           'Checklist descargable y guía paso a paso para operarios de campo.',
         );
 
+        // Studio único: aterriza en la ruta canónica del recurso, sin `?paso=`.
         await Promise.all([
-          page.waitForURL(new RegExp(`/operacion/recursos/${slug}\\?paso=2`), { timeout: 15000 }),
+          page.waitForURL(new RegExp(`/operacion/recursos/${slug}(\\?|$)`), { timeout: 15000 }),
           page.click('#wizard-submit'),
         ]);
         await page.waitForLoadState('networkidle');
+        assert.doesNotMatch(page.url(), /paso=/, 'el Studio ya no usa pasos, usa pestañas');
 
-        // Studio Paso 2: completar secciones guiadas (introduccion + guia_uso) con clics reales
+        // Pestaña "contenido": secciones guiadas (introduccion + guia_uso) con clics reales
+        await page.click('[data-tab-target="contenido"]');
         await page.waitForSelector('#sec-intro-cont', { state: 'visible' });
         await page.fill(
           '#sec-intro-cont',
@@ -346,6 +365,14 @@ describe(
 
         const recRecord = store['recursos-conocimiento'].find((r) => r.slug === slug);
         assert.ok(recRecord, 'debe existir el recurso descargable en Strapi mock');
+        // Fase 4: el asistente crea primero el recurso y solo fabrica programa si la plantilla lo exige.
+        // Un descargable con programa puente volvería a abrir el editor equivocado desde el catálogo.
+        assert.ok(!recRecord._programaAprendizajeDocId, 'un descargable creado en el asistente no puede nacer con programa');
+        assert.equal(
+          store.programas.filter((p) => p.slug === slug).length,
+          0,
+          'la plantilla descargable no debe escribir ningún programa',
+        );
         const uploadedAsset = store['activos-conocimiento'].find(
           (a) => a.titulo === 'Cartilla PDF de desinfección',
         );
@@ -355,8 +382,8 @@ describe(
           'el archivo subido desde navegador debe existir físicamente en PRIVATE_FILES_DIR',
         );
 
-        // Studio Paso 3: verificar bloqueo visual de "disponible", marcar gratuito y guardar oferta pausada
-        await page.click('[data-step-btn="3"]');
+        // Pestaña "precio": bloqueo visual de "disponible", gratuito y oferta pausada
+        await page.click('[data-tab-target="precio"]');
         await page.waitForSelector('#form-oferta-recurso', { state: 'visible' });
 
         const disponibleDisabled = await page
@@ -374,13 +401,14 @@ describe(
         const priceDisabled = await page.locator('#inp-oferta-precio').isDisabled();
         assert.equal(priceDisabled, true, 'marcar gratuito debe deshabilitar el campo precio COP');
 
+        // Guardar la oferta lleva a la pestaña "publicar"
         await Promise.all([
-          page.waitForURL(new RegExp(`/operacion/recursos/${slug}\\?paso=4`), { timeout: 15000 }),
+          page.waitForURL(new RegExp(`/operacion/recursos/${slug}\\?tab=publicar`), { timeout: 15000 }),
           page.click('#form-oferta-recurso button[type="submit"]'),
         ]);
         await page.waitForLoadState('networkidle');
 
-        // Studio Paso 4: llenar checklist 8/8, verificar checkbox automático y aprobar transiciones hasta publicar
+        // Pestaña "publicar": checklist 8/8, checkbox automático y transiciones hasta publicar
         await page.waitForSelector('#form-gobernanza-compuerta', { state: 'visible' });
         const gateCheckboxes = page.locator('#form-gobernanza-compuerta input[type="checkbox"][name^="gate_"]');
         const gateCount = await gateCheckboxes.count();

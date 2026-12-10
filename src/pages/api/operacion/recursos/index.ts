@@ -22,6 +22,7 @@ import {
   opJson,
   requireOperator,
 } from '../../../../lib/operacion-recursos-auth';
+import { syncProgramaFichaDesdeRecurso } from '../../../../lib/ficha-programa-sync';
 import { syncRecursoToReservas } from '../../../../lib/reservas-sync';
 import { strapiCreate, strapiFetch, strapiUpdate } from '../../../../lib/strapi';
 
@@ -295,7 +296,7 @@ export const POST: APIRoute = async ({ request }) => {
       descripcion: body.descripcion !== undefined ? String(body.descripcion || '') : undefined,
       tipo_recurso: tipoRecurso,
       modalidad_entrega: modalidadEntrega,
-      nivel: body.nivel || 'todos',
+      nivel: String(body.nivel || existingRec?.nivel || 'todos'),
       categoria_slug: body.categoria_slug || undefined,
       licencia_tipo: licenciaTipo || undefined,
       madurez_tecnica: madurezTecnica,
@@ -362,6 +363,23 @@ export const POST: APIRoute = async ({ request }) => {
         status: shouldPublish ? 'published' : 'draft',
       });
 
+    // Ficha única: el recurso manda. Se replican en el programa los 7 campos
+    // duplicados para que aula y certificados no diverjan de la vitrina.
+    const destinoProgramaDocId =
+      programaDocId || existingRec?.programa_aprendizaje?.documentId || saved.data?.programa_aprendizaje || '';
+    const fichaFuente = {
+      titulo,
+      slug: slug || existingRec?.slug || saved.data?.slug || '',
+      subtitulo: payload.subtitulo ?? existingRec?.subtitulo ?? '',
+      descripcion: payload.descripcion ?? existingRec?.descripcion ?? '',
+      nivel: String(body.nivel || existingRec?.nivel || 'todos'),
+      portada: existingRec?.portada || saved.data?.portada || null,
+      marca: marcaRecord || existingRec?.marca || null,
+    };
+    const programaSync = destinoProgramaDocId
+      ? await syncProgramaFichaDesdeRecurso(destinoProgramaDocId, fichaFuente)
+      : { ok: true, skipped: true, synced: [] as string[] };
+
     await recordGovernanceAudit({
       recurso: {
         ...saved.data,
@@ -398,6 +416,7 @@ export const POST: APIRoute = async ({ request }) => {
       recurso: saved.data,
       readiness,
       reservasSync,
+      programaSync,
     });
   } catch (err: any) {
     return opJson({ ok: false, error: err?.message || 'Error guardando recurso' }, 500);

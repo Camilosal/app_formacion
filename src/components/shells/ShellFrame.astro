@@ -15,8 +15,10 @@ const cta = navigation.cta || null;
 const isApp = shell === 'operations' || shell === 'learning';
 // Determine context type for Quick Actions FAB
 function resolveContextType(path: string): string {
-  if (path.match(/^\/operacion\/cursos\/[^/]+/)) return 'course';
-  if (path === '/operacion/cursos') return 'resource-list';
+  // Studio único: /operacion/recursos/<slug> es el editor del contenido; la ruta sin
+  // slug sigue siendo el catálogo. Se acepta /operacion/cursos/<slug> (legacy, 301).
+  if (path.match(/^\/operacion\/(?:cursos|recursos)\/[^/?#]+/)) return 'course';
+  if (path.startsWith('/operacion/cursos')) return 'resource-list';
   if (path.startsWith('/operacion/recursos')) return 'resource-list';
   if (path.startsWith('/operacion/acompanamientos')) return 'accompaniment';
   if (path.startsWith('/operacion/entregas')) return 'delivery-list';
@@ -136,7 +138,7 @@ function isGroupActive(group: { pages: string[] }) {
   </main>
 </div>
 
-{shell === 'operations' && <QuickActionsFAB currentPath={currentPath} contextType={contextType} />}
+{shell === 'operations' && <QuickActionsFAB currentPath={currentPath} contextType={contextType} programaSlug={programaSlug || activeCursoSlug} />}
 
 {shell !== 'operations' && shell !== 'auth' && <footer class="ui-shell-chrome mt-8 border-t border-[#aeb8a9] bg-[var(--color-surface-raised)]">
   <div class="ui-container py-8">

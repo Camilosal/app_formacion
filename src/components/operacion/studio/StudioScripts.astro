@@ -1,5 +1,5 @@
 ---
-// Scripts encapsulados para el Studio Modular de Cursos (/operacion/cursos/[slug])
+// Scripts encapsulados para el Studio unificado (/operacion/recursos/[slug])
 ---
 
 <script is:inline>
@@ -14,31 +14,8 @@
       .slice(0, 110);
   }
 
-  const tabBtns = document.querySelectorAll('.studio-tab-btn');
-  const panelFicha = document.getElementById('tab-panel-ficha');
-  const panelCurriculo = document.getElementById('tab-panel-curriculo');
-  const panelEdiciones = document.getElementById('tab-panel-ediciones');
-  const panelEstudiantes = document.getElementById('tab-panel-estudiantes');
-
-  function activateTab(tabName) {
-    panelFicha?.classList.toggle('hidden', tabName !== 'ficha');
-    panelCurriculo?.classList.toggle('hidden', tabName !== 'curriculo');
-    panelEdiciones?.classList.toggle('hidden', tabName !== 'ediciones');
-    panelEstudiantes?.classList.toggle('hidden', tabName !== 'estudiantes');
-    tabBtns.forEach((b) => {
-      const isCurrent = b.getAttribute('data-tab-target') === tabName;
-      b.className = isCurrent
-        ? `studio-tab-btn text-sm cursor-pointer transition ui-button`
-        : `studio-tab-btn text-sm cursor-pointer transition ui-button-secondary`;
-    });
-    const url = new URL(window.location.href);
-    url.searchParams.set('tab', tabName);
-    window.history.replaceState({}, '', url.toString());
-  }
-
-  tabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => activateTab(btn.getAttribute('data-tab-target') || 'ficha'));
-  });
+  // El conmutador de tabs vive una sola vez en la pagina del Studio
+  // (activateTab por [data-resource-tab]); aqui solo las operaciones de datos.
 
   const minProgSlider = document.getElementById('prog-min-progreso');
   const minProgLabel = document.getElementById('prog-min-progreso-label');
@@ -73,9 +50,11 @@
       const res = await fetch('/api/operacion/cursos/programa', { method: 'POST', body: fd });
       const j = await res.json().catch(() => ({}));
       if (res.ok && j.ok) {
-        const nextSlug = j.programa?.slug;
-        if (nextSlug && !window.location.pathname.endsWith('/' + nextSlug)) {
-          window.location.href = `/operacion/cursos/${encodeURIComponent(nextSlug)}?tab=ficha`;
+        // Studio único: la ruta canónica es siempre la del recurso; cambiar el slug del
+        // programa ya no mueve el editor, así que no se salta a /operacion/cursos.
+        const studioHref = progForm.getAttribute('data-studio-href') || '';
+        if (studioHref) {
+          window.location.href = `${studioHref}?tab=ficha`;
           return;
         }
         showBanner(progFb, 'Ficha del curso actualizada correctamente en Strapi.', false);
@@ -103,7 +82,8 @@
     });
     const j = await res.json().catch(() => ({}));
     if (res.ok && j.ok) {
-      window.location.href = '/operacion/cursos';
+      // Sin expediente conocido, el destino seguro es el catálogo canónico.
+      window.location.href = deleteProgBtn.getAttribute('data-studio-href') || '/operacion/recursos';
     } else {
       showBanner(progFb, j.error || 'No se pudo eliminar el curso.', true);
     }

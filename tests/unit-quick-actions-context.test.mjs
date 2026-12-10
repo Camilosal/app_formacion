@@ -37,6 +37,37 @@ describe('quick-actions-context.mjs', () => {
       });
     });
 
+    describe('Studio único: contexto dentro del editor canónico del recurso', () => {
+      it('debe ofrecer "Editar ficha" en la ruta canónica, sin pasar por el 301 legacy', () => {
+        const actions = buildQuickActions('/operacion/recursos/kit-edge-rural?tab=curriculo', 'course');
+        const editar = actions.find((a) => a.id === 'edit-course');
+        assert.equal(editar?.href, '/operacion/recursos/kit-edge-rural?tab=ficha');
+        const modulo = actions.find((a) => a.id === 'new-module');
+        assert.equal(modulo?.href, '/operacion/recursos/kit-edge-rural?action=new-module');
+      });
+
+      it('debe construir la lección con el slug del programa cuando difiere del recurso', () => {
+        // 8 microlecciones retiradas tienen slug de recurso distinto al del programa.
+        const actions = buildQuickActions('/operacion/recursos/leccion-viva', 'course', {
+          programaSlug: 'retirado-programa-viejo',
+        });
+        const leccion = actions.find((a) => a.id === 'new-lesson');
+        assert.equal(leccion?.href, '/operacion/cursos/retirado-programa-viejo/lecciones/nueva');
+      });
+
+      it('debe conservar el slug de la ruta cuando no hay programa informado', () => {
+        const actions = buildQuickActions('/operacion/recursos/guia-suelta', 'course');
+        const leccion = actions.find((a) => a.id === 'new-lesson');
+        assert.equal(leccion?.href, '/operacion/cursos/guia-suelta/lecciones/nueva');
+      });
+
+      it('el catálogo (/operacion/recursos, sin slug) no cae en el contexto de curso', () => {
+        const acciones = buildQuickActions('/operacion/recursos', 'resource-list');
+        assert.ok(acciones.some((a) => a.id === 'new-resource'));
+        assert.ok(!acciones.some((a) => a.id === 'new-lesson'));
+      });
+    });
+
     describe('contexto: recursos', () => {
       it('debe incluir "Nuevo recurso" cuando estamos en recursos', () => {
         const actions = buildQuickActions('/operacion/recursos', 'resource-list');

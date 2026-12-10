@@ -4,10 +4,12 @@ import { buildQuickActions } from '../../lib/quick-actions-context.mjs';
 interface Props {
   currentPath: string;
   contextType?: string;
+  /** Slug del `programa` del currículo; las lecciones viven bajo /operacion/cursos. */
+  programaSlug?: string | null;
 }
 
-const { currentPath, contextType = '' } = Astro.props;
-const actions = buildQuickActions(currentPath, contextType);
+const { currentPath, contextType = '', programaSlug = null } = Astro.props;
+const actions = buildQuickActions(currentPath, contextType, { programaSlug });
 const hasActions = actions.length > 0;
 ---
 
@@ -249,8 +251,10 @@ const hasActions = actions.length > 0;
     });
 
     // Register keyboard shortcuts for actions
-    items = menu.querySelectorAll('[role="menuitem"]');
-    items.forEach(function(item) {
+    // `items` debe declararse: el bloque corre bajo 'use strict' y una asignación
+    // implícita lanzaba ReferenceError, cancelando todo el registro de atajos.
+    var shortcutItems = menu.querySelectorAll('[role="menuitem"]');
+    shortcutItems.forEach(function(item) {
       var shortcutEl = item.querySelector('.op-fab__item-shortcut');
       if (!shortcutEl) return;
       var shortcutText = shortcutEl.textContent.trim();

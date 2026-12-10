@@ -14,7 +14,7 @@ import { helpAttrs } from '../../../lib/operacion-help.mjs';
 import { CATEGORIAS_MARKETPLACE, MODALIDAD_LABELS } from '../../../lib/tema-marca';
 
 interface Props {
-  active: boolean;
+  active?: boolean;
   programa: Record<string, any>;
   isPublished: boolean;
   marcas: Array<Record<string, any>>;
@@ -23,10 +23,14 @@ interface Props {
   reglasCert: ReglasCertificado;
   horasConciliacion: ConciliatedHoursSummary;
   theme: { primary: string };
+  /** Studio unificado: la ficha del recurso ya expone los 7 campos duplicados. */
+  soloCertificacion?: boolean;
+  /** Ruta canonica del Studio cuando no es /operacion/cursos/<slug>. */
+  studioHref?: string | null;
 }
 
 const {
-  active,
+  active = true,
   programa,
   isPublished,
   marcas,
@@ -35,19 +39,44 @@ const {
   reglasCert,
   horasConciliacion,
   theme,
+  soloCertificacion = false,
+  studioHref = null,
 } = Astro.props;
 ---
 
-<div id="tab-panel-ficha" class={active ? 'space-y-6' : 'hidden space-y-6'}>
+<div class={active ? 'space-y-6' : 'hidden space-y-6'}>
   <HelpSectionCard sectionKey="tab_ficha" />
   <form
     id="programa-form"
     data-document-id={programa.documentId}
+    data-studio-href={studioHref}
     enctype="multipart/form-data"
     class="ui-card p-6 space-y-6"
   >
+    {soloCertificacion ? (
+      <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 px-4 py-3 text-xs space-y-1">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+          Reglas del programa de aprendizaje
+        </h2>
+        <p class="text-[var(--color-text-muted)]">
+          Título, slug, subtítulo, descripción, nivel, portada y marca son propiedad de la
+          <strong class="text-[var(--color-text)]">ficha del recurso</strong>; se replican aquí en cada guardado
+          para que aula y certificados no diverjan. Este formulario solo edita modalidad, acceso, precio y certificación.
+        </p>
+        <input type="hidden" name="titulo" value={programa.titulo} />
+        <input type="hidden" name="slug" value={programa.slug} />
+        <input type="hidden" name="subtitulo" value={programa.subtitulo || ''} />
+        <input type="hidden" name="descripcion" value={programa.descripcion || ''} />
+        <input type="hidden" name="nivel" value={programa.nivel || 'todos'} />
+        <input type="hidden" name="marcaDocumentId" value={programa.marca?.documentId || ''} />
+      </div>
+    ) : (
+      <></>
+    )}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="md:col-span-2">
+      {!soloCertificacion && (
+        <>
+          <div class="md:col-span-2">
         <FieldLabel forId="prog-titulo" helpKey="prog_titulo" label="Título del curso" required />
         <input
           id="prog-titulo"
@@ -71,7 +100,10 @@ const {
           {...helpAttrs('prog_slug')}
         />
       </div>
+        </>
+      )}
 
+      {!soloCertificacion && (
       <div class="md:col-span-2">
         <FieldLabel forId="prog-subtitulo" helpKey="prog_subtitulo" label="Subtítulo / Promesa" />
         <input
@@ -84,6 +116,7 @@ const {
           {...helpAttrs('prog_subtitulo')}
         />
       </div>
+      )}
       <div>
         <FieldLabel forId="prog-categoria" helpKey="prog_categoria" label="Categoría temática (Marketplace)" />
         <select id="prog-categoria" name="categoriaSlug" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]" {...helpAttrs('prog_categoria')}>
@@ -98,6 +131,7 @@ const {
         </select>
       </div>
 
+      {!soloCertificacion && (
       <div>
         <FieldLabel forId="prog-marca" helpKey="prog_marca" label="Marca origen" />
         <select id="prog-marca" name="marcaDocumentId" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]" {...helpAttrs('prog_marca')}>
@@ -109,6 +143,7 @@ const {
           ))}
         </select>
       </div>
+      )}
 
       <div>
         <FieldLabel forId="prog-modalidad" helpKey="prog_modalidad" label="Modalidad" required />
@@ -120,6 +155,7 @@ const {
           ))}
         </select>
       </div>
+      {!soloCertificacion && (
       <div>
         <FieldLabel forId="prog-nivel" helpKey="prog_nivel" label="Nivel" />
         <select id="prog-nivel" name="nivel" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]" {...helpAttrs('prog_nivel')}>
@@ -130,6 +166,7 @@ const {
           ))}
         </select>
       </div>
+      )}
       <div>
         <FieldLabel forId="prog-acceso" helpKey="prog_nivel_acceso" label="Nivel de acceso" />
         <select id="prog-acceso" name="nivel_acceso" class="w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm bg-[var(--color-surface-raised)]" {...helpAttrs('prog_nivel_acceso')}>
@@ -153,6 +190,7 @@ const {
           {...helpAttrs('prog_desc_corta')}
         >{programa.descripcion_corta || ''}</textarea>
       </div>
+      {!soloCertificacion && (
       <div>
         <FieldLabel forId="prog-desc" helpKey="prog_desc" label="Descripción detallada del programa" />
         <textarea
@@ -163,11 +201,13 @@ const {
           {...helpAttrs('prog_desc')}
         >{programa.descripcion || ''}</textarea>
       </div>
+      )}
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[var(--color-border)] items-start">
       <div>
         <FieldLabel forId="prog-portada" helpKey="prog_portada" label="Imagen de portada (opcional, máx. 5 MB)" />
+      {!soloCertificacion && (
         <input
           id="prog-portada"
           name="portada"
@@ -176,6 +216,7 @@ const {
           class="w-full rounded-xl border border-[var(--color-border)] px-3 py-1.5 text-xs bg-[var(--color-surface-raised)]"
           {...helpAttrs('prog_portada')}
         />
+      )}
         {programa.portada?.url && (
           <div class="mt-2 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
             <img src={programa.portada.url} alt={programa.titulo} class="h-12 w-16 object-cover rounded-lg border border-[var(--color-border)]" />
@@ -373,6 +414,7 @@ const {
           type="button"
           data-document-id={programa.documentId}
           data-titulo={programa.titulo}
+          data-studio-href={studioHref}
           class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[var(--color-danger)] bg-[var(--color-danger-soft)] border border-[var(--color-border)] hover:bg-[var(--color-danger-soft)] cursor-pointer"
         >
           Eliminar curso
