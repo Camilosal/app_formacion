@@ -71,10 +71,12 @@ export function projectEncuentroCard(
   const yaInscrito = Array.isArray(enrolledEditionIds) && enrolledEditionIds.includes(edicion.documentId);
 
   const cupoMaximo = Number(edicion.cupo_maximo || 0);
+  // null significa "no se midió": cuando la consulta no pobló matrículas no hay base para decir
+  // cuántos cupos quedan, así que se omite la cifra en vez de anunciar el aforo como si estuviera libre.
   const ocupados = Array.isArray(edicion.matriculas)
     ? edicion.matriculas.filter((m) => m?.estado !== 'cancelada' && m?.estado !== 'reembolsada').length
-    : 0;
-  const cuposDisponibles = cupoMaximo > 0 ? Math.max(0, cupoMaximo - ocupados) : null;
+    : null;
+  const cuposDisponibles = cupoMaximo > 0 && ocupados !== null ? Math.max(0, cupoMaximo - ocupados) : null;
 
   let actionUrl = recursoSlug ? `/p/${encodeURIComponent(recursoSlug)}` : '/explorar';
   let actionLabel = 'Ver ficha e inscribirme →';

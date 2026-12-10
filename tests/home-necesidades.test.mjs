@@ -35,10 +35,12 @@ test('ningún hero muestra la cinta de cantidades', () => {
 });
 
 test('los dos llamados a la acción del hero tienen destinos distintos y estables', () => {
-  const ctas = [...home.matchAll(/<ActionLink slot="actions"[^>]*href=\{?["']?([^"'\s>]+)["']?\}?/g)].map((match) => match[1]);
+  // El hero del home es una sección a sangre; sus dos botones son anclas estáticas.
+  const hero = home.slice(home.indexOf('<section'), home.indexOf('<!-- 02'));
+  const ctas = [...hero.matchAll(/<a\s+href="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(ctas.length, 2, 'el hero conserva exactamente dos llamados a la acción');
   assert.deepEqual([...new Set(ctas)].sort(), ['/explorar', '/portafolio'], 'cada botón lleva a una página distinta');
-  assert.doesNotMatch(home, /slot="actions"[^\n]*\?/, 'ningún destino del hero depende de un contador');
+  assert.doesNotMatch(hero, /href=\{[^}]*\?/, 'ningún destino del hero depende de un contador');
 });
 
 test('el core describe e ilustra los cinco momentos de necesidad', () => {
@@ -70,12 +72,12 @@ test('necesidadesDestacadas enriquece en el orden recibido y respeta el límite'
   assert.equal(desconocida.icono, undefined, 'un valor fuera de catálogo no rompe la página');
 });
 
-test('la tarjeta de necesidad es compacta: icono antes del título y descripción después', () => {
-  assert.match(home, /necesidadesDestacadas\(/, 'la página consume el helper del core en lugar de adivinar textos');
+test('la tarjeta de momento es compacta: icono antes del título y descripción después', () => {
+  assert.match(home, /seisMomentos\.map\(/, 'la página recorre sus momentos desde datos, sin adivinar textos');
   assert.doesNotMatch(home, /min-h-\d+[^"]*flex-col justify-between/, 'se eliminó la altura mínima que estiraba la tarjeta');
-  const posicionIcono = home.indexOf('<Icon');
-  const posicionTitulo = home.indexOf('{necesidad.label}');
-  const posicionDescripcion = home.indexOf('{necesidad.descripcion}');
+  const posicionIcono = home.indexOf('viewBox="0 0 24 24"');
+  const posicionTitulo = home.indexOf('{m.nombre}');
+  const posicionDescripcion = home.indexOf('{m.desc}');
   assert.ok(posicionIcono > -1, 'la tarjeta renderiza el icono SVG');
   assert.ok(posicionIcono < posicionTitulo, 'el icono va antes del título');
   assert.ok(posicionTitulo < posicionDescripcion, 'la descripción va después del título');
