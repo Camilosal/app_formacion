@@ -80,7 +80,8 @@ Cobertura de contratos (V16): las suites kh12-routes*, portal-auth, downloads-ac
 
 ## 5. Línea base visual (17 superficies × 4 anchos cuando accesibles)
 
-Evidencia: `.tmp-kh14-2/evidencia/baseline-capturas.json` (sha256 `be99532525445e25…`) + 45 PNG en `evidencia/capturas/` (21 MB, locales; no se versionan por peso y por contener datos de producción).
+Evidencia: `baseline-capturas.json` (sha256 `be99532525445e25…`, vuelto a verificar tras el traslado) + 45 PNG en `capturas/` (21 MB). Desde el 2026-12-10 residen en
+`/home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-2/evidencia/` (antes `.tmp-kh14-2/`, que era scratch ignorado); no se versionan por peso y por contener datos de producción. Ver `_archivo-evidencia/INDICE.txt`.
 
 | Superficie | 320 | 390 | 768 | 1280 | Nota |
 |---|---|---|---|---|---|
@@ -152,9 +153,13 @@ Ningún PASS se declaró por ausencia de ejecución (PM-00 condiciones).
 git worktree add --detach .kh142-wt ce872ee
 cd .kh142-wt && ln -s ../node_modules node_modules
 npm run build && npm test                     # logs: kh142-build.log / kh142-test.log
-bash .tmp-kh14-2/run-preview-4499.sh &        # preview del dist del worktree
+# Los dos auxiliares se archivaron con el resto de la evidencia (2026-12-10):
+# estan en /home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-2/. Copielos a la ruta relativa
+# que esperan, o ejecutelos desde el archivo: capture-baseline.mjs recrea .tmp-kh14-2/evidencia/
+# (ruta absoluta embebida en el script), pero run-preview-4499.sh exige el worktree .kh142-wt.
+bash /home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-2/run-preview-4499.sh &   # preview del dist del worktree
 E2E_BASE_URL=http://127.0.0.1:4499 PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/google-chrome npx playwright test
-node .tmp-kh14-2/capture-baseline.mjs         # capturas + rendimiento + axe
+node /home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-2/capture-baseline.mjs    # capturas + rendimiento + axe
 ```
 
 ## 10. Decisión de aceptación

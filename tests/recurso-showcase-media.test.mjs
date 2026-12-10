@@ -20,7 +20,7 @@ const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
 // KH-14.2 I0.6 (P2): `renderPdfPreviewPages` delega en el binario del sistema `pdftoppm` (Poppler) y
 // degrada a { ok:false } cuando no está, tal como documenta su cabecera. La imagen de producción lo
-// instala (Dockerfile:20 `apk add --no-cache nginx libcap curl su-exec poppler-utils`); una imagen
+// instala (Dockerfile, etapa production: `apk add --no-cache nginx libcap curl su-exec poppler-utils`); una imagen
 // Node base limpia no. El salto es SOLO por binario ausente: un fallo real de renderizado sigue fallando.
 const POPPLER_OK = !spawnSync('pdftoppm', ['-v'], { encoding: 'utf8' }).error;
 
@@ -121,7 +121,7 @@ test('resolveResourceShowcaseMedia y projectPublicResource proyectan showcaseMed
 
 test('Fase B: renderPdfPreviewPages genera imágenes PNG reales desde un PDF multipágina', {
   skip: POPPLER_OK ? false
-    : 'Requiere el binario pdftoppm (Poppler): presente en la imagen de producción (Dockerfile:20), ausente en node:26-alpine. Ejecutar con NODE26_IMAGE=negocio-formacion_app:latest para cubrirlo.',
+    : 'Requiere el binario pdftoppm (Poppler): presente en la imagen de producción (etapa production del Dockerfile), ausente en node:26-alpine. Ejecutar con NODE26_IMAGE=negocio-formacion_app:latest para cubrirlo.',
 }, async () => {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);

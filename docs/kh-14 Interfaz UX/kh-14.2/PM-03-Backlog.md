@@ -637,7 +637,7 @@ preservando las otras 12 columnas. Ahora ambas fuentes coinciden; ante conflicto
 
 | Historia | Inc. | Estado real | Evidencia |
 | --- | --- | --- | --- |
-| HU-00-01 / 02 / 03 | I0 | Baseline ejecutado, sin cierre documentado | `.tmp-ux/` (capturas, inventarios); suite y build verificados en cada incremento |
+| HU-00-01 / 02 / 03 | I0 | Baseline ejecutado, sin cierre documentado | `_archivo-evidencia/tmp-ux/` (capturas, inventarios; antes `.tmp-ux/` en el repo); suite y build verificados en cada incremento |
 | HU-01-01 | I0.5 | Implementada | Contrato de readiness en `kh12-routes-core.mjs` / `kh12-commerce-core.mjs` |
 | HU-01-02 | I0.5 | Implementada | `ped01_readiness_required` (409) en `api/mi-aprendizaje/rutas.ts` |
 | HU-01-03 | I0.5 | Implementada | Manejo del código en `rutas/[slug].astro` |

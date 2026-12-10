@@ -25,7 +25,8 @@ Nada de esto altera el producto, su código, sus contratos ni su infraestructura
 
 ## 2. Diagnóstico estructural pre-normalización
 
-Validador: `.tmp-kh14-1/validar_csv.py` (csv.reader estándar, recuento por fila).
+Validador: `validar_csv.py` (csv.reader estándar, recuento por fila), archivado en
+`/home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-1/` — antes vivía en `.tmp-kh14-1/`.
 
 | Archivo | Columnas encabezado | Filas datos | Filas con recuento != encabezado | Duplicados |
 |---|---:|---:|---:|---|
@@ -246,7 +247,7 @@ Si se cumplen 1–4, G014-1 pasa de `CONDICIONAL` a `PASS` y se habilita el Plan
 ## 8. Validación cruzada de los entregables post-normalización
 
 ```
-$ python3 .tmp-kh14-1/validar_csv.py
+$ python3 /home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-1/validar_csv.py
 REC-01-Inventario.csv:   cols=11, filas=24,  mal=0,  duplicados=[]
 REC-01-Evidencias.csv:   cols=12, filas=10,  mal=0,  duplicados=[]
 REC-02-Cobertura.csv:    cols=16, filas=135, mal=0,  duplicados=[]
@@ -272,7 +273,7 @@ Todas las matrices son parseables por `csv.reader` con recuento exacto. No hay I
 | `docs/kh-14 Interfaz UX/REC-06-Acta.md` | Actualizado con cifras I0.1 y nuevo veredicto condicional. |
 | `docs/kh-14 Interfaz UX/INFORME-RECONCILIACION.md` | Actualizado §3.4 (hallazgos), §4 (cobertura), §5 (validación), §7 (propuesta incremental con I0.5), §8 (decisiones ajustadas). |
 | `docs/kh-14 Interfaz UX/REPORTE-NORMALIZACION.md` | **NUEVO** — este documento. |
-| `.tmp-kh14-1/validar_csv.py` etc. | Scripts de apoyo (fuera de `docs/`; no forman parte del entregable versionado). |
+| `validar_csv.py` etc. | Scripts de apoyo (fuera de `docs/`; no forman parte del entregable versionado). Archivados en `/home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-1/`. |
 
 ---
 

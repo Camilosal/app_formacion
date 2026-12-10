@@ -204,7 +204,7 @@ Las 4 condiciones de cierre quedaron:
 - **Discrepancia engine**: Node 22 usado vs. `>=26` declarado. Docker es `node:26-alpine`. En el Plan Maestro, correr `npm test` también contra Node 26 (staging) para confirmar paridad.
 - **1 test con dependencia externa** (`e2e-integrations.test.mjs`) falla por entorno; no es regresión. Si se introduce credencial sandbox en CI, puede pasar. El Plan Maestro decidirá si marca como `skip if no env` explícito.
 - **KH-13 concurrente**: se registró pero no interfiere. `119a9e1` sigue sin subir a `origin/main`; se recomienda push atómico en un commit KH-13 propio antes del próximo ciclo KH-14.
-- **`.tmp-kh14-1/`** es directorio de trabajo no versionado (misma política que `.tmp-ux/`).
+- **`.tmp-kh14-1/`** era directorio de trabajo no versionado (misma política que `.tmp-ux/`). El 2026-12-10 se archivó en `/home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh14-1/`; los manifiestos sin datos personales de la migración de estudio quedaron versionados en `docs/kh-studio-unificacion/`.
 
 ---
 

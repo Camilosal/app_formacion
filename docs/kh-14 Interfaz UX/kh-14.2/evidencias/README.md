@@ -1,9 +1,21 @@
 # Índice de evidencias archivadas (KH-14.2 I0-00 · I0-R · I0.5 · I0.6)
 
 Generado el 2026-12-07. Cada archivo .txt lleva su propio encabezado de procedencia (origen crudo,
-comando, commit de referencia y SHA-256 del origen). Los logs crudos completos quedan en
-`/tmp` y son reproducibles con los comandos de `BASELINE.md` §9, de este índice y de los scripts
+comando, commit de referencia y SHA-256 del origen). Los logs crudos se escribieron en `/tmp` y **ya no
+existen** (directorio volátil, purgado): la transcripción de este índice es el registro durable, y su
+SHA-256 es el del origen en el momento de transcribirlo. Son reproducibles con los comandos de
+`BASELINE.md` §9, de este índice y de los scripts
 versionados en `i0.5/scripts/` y `i0.6/scripts/` (ver sus README).
+
+> **Dónde están hoy los auxiliares citados como `.tmp-kh14-2/…` o `.tmp-ux/…`** (desde 2026-12-10).
+> Esas carpetas eran scratch ignorado y se archivaron en
+> `/home/ubuntu/negocio/data/_archivo-evidencia/` (ver su `INDICE.txt`); las capturas y los volcados
+> con datos de producción viajan en `.tar.gz`. Los `.txt` y las actas de este índice **conservan la
+> ruta original a propósito**: son el registro de lo ejecutado, no una instrucción re-ejecutable.
+> La correspondencia es directa: `.tmp-ux/` → `_archivo-evidencia/tmp-ux/`, `.tmp-kh14-2/` →
+> `_archivo-evidencia/tmp-kh14-2/`, y igual para `tmp-kh14-1`, `tmp-agenda`, `tmp-rail`,
+> `tmp-rutas-verify`, `tmp-studio-verif`, `tmp-hu1501` y `tmp-kh-studio-unificacion`. Lo citado en
+> `/tmp` (logs crudos, `kh1406-staging-lab.env`) no se archivó: no sobrevivió.
 
 | Archivo | Capa | Comando de origen | SHA-256 |
 |---|---|---|---|

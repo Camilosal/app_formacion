@@ -6,8 +6,11 @@
 // reversión de la Fase 2, así que debe ser completo y no depender de lecturas posteriores.
 //
 // El volcado completo lleva matrículas y concesiones de producción, así que no se versiona: se archiva
-// fuera del repositorio. El registro de la ejecución (qué se creó, qué se borró, qué se revirtió, con
-// slug y documentId pero sin datos personales) sí está versionado en docs/kh-studio-unificacion/.
+// fuera del repositorio, en /home/ubuntu/negocio/data/_archivo-evidencia/tmp-kh-studio-unificacion/
+// (los dos JSON del 2026-12-09; verificar con `node scripts/kh-studio-unificacion-respaldo.mjs --verify`
+// contra el Strapi vigente antes de fiarse de ellos para una reversión). El registro de la ejecución
+// (qué se creó, qué se borró, qué se revirtió, con slug y documentId pero sin datos personales) sí está
+// versionado en docs/kh-studio-unificacion/.
 //
 // Uso:
 //   node scripts/kh-studio-unificacion-respaldo.mjs                      # escribe el volcado

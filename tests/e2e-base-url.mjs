@@ -13,8 +13,11 @@
  * 4399 es el puerto que el preview construido escucha de forma deliberada.
  *
  * El lanzador local del preview (`bash .tmp-ux/run-preview.sh`) NO se versiona a
- * propósito: extrae credenciales vivas del contenedor productivo. Ver
- * «Qué se excluyó a propósito» en
+ * propósito: extrae credenciales vivas del contenedor productivo. Vive fuera del repo,
+ * en `/home/ubuntu/negocio/data/_archivo-evidencia/tmp-ux/run-preview.sh`; si falta el
+ * archivo en `.tmp-ux/`, `playwright.config.ts` lo detecta y la suite de navegador no
+ * arranca (solo se omite el arranque cuando ya hay algo escuchando en 4399, porque el
+ * webServer usa `reuseExistingServer`). Ver «Qué se excluyó a propósito» en
  * docs/kh-14 Interfaz UX/kh-14.2/evidencias/i0.5/scripts/README.md.
  */
 
