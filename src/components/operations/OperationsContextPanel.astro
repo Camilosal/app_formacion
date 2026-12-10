@@ -37,11 +37,14 @@ const RAIL_PANEL_LINKS: Record<string, PanelLink[]> = {
     { label: 'Catálogo completo', href: '/operacion/recursos' },
     { label: 'Cursos', href: '/operacion/recursos?tipo=curso' },
     { label: 'Guías prácticas', href: '/operacion/recursos?tipo=guia' },
+    { label: 'Rutas agregadoras', href: '/operacion/rutas' },
     { label: 'Publicados', href: '/operacion/recursos?estado=publicado' },
   ],
   'acompanamientos': [
     { label: '+ Crear sesión', href: '/operacion/acompanamientos?nueva=true', primary: true },
     { label: 'Mis acompañamientos', href: '/operacion/acompanamientos' },
+    { label: 'Asistencia QR', href: '/operacion/asistencia' },
+    { label: 'Inscripciones y certificados', href: '/operacion/matriculas' },
     { label: 'Especialistas', href: '/operacion/aliados' },
   ],
   'entregas': [
@@ -53,6 +56,7 @@ const RAIL_PANEL_LINKS: Record<string, PanelLink[]> = {
     { label: 'Revisiones técnicas', href: '/operacion/gobernanza?tipo=tecnica' },
     { label: 'Revisiones pedagógicas', href: '/operacion/gobernanza?tipo=pedagogica' },
     { label: 'Historial editorial', href: '/operacion/editorial/revisiones' },
+    { label: 'Artículos de ayuda', href: '/operacion/articulos' },
   ],
   'mas': [
     { label: 'Aliados y especialistas', href: '/operacion/aliados' },
@@ -70,9 +74,14 @@ function getInitialRailId(currentPath: string): string {
   // /operacion/cursos ya no tiene sección propia: es ruta de compatibilidad del catálogo.
   if (path.startsWith('/operacion/cursos')) return 'recursos';
   if (path.startsWith('/operacion/recursos')) return 'recursos';
+  if (path.startsWith('/operacion/rutas')) return 'recursos';
   if (path.startsWith('/operacion/acompanamientos')) return 'acompanamientos';
+  if (path.startsWith('/operacion/asistencia')) return 'acompanamientos';
+  if (path.startsWith('/operacion/matriculas')) return 'acompanamientos';
   if (path.startsWith('/operacion/entregas')) return 'entregas';
   if (path.startsWith('/operacion/gobernanza')) return 'gobernanza';
+  if (path.startsWith('/operacion/editorial')) return 'gobernanza';
+  if (path.startsWith('/operacion/articulos')) return 'gobernanza';
   if (path.startsWith('/operacion/aliados') || path.startsWith('/operacion/comunidad') || path.startsWith('/operacion/pqr') || path.startsWith('/operacion/asistente')) return 'mas';
   return 'inicio';
 }
