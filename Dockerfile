@@ -46,7 +46,14 @@ RUN mkdir -p /var/cache/nginx && chown -R nginx:nginx /var/cache/nginx
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/public ./public
+
+# public/ NO se copia a runtime. Con `output: 'server'` el build ya vuelca cada archivo de public/
+# dentro de dist/client/, y @astrojs/node los sirve desde ahí: la copia aparte eran 9.7 MB muertos
+# y una segunda fuente de verdad para el mismo activo. Comprobado borrando /app/public de la imagen
+# desplegada (negocio-formacion_app) y sirviendo con nginx + SSR en 4328: favicon, logos, fuentes
+# Inter/Source Serif, KaTeX, ciclo/, mundos/ y robots.txt siguen respondiendo 200 con los mismos
+# bytes, y una ruta inexistente devuelve 404. Si algún día el runtime escribiera dentro de public/
+# (generación de imágenes OG, por ejemplo), esto hay que reabrirlo.
 
 COPY --chown=root:nginx nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --chown=root:nginx nginx.conf /etc/nginx/http.d/default.conf
