@@ -98,6 +98,72 @@ test('el CSS del hero asegura fondo sólido, gradiente direccional y respeto de 
   );
 });
 
+// La aserción de arriba comprobaba media parte del contrato: que el video se va. Nunca comprobó que
+// algo se quede en su lugar, y por eso el hueco sobrevivió: ocultar el único elemento de medio deja
+// el hero pintando solo --color-image-backdrop con el título flotando sobre negro. El FAB de Gina se
+// resolvió con un <img> hermano (medido en Chrome), así que el hero usa el mismo mecanismo.
+test('el hero con video conserva medio visual bajo movimiento reducido', () => {
+  const hero = read(heroPath);
+  assert.match(
+    hero,
+    /<img class="ui-hero__media ui-hero__poster" src=\{poster\}/,
+    'el respaldo es una imagen real en el DOM, no el atributo poster del <video>',
+  );
+  // Mismo archivo y misma URL literal que ya pide el atributo poster: el respaldo no introduce un recurso
+  // nuevo en la página, que es la razón de ser un <img src={poster}> y no una imagen aparte.
+  assert.match(hero, /<video[^>]*\bposter=\{poster\}/, 'el video declara su póster en la misma prop');
+  assert.match(hero, /<img class="ui-hero__media ui-hero__poster"[^>]*alt=""[^>]*aria-hidden="true"/, 'y sigue siendo decorativo: el nombre lo da el título');
+
+  // Las dos capas se intercambian: sin el reposo oculto, el img asomaría detrás del video.
+  assert.match(components, /\.ui-hero__poster \{[^}]*display: none/, 'en motion normal el respaldo está guardado');
+  assert.match(
+    components,
+    /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.ui-hero__video \{ display: none; \}[^}]*\.ui-hero__poster \{ display: block; \}/,
+    'con movimiento reducido entra el respaldo en el lugar del video',
+  );
+});
+
+// El mini-hero estiliza su título por selector de elemento (`.ui-mini-hero h1`), mientras que
+// `.ui-lead` y `.ui-eyebrow` en la misma superficie ya se enganchan por clase. El acoplamiento a la
+// etiqueta es lo que deja el contrato indecidible: una página que titule sin primitiva (como quedó
+// /nosotros tras 95dbdd8) no puede demostrarse tipografiada, y un <h2> en el mismo header no recibe el
+// tratamiento. Se pasa la superficie a la primitiva de título: la especificidad sube de (0,1,0) a
+// (0,2,0) y gana sobre los valores de .ui-title, así que el render no cambia un píxel.
+const MINI_HERO = [
+  join('src', 'pages', 'explorar.astro'),
+  join('src', 'pages', 'portafolio', 'index.astro'),
+  join('src', 'pages', 'comunidad', 'index.astro'),
+  join('src', 'pages', 'mi-aprendizaje', 'index.astro'),
+  join('src', 'pages', 'rutas', 'index.astro'),
+  join('src', 'pages', 'confianza', 'index.astro'),
+  join('src', 'pages', 'ayuda', 'index.astro'),
+  join('src', 'pages', 'ayuda', 'glosario', 'index.astro'),
+  join('src', 'pages', 'nosotros', 'index.astro'),
+];
+
+test('el título del mini-hero es la primitiva ui-title, no un selector de elemento', () => {
+  assert.doesNotMatch(components, /\.ui-mini-hero h1/, 'sale el acoplamiento por nombre de etiqueta');
+  const regla = components.match(/\.ui-mini-hero \.ui-title \{([^}]*)\}/);
+  assert.ok(regla, 'la superficie debe seguir mandando sobre la primitiva');
+  for (const [propiedad, valor] of [
+    ['font-family', 'var\\(--font-display\\)'],
+    ['font-size', 'clamp\\(1\\.875rem, 3vw, 2\\.75rem\\)'],
+    ['font-weight', '400'],
+    ['line-height', '1\\.06'],
+    ['color', 'var\\(--ids-color-forest\\)'],
+  ]) {
+    assert.match(regla[1], new RegExp(`${propiedad}: ${valor}`), `el título del mini-hero conserva ${propiedad}`);
+  }
+  assert.match(
+    components,
+    /@media \(max-width: 639px\) \{[\s\S]{0,220}\.ui-mini-hero \.ui-title \{ font-size: 1\.625rem; \}/,
+    'y el ajuste móvil sigue enganchado a la misma primitiva',
+  );
+  for (const rel of MINI_HERO) {
+    assert.match(read(rel), /<h1 class="ui-title">/, `${rel}: el título del mini-hero tiene que nombrar la primitiva`);
+  }
+});
+
 test('todas las superficies clave abren con un encabezado de marca coherente', () => {
   const missing = HERO_SURFACES.filter((rel) => !presentaEncabezadoDeMarca(rel));
   assert.deepEqual(missing, [], `superficies sin encabezado de marca: ${missing.join(', ')}`);

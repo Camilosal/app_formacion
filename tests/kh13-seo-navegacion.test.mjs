@@ -158,6 +158,7 @@ describe('KH-13.8 — Navegación, SEO, accesibilidad y privacidad', () => {
       const glosarioIndex = readFileSync(resolve(ROOT, 'src/pages/ayuda/glosario/index.astro'), 'utf8');
       assert.ok(glosarioIndex.includes('Container'), 'Glosario index missing Container');
       assert.ok(glosarioIndex.includes('ui-mini-hero'), 'Glosario index sin el mini-hero que titula los índices del rediseño');
+      assert.ok(glosarioIndex.includes('ui-title'), 'Glosario index sin la primitiva de título anclado');
 
       const glosarioSlug = readFileSync(resolve(ROOT, 'src/pages/ayuda/glosario/[slug].astro'), 'utf8');
       assert.ok(glosarioSlug.includes('Container'), 'Glosario detail missing Container');
@@ -165,9 +166,17 @@ describe('KH-13.8 — Navegación, SEO, accesibilidad y privacidad', () => {
     });
 
     it('páginas institucionales usan Container y las primitivas de título', () => {
+      // 95dbdd8 movió /nosotros de `nosotros.astro` a `nosotros/index.astro` y en el traslado se
+      // perdieron las primitivas tipográficas de la versión anterior; el rediseño del kh14.2 titula
+      // además desde .ui-mini-hero, así que se pointa el archivo que sirve la ruta y se exige tanto
+      // el contenedor de superficie como la primitiva anclada (mientras la lectura apuntara a un
+      // archivo borrado, el caso no comprobaba nada del sitio publicado).
       const indice = readFileSync(resolve(ROOT, 'src/pages/nosotros/index.astro'), 'utf8');
       assert.ok(indice.includes('Container'), 'Nosotros missing Container');
       assert.ok(indice.includes('ui-mini-hero'), 'Nosotros sin el mini-hero que titula los índices del rediseño');
+      assert.ok(indice.includes('ui-title'), 'Nosotros missing ui-title');
+      assert.ok(indice.includes('ui-section-title'), 'Nosotros missing ui-section-title');
+      assert.ok(indice.includes('ui-card-title'), 'Nosotros missing ui-card-title');
 
       const ficha = readFileSync(resolve(ROOT, 'src/pages/nosotros/[slug].astro'), 'utf8');
       assert.ok(ficha.includes('Container'), 'Ficha de Nosotros missing Container');

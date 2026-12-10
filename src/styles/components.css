@@ -30,7 +30,11 @@
 .ui-hero__content .ui-button-ghost:hover { background: rgb(255 255 255 / 0.16); }
 .ui-hero__content .ui-badge { background: rgb(255 255 255 / 0.16); color: var(--color-on-image); }
 .ui-hero__content .ui-badge[data-tone] { background: rgb(255 255 255 / 0.16); color: var(--color-on-image); }
-@media (prefers-reduced-motion: reduce) { .ui-hero__video { display: none; } }
+/* Respaldo de medio cuando el hero lleva video: guardado en motion normal para que no asome detrás del
+   <video>, y es lo único que queda cuando el movimiento se reduce. Antes de este par, la media query de
+   abajo ocultaba el único elemento de medio y el hero se pintaba vacío sobre --color-image-backdrop. */
+.ui-hero__poster { display: none; }
+@media (prefers-reduced-motion: reduce) { .ui-hero__video { display: none; } .ui-hero__poster { display: block; } }
 .ui-button, .ui-button-secondary, .ui-button-ghost { display: inline-flex; min-height: var(--control-height); align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-md); padding: 0.625rem 1.125rem; font-size: var(--text-sm); font-weight: 600; line-height: 1.2; text-decoration: none; transition: background var(--motion-fast); }
 .ui-button { background: var(--color-brand); color: var(--color-on-brand); border: 1px solid transparent; }
 .ui-button:hover { background: var(--color-brand-hover); }
@@ -97,9 +101,14 @@
    así que el estado activo sigue siendo legible sin depender de un fondo que ya usaba el reposo.
    No lleva regla propia de foco: el anillo lo da el :focus-visible global de base.css, que está fuera
    de capa y por eso gana a todo lo declarado dentro de @layer components (MEDIDO en Chrome: 3px
-   sólido con offset 3px sobre ambos controles). Duplicarlo aquí sería código muerto. */
-.ui-shell-icon { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--ids-color-forest); transition: background var(--motion-fast), color var(--motion-fast); }
-.ui-shell-icon:hover { background: var(--ids-color-forest); color: var(--ids-color-white); }
+   sólido con offset 3px sobre ambos controles). Duplicarlo aquí sería código muerto.
+   `.ui-icon-control` es el mismo tratamiento fuera del header: cerrar un modal, compartir un recurso
+   o buscar dentro de un panel son el mismo caso (un glifo suelto que se reconoce por su forma), y
+   declarar las dos superficies como grupo evita que el reposo y el hover se desincronicen a la
+   primera modificación. Cada sitio conserva sus utilidades de tamaño, que ganan por capa: los
+   controles del header son de 44px táctil y los de un panel viven en 36px sin descolocar el layout. */
+.ui-shell-icon, .ui-icon-control { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--ids-color-forest); transition: background var(--motion-fast), color var(--motion-fast); }
+.ui-shell-icon:hover, .ui-icon-control:hover { background: var(--ids-color-forest); color: var(--ids-color-white); }
 .ui-table-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
 .ui-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .ui-table th, .ui-table td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: top; }
@@ -169,12 +178,16 @@ body[data-focus-mode="1"] [data-aula-focus-hide] { display: none; }
 
 /* Mini-hero for gallery/index pages */
 .ui-mini-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 30%); align-items: center; gap: 1.5rem; min-height: 130px; padding: 1rem 1.25rem; margin: 0 0 1.125rem; background: var(--ids-color-soft-green); border-radius: var(--radius-md); overflow: hidden; }
-.ui-mini-hero h1 { font-family: var(--font-display); font-size: clamp(1.875rem, 3vw, 2.75rem); font-weight: 400; margin: 0 0 0.375rem; color: var(--ids-color-forest); line-height: 1.06; letter-spacing: -0.035em; }
+/* El título se engancha por primitiva y no por nombre de etiqueta, igual que .ui-lead y .ui-eyebrow dos
+   líneas abajo: así la superficie puede aplicarle su tratamiento de display a cualquier encabezado y cada
+   página puede demostrar que titula con la primitiva. La especificidad (0,2,0) gana sobre .ui-title, así
+   que el paso de `h1` a `.ui-title` no mueve el render. */
+.ui-mini-hero .ui-title { font-family: var(--font-display); font-size: clamp(1.875rem, 3vw, 2.75rem); font-weight: 400; margin: 0 0 0.375rem; color: var(--ids-color-forest); line-height: 1.06; letter-spacing: -0.035em; }
 .ui-mini-hero .ui-lead { font-size: 1rem; margin: 0; }
 .ui-mini-hero .ui-eyebrow { margin: 0 0 0.3125rem; }
 @media (max-width: 639px) {
   .ui-mini-hero { grid-template-columns: minmax(0, 1fr) 100px; gap: 0.625rem; padding: 0.75rem; min-height: 110px; }
-  .ui-mini-hero h1 { font-size: 1.625rem; }
+  .ui-mini-hero .ui-title { font-size: 1.625rem; }
   .ui-mini-hero .ui-lead { font-size: 0.875rem; }
 }
 

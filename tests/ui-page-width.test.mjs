@@ -35,9 +35,19 @@ test('el ancho de hoja canónico vive en un token semántico', () => {
   const page = tokens.match(/--container-page:\s*([^;]+);/);
   assert.ok(page, 'tokens.css debe definir --container-page');
   // IC-UX-005 ensancha la hoja a 1360px (85rem): la hoja es deliberadamente más ancha que el tier
-  // xl de la portada, no igual a él. El ancho canónico es --container-page y ningún tier puede
-  // ser más ancho que él, así que ninguna hoja puede exceder el marco del prototipo.
+  // xl de la portada, no igual a él. IC-UX-004 v0.1.0 fija «Contenedor máximo 1360 px» para viewport
+  // ≥1280; medido en Chromium a 1440 px, /, /ayuda y /explorar dan 1360 px.
   assert.equal(page[1].trim(), '85rem', '--container-page fija la hoja canónica de 1360px del prototipo');
+  // El ancho no puede quedar duplicado en otro token ni escrito a mano en una hoja: duplicado, la
+  // próxima modificación del IDS solo mueve una de las dos copias.
+  const copias = [...tokens.matchAll(/:\s*85rem\b/g)].length;
+  assert.equal(copias, 1, 'el ancho de hoja no puede quedar duplicado en otro token');
+  const duras = [...contentPages, ...componentFiles]
+    .filter((rel) => /max-w-\[\s*(?:1360px|85rem)/.test(read(rel)))
+    .map((rel) => relative(ROOT, join(ROOT, rel)));
+  assert.deepEqual(duras, [], `hojas que fijan el ancho de la página a mano en vez de tomar el token: ${duras.join(', ')}`);
+  // El ancho canónico es --container-page y ningún tier puede ser más ancho que él, así que ninguna
+  // hoja puede exceder el marco del prototipo.
   const tiers = [...tokens.matchAll(/--container-([a-z0-9-]+):\s*([^;]+);/g)]
     .map((m) => [m[1], m[2].trim()])
     .filter(([, v]) => /^\d+(\.\d+)?rem$/.test(v));

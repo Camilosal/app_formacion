@@ -11,7 +11,8 @@ interface Props {
   image: string;
   imageWidth?: number;
   imageHeight?: number;
-  /** Fondo audiovisual opcional; sin video el hero usa la imagen y con reduced-motion queda el póster. */
+  /** Fondo audiovisual opcional; sin video el hero usa la imagen. Con movimiento reducido se pinta el
+   *  <img> hermano: ocultar el <video> sin respaldo dejaría el hero vacío sobre el fondo sólido. */
   videoSrc?: string;
   poster?: string;
   /** banda = franja baja; default = hero de contenido; editorial = solo el home, con título serif. */
@@ -44,7 +45,13 @@ const titleClasses = {
 
 <section class={`ui-hero ${className}`} data-size={size}>
   {videoSrc ? (
-    <video class="ui-hero__media ui-hero__video" src={videoSrc} poster={poster} autoplay muted loop playsinline aria-hidden="true"></video>
+    <>
+      <video class="ui-hero__media ui-hero__video" src={videoSrc} poster={poster} autoplay muted loop playsinline aria-hidden="true"></video>
+      {/* El poster del <video> no cubre el caso: al ocultar el elemento con CSS el hero se queda sin
+          medio visual. Este <img> pide exactamente la misma URL que ya descarga ese atributo, así que el
+          respaldo no cuesta ni una petición extra (mismo mecanismo que el medallón de Gina). */}
+      <img class="ui-hero__media ui-hero__poster" src={poster} alt="" aria-hidden="true" width={imageWidth} height={imageHeight} sizes="100vw" loading="lazy" decoding="async" />
+    </>
   ) : (
     <ResourceImage src={image} alt="" aria-hidden="true" width={imageWidth} height={imageHeight} sizes="100vw" priority class="ui-hero__media" />
   )}

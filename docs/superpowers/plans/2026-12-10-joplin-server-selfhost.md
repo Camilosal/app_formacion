@@ -10,6 +10,17 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-10-joplin-server-selfhost-design.md`
 
+## Correcciones de ejecución (Tasks 1-6 ejecutados 2026-12-10)
+
+Desviaciones verificadas contra el runtime; la spec ya las incorpora:
+
+1. **Dominio**: `notas.camilosaldarriaga.com` (decisión del usuario, reemplaza `notas.iwage.co`).
+2. **`depends_on` retirado**: compose no valida `depends_on` cross-file (`invalid compose project`) y `sostenibilidad_db` no tiene healthcheck (`Healthcheck: null`), así que `service_healthy` era doblemente inviable.
+3. **Healthcheck rehecho**: la imagen node-slim no trae `wget` ni `curl`, y Joplin 3.7.6 rechaza cualquier request cuyo host no coincida con el de `APP_BASE_URL` (`isValidOrigin`). El check final usa `node -e` con `http.get` y el Host header forzado; verificado en `healthy`.
+4. **Guard de contraseñas**: compose NO falla con variables sin definir (usa string vacío). El guard real está en el script que genera `.env.joplin`.
+5. **Diagnóstico local**: solo funciona forzando el Host header (`curl -H "Host: notas.camilosaldarriaga.com" http://127.0.0.1:22300/...`).
+6. **Anomalías preexistentes detectadas en Task 6, no causadas por este trabajo**: `docker-compose.yml` del repo de negocio tiene cambios sin commitear (+457/-16, config n8n instance-AI sandbox) y `n8n_sandbox_api` está en crash-loop (`permission denied` sobre `/tls/api/control-grpc-api-client.key`, RestartCount 8667).
+
 ## Global Constraints
 
 - **Rutas absolutas:** todo este plan opera sobre `/home/ubuntu/negocio` (repo git separado del workspace `app_formacion`). El plan se guarda en `app_formacion`, pero los archivos se crean en `/home/ubuntu/negocio`.
@@ -143,7 +154,7 @@ Crear `/home/ubuntu/negocio/.env.joplin.example`:
 JOPLIN_IMAGE_TAG=arm64-3.7.6
 
 # Dominio público que se registra como Public Hostname en el tunnel de Cloudflare.
-JOPLIN_DOMAIN=notas.iwage.co
+JOPLIN_DOMAIN=notas.camilosaldarriaga.com
 
 # Password del rol de postgres "joplin" (solo esta base).
 JOPLIN_DB_PASSWORD=
@@ -166,7 +177,7 @@ DB_PW=$(openssl rand -base64 24)
 ADMIN_PW=$(openssl rand -base64 24)
 cat > .env.joplin <<EOF
 JOPLIN_IMAGE_TAG=arm64-3.7.6
-JOPLIN_DOMAIN=notas.iwage.co
+JOPLIN_DOMAIN=notas.camilosaldarriaga.com
 JOPLIN_DB_PASSWORD=${DB_PW}
 JOPLIN_ADMIN_PASSWORD=${ADMIN_PW}
 JOPLIN_SUPPORT_EMAIL=camilosal@gmail.com
@@ -451,8 +462,8 @@ Expected: `formacion=200` y `nextcloud=200`. Si alguno falla, parar y reportar a
 - [ ] **Step 1: Registrar el Public Hostname en el tunnel**
 
 En el dashboard de Cloudflare → **Networks → Tunnel →** el tunnel del host → **Public Hostname → Add a public hostname**:
-- Subdomain: `notas` (o el que corresponda a `JOPLIN_DOMAIN`)
-- Domain: `iwage.co`
+- Subdomain: `notas`
+- Domain: `camilosaldarriaga.com`
 - Path: vacío
 - Type: `HTTP`
 - URL: `joplin_server:22300`
@@ -465,8 +476,8 @@ Joplin Server usa `X-Real-IP` para rate limiting y logs. El README exige que el 
 
 Run (desde el host):
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" https://notas.iwage.co/api/ping
-curl -s https://notas.iwage.co/api/ping
+curl -s -o /dev/null -w "%{http_code}\n" https://notas.camilosaldarriaga.com/api/ping
+curl -s https://notas.camilosaldarriaga.com/api/ping
 ```
 
 Expected: `200` y el JSON `{"status":"ok",...}`. Si devuelve 5xx o timeout, el Public Hostname no está bien apuntado o el tunnel no resuelve `joplin_server`.
@@ -479,7 +490,7 @@ Expected: las peticiones registran la IP real del cliente (la del túnel/edge), 
 
 - [ ] **Step 3: Login admin y cambio de contraseña**
 
-Abrir `https://notas.iwage.co`:
+Abrir `https://notas.camilosaldarriaga.com`:
 - Email: `admin@localhost`
 - Password: el valor de `JOPLIN_ADMIN_PASSWORD` en `.env.joplin`
 
@@ -495,11 +506,11 @@ Expected: usuario creado. Con `SIGNUP_ENABLED=false` no hay auto-registro públi
 
 - [ ] **Step 5: Configurar los clientes Joplin**
 
-En Joplin de escritorio: **Tools → Options → Synchronisation** → tipo **Joplin Server** → URL `https://notas.iwage.co`, con el email y contraseña del usuario del Step 4. Sincronizar.
+En Joplin de escritorio: **Tools → Options → Synchronisation** → tipo **Joplin Server** → URL `https://notas.camilosaldarriaga.com`, con el email y contraseña del usuario del Step 4. Sincronizar.
 
 En el móvil: misma URL y credenciales al crear la cuenta de sincronización.
 
-En el navegador: instalar la extensión **Joplin Web Clipper** y apuntarla a `https://notas.iwage.co`. La configuración CORS del servidor ya incluye `https://joplinapp.org`, que es desde donde carga la extensión.
+En el navegador: instalar la extensión **Joplin Web Clipper** y apuntarla a `https://notas.camilosaldarriaga.com`. La configuración CORS del servidor ya incluye `https://joplinapp.org`, que es desde donde carga la extensión.
 
 Expected: una nota creada en escritorio aparece en el servidor y en el móvil tras sincronizar.
 
@@ -530,7 +541,7 @@ cd /home/ubuntu/negocio
   curl -s http://127.0.0.1:22300/api/ping
   echo
   echo "=== ping publico ==="
-  curl -s -o /dev/null -w '%{http_code}\n' https://notas.iwage.co/api/ping
+  curl -s -o /dev/null -w '%{http_code}\n' https://notas.camilosaldarriaga.com/api/ping
   echo "=== red ==="
   docker inspect joplin_server --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{$v.IPAddress}}{{end}}'
   echo "=== limites ==="

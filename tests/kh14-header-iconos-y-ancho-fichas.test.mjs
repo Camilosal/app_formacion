@@ -73,15 +73,24 @@ test('los dos controles son icono puro, con blanco táctil de 44px y foco visibl
   // Cierre real de la capa components en el archivo: todo lo declarado despues queda sin capa y ya no
   // lo gana ninguna utilidad. El control de icono tiene que seguir dentro, para poder ajustarse.
   const capa = css.slice(css.indexOf('@layer components'), css.indexOf('[hidden] { display: none !important; }'));
-  assert.ok(capa.includes('.ui-shell-icon {'), 'la primitiva vive en la capa components');
-  assert.match(capa, /\.ui-shell-icon \{[^}]*width: 2\.75rem/, '44px de área útil como el botón del menú móvil');
-  assert.match(capa, /\.ui-shell-icon \{[^}]*height: 2\.75rem/);
+  // El tratamiento se declara en grupo con `.ui-icon-control` (los controles de icono fuera del header:
+  // cerrar un modal, compartir un recurso), porque son el mismo caso y dos reglas gemelas se
+  // desincronizan a la primera modificación. El ancla sigue siendo el selector de la primitiva: lo que
+  // se comprueba es el tratamiento, no la forma en que se escribió el grupo.
+  const G = '\\.ui-shell-icon,\\s*\\.ui-icon-control';
+  // En el estado hover el pseudo-elemento se escribe en cada selector del grupo, no detrás de la coma.
+  const GH = '\\.ui-shell-icon:hover,\\s*\\.ui-icon-control:hover';
+  const g = (sufijo) => new RegExp(`${G}${sufijo}`);
+  const gh = (sufijo) => new RegExp(`${GH}${sufijo}`);
+  assert.ok(g(' \\{').test(capa), 'la primitiva vive en la capa components');
+  assert.match(capa, g(' \\{[^}]*width: 2\\.75rem'), '44px de área útil como el botón del menú móvil');
+  assert.match(capa, g(' \\{[^}]*height: 2\\.75rem'));
   // El reporte fue literal: los iconos venían enjaulados. La caja se retira y el control se sostiene
   // con relleno, así que estas dos aserciones son el cambio de tratamiento, no un detalle de gusto.
-  assert.doesNotMatch(capa, /\.ui-shell-icon \{[^}]*border:/, 'sin recuadro externo');
-  assert.match(capa, /\.ui-shell-icon \{[^}]*background: var\(--color-surface-muted\)/, 'con relleno en reposo');
-  assert.match(css, /\.ui-shell-icon:hover \{[^}]*background: var\(--ids-color-forest\)/, 'el hover invierte el par');
-  assert.match(css, /\.ui-shell-icon:hover \{[^}]*color: var\(--ids-color-white\)/, 'y el glifo pasa a blanco (9,61:1 medido)');
+  assert.doesNotMatch(capa, g(' \\{[^}]*border:'), 'sin recuadro externo');
+  assert.match(capa, g(' \\{[^}]*background: var\\(--color-surface-muted\\)'), 'con relleno en reposo');
+  assert.match(css, gh(' \\{[^}]*background: var\\(--ids-color-forest\\)'), 'el hover invierte el par');
+  assert.match(css, gh(' \\{[^}]*color: var\\(--ids-color-white\\)'), 'y el glifo pasa a blanco (9,61:1 medido)');
   // La primitiva es la única forma de pintar estos controles: si alguien vuelve a enjaular la
   // hamburguesa con utilidades, el header otra vez mezcla dos tratamientos.
   assert.doesNotMatch(shell, /border border-\[var\(--color-border\)\]/, 'ningún control del chrome queda enjaulado');
@@ -93,7 +102,7 @@ test('los dos controles son icono puro, con blanco táctil de 44px y foco visibl
   // El anillo de foco lo da la regla global de base.css, que está fuera de capa y por eso gana a
   // cualquier regla de @layer components (MEDIDO en Chrome: 3px sólido, offset 3px). Declarar uno
   // propio sería código muerto, así que aquí se comprueba justo lo contrario.
-  assert.doesNotMatch(css, /\.ui-shell-icon:focus-visible/, 'sin regla propia de foco: la global sin capa la aplasta');
+  assert.doesNotMatch(css, /\.ui-shell-icon:focus-visible|\.ui-icon-control:focus-visible/, 'sin regla propia de foco: la global sin capa la aplasta');
   assert.match(
     read('src/styles/base.css'),
     /:focus-visible \{ outline: 3px solid var\(--color-focus\)/,
@@ -125,6 +134,49 @@ test('las cuatro fichas de artículo usan el contenedor de página con rail late
   // .prose fija su max-width sin capa (gana a cualquier utilidad), asi que la medida de la ficha solo
   // se cumple si .ui-lectura esta declarada despues: al reves, el renglon seguiria en 65ch.
   assert.ok(css.indexOf('.prose {') < css.indexOf('.ui-lectura {'), '.ui-lectura tiene que ir despues de .prose');
+});
+
+// Los controles de icono fuera del header: cerrar un modal o un panel es el mismo caso que buscar.
+// `modal-close` vive en el marcado desde hace tiempo pero NO tiene ninguna regla CSS y sí siete
+// querySelector: es un gancho de comportamiento, no un nombre de estilo, así que el tratamiento se
+// declara aparte y no se le cuelga ahí (estilizar un gancho JS pintaría lo que no debe).
+const CONTROLES_ICONO = [
+  'src/pages/explorar.astro',
+  'src/pages/index.astro',
+  'src/components/recurso/ResourceSharePanel.astro',
+  'src/components/recurso/ResourcePreviewDialog.astro',
+  'src/components/recurso/ResourceEnrollmentDialog.astro',
+  'src/components/recurso/ResourceMediaShowcase.astro',
+  'src/components/recurso/ResourceProductDialog.astro',
+];
+
+test('los controles de icono de modales y paneles comparten el relleno del header', () => {
+  // Una sola declaración para las dos superficies: duplicar los valores sería dos reglas que se
+  // desincronizan a la primera modificación.
+  assert.match(css, /\.ui-shell-icon,\s*\.ui-icon-control \{/, 'el tratamiento vive en una regla compartida');
+  const regla = css.match(/\.ui-shell-icon,\s*\.ui-icon-control \{[^}]*\}/)[0];
+  assert.doesNotMatch(regla, /border:/, 'ninguno lleva recuadro externo');
+  assert.match(regla, /background: var\(--color-surface-muted\)/, 'los dos llevan relleno en reposo');
+  assert.match(css, /\.ui-shell-icon:hover,\s*\.ui-icon-control:hover \{/, 'y el hover invertido es el mismo');
+
+  for (const archivo of CONTROLES_ICONO) {
+    const fuente = read(archivo);
+    // Botones cuadrados de una sola glifo: los que van enjaulados junto a contenido legítimo.
+    const botones = fuente.match(/<button[^>]*class="[^"]*(h-9 w-9|h-11 w-11)[^"]*"[^>]*>/g) || [];
+    for (const boton of botones) {
+      assert.doesNotMatch(boton, /border border-\[var\(--color-border\)\]/, `${archivo}: botón de icono sigue enjaulado`);
+      assert.match(boton, /ui-icon-control/, `${archivo}: el botón de icono no usa la primitiva compartida`);
+    }
+    assert.ok(botones.length > 0, `${archivo} debía aportar al menos un control de icono`);
+  }
+});
+
+test('el recuadro se quita de los controles de icono, no de las cajas de contenido', () => {
+  // Los avisos, pastillas y tarjetas del sitio van sobre fondos de todo tipo: ahí el borde es
+  // legibilidad, no decoración. Si la barrida se los lleva por delante, esto falla.
+  const fuentes = ['src/pages/auth/login.astro', 'src/pages/comunidad/index.astro', 'src/pages/rutas/[slug].astro'];
+  const conservados = fuentes.filter((rel) => /border border-\[var\(--color-border\)\]/.test(read(rel)));
+  assert.equal(conservados.length, fuentes.length, `se barrió el borde de cajas que sí lo necesitan: ${fuentes.filter((r) => !conservados.includes(r)).join(', ')}`);
 });
 
 describe('SSR: header público y ficha de artículo compilados', {

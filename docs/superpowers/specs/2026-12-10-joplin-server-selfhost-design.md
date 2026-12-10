@@ -15,6 +15,7 @@ Decisiones ya tomadas con el usuario:
 | Rol del servidor | self-host puro (sync + Web Clipper), sin Joplin Cloud |
 | Dónde | contenedor aislado, compose propio, volumen/DB separados de la app |
 | Exposición | HTTPS vía el túnel Cloudflare ya existente en el host |
+| Dominio | `notas.camilosaldarriaga.com` (cambio posterior al diseño inicial, que decía `notas.iwage.co`) |
 | Base de datos | PostgreSQL en `sostenibilidad_db`, rol y base propios |
 
 ## Contexto verificado del host
@@ -83,12 +84,14 @@ Compose project `joplin` (implícito por el nombre del archivo). Un solo servici
 - `image: joplin/server:arm64-3.7.6` — pinned a versión y arquitectura. **No** `latest`: en este host buildkit descarta la imagen previa al reasignar tag, así que `latest` dejaría sin rollback reproducible.
 - `container_name: joplin_server`, `restart: always`, `TZ: America/Bogota`.
 - `ports: ["127.0.0.1:22300:22300"]` — solo loopback; el acceso público entra por el túnel.
-- `depends_on.sostenibilidad_db: {condition: service_healthy}` con healthcheck `pg_isready -U admin`. Si la DB está caída, Joplin no arranca a medias.
+- `depends_on`: **retirado en ejecución**. Dos razones verificadas: (a) compose no valida `depends_on` hacia servicios de otro archivo compose (`invalid compose project`); (b) `sostenibilidad_db` no tiene healthcheck definido (`Healthcheck: null`), así que `service_healthy` nunca habría pasado. La protección contra arrancar a medias recae en `restart: always` + el healthcheck propio.
+- **Healthcheck**: `node -e "require('http').get(...headers:{Host:'${JOPLIN_DOMAIN}'}...)"` contra `/api/ping`. Tres hallazgos lo obligaron: (1) Joplin 3.7.6 valida el origin de cada request contra el host de `APP_BASE_URL` (`isValidOrigin` en `routeUtils.js`), así que cualquier request con host distinto da `404 Invalid origin`; (2) la imagen node-slim no trae ni `wget` ni `curl`; (3) `fetch` de undici ignora el override de Host, pero `http.get` con header explícito sí lo honra (Koa deriva el origin del Host header).
+- **Contraseña de admin ausente**: compose NO falla con variables sin definir (solo avisa y usa string vacío, verificado). El guard real es el script de generación de `.env.joplin`, que aborta si alguna de las 5 claves queda vacía.
 - `networks: negocio_default` mapeada a `name: negocio_negocio_default`, `external: true` — el túnel resuelve `joplin_server` por DNS de compose sin tocar el compose grande.
 - `deploy.resources.limits`: `cpus: '0.5'`, `memory: 512M`.
 - `logging`: `json-file`, `max-size: 10m`, `max-file: '3'` (igual que los vecinos del stack).
 - `environment` según la tabla de arriba; `POSTGRES_CONNECTION_STRING` armada como `postgresql://joplin:${JOPLIN_DB_PASSWORD}@sostenibilidad_db:5432/joplin`.
-- `healthcheck`: `wget -qO- http://127.0.0.1:22300/api/ping` (node-slim no trae curl), `interval: 30s`, `retries: 3`, `start_period: 20s`. Endpoint verificado en la fuente: `packages/server/src/routes/api/ping.ts` define `router.public = true` y responde `{ status: 'ok' }`; el propio `app.ts` lo sugiere como prueba (`curl ${apiBaseUrl}/api/ping`). No requiere autenticación ni header de versión (`apiVersionHandler` solo actúa si el cliente manda `x-api-min-version`).
+- `healthcheck`: ver arriba. Endpoint verificado en la fuente: `packages/server/src/routes/api/ping.ts` define `router.public = true` y responde `{ status: 'ok' }`; el propio `app.ts` lo sugiere como prueba (`curl ${apiBaseUrl}/api/ping`). No requiere autenticación ni header de versión (`apiVersionHandler` solo actúa si el cliente manda `x-api-min-version`).
 
 ### 2. `/home/ubuntu/negocio/.env.joplin` (nuevo, gitignored) + `.env.joplin.example` (nuevo, versionado)
 
@@ -126,17 +129,17 @@ Aislamiento: el rol `joplin` es dueño solo de su base. No se le concede acceso 
 
 ## Pasos manuales del usuario (fuera del alcance automatizable)
 
-1. Dashboard de Cloudflare → Tunnel → **Public Hostname**: `<JOPLIN_DOMAIN>` → HTTP → `joplin_server:22300`.
+1. Dashboard de Cloudflare → Tunnel → **Public Hostname**: `notas.camilosaldarriaga.com` → HTTP → `joplin_server:22300`.
 2. Verificar que Cloudflare reenvía **`X-Real-IP`**. El README de Joplin Server lo exige: sin ese header, los rate limits se pueden saltar enviando el header uno mismo.
-3. Abrir `https://<JOPLIN_DOMAIN>`, entrar como `admin@localhost` con `JOPLIN_ADMIN_PASSWORD` y **cambiar la contraseña** (Profile).
+3. Abrir `https://notas.camilosaldarriaga.com`, entrar como `admin@localhost` con `JOPLIN_ADMIN_PASSWORD` y **cambiar la contraseña** (Profile).
 4. Crear un usuario **no-admin** en Users para sincronizar los clientes (el admin no debería sincronizar).
 
 ## Manejo de errores
 
-- **DB caída al arrancar**: `depends_on` con condición de health impide que Joplin arranque; `restart: always` reintenta. Sin estado a medias.
+- **DB caída al arrancar**: sin `depends_on` (inviable, ver arriba), Joplin intenta conectar, falla y `restart: always` reintenta hasta que la DB vuelva. El healthcheck lo marca unhealthy mientras tanto, pero un contenedor unhealthy no se reinicia solo (solo si termina).
 - **Migraciones**: `DB_AUTO_MIGRATION=true` y `DB_ALLOW_INCOMPLETE_MIGRATIONS=false` (defaults). Si una migración falla, el contenedor no queda "medio migrado" en silencio: hay que verlo en los logs.
-- **Contraseña de admin ausente**: compose falla al interpolar la variable obligatoria en vez de arrancar con `admin`.
-- **Puerto ocupado**: verificado libre (22300); si se ocupara, el bind falla con error claro.
+- **Variables de entorno sin definir**: compose solo avisa (usa string vacío). El guard vive en el script que genera `.env.joplin`: aborta si alguna clave queda vacía.
+- **Origin validation**: todo request cuyo host no coincida con `APP_BASE_URL` se rechaza con 404. Consecuencia operativa: el diagnóstico local solo funciona forzando el Host header (`curl -H "Host: notas.camilosaldarriaga.com" http://127.0.0.1:22300/...`).
 
 ## Verificación
 
@@ -144,7 +147,7 @@ Evidencia que se entrega al cerrar:
 
 1. `docker compose -f docker-compose.joplin.yml config` válido y `docker compose ... up -d` → contenedor `healthy`.
 2. `curl -s http://127.0.0.1:22300/api/ping` → `{"status":"ok",...}` y el healthcheck del contenedor en `healthy`.
-3. `GET https://<JOPLIN_DOMAIN>` desde el host → 200/redirect al login por el túnel, con certificado válido.
+3. `GET https://notas.camilosaldarriaga.com` desde el host → 200/redirect al login por el túnel, con certificado válido.
 4. Login admin exitoso y creación del usuario de sync.
 5. Sync real: cliente de escritorio apuntando al servidor, crear nota y verla sincronizar.
 6. Backup y restauración de prueba: `pg_dump -Fc joplin` (convención `backups/*.dump`) + restore en una base temporal y conteo de filas.
