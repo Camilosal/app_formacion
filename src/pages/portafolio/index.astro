@@ -24,6 +24,9 @@ const ordenParam = (sp.get('orden') || 'destacados').trim();
 const orden = PORTFOLIO_SORT_OPTIONS.some((opt) => opt.value === ordenParam) ? ordenParam : 'destacados';
 
 let allCards: Array<Record<string, any>> = [];
+// Sin esta bandera, una caida de Strapi se veia igual que "todavia no hay publicaciones": el
+// estado vacio mentia. La vitrina distingue ahora la ausencia real del fallo de lectura.
+let fuenteDisponible = true;
 try {
   const res = await strapiFetch<Record<string, any>>('entregas-practicas', {
     filters: {
@@ -36,7 +39,7 @@ try {
   });
   allCards = (res.data || []).map(projectPublicPortfolioCard).filter(Boolean) as Array<Record<string, any>>;
 } catch {
-  // graceful fallback
+  fuenteDisponible = false;
 }
 
 const facets = extractPortfolioFacets(allCards);
@@ -71,7 +74,14 @@ const hasActiveFilters = Boolean(q || marca || programa || soloDestacados || con
   </Container>
 
   <Container class="py-10 sm:py-14 space-y-6">
-    {allCards.length === 0 ? (
+    {allCards.length === 0 && !fuenteDisponible ? (
+      <EmptyState
+        title="No pudimos leer el portafolio en este momento"
+        description="El catalogo de aplicaciones reales no respondio. Las publicaciones no se borraron: vuelve a intentar en unos minutos."
+        actionHref="/portafolio"
+        actionLabel="Reintentar"
+      />
+    ) : allCards.length === 0 ? (
       <EmptyState
         title="Aún no hay evidencias compartidas públicamente"
         description="Por política de privacidad del Hub (Ley 1581), todas las entregas permanecen privadas hasta que su titular autorice mostrarlas aquí."

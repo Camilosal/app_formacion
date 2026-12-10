@@ -18,14 +18,14 @@ const hrefs = (nav) => nav.groups.flatMap((group) => group.items.map((item) => i
 
 test('anonymous visitors see public destinations and one single account entry point', () => {
   const nav = buildNavigation({ currentPath: '/' });
-  assert.deepEqual(hrefs(nav), ['/explorar', '/comunidad', '/mi-aprendizaje/proyectos', '/portafolio', '/ayuda', '/confianza', '/nosotros', '/ayuda/glosario', '/contacto']);
+  assert.deepEqual(hrefs(nav), ['/explorar', '/comunidad', '/portafolio', '/ayuda', '/confianza', '/nosotros', '/ayuda/glosario', '/contacto']);
   assert.equal(nav.shell, 'public');
   assert.deepEqual(nav.cta, { label: 'Mi espacio', href: '/auth/login?volver=%2Fmi-aprendizaje', variant: 'primary' });
 });
 
 test('signed-in visitors swap the entry point for their own user page', () => {
   const nav = buildNavigation({ currentPath: '/', portalSession: { nombre: 'Ana', entitlements: [] } });
-  assert.deepEqual(hrefs(nav), ['/explorar', '/comunidad', '/mi-aprendizaje/proyectos', '/portafolio', '/ayuda', '/confianza', '/nosotros', '/ayuda/glosario', '/contacto']);
+  assert.deepEqual(hrefs(nav), ['/explorar', '/comunidad', '/portafolio', '/ayuda', '/confianza', '/nosotros', '/ayuda/glosario', '/contacto']);
   assert.deepEqual(nav.cta, { label: 'Mi espacio', href: '/mi-aprendizaje', variant: 'primary' });
 });
 

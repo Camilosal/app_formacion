@@ -28,7 +28,7 @@ const portalAprendizajeUrl = `${reservasPublicUrl}/mi-cuenta/aprendizaje`;
 
 const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
 if (!session) {
-  return Astro.redirect(portalAprendizajeUrl);
+  return Astro.redirect(`/auth/login?volver=${encodeURIComponent('/mi-aprendizaje')}`);
 }
 
 const tipoFilter = (Astro.url.searchParams.get('tipo') || '').trim();

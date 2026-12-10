@@ -154,8 +154,9 @@ function publicNavigation(currentPath, currentSearch, hasPortalSession) {
   const links = [
     item('Explorar', '/explorar', { active: isActive('/explorar', currentPath) }),
     item('Comunidad', '/comunidad', { active: isActive('/comunidad', currentPath) }),
-    item('Proyectos', '/mi-aprendizaje/proyectos', { active: isActive('/mi-aprendizaje/proyectos', currentPath) }),
-    item('Portafolio', '/portafolio', { active: isActive('/portafolio', currentPath) }),
+    // "Proyectos" es la vitrina abierta de aplicaciones de los usuarios. El cuaderno privado
+    // (/mi-aprendizaje/proyectos) no va en el menú público: sin sesión devuelve a otro producto.
+    item('Proyectos', '/portafolio', { active: isActive('/portafolio', currentPath) }),
     item('Más', '/ayuda', { active: isActive('/ayuda', currentPath) }),
     item('Confianza', '/confianza', { active: isActive('/confianza', currentPath) }),
     item('Nosotros', '/nosotros', { active: isActive('/nosotros', currentPath) }),

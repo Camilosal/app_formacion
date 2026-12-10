@@ -18,12 +18,11 @@ import {
 import { loadUserProjectsWorkspace } from '../../lib/kh-projects-loader';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 
-const reservasPublicUrl = (process.env.RESERVAS_PUBLIC_URL || 'https://reservas.iwage.co').replace(/\/+$/, '');
-const portalAprendizajeUrl = `${reservasPublicUrl}/mi-cuenta/aprendizaje`;
-
+// Sin sesión portal el visitante se queda en formacion: /auth/login resuelve el SSO contra Mi
+// Cuenta y devuelve a esta misma ruta via ?volver, en lugar de soltarlo en reservas sin retorno.
 const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
 if (!session) {
-  return Astro.redirect(portalAprendizajeUrl);
+  return Astro.redirect(`/auth/login?volver=${encodeURIComponent('/mi-aprendizaje/proyectos')}`);
 }
 
 const workspace = await loadUserProjectsWorkspace({

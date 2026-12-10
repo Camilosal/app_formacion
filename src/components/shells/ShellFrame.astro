@@ -33,7 +33,7 @@ const contextType = shell === 'operations' ? resolveContextType(currentPath) : '
 const publicNavGroups = shell === 'public' ? [
   { label: 'Explorar', href: '/explorar', pages: ['/explorar'] },
   { label: 'Comunidad', href: '/comunidad', pages: ['/comunidad'] },
-  { label: 'Proyectos', href: '/mi-aprendizaje/proyectos', pages: ['/mi-aprendizaje/proyectos'] },
+  { label: 'Proyectos', href: '/portafolio', pages: ['/portafolio'] },
   { label: 'Más', pages: ['/ayuda', '/confianza', '/nosotros', '/ayuda/glosario', '/contacto'], children: [
     { label: 'Centro de Ayuda', href: '/ayuda' },
     { label: 'Derechos y condiciones', href: '/confianza' },
@@ -155,13 +155,12 @@ function isGroupActive(group: { pages: string[] }) {
         <div class="flex flex-col gap-1.5">
           <h4 class="text-[var(--ids-color-forest)] font-semibold text-[13px] uppercase tracking-wide mb-1">Conocimiento</h4>
           <a href="/explorar" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Explorar</a>
-          <a href="/portafolio" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Portafolio</a>
           {links.some((link) => link.label === 'Mi aprendizaje') || cta?.href === '/mi-aprendizaje' ? <a href="/mi-aprendizaje" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Mi aprendizaje</a> : <a href={cta?.href || '/auth/login?volver=%2Fmi-aprendizaje'} class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Mi espacio</a>}
         </div>
         <div class="flex flex-col gap-1.5">
           <h4 class="text-[var(--ids-color-forest)] font-semibold text-[13px] uppercase tracking-wide mb-1">Comunidad y proyectos</h4>
           <a href="/comunidad" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Comunidad</a>
-          <a href="/mi-aprendizaje/proyectos" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Proyectos</a>
+          <a href="/portafolio" class="py-1 text-[var(--ids-color-forest)] hover:underline no-underline text-[14px]">Proyectos</a>
         </div>
         <div class="flex flex-col gap-1.5">
           <h4 class="text-[var(--ids-color-forest)] font-semibold text-[13px] uppercase tracking-wide mb-1">Información institucional y confianza</h4>
