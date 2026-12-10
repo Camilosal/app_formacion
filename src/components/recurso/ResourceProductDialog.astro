@@ -1,0 +1,82 @@
+---
+// Modal tipo "ficha de producto". Abre desde la tarjeta compacta (.recurso-trigger) y se usa en el
+// home, en /explorar y en la ficha de cada ruta. Orden acordado: portada, título, subtítulo
+// (categoría), descripción del elemento y los demás datos de la ficha. Mismo ancho/estilo que
+// Mundos y Momentos.
+// Con `ficha` prefabricada, la superficie que monta el modal (un nodo de ruta) agrega su propio
+// contexto —paso, objeto del elemento, glifo sin foto— sin duplicar la derivación del catálogo.
+import AvailabilityBadge from './AvailabilityBadge.astro';
+import Icon from '../ui/Icon.astro';
+import { derivarFichaRecurso, camposFichaRecurso } from '../../lib/recurso-ficha.mjs';
+import type { FichaRecurso } from '../../lib/recurso-ficha.d.mts';
+
+interface Props { recurso?: Record<string, any>; ficha?: FichaRecurso; index: number | string; }
+const { recurso, ficha: fichaProp, index } = Astro.props;
+const ficha = fichaProp ?? derivarFichaRecurso(recurso);
+const campos = ficha.campos ?? camposFichaRecurso(recurso);
+// Astro.slots.has solo diría "el caller pasó un nodo": lo que importa es que quede algo visible. Se
+// renderiza el slot y se descarta si viene vacío, para que un nodo sin acciones no herede separación.
+// Astro.slots.render devuelve undefined cuando la ranura no se pasó (home y /explorar montan la ficha
+// sin acciones), así que se normaliza a cadena vacía antes de inspeccionarla.
+const accionesHtml = (await Astro.slots.render('acciones')) ?? '';
+const tieneAcciones = Boolean(accionesHtml.replace(/<[^>]*>/g, ' ').trim());
+---
+<dialog id={`modal-recurso-${index}`} class="fixed inset-0 m-auto max-h-[92vh] w-[80vw] overflow-y-auto rounded-lg border-0 bg-[var(--color-surface-raised)] p-0 text-[var(--color-text)] shadow-xl backdrop:bg-[#262c29]/50 md:w-[33.333vw] md:min-w-[22rem] md:max-w-[30rem]" aria-label={ficha.titulo}>
+  <div class="relative aspect-[4/3] w-full overflow-hidden bg-[var(--ids-color-soft-green)]">
+    {ficha.imagen ? (
+      <img src={ficha.imagen} alt="" class="absolute inset-0 h-full w-full object-cover" width="900" height="675" loading="lazy" decoding="async" />
+    ) : (
+      <span class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <Icon name={ficha.icono} class="h-14 w-14 text-[var(--ids-color-forest)]" />
+      </span>
+    )}
+    <button type="button" class="modal-close absolute right-3 top-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)]/90 backdrop-blur cursor-pointer" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="p-5">
+    {(ficha.paso || ficha.etapa) && (
+      <p class="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--ids-color-muted)]">
+        {ficha.paso && <span>{ficha.paso}</span>}
+        {ficha.paso && ficha.etapa && <span aria-hidden="true">·</span>}
+        {ficha.etapa && <span class="line-clamp-1">{ficha.etapa}</span>}
+      </p>
+    )}
+    <h2 class="text-lg font-semibold leading-tight">{ficha.titulo}</h2>
+    {ficha.categoriaLabel && <p class="mt-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--color-brand)]">{ficha.categoriaLabel}</p>}
+    {ficha.objeto && (
+      <div class="mt-3 rounded-md bg-[var(--ids-color-soft-green)] p-3">
+        <p class="text-[11px] font-bold uppercase tracking-wide text-[var(--ids-color-forest)]">Por qué está aquí</p>
+        <p class="mt-0.5 text-sm leading-relaxed">{ficha.objeto}</p>
+      </div>
+    )}
+    {ficha.descripcion && <p class="mt-3 text-sm leading-relaxed">{ficha.descripcion}</p>}
+    {campos.length > 0 && (
+      <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-[var(--color-border)] pt-4 text-xs">
+        {campos.map(([etiqueta, valor]) => (
+          <>
+            <dt class="font-semibold text-[var(--ids-color-muted)]">{etiqueta}</dt>
+            <dd class="text-right text-[var(--color-text)]">{valor}</dd>
+          </>
+        ))}
+      </dl>
+    )}
+    <div class="mt-4 flex items-center justify-between gap-3">
+      {ficha.badge ? (
+        <span class="ui-badge" data-tone={ficha.badge.tono}>{ficha.badge.texto}</span>
+      ) : (
+        <AvailabilityBadge adquirible={ficha.adquirible} disponibilidad={ficha.disponibilidad} disponibilidadLabel={ficha.disponibilidadLabel} condicionAcceso={ficha.condicionAcceso} precioCop={ficha.precioCop} moneda={ficha.moneda} />
+      )}
+      <span class="max-w-[42%] truncate text-right text-xs text-[var(--color-text-muted)]">{ficha.marca}</span>
+    </div>
+    {tieneAcciones && <div class="mt-4" set:html={accionesHtml} />}
+    {ficha.url && (
+      <a
+        href={ficha.url}
+        target={ficha.externo ? '_blank' : undefined}
+        rel={ficha.externo ? 'noopener noreferrer' : undefined}
+        class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] mt-4 w-full justify-center text-center"
+      >
+        {ficha.ctaLabel || 'Ver recurso'} <span aria-hidden="true">{ficha.externo ? '↗' : '→'}</span>
+      </a>
+    )}
+  </div>
+</dialog>

@@ -1,0 +1,58 @@
+---
+// Tarjeta compacta de recurso para las grillas de 6 columnas (home, /explorar, ficha de ruta).
+// Mismo lenguaje visual que Momentos/Mundos: portada arriba, badge de tipo sobre la imagen,
+// título y metadatos abajo. No pinta la descripción: esa vive en el modal tipo ficha de producto.
+// Acepta una `ficha` ya derivada para que otras superficies (un nodo de ruta) decoren la misma
+// tarjeta con su contexto —paso, badge propio, glifo en vez de foto— sin duplicar la derivación.
+import AvailabilityBadge from './AvailabilityBadge.astro';
+import Icon from '../ui/Icon.astro';
+import { derivarFichaRecurso } from '../../lib/recurso-ficha.mjs';
+import type { FichaRecurso } from '../../lib/recurso-ficha.d.mts';
+
+interface Props { recurso?: Record<string, any>; ficha?: FichaRecurso; index: number | string; }
+const { recurso, ficha: fichaProp, index } = Astro.props;
+const ficha = fichaProp ?? derivarFichaRecurso(recurso);
+---
+<button type="button" class="ui-journey-item recurso-trigger" data-recurso={String(index)} style="cursor:pointer;text-align:left;width:100%;">
+  <span class="ui-journey-media">
+    {ficha.imagen ? (
+      <img src={ficha.imagen} alt="" width="900" height="675" loading="lazy" decoding="async" />
+    ) : (
+      <span class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <Icon name={ficha.icono} class="h-9 w-9 text-[var(--ids-color-forest)]" />
+      </span>
+    )}
+    {/* Los dos chips comparten un contenedor que cambia de línea: con cuatro tarjetas por fila (o seis
+        en la ficha de ruta) dos absolute independientes se superponían sobre la portada. */}
+    {(ficha.tipoLabel || ficha.paso) && (
+      <span class="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-1">
+        {ficha.tipoLabel && <span class="rounded-full bg-[var(--color-surface-raised)]/95 px-2 py-0.5 text-[10px] font-semibold text-[var(--ids-color-forest)] shadow-sm">{ficha.tipoLabel}</span>}
+        {ficha.paso && <span class="rounded-full bg-[var(--color-surface-raised)]/95 px-2 py-0.5 text-[10px] font-semibold text-[var(--ids-color-muted)] shadow-sm">{ficha.paso}</span>}
+      </span>
+    )}
+  </span>
+  <span class="ui-journey-body">
+    <strong class="line-clamp-2 text-[0.9375rem] font-semibold leading-tight text-[var(--ids-color-forest)]">{ficha.titulo}</strong>
+    <span class="ui-journey-desc line-clamp-1">{[ficha.categoriaLabel, ficha.modalidad].filter(Boolean).join(' · ')}</span>
+    {ficha.badge ? (
+      <span class="ui-badge" data-tone={ficha.badge.tono}>{ficha.badge.texto}</span>
+    ) : (
+      <AvailabilityBadge adquirible={ficha.adquirible} disponibilidad={ficha.disponibilidad} disponibilidadLabel={ficha.disponibilidadLabel} condicionAcceso={ficha.condicionAcceso} precioCop={ficha.precioCop} moneda={ficha.moneda} />
+    )}
+  </span>
+</button>
+
+<script>
+  // Vinculación única de la tarjeta con su ficha modal: todas las superficies que montan este azulejo
+  // (home, /explorar, ficha de ruta) la obtienen acá. Astro empaqueta y difiere este script una sola
+  // vez por página, así que no se multiplica por el número de tarjetas ni se duplica en cada plantilla.
+  document.querySelectorAll('.recurso-trigger').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const modal = document.getElementById(`modal-recurso-${btn.getAttribute('data-recurso')}`);
+      if (!modal || typeof modal.showModal !== 'function') return;
+      modal.showModal();
+      modal.querySelector('.modal-close')?.addEventListener('click', () => modal.close(), { once: true });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); }, { once: true });
+    });
+  });
+</script>

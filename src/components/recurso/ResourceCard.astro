@@ -2,34 +2,25 @@
 import AvailabilityBadge from './AvailabilityBadge.astro';
 import ResourceImage from '../media/ResourceImage.astro';
 import Icon from '../ui/Icon.astro';
+import { derivarFichaRecurso } from '../../lib/recurso-ficha.mjs';
 interface Props { recurso: Record<string, any>; }
 const { recurso } = Astro.props;
-const cat = recurso.categoria || {};
-const tipo = recurso.tipoRecurso || '';
-const esEncuentro = ['taller', 'evento', 'actividad'].includes(tipo);
-const esAcompanamiento = tipo === 'acompanamiento';
-const primeraEdicion = (recurso.edicionesAbiertas || [])[0] || null;
-// La línea de metadatos cambia según el tipo: certifica para cursos, subtipo para acompañamientos,
-// fecha para encuentros, madurez para el resto. Nunca se inventa un dato que la fuente no da.
-const metaCertificacion = recurso.certificable ? `${recurso.horasCertificadas || '?'} h certificadas` : null;
-const metaAcompanamiento = recurso.acompanamiento?.subtipoLabel || recurso.acompanamiento?.formatoParticipacionLabel || null;
-const metaEncuentro = primeraEdicion?.fechaInicio ? new Date(primeraEdicion.fechaInicio).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : primeraEdicion?.modalidad || null;
-const metaMadurez = recurso.madurezLabel || null;
-const metaPrincipal = metaCertificacion || (esAcompanamiento ? metaAcompanamiento : null) || (esEncuentro ? metaEncuentro : null) || metaMadurez;
+// La derivación de campos vive en un único helper compartido con las tarjetas tipo ficha y los modales.
+const ficha = derivarFichaRecurso(recurso);
 ---
-<a href={`/p/${recurso.slug}`} title={recurso.resumen || recurso.titulo} class="group ui-card ui-card--resource flex flex-col overflow-hidden transition duration-200 hover:border-[var(--ids-color-forest)] hover:shadow-[var(--shadow-sm)]">
+<a href={ficha.url} title={ficha.descripcion || ficha.titulo} class="group ui-card ui-card--resource flex flex-col overflow-hidden transition duration-200 hover:border-[var(--ids-color-forest)] hover:shadow-[var(--shadow-sm)]">
   <div class="relative aspect-[16/10] overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]">
-    <ResourceImage src={recurso.portadaUrl || '/images/cursos/hero-ecosistema.webp'} alt="" width={800} height={500} class="h-full w-full transition duration-300 group-hover:scale-[1.03]" />
-    <div class="absolute left-3 top-3 flex flex-wrap gap-1.5"><span class="rounded-full bg-[var(--color-surface-raised)]/95 px-2.5 py-1 text-[11px] font-semibold shadow-sm">{recurso.tipoRecursoLabel}</span></div>
+    <ResourceImage src={ficha.imagen} alt="" width={800} height={500} class="h-full w-full transition duration-300 group-hover:scale-[1.03]" />
+    <div class="absolute left-3 top-3 flex flex-wrap gap-1.5"><span class="rounded-full bg-[var(--color-surface-raised)]/95 px-2.5 py-1 text-[11px] font-semibold shadow-sm">{ficha.tipoLabel}</span></div>
   </div>
   <div class="flex flex-1 flex-col p-4">
-    <div class="flex items-center justify-between gap-2 text-[11px]"><span class="font-semibold uppercase tracking-wider text-[var(--color-brand)]">{cat.nombreCorto || 'Conocimiento'}</span><span class="text-[var(--color-text-muted)]">{recurso.modalidadEntregaLabel}</span></div>
-    <h3 class="mt-3 line-clamp-2 text-base font-semibold leading-snug group-hover:text-[var(--color-brand)]">{recurso.titulo}</h3>
-    {recurso.resumen && <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--color-text-muted)]">{recurso.resumen}</p>}
-    {metaPrincipal && <p class="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"><Icon name="confianza" class="h-3.5 w-3.5 shrink-0 text-[var(--color-brand)]" />{metaPrincipal}</p>}
+    <div class="flex items-center justify-between gap-2 text-[11px]"><span class="font-semibold uppercase tracking-wider text-[var(--color-brand)]">{ficha.categoriaLabel}</span><span class="text-[var(--color-text-muted)]">{ficha.modalidad}</span></div>
+    <h3 class="mt-3 line-clamp-2 text-base font-semibold leading-snug group-hover:text-[var(--color-brand)]">{ficha.titulo}</h3>
+    {ficha.descripcion && <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--color-text-muted)]">{ficha.descripcion}</p>}
+    {ficha.metaPrincipal && <p class="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"><Icon name="confianza" class="h-3.5 w-3.5 shrink-0 text-[var(--color-brand)]" />{ficha.metaPrincipal}</p>}
     <div class="mt-auto flex items-end justify-between gap-3 border-t border-[var(--color-border)] pt-4 text-xs">
-      <AvailabilityBadge adquirible={Boolean(recurso.adquirible)} disponibilidad={recurso.estadoDisponibilidadVisible} disponibilidadLabel={recurso.disponibilidadLabel} condicionAcceso={recurso.condicionAcceso} precioCop={recurso.precioCop} moneda={recurso.moneda} />
-      <span class="max-w-[42%] truncate text-right text-[var(--color-text-muted)]">{recurso.marca?.nombre || 'Hub Iwagé'}</span>
+      <AvailabilityBadge adquirible={ficha.adquirible} disponibilidad={ficha.disponibilidad} disponibilidadLabel={ficha.disponibilidadLabel} condicionAcceso={ficha.condicionAcceso} precioCop={ficha.precioCop} moneda={ficha.moneda} />
+      <span class="max-w-[42%] truncate text-right text-[var(--color-text-muted)]">{ficha.marca}</span>
     </div>
   </div>
 </a>
