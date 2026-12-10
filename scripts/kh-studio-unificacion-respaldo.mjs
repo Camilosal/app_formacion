@@ -5,6 +5,10 @@
 // bloques), versiones, activos, ediciones, matrículas y concesiones. El volcado es la única vía de
 // reversión de la Fase 2, así que debe ser completo y no depender de lecturas posteriores.
 //
+// El volcado completo lleva matrículas y concesiones de producción, así que no se versiona: se archiva
+// fuera del repositorio. El registro de la ejecución (qué se creó, qué se borró, qué se revirtió, con
+// slug y documentId pero sin datos personales) sí está versionado en docs/kh-studio-unificacion/.
+//
 // Uso:
 //   node scripts/kh-studio-unificacion-respaldo.mjs                      # escribe el volcado
 //   node scripts/kh-studio-unificacion-respaldo.mjs --verify             # relee Strapi y valida

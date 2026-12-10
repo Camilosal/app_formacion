@@ -10,6 +10,10 @@
 // Reversión 1a — Borra los activos de enlace externo consignados en el reporte de la Fase 1a, que
 //                es lo que pide la sección «Reversión» del plan junto con el JSON de la Fase 0.
 //
+// Cada fase escribe su reporte en .tmp-kh-studio-unificacion/ (scratch, no versionado). Los de la
+// ejecución de producción están versionados en docs/kh-studio-unificacion/: sin esa consignación la
+// Reversión 1a no tiene de dónde leer los documentId que debe borrar si se limpia el disco.
+//
 // Uso:
 //   node scripts/kh-studio-unificacion-migracion.mjs --fase 1a            # plan, no escribe
 //   node scripts/kh-studio-unificacion-migracion.mjs --fase 1a --apply

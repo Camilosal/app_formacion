@@ -1,0 +1,120 @@
+{
+  "creadoEn": "2026-12-09T20:29:51.723Z",
+  "creados": [
+    {
+      "recursoSlug": "ep-plantilla-presupuesto-proyecto",
+      "assetKey": "ast-ep-plantilla-presupuesto-proyecto-enlace-1-0-0",
+      "documentId": "c6v5duuo4yn5btdno294hfbv"
+    },
+    {
+      "recursoSlug": "ep-checklist-antes-cotizar",
+      "assetKey": "ast-ep-checklist-antes-cotizar-enlace-1-0-0",
+      "documentId": "hudhkldvsqf5xapvtz7p7hh7"
+    },
+    {
+      "recursoSlug": "ep-guia-diagnostico-espacio",
+      "assetKey": "ast-ep-guia-diagnostico-espacio-enlace-1-0-0",
+      "documentId": "q5nyqoq40zjtzmnhr1yt7h8e"
+    },
+    {
+      "recursoSlug": "ep-guia-acabados-barnizado",
+      "assetKey": "ast-ep-guia-acabados-barnizado-enlace-1-0-0",
+      "documentId": "o8la3c2yl2q4dx2sh45n3n4t"
+    },
+    {
+      "recursoSlug": "ep-guia-mobiliario-inteligente-domotica",
+      "assetKey": "ast-ep-guia-mobiliario-inteligente-domotica-enlace-1-0-0",
+      "documentId": "znke0orh2kqdduyuoyjbgo6s"
+    },
+    {
+      "recursoSlug": "ep-plantilla-organizador-entrada",
+      "assetKey": "ast-ep-plantilla-organizador-entrada-enlace-1-0-0",
+      "documentId": "q5hjhnpz5noie79imntqan65"
+    },
+    {
+      "recursoSlug": "ep-plano-mini-casa-bosque-32",
+      "assetKey": "ast-ep-plano-mini-casa-bosque-32-enlace-1-0-0",
+      "documentId": "f53lwluiafs8vl7ve2lleo55"
+    },
+    {
+      "recursoSlug": "ep-plano-cocina-integral-compacta",
+      "assetKey": "ast-ep-plano-cocina-integral-compacta-enlace-1-0-0",
+      "documentId": "ofkclba6lusu7q9l20abbc3q"
+    },
+    {
+      "recursoSlug": "ep-plano-cama-abatible-vertical",
+      "assetKey": "ast-ep-plano-cama-abatible-vertical-enlace-1-0-0",
+      "documentId": "df6aq8msl3jm67a16c5jugb9"
+    },
+    {
+      "recursoSlug": "ep-plano-domo-geodesico-28",
+      "assetKey": "ast-ep-plano-domo-geodesico-28-enlace-1-0-0",
+      "documentId": "ekx605hdqryrluw5k9sljund"
+    },
+    {
+      "recursoSlug": "ep-plantilla-sofa-modular",
+      "assetKey": "ast-ep-plantilla-sofa-modular-enlace-1-0-0",
+      "documentId": "fximi66p1hl3pjg4ov99mfig"
+    },
+    {
+      "recursoSlug": "ep-10-errores-al-amoblar-tu-apartamento-pequeno",
+      "assetKey": "ast-ep-10-errores-al-amoblar-tu-apartamento-pequeno-enlace-1-0-0",
+      "documentId": "by01yvnqc8wypb425vdhamzc"
+    },
+    {
+      "recursoSlug": "ep-que-priorizar-en-tu-primer-apartamento",
+      "assetKey": "ast-ep-que-priorizar-en-tu-primer-apartamento-enlace-1-0-0",
+      "documentId": "g5p8u57vz1oxoddndp50s578"
+    },
+    {
+      "recursoSlug": "ep-guia-materiales-cocinas",
+      "assetKey": "ast-ep-guia-materiales-cocinas-enlace-1-0-0",
+      "documentId": "p249vmoa13h3uyso29zgw638"
+    },
+    {
+      "recursoSlug": "mp-5-principios-tecnologia-consciente",
+      "assetKey": "ast-mp-5-principios-tecnologia-consciente-enlace-1-0-0",
+      "documentId": "qbino8psty3gbdklh880i92s"
+    },
+    {
+      "recursoSlug": "mp-boilerplate-jardin-digital-grafo",
+      "assetKey": "ast-mp-boilerplate-jardin-digital-grafo-enlace-1-0-0",
+      "documentId": "bmms3lggrsaozl9nqaywa6d3"
+    },
+    {
+      "recursoSlug": "mp-expediente-regulatorio-blueprint-nsr10",
+      "assetKey": "ast-mp-expediente-regulatorio-blueprint-nsr10-enlace-1-0-0",
+      "documentId": "psp4q7gr0fdd7g0nulzobz33"
+    },
+    {
+      "recursoSlug": "mp-kit-edge-computing-rural-esp32",
+      "assetKey": "ast-mp-kit-edge-computing-rural-esp32-enlace-1-0-0",
+      "documentId": "jvwrahyen3xhj1kkc4btrw27"
+    },
+    {
+      "recursoSlug": "mp-modelo-financiero-granja-rural",
+      "assetKey": "ast-mp-modelo-financiero-granja-rural-enlace-1-0-0",
+      "documentId": "dp0mjb0uuceembdmdc6t0ale"
+    },
+    {
+      "recursoSlug": "mp-pack-planos-mobiliario-airbnb",
+      "assetKey": "ast-mp-pack-planos-mobiliario-airbnb-enlace-1-0-0",
+      "documentId": "chcvbyq0x4fdr513giccujlf"
+    },
+    {
+      "recursoSlug": "mp-planos-mueble-multifuncional",
+      "assetKey": "ast-mp-planos-mueble-multifuncional-enlace-1-0-0",
+      "documentId": "be8wg8gwzueqlrtdzye5lz85"
+    },
+    {
+      "recursoSlug": "mp-principios-tecnologia-consciente",
+      "assetKey": "ast-mp-principios-tecnologia-consciente-enlace-1-0-0",
+      "documentId": "hu4pujyjosd4caj5397e7wop"
+    },
+    {
+      "recursoSlug": "mp-starter-kit-stack-soberano-router-llm",
+      "assetKey": "ast-mp-starter-kit-stack-soberano-router-llm-enlace-1-0-0",
+      "documentId": "r4wfuwpmmi6oubrfivxm128r"
+    }
+  ]
+}

@@ -1,0 +1,533 @@
+{
+  "restauradoEn": "2026-12-09T20:24:26.131Z",
+  "pasos": [
+    {
+      "coleccion": "programas",
+      "anterior": "zfqiri0i7r4ys3fnmdlrolgi",
+      "nuevo": "wvwu5j8z6oxvail7ruvsoag1",
+      "slug": "ep-plantilla-presupuesto-proyecto"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "q5yb8x9ffoxq5j16o463qgk9",
+      "nuevo": "tdhbgwevdkko0ddma9glyjre",
+      "slug": "ep-checklist-antes-cotizar"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "sdqy0kkad22dcfx25e5jhqa9",
+      "nuevo": "bv2c68x49docf3dlgjwygvt7",
+      "slug": "ep-guia-diagnostico-espacio"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "o0rblaismojkco4sp1cacqh0",
+      "nuevo": "ssj1jq57chh7hymvbuvuh2ej",
+      "slug": "ep-guia-mobiliario-inteligente-domotica"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "xprwcigpdme5o34djjgul4ew",
+      "nuevo": "xh6j8m130lsygci7oq78olpx",
+      "slug": "ep-plantilla-organizador-entrada"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "whdlgfwl637vmaeke3iylc6e",
+      "nuevo": "ych3jliyu4pquxqisqrnyb29",
+      "slug": "ep-plano-mini-casa-bosque-32"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "e0wv7tuoilr5cboh297shof6",
+      "nuevo": "rlgels0mh2e13jd1768n1gdr",
+      "slug": "ep-plano-cocina-integral-compacta"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "dwxyndla1qf70glqb4v3p4f1",
+      "nuevo": "d1lffmvue7d8dq9gf9gtia8v",
+      "slug": "ep-plano-cama-abatible-vertical"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "ft196nri7w8351478xgr4cvw",
+      "nuevo": "p9fssl0vugcqynpzq268zhjv",
+      "slug": "ep-plano-domo-geodesico-28"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "ptth4dehj0i43mrtnye5a562",
+      "nuevo": "vxn88ldoeues5eujn4a6tcpi",
+      "slug": "ep-plantilla-sofa-modular"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "ljd4b15t4b76e2nbrwg31v4h",
+      "nuevo": "edsv5nubkhmxqlg5vmfhf2gn",
+      "slug": "ep-10-errores-al-amoblar-tu-apartamento-pequeno"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "fpiz8qx98rypergpcmlp3ecv",
+      "nuevo": "wpti0iifnyvffr2khdlx78qg",
+      "slug": "ep-que-priorizar-en-tu-primer-apartamento"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "hi4pzw57jo103091i1sez72d",
+      "nuevo": "pfp8j3uskz2m72naduintqyb",
+      "slug": "ep-guia-materiales-cocinas"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "uavfoq0ff6ofynr5882tpe8x",
+      "nuevo": "lhz4661bpywt28d8vw6czitx",
+      "slug": "mp-5-principios-tecnologia-consciente"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "yqsupaqu87ocskb5vgtw21ix",
+      "nuevo": "f6j7vg55yt7lziikr7dsg139",
+      "slug": "mp-boilerplate-jardin-digital-grafo"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "dwovfyxdeopwke6sbi3d9ra4",
+      "nuevo": "gjngcgqhyjifmsw2yemhp0sg",
+      "slug": "mp-expediente-regulatorio-blueprint-nsr10"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "v5mvxxz7b250ayzxdg0dumes",
+      "nuevo": "c34rys8hyohuwpvw1dsxtg1p",
+      "slug": "mp-kit-edge-computing-rural-esp32"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "elffoqtubdnxy9ekfpwbml2j",
+      "nuevo": "q2quxe9xjr5kdbbxcu6io4n6",
+      "slug": "mp-modelo-financiero-granja-rural"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "wvxrfljq7fv8sgreuw37vhn8",
+      "nuevo": "g8zs8t5b75sswds3y0ivxdlw",
+      "slug": "mp-pack-planos-mobiliario-airbnb"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "t6uqhettu7znxms65y1uv8e0",
+      "nuevo": "uilcoacmgny6woquhd6o0px6",
+      "slug": "mp-planos-mueble-multifuncional"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "bs6xamfrk2rjpbkgddhth583",
+      "nuevo": "k9fsam41up6qt1u12az66ila",
+      "slug": "mp-principios-tecnologia-consciente"
+    },
+    {
+      "coleccion": "programas",
+      "anterior": "xawzsmhulrdrh1n7ybo0vo5o",
+      "nuevo": "n7urpwgnifiyur6an45w63bj",
+      "slug": "mp-starter-kit-stack-soberano-router-llm"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "mnhpuprchmq55racj4sewjsi",
+      "nuevo": "re5hrdwrv8k9lp3qeot914uq",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "t522g5gxxrcf9qb46cdk42xb",
+      "nuevo": "bh18ku8rzzs8wa05d7qyikgz",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "wvb51hrqiah3qk5cevn1309b",
+      "nuevo": "catwltjcafzyd36d97bgywrg",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "fj6peet8rb5o8v653llthgn2",
+      "nuevo": "dtufpq9e3v3rj5vd0dxdh5lw",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "h4fe3oa0peoxodfol3p8flkd",
+      "nuevo": "g8bkpg7dcv99gpjb7kej5ph6",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "u4dpevysgkx2c56hr8gbkfzx",
+      "nuevo": "t3zbr71qzl9c9ipu9guvau9i",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "d3z25tqc9hetgp0uafsptdm1",
+      "nuevo": "ib5q1dmowf6wd4q9d4j4ng35",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "p827bkyhmgjargpf4wy3s5sx",
+      "nuevo": "rpndiqv524vfoi4di9a60i2e",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "bqljdvd9p080ix0dzctbj1ia",
+      "nuevo": "ttx7v4kkqrv56wqmm50wkfbf",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "aceiq5p7hi29kj07xp9o4miz",
+      "nuevo": "ey33i272f0ipkghmsqk4954a",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "zsjo8bmctvnilply1ndv1a1q",
+      "nuevo": "to9evdrmfik138yc1yomp7qo",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "hhzvkuu7ovn9bm1dcnky3g6l",
+      "nuevo": "jpta7scc7svcie78tqmc6cyf",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "m633ddd0ceg3pf59wsu4323h",
+      "nuevo": "ocdumctxnxjg75gej5hfnqy3",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "syzo18pd4rxjp2lwf6iossxw",
+      "nuevo": "gdh6lvrki8boyogiyvs6j8wo",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "wuhj7thfoo68650oa7s1m8l3",
+      "nuevo": "evmhpcynk3dofmirklc1ek0h",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "gx8ohoom2mev9nqqb3tiz3mm",
+      "nuevo": "kfa50hoc97l2cy2mzmqif5em",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "o6buaflad824ms40urg2dyhp",
+      "nuevo": "bz0ub8fzwnun0cppwu9wbtnu",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "g470zab8ngfanxblja3nmgm8",
+      "nuevo": "w7gx35f9sr9fuqjhdq52nnk7",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "ssifazoexum5lj5esgib6yk7",
+      "nuevo": "yscs4g8eodtv7o7pjbe4za32",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "wvv0vitm2xm0odmuge836amd",
+      "nuevo": "zb4mb840t9jig7xhxroikm75",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "uzufpv8k12f577agoxa8lo3v",
+      "nuevo": "yuip8howjdhibfyqgx1qyaxu",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "zj7488i8518bgbife67cvcni",
+      "nuevo": "squnar8vldl7ti1du3cmef0e",
+      "titulo": "Contenido del kit / guía"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "wfrkjdbu8deq0j2dlnxl06aa",
+      "nuevo": "nuryud34iatvthko7mz6edmm",
+      "slug": "ep-plantilla-presupuesto-proyecto-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "wdj0kbi3xibrdtq8kqxu90e5",
+      "nuevo": "uw9y909799da806paikjzniy",
+      "slug": "ep-checklist-antes-cotizar-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "tiwl7ck3y29hbonucz68zjbq",
+      "nuevo": "jz2t41ypr9wqxmq05ajhfn4q",
+      "slug": "ep-guia-diagnostico-espacio-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "wei4pru2e1subawxhx20ixj9",
+      "nuevo": "uqmdckg6ibbruj0m6y4nxg6a",
+      "slug": "ep-guia-mobiliario-inteligente-domotica-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "svevjjxtxcus5zujj8n7rpv9",
+      "nuevo": "ywt1pacf75sbzxicl2gsoue2",
+      "slug": "ep-plantilla-organizador-entrada-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "wrnancslymiczj8cgfmabz2s",
+      "nuevo": "f5411hcewqkruvzxb1b4gszs",
+      "slug": "ep-plano-mini-casa-bosque-32-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "zof4fp0sjriodcfbx9vjf5y5",
+      "nuevo": "p12vf2xkvl83bfm2dybaikz1",
+      "slug": "ep-plano-cocina-integral-compacta-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "b9e42bi8trolbnwsblu7agia",
+      "nuevo": "k2t5l65o32w2a7wvwufxd030",
+      "slug": "ep-plano-cama-abatible-vertical-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "l3jlv21e1x4j201wdnf9kk0k",
+      "nuevo": "x532uzup6bp3geq3pdvty25n",
+      "slug": "ep-plano-domo-geodesico-28-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "vz4w350ywpolhfqwphghia2u",
+      "nuevo": "nu8rzebmnky1rpuons2lhxkq",
+      "slug": "ep-plantilla-sofa-modular-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "mqm27rx8n9fb85yx3pisas66",
+      "nuevo": "ulv78ibm2nz47eupmd93te7z",
+      "slug": "ep-10-errores-al-amoblar-tu-apartamento-pequeno-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "gvpxxk3lkxpa4wqgy4fxvkiv",
+      "nuevo": "ladgrg7ts0j0ywqxy23qebn1",
+      "slug": "ep-que-priorizar-en-tu-primer-apartamento-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "zxz5gek9ck66bp784ry8xrnd",
+      "nuevo": "jhpdcd0epsv3a7044ly13g64",
+      "slug": "ep-guia-materiales-cocinas-acceso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "s0moumolbgr34v6gjfhqq1ai",
+      "nuevo": "lelt6km6zul06se7aiq90f7k",
+      "slug": "mp-5-principios-tecnologia-consciente-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "yqn9c694aisip3mju4qcbpr8",
+      "nuevo": "tpb1avygb6zzvflhntya9epu",
+      "slug": "mp-boilerplate-jardin-digital-grafo-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "itleebzj7k91e4icb2swiag4",
+      "nuevo": "siyyik9zkk7j92rky46ha4yh",
+      "slug": "mp-expediente-regulatorio-blueprint-nsr10-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "q3h68idaapy4svt4175r63p8",
+      "nuevo": "m92qat26sfdrqrwzn8yfz3sy",
+      "slug": "mp-kit-edge-computing-rural-esp32-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "ogrbvxtthnws7v3p8iwdp0x1",
+      "nuevo": "dtalfwz3e7zi518ag87tdb51",
+      "slug": "mp-modelo-financiero-granja-rural-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "s3lzjdvn2itrmi4h70g8lx4o",
+      "nuevo": "jh985qw8l699hajfmzr665e9",
+      "slug": "mp-pack-planos-mobiliario-airbnb-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "qi3erlqm8u6w9ig78crw5ioh",
+      "nuevo": "ubkq1ug4304tu835pf30a6d6",
+      "slug": "mp-planos-mueble-multifuncional-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "hf965uub99izdhi5495clv9v",
+      "nuevo": "qaq4r4xbbs9cpwut6irl9t2f",
+      "slug": "mp-principios-tecnologia-consciente-guia"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "kguivctd448lphh7y21cgvpq",
+      "nuevo": "v6wbu0b7p6jmngposuq7qrgr",
+      "slug": "mp-starter-kit-stack-soberano-router-llm-guia"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "gjq5shexdorq187txg7c1h02",
+      "programa": "wvwu5j8z6oxvail7ruvsoag1",
+      "slug": "ep-plantilla-presupuesto-proyecto"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "hukqo3bob4l6huwck0w3p0vz",
+      "programa": "tdhbgwevdkko0ddma9glyjre",
+      "slug": "ep-checklist-antes-cotizar"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "splkj291ilsvpuokmfigufao",
+      "programa": "bv2c68x49docf3dlgjwygvt7",
+      "slug": "ep-guia-diagnostico-espacio"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "yumq1ljxy48lmbhnm1j0zbcg",
+      "programa": "ssj1jq57chh7hymvbuvuh2ej",
+      "slug": "ep-guia-mobiliario-inteligente-domotica"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "n3md2be09kav5zc02i0h5bxs",
+      "programa": "xh6j8m130lsygci7oq78olpx",
+      "slug": "ep-plantilla-organizador-entrada"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "i08ojmaxpexljzt8q5xzzlv3",
+      "programa": "ych3jliyu4pquxqisqrnyb29",
+      "slug": "ep-plano-mini-casa-bosque-32"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "z6z8pmanakoqqj6yjsdldh09",
+      "programa": "rlgels0mh2e13jd1768n1gdr",
+      "slug": "ep-plano-cocina-integral-compacta"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "bsu5lzlifpzwc3405qx42ecj",
+      "programa": "d1lffmvue7d8dq9gf9gtia8v",
+      "slug": "ep-plano-cama-abatible-vertical"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "xx41my8ys3bht2w3sjdd78f7",
+      "programa": "p9fssl0vugcqynpzq268zhjv",
+      "slug": "ep-plano-domo-geodesico-28"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "iy653x0ldasb929xjp356nse",
+      "programa": "vxn88ldoeues5eujn4a6tcpi",
+      "slug": "ep-plantilla-sofa-modular"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "xhrxdft0y54ydbwwlwkiksk8",
+      "programa": "edsv5nubkhmxqlg5vmfhf2gn",
+      "slug": "ep-10-errores-al-amoblar-tu-apartamento-pequeno"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "evmcoo8r84h1hvk9hmonh9fm",
+      "programa": "wpti0iifnyvffr2khdlx78qg",
+      "slug": "ep-que-priorizar-en-tu-primer-apartamento"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "ce56gumxpxq4ujnyw6rzfcgu",
+      "programa": "pfp8j3uskz2m72naduintqyb",
+      "slug": "ep-guia-materiales-cocinas"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "eq5qqvwbmlf1l6u80n9g3h4l",
+      "programa": "lhz4661bpywt28d8vw6czitx",
+      "slug": "mp-5-principios-tecnologia-consciente"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "r4l222sblww2vx4tcevzg9p2",
+      "programa": "f6j7vg55yt7lziikr7dsg139",
+      "slug": "mp-boilerplate-jardin-digital-grafo"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "p9fjuwe7in95ht38a7ur6oar",
+      "programa": "gjngcgqhyjifmsw2yemhp0sg",
+      "slug": "mp-expediente-regulatorio-blueprint-nsr10"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "uuhkplvtrie7lw0b27jxkzh1",
+      "programa": "c34rys8hyohuwpvw1dsxtg1p",
+      "slug": "mp-kit-edge-computing-rural-esp32"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "ol56k4dawguh6k16nbhwjj5e",
+      "programa": "q2quxe9xjr5kdbbxcu6io4n6",
+      "slug": "mp-modelo-financiero-granja-rural"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "kf6mxzq5myi77vx5d3r6rtb6",
+      "programa": "g8zs8t5b75sswds3y0ivxdlw",
+      "slug": "mp-pack-planos-mobiliario-airbnb"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "tnwqn1g77e0c34c9t27lhqhe",
+      "programa": "uilcoacmgny6woquhd6o0px6",
+      "slug": "mp-planos-mueble-multifuncional"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "flil353rf1vtwfza7f0rwj5c",
+      "programa": "k9fsam41up6qt1u12az66ila",
+      "slug": "mp-principios-tecnologia-consciente"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "yoz4c9i62lkfi62npp5n7fda",
+      "programa": "n7urpwgnifiyur6an45w63bj",
+      "slug": "mp-starter-kit-stack-soberano-router-llm"
+    }
+  ]
+}

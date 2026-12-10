@@ -1,0 +1,47 @@
+{
+  "restauradoEn": "2026-12-09T20:29:12.796Z",
+  "pasos": [
+    {
+      "coleccion": "programas",
+      "anterior": "zfqiri0i7r4ys3fnmdlrolgi",
+      "nuevo": "dhxih68bfkxhu49iqpqjzn92",
+      "slug": "ep-plantilla-presupuesto-proyecto"
+    },
+    {
+      "coleccion": "modulos",
+      "anterior": "mnhpuprchmq55racj4sewjsi",
+      "nuevo": "kl52gjudlhj4afy41r1sv3bm",
+      "titulo": "Material del recurso"
+    },
+    {
+      "coleccion": "lecciones",
+      "anterior": "wfrkjdbu8deq0j2dlnxl06aa",
+      "nuevo": "u389ng0a018kdmztrwtmq6e3",
+      "slug": "ep-plantilla-presupuesto-proyecto-acceso"
+    },
+    {
+      "coleccion": "recursos-conocimiento",
+      "anterior": "gjq5shexdorq187txg7c1h02",
+      "programa": "dhxih68bfkxhu49iqpqjzn92",
+      "slug": "ep-plantilla-presupuesto-proyecto"
+    },
+    {
+      "coleccion": "programas",
+      "accion": "publicar",
+      "anterior": "zfqiri0i7r4ys3fnmdlrolgi",
+      "nuevo": "dhxih68bfkxhu49iqpqjzn92"
+    },
+    {
+      "coleccion": "modulos",
+      "accion": "publicar",
+      "anterior": "mnhpuprchmq55racj4sewjsi",
+      "nuevo": "kl52gjudlhj4afy41r1sv3bm"
+    },
+    {
+      "coleccion": "lecciones",
+      "accion": "publicar",
+      "anterior": "wfrkjdbu8deq0j2dlnxl06aa",
+      "nuevo": "u389ng0a018kdmztrwtmq6e3"
+    }
+  ]
+}
