@@ -1,8 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { E2E_PREVIEW_LAUNCHER, resolveE2EBaseUrl } from './tests/e2e-base-url.mjs';
+
 // E2E suite for the Portal UX/UI Reset. Dev-only: never shipped (not imported by src/).
-// Requires the built SSR server; by default it is started with the local preview wiring.
-const BASE_URL = process.env.E2E_BASE_URL || 'http://127.0.0.1:4399';
+// Requires the built SSR server; por defecto corre contra el preview local, y el origen
+// canónico vive en tests/e2e-base-url.mjs para que la config, los specs y los scripts
+// verificadores no vuelvan a divergir entre 4322 y 4399.
+const BASE_URL = resolveE2EBaseUrl();
 // Reuse the machine's cached Chromium when Playwright's exact revision is unavailable (dev-only).
 const EXECUTABLE_PATH = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
 // KH-14.2 I0.6 (P4): sesión de estudiante de prueba generada contra el staging aislado
@@ -33,7 +37,14 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: 'bash .tmp-ux/run-preview.sh',
+        // El lanzador está excluido del repo a propósito (véase tests/e2e-base-url.mjs), así que
+        // se comprueba en la propia shell: si falta, la falla dice qué crear en lugar de dejar un
+        // «bash: No such file or directory» suelto. Si existe, se deja su error original.
+        // Playwright ejecuta el comando desde el directorio de esta config (webServer.cwd).
+        command:
+          `test -f ${E2E_PREVIEW_LAUNCHER} || { printf '%s\n' ` +
+          `'Falta ${E2E_PREVIEW_LAUNCHER}: el lanzador local del preview no está versionado porque inyecta credenciales vivas del contenedor productivo. Levanta un servidor (npx astro build && node ./dist/server/entry.mjs con PORT=4399) o apunta la suite con E2E_BASE_URL=http://127.0.0.1:<puerto> npx playwright test.' >&2; exit 1; }; ` +
+          `bash ${E2E_PREVIEW_LAUNCHER}`,
         url: BASE_URL,
         reuseExistingServer: true,
         timeout: 30_000,

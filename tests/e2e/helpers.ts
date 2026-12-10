@@ -1,6 +1,11 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
-export const BASE_ORIGIN = (process.env.E2E_BASE_URL || 'http://127.0.0.1:4399').replace(/\/+$/, '');
+import { resolveE2EBaseUrl } from '../e2e-base-url.mjs';
+
+// Mismo origen que `use.baseURL` de playwright.config.ts: si divergieran, el login
+// (resuelto contra baseURL) sembraría la cookie en un origen distinto del que
+// `context.addCookies({ url })` usa y la sesión de operador desaparecería en silencio.
+export const BASE_ORIGIN = resolveE2EBaseUrl();
 
 // Operator session helper: authenticates against the same API the UI uses and
 // returns the session cookie header for context-level injection.

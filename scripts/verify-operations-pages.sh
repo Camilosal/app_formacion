@@ -8,11 +8,19 @@
 #   ./scripts/verify-operations-pages.sh [BASE_URL]
 #
 # Ejemplo:
-#   ./scripts/verify-operations-pages.sh http://localhost:4322
+#   ./scripts/verify-operations-pages.sh                       # preview canónico (o E2E_BASE_URL)
+#   ./scripts/verify-operations-pages.sh http://localhost:4322 # contra `npm run dev`, pasando el
+#                                                              # puerto que tenga el dev server
 
 set -euo pipefail
 
-BASE_URL="${1:-http://localhost:4322}"
+# El default no se escribe aquí: se lee del mismo punto de verdad que usan
+# playwright.config.ts y tests/e2e/helpers.ts, para que el puerto no vuelva a divergir.
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+DEFAULT_BASE_URL=$(APP_ROOT="$(dirname "$SCRIPT_DIR")" node --input-type=module -e \
+  "import(process.env.APP_ROOT + '/tests/e2e-base-url.mjs').then((m) => process.stdout.write(m.DEFAULT_E2E_BASE_URL))")
+
+BASE_URL="${1:-${E2E_BASE_URL:-${DEFAULT_BASE_URL}}}"
 COOKIE_FILE=$(mktemp)
 trap 'rm -f "$COOKIE_FILE"' EXIT
 
