@@ -2,6 +2,9 @@
 import { helpAttrs } from '../../lib/operacion-help.mjs';
 
 // Panel links unique to each rail item
+// La sección «cursos» se absorbió en «recursos» (Studio único): mantener ambas era
+// ofrecer dos catálogos de la misma cosa. Cada enlace de aquí apunta a un filtro que
+// el catálogo lee de verdad (`?tipo=`/`?estado=` en operacion/recursos/index.astro).
 interface PanelLink {
   label: string;
   href: string;
@@ -15,7 +18,7 @@ const RAIL_PANEL_LINKS: Record<string, PanelLink[]> = {
     { label: '+ Crear contenido', href: '/operacion/nuevo', primary: true },
   ],
   'crear': [
-    { label: 'Ver mis creaciones →', href: '/operacion/cursos', primary: true },
+    { label: 'Ver mis creaciones →', href: '/operacion/recursos', primary: true },
     { label: '✦ Curso aplicado', href: '/operacion/nuevo?tipo=curso' },
     { label: '✦ Guía técnica', href: '/operacion/nuevo?tipo=descargable&subtipo=guia' },
     { label: '✦ Protocolo de campo', href: '/operacion/nuevo?tipo=descargable&subtipo=protocolo' },
@@ -27,17 +30,12 @@ const RAIL_PANEL_LINKS: Record<string, PanelLink[]> = {
     { label: '✦ Actividad en sitio', href: '/operacion/nuevo?tipo=evento&subtipo=actividad' },
     { label: '✦ Acompañamiento especializado', href: '/operacion/nuevo?tipo=acompanamiento' },
   ],
-  'cursos': [
-    { label: '+ Crear curso', href: '/operacion/nuevo', primary: true },
-    { label: 'Catálogo de cursos', href: '/operacion/cursos' },
-    { label: 'Borradores', href: '/operacion/cursos?tab=borradores' },
-    { label: 'Publicados', href: '/operacion/cursos?tab=publicados' },
-  ],
   'recursos': [
     { label: '+ Crear recurso', href: '/operacion/nuevo', primary: true },
-    { label: 'Descargables', href: '/operacion/recursos?tipo=descargable' },
+    { label: 'Catálogo completo', href: '/operacion/recursos' },
+    { label: 'Cursos', href: '/operacion/recursos?tipo=curso' },
     { label: 'Guías prácticas', href: '/operacion/recursos?tipo=guia' },
-    { label: 'Plantillas', href: '/operacion/recursos?tipo=plantilla' },
+    { label: 'Publicados', href: '/operacion/recursos?estado=publicado' },
   ],
   'acompanamientos': [
     { label: '+ Crear sesión', href: '/operacion/acompanamientos?nueva=true', primary: true },
@@ -66,7 +64,8 @@ function getInitialRailId(currentPath: string): string {
   const path = currentPath.split('?')[0].replace(/\/+$/, '') || '/';
   if (path === '/operacion' || path === '/operacion/') return 'inicio';
   if (path === '/operacion/nuevo') return 'crear';
-  if (path.startsWith('/operacion/cursos')) return 'cursos';
+  // /operacion/cursos ya no tiene sección propia: es ruta de compatibilidad del catálogo.
+  if (path.startsWith('/operacion/cursos')) return 'recursos';
   if (path.startsWith('/operacion/recursos')) return 'recursos';
   if (path.startsWith('/operacion/acompanamientos')) return 'acompanamientos';
   if (path.startsWith('/operacion/entregas')) return 'entregas';
@@ -121,7 +120,7 @@ const {
   currentPath, 
   currentSearch = '', 
   activeCursoSlug = null, 
-  programaSlug = null, 
+  programaSlug = null,
   navigation, 
   operatorName, 
   courseTree = null 

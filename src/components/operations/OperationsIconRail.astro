@@ -9,7 +9,6 @@ interface Props {
 
 const { currentPath, operatorSession = null, pendingDeliveriesCount = 0 } = Astro.props;
 const items = buildIconRailItems({ currentPath, operatorSession, pendingDeliveriesCount });
-const isOnCoursePage = currentPath.startsWith('/operacion/cursos');
 ---
 
 <nav 
@@ -18,59 +17,18 @@ const isOnCoursePage = currentPath.startsWith('/operacion/cursos');
   aria-label="Navegación principal de operaciones"
 >
   <ul class="op-icon-rail__list">
-    {items.map((item) => {
-      const isCursos = item.id === 'cursos';
-      return (
-        <li>
-          {isCursos ? (
-            <div class="op-icon-rail__curso-wrapper">
-              <button
-                type="button"
-                class={`op-icon-rail__item ${item.active ? 'op-icon-rail__item--active' : ''}`}
-                data-rail-item="cursos"
-                data-active={item.active ? 'true' : 'false'}
-                aria-expanded="false"
-                aria-haspopup="true"
-                aria-controls="op-cursos-dropdown"
-                title={item.label}
-              >
-                <span class="op-icon-rail__icon" data-rail-icon aria-hidden="true">
-                  {item.icon}
-                </span>
-                {item.badge && item.badge > 0 && (
-                  <span class="op-icon-rail__badge" data-rail-badge aria-label={`${item.badge} pendientes`}>
-                    {item.badge > 99 ? '99+' : item.badge}
-                  </span>
-                )}
-                <span class="op-icon-rail__label sr-only">{item.label}</span>
-              </button>
-              <div
-                id="op-cursos-dropdown"
-                class="op-icon-rail__dropdown"
-                role="menu"
-                aria-label="Cursos recientes"
-                hidden
-              >
-                <div class="op-icon-rail__dropdown-header">
-                  <span class="op-icon-rail__dropdown-title">Cursos recientes</span>
-                </div>
-                <ul class="op-icon-rail__dropdown-list" data-recent-courses>
-                  <li class="op-icon-rail__dropdown-empty">Sin cursos recientes</li>
-                </ul>
-                <div class="op-icon-rail__dropdown-footer">
-                  <a href="/operacion/cursos" class="op-icon-rail__dropdown-all" role="menuitem">
-                    Ver todos los cursos →
-                  </a>
-                </div>
-              </div>
-            </div>
-          ) : (
+    {items.map((item) => (
+      <li>
+        {item.dropdown ? (
+          <div class="op-icon-rail__switcher">
             <button
               type="button"
               class={`op-icon-rail__item ${item.active ? 'op-icon-rail__item--active' : ''}`}
               data-rail-item={item.id}
-              data-rail-href={item.href}
               data-active={item.active ? 'true' : 'false'}
+              aria-expanded="false"
+              aria-haspopup="true"
+              aria-controls="op-cursos-dropdown"
               title={item.label}
             >
               <span class="op-icon-rail__icon" data-rail-icon aria-hidden="true">
@@ -83,10 +41,49 @@ const isOnCoursePage = currentPath.startsWith('/operacion/cursos');
               )}
               <span class="op-icon-rail__label sr-only">{item.label}</span>
             </button>
-          )}
-        </li>
-      );
-    })}
+            <div
+              id="op-cursos-dropdown"
+              class="op-icon-rail__dropdown"
+              role="menu"
+              aria-label="Cursos recientes"
+              hidden
+            >
+              <div class="op-icon-rail__dropdown-header">
+                <span class="op-icon-rail__dropdown-title">Cursos recientes</span>
+              </div>
+              <ul class="op-icon-rail__dropdown-list" data-recent-courses>
+                <li class="op-icon-rail__dropdown-empty">Sin cursos recientes</li>
+              </ul>
+              <div class="op-icon-rail__dropdown-footer">
+                {/* El item del rail no navega: la salida al catálogo vive en el pie del switcher. */}
+                <a href="/operacion/recursos" class="op-icon-rail__dropdown-all" role="menuitem">
+                  Ver todo el catálogo →
+                </a>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            class={`op-icon-rail__item ${item.active ? 'op-icon-rail__item--active' : ''}`}
+            data-rail-item={item.id}
+            data-rail-href={item.href}
+            data-active={item.active ? 'true' : 'false'}
+            title={item.label}
+          >
+            <span class="op-icon-rail__icon" data-rail-icon aria-hidden="true">
+              {item.icon}
+            </span>
+            {item.badge && item.badge > 0 && (
+              <span class="op-icon-rail__badge" data-rail-badge aria-label={`${item.badge} pendientes`}>
+                {item.badge > 99 ? '99+' : item.badge}
+              </span>
+            )}
+            <span class="op-icon-rail__label sr-only">{item.label}</span>
+          </button>
+        )}
+      </li>
+    ))}
   </ul>
 </nav>
 
@@ -182,12 +179,12 @@ const isOnCoursePage = currentPath.startsWith('/operacion/cursos');
   border-width: 0;
 }
 
-/* Course switcher wrapper */
-.op-icon-rail__curso-wrapper {
+/* Course switcher wrapper (cuelga del item que el núcleo marca con dropdown) */
+.op-icon-rail__switcher {
   position: relative;
 }
 
-.op-icon-rail__curso-wrapper button.op-icon-rail__item {
+.op-icon-rail__switcher button.op-icon-rail__item {
   border: none;
   cursor: pointer;
   font: inherit;
@@ -324,7 +321,9 @@ const isOnCoursePage = currentPath.startsWith('/operacion/cursos');
       return;
     }
     list.innerHTML = courses.map(function(c) {
-      return '<li><a href="/operacion/cursos/' + c.slug + '" role="menuitem">' + c.title + '</a></li>';
+      // Studio único: los cursos recientes se registran por slug de recurso,
+      // que es la ruta canónica del editor.
+      return '<li><a href="/operacion/recursos/' + encodeURIComponent(c.slug) + '" role="menuitem">' + c.title + '</a></li>';
     }).join('');
   }
 
@@ -382,37 +381,34 @@ const isOnCoursePage = currentPath.startsWith('/operacion/cursos');
         e.preventDefault();
         e.stopPropagation();
         var railId = btn.getAttribute('data-rail-item');
-        var href = btn.getAttribute('data-rail-href');
-        // Special handling for cursos (has dropdown)
-        if (railId === 'cursos') {
-          var dropdown = document.getElementById('op-cursos-dropdown');
-          if (dropdown) {
-            toggleDropdown(btn, dropdown);
-          }
-          // Also notify panel
-          window.dispatchEvent(new CustomEvent('rail:select', { detail: { railId: 'cursos' } }));
-        } else {
-          selectRailItem(railId, href);
+        var dropdownId = btn.getAttribute('aria-controls');
+        var dropdown = dropdownId ? document.getElementById(dropdownId) : null;
+        if (dropdown) {
+          // El item con switcher no navega: abre los cursos recientes y avisa al panel.
+          toggleDropdown(btn, dropdown);
+          window.dispatchEvent(new CustomEvent('rail:select', { detail: { railId: railId } }));
+          return;
         }
+        selectRailItem(railId, btn.getAttribute('data-rail-href'));
       });
     });
 
-    // Cursos dropdown
-    var cursoBtn = document.querySelector('[data-rail-item="cursos"]');
-    var dropdown = document.getElementById('op-cursos-dropdown');
-    if (cursoBtn && dropdown) {
+    // Cierre del switcher: clic fuera o Escape, para cada dropdown montado
+    document.querySelectorAll('.op-icon-rail__dropdown').forEach(function(dropdown) {
+      var btn = document.querySelector('[aria-controls="' + dropdown.id + '"]');
+      if (!btn) return;
       document.addEventListener('click', function(e) {
-        if (!e.target.closest('.op-icon-rail__curso-wrapper')) {
-          closeDropdown(cursoBtn, dropdown);
+        if (!e.target.closest('.op-icon-rail__switcher')) {
+          closeDropdown(btn, dropdown);
         }
       });
       document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
-          closeDropdown(cursoBtn, dropdown);
-          cursoBtn.focus();
+          closeDropdown(btn, dropdown);
+          btn.focus();
         }
       });
-    }
+    });
   });
 })();
 </script>

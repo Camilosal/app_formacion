@@ -25,11 +25,19 @@ function isActive(href, currentPath, currentSearch = '') {
 }
 
 /**
- * Icon Rail: 7 secciones principales para navegación de 3 capas (Fase 1)
+ * Icon Rail: hasta 7 secciones para navegación de 3 capas (Fase 1)
  * 
  * Retorna los items del icon rail (capa más externa, 60px) según permisos.
- * Cada item tiene: id, label, href, icon, active, badge?
- * 
+ * Cada item tiene: id, label, href, icon, active, badge?, dropdown?
+ *
+ * `dropdown: true` marca el item que monta el Course Switcher: el rail no decide
+ * contenidos, solo qué sección los hospeda (ver OperationsIconRail.astro).
+ *
+ * Nota Studio único: «cursos» dejó de ser una sección del rail. Un curso es hoy un
+ * recurso más del catálogo unificado, así que tener 📚 y 📦 era mantener dos puertas
+ * para la misma habitación; `/operacion/cursos` sobrevive como ruta de compatibilidad
+ * (lista programas y 301 hacia el Studio) y por eso deja activo el item «recursos».
+ *
  * @param {Object} options
  * @param {string} options.currentPath - Ruta actual para marcar activo
  * @param {Object} options.operatorSession - Sesión del operador
@@ -83,25 +91,17 @@ export function buildIconRailItems({ currentPath = '/', operatorSession = null, 
     });
   }
   
-  // 3. Cursos
-  items.push({
-    id: 'cursos',
-    label: 'Cursos',
-    href: '/operacion/cursos',
-    icon: '📚',
-    active: path.startsWith('/operacion/cursos'),
-  });
-  
-  // 4. Recursos (Catálogo)
+  // 3. Catálogo (recursos, y cursos porque un curso es un recurso)
   items.push({
     id: 'recursos',
     label: 'Catálogo',
     href: '/operacion/recursos',
     icon: '📦',
-    active: path.startsWith('/operacion/recursos'),
+    dropdown: true,
+    active: path.startsWith('/operacion/recursos') || path.startsWith('/operacion/cursos'),
   });
   
-  // 5. Acompañamientos
+  // 4. Acompañamientos
   items.push({
     id: 'acompanamientos',
     label: 'Acompañamientos',
@@ -110,7 +110,7 @@ export function buildIconRailItems({ currentPath = '/', operatorSession = null, 
     active: path.startsWith('/operacion/acompanamientos'),
   });
   
-  // 6. Entregas (solo si puede revisar evidencias)
+  // 5. Entregas (solo si puede revisar evidencias)
   if (canReviewEvidencias) {
     const entregasItem = {
       id: 'entregas',
@@ -125,7 +125,7 @@ export function buildIconRailItems({ currentPath = '/', operatorSession = null, 
     items.push(entregasItem);
   }
   
-  // 7. Gobernanza (solo si tiene permiso)
+  // 6. Gobernanza (solo si tiene permiso)
   if (showGovernance) {
     items.push({
       id: 'gobernanza',
@@ -136,7 +136,7 @@ export function buildIconRailItems({ currentPath = '/', operatorSession = null, 
     });
   }
   
-  // 8. Más herramientas (Aliados, Comunidad, Asistente, CMS)
+  // 7. Más herramientas (Aliados, Comunidad, Asistente, CMS)
   items.push({
     id: 'mas',
     label: 'Más',
