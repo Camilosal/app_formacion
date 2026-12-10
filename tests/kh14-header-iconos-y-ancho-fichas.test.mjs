@@ -76,6 +76,17 @@ test('los dos controles son icono puro, con blanco táctil de 44px y foco visibl
   assert.ok(capa.includes('.ui-shell-icon {'), 'la primitiva vive en la capa components');
   assert.match(capa, /\.ui-shell-icon \{[^}]*width: 2\.75rem/, '44px de área útil como el botón del menú móvil');
   assert.match(capa, /\.ui-shell-icon \{[^}]*height: 2\.75rem/);
+  // El reporte fue literal: los iconos venían enjaulados. La caja se retira y el control se sostiene
+  // con relleno, así que estas dos aserciones son el cambio de tratamiento, no un detalle de gusto.
+  assert.doesNotMatch(capa, /\.ui-shell-icon \{[^}]*border:/, 'sin recuadro externo');
+  assert.match(capa, /\.ui-shell-icon \{[^}]*background: var\(--color-surface-muted\)/, 'con relleno en reposo');
+  assert.match(css, /\.ui-shell-icon:hover \{[^}]*background: var\(--ids-color-forest\)/, 'el hover invierte el par');
+  assert.match(css, /\.ui-shell-icon:hover \{[^}]*color: var\(--ids-color-white\)/, 'y el glifo pasa a blanco (9,61:1 medido)');
+  // La primitiva es la única forma de pintar estos controles: si alguien vuelve a enjaular la
+  // hamburguesa con utilidades, el header otra vez mezcla dos tratamientos.
+  assert.doesNotMatch(shell, /border border-\[var\(--color-border\)\]/, 'ningún control del chrome queda enjaulado');
+  // Se cuentan atributos de clase, no apariciones sueltas: la primitiva también se nombra en comentarios.
+  assert.equal((shell.match(/class="ui-shell-icon[^"]*"/g) || []).length, 5, 'los tres controles del header y el ✕ del drawer usan la primitiva');
   // El anillo de foco lo da la regla global de base.css, que está fuera de capa y por eso gana a
   // cualquier regla de @layer components (MEDIDO en Chrome: 3px sólido, offset 3px). Declarar uno
   // propio sería código muerto, así que aquí se comprueba justo lo contrario.

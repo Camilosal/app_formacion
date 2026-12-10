@@ -102,7 +102,9 @@ function isGroupActive(group: { pages: string[] }) {
     <!-- Right side controls -->
     <div class="flex items-center gap-2">
       {/* Buscar y cuenta van aquí, y no dentro del nav: el nav se oculta bajo 1024px y estos dos son los
-          únicos accesos que el visitante necesita a cualquier ancho. ⌘K sigue abriendo el modal (SearchModal). */}
+          únicos accesos que el visitante necesita a cualquier ancho. ⌘K sigue abriendo el modal (SearchModal).
+          Los tres controles del header (y el ✕ del cajón) usan .ui-shell-icon: sin recuadro y con relleno,
+          para que la fila no mezcle dos tratamientos al lado del retrato animado de Gina en el FAB. */}
       {shell === 'public' && (
         <>
           <button type="button" id="header-search-btn" class="ui-shell-icon" aria-label="Buscar en el catálogo"><Icon name="buscar" /></button>
@@ -110,8 +112,8 @@ function isGroupActive(group: { pages: string[] }) {
         </>
       )}
       {shell === 'operations' && <button id="toggle-inline-help-btn" type="button" aria-pressed="true" class="ui-button-secondary hidden text-xs xl:inline-flex">Ayuda inline: ON</button>}
-      {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-context-panel" aria-label="Abrir menú operativo" class="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)]" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
-      {(shell === 'public' || shell === 'learning') && <button id="shell-menu-open" type="button" aria-expanded="false" aria-controls="shell-mobile-menu" aria-label="Abrir menú de navegación" class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--color-border)] lg:hidden"><span aria-hidden="true">☰</span></button>}
+      {shell === 'operations' && <button id="op-sidebar-mobile-open" type="button" aria-expanded="false" aria-controls="op-context-panel" aria-label="Abrir menú operativo" class="ui-shell-icon lg:hidden" aria-hidden="false"><span aria-hidden="true">☰</span></button>}
+      {(shell === 'public' || shell === 'learning') && <button id="shell-menu-open" type="button" aria-expanded="false" aria-controls="shell-mobile-menu" aria-label="Abrir menú de navegación" class="ui-shell-icon lg:hidden"><span aria-hidden="true">☰</span></button>}
     </div>
   </div>
 </header>
@@ -119,7 +121,7 @@ function isGroupActive(group: { pages: string[] }) {
 <!-- Mobile menu backdrop + drawer -->
 {(shell === 'public' || shell === 'learning') && <div id="shell-menu-backdrop" class="fixed inset-0 z-40 hidden bg-[#262c29]/50 lg:hidden" aria-hidden="true"></div>}
 {(shell === 'public' || shell === 'learning') && <div id="shell-mobile-menu" role="dialog" aria-modal="true" aria-label="Menú de navegación" class="ui-drawer hidden lg:hidden">
-  <div class="mb-6 flex items-center justify-between"><p class="font-semibold">Navegación</p><button id="shell-menu-close" type="button" aria-label="Cerrar menú" class="h-11 w-11 rounded-lg border border-[var(--color-border)]">✕</button></div>
+  <div class="mb-6 flex items-center justify-between"><p class="font-semibold">Navegación</p><button id="shell-menu-close" type="button" aria-label="Cerrar menú" class="ui-shell-icon">✕</button></div>
   <nav aria-label="Navegación móvil" class="space-y-1">
     {shell === 'public' && publicNavGroups.map((group) => {
       if (group.children) {

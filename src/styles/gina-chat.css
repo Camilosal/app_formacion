@@ -1,15 +1,32 @@
 /* GinaChat — Asistente conversacional del sitio. */
 
-/* FAB */
+/* FAB: el retrato de Gina en movimiento. La ilustración manda sobre el color del botón, así que el
+   disco se recorta con overflow y se sostiene con un anillo de marca: sin él, el fondo propio de la
+   lámina (#ECE7DB) desaparece contra una sección clara de la página. El derivado sale de
+   scripts/kh14-derivar-gina-activos.mjs; ver ese archivo para el porqué de no transparentar. */
 .gina-fab {
   position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 1000;
   width: 3.5rem; height: 3.5rem; border-radius: 50%;
-  background: var(--ids-color-forest); border: 0; cursor: pointer;
+  background: var(--ids-color-paper); border: 2px solid var(--ids-color-forest); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
+  overflow: hidden; padding: 0;
   box-shadow: 0 4px 16px rgba(38,76,56,0.35);
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .gina-fab:hover { transform: scale(1.08); box-shadow: 0 6px 24px rgba(38,76,56,0.45); }
+
+/* Video y póster llenan el mismo disco; el póster solo se pinta cuando el sistema pide menos
+   movimiento. No basta el atributo poster del <video>: al ocultar el elemento con CSS el botón
+   queda vacío, que es justo el hueco que hoy tiene .ui-hero__video en modo reduce. */
+.gina-fab__media,
+.gina-fab__poster {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.gina-fab__poster { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gina-fab__media { display: none; }
+  .gina-fab__poster { display: block; }
+}
 
 /* Panel */
 .gina-panel {
@@ -50,12 +67,16 @@
   border-bottom: 1px solid #e8ece6;
   flex-shrink: 0;
 }
+/* Cabecera del panel: el mismo retrato, quieto. Animarlo aquí sería pedir dos veces el mismo
+   archivo para un círculo de 36 px donde el aleteo no se distingue. */
 .gina-panel-icon {
   width: 2.25rem; height: 2.25rem; border-radius: 50%;
-  background: var(--ids-color-forest);
+  background: var(--ids-color-paper);
   display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
   flex-shrink: 0;
 }
+.gina-panel-retrato { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gina-panel-title-group { flex: 1; min-width: 0; }
 .gina-panel-title { font-size: 1rem; font-weight: 700; color: #1a1a1a; margin: 0; }
 .gina-panel-subtitle { font-size: 0.75rem; color: #6b7280; margin: 0; }

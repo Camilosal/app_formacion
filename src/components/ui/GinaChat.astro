@@ -13,7 +13,13 @@
 import '../../styles/gina-chat.css';
 ---
 
-<!-- FAB -->
+<!-- FAB: el retrato de Gina. El video es el bucle de la pose de reposo y el <img> hermano es el
+     respaldo bajo prefers-reduced-motion; ambos salen de scripts/kh14-derivar-gina-activos.mjs a
+     partir de la hoja de poses versionada en docs/Activos. El nombre accesible lo da el aria-label.
+     El src queda en el HTML servido, no lo pone el script: sin JS el botón se ve igual. Coste medido
+     en Chrome: con movimiento reducido el <video> está oculto y NO se reproduce (paused, t=0), pero
+     autoplay dispara la descarga del bucle de todos modos (10.2 KB). Se acepta ese gasto antes que
+     depender del script para pintar el icono. -->
 <button
   type="button"
   id="gina-fab"
@@ -21,9 +27,8 @@ import '../../styles/gina-chat.css';
   aria-label="Pregúntale a Gina"
   data-gina-action="toggle"
 >
-  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
-  </svg>
+  <video class="gina-fab__media" src="/gina/gina-reposo.mp4" poster="/gina/gina-reposo.png" autoplay muted loop playsinline aria-hidden="true"></video>
+  <img class="gina-fab__poster" src="/gina/gina-reposo.png" alt="" width="112" height="112" aria-hidden="true" />
 </button>
 
 <!-- Chat panel -->
@@ -32,9 +37,7 @@ import '../../styles/gina-chat.css';
     <!-- Panel header -->
     <div class="gina-panel-header">
       <div class="gina-panel-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22v-8" /><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z" /><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z" />
-        </svg>
+        <img class="gina-panel-retrato" src="/gina/gina-reposo.png" alt="" width="112" height="112" aria-hidden="true" />
       </div>
       <div class="gina-panel-title-group">
         <h3 class="gina-panel-title">Gina</h3>
