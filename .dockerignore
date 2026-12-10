@@ -4,11 +4,11 @@ dist
 .git
 strapi
 .env
-# Originales sin procesar: ya convertidos a WebP en public/mundos/. No se sirven.
-public/Mundos-de-conocimiento/
-# Worktrees y scratch locales: no forman parte de la imagen.
+# Originales del diseñador: insumo de producción, ya convertidos a los WebP de public/mundos/ y a
+# los PNG ligeros de public/. No se sirven, así que tampoco entran al contexto de build.
+diseno-originales/
+# Worktrees y scratch locales: no forman parte de la imagen. El patrón cubre toda carpeta .tmp-*
+# (la lista nominal dejaba fuera .tmp-agenda/, .tmp-rail/, .tmp-rutas-verify/ y .tmp-studio-verif/).
 .kh*-wt/
-.tmp-kh*/
-.tmp-ux/
-.tmp-hu1501/
+.tmp-*/
 .superpowers/

@@ -61,3 +61,10 @@ strapi/node_modules
 .tmp-kh*/
 .superpowers/
 .tmp-*/
+
+# Originales del diseñador (logos en alta, JPEGs de mundos, Momentos.webp). Insumo de
+# producción, no activo servido: de aquí salen los WebP versionados en public/mundos/ y los
+# PNG ligeros public/favicon.png e public/iwage-logo.png. No se versionan (21 MB de historial
+# permanente) ni se sirven: todo lo que vive en public/ Astro lo copia al build. Misma política
+# que la línea 8 de .dockerignore, que ya excluía public/Mundos-de-conocimiento/ de la imagen.
+diseno-originales/
