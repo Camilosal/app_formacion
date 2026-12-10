@@ -142,9 +142,15 @@ test('projectResourceRealCases filtra por programa/recurso, protege privacidad y
 
 test('Contratos UI de pestañas Proyectos y Clínica en ficha de recurso /p/[slug]', () => {
   const page = read('src/pages/p/[slug].astro');
-  assert.match(page, /data-ficha-tab="resumen"/);
-  assert.match(page, /data-ficha-tab="casos"/);
-  assert.match(page, /data-ficha-tab="clinica"/);
+  // HU-03-02 · tras la fusión kh14.2-i1 la interfaz vigente de la ficha es la píldora de main: el
+  // gancho data-ficha-tab y el cablea­miento al panel (aria-controls) se declaran literales en el
+  // fuente de la página, que antes generaba <Tabs> desde la prop `atributo`. El comportamiento de
+  // teclado correspondiente lo audita ui-estados-overlays sobre el script de esta misma página.
+  assert.match(page, /role="tablist"/, 'la ficha declara su grupo de pestañas');
+  for (const vista of ['resumen', 'casos', 'clinica']) {
+    assert.match(page, new RegExp(`data-ficha-tab="${vista}"`), `el gancho ${vista} que usan las pruebas E2E permanece`);
+    assert.match(page, new RegExp(`aria-controls="ficha-panel-${vista}"`), `la pestaña ${vista} apunta a su panel: aria-controls resuelve`);
+  }
   assert.match(page, /<ResourceCommunityTabs/);
 
   const comp = read('src/components/recurso/ResourceCommunityTabs.astro');

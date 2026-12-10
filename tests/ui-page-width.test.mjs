@@ -33,9 +33,16 @@ const componentFiles = walk(join('src', 'components'));
 test('el ancho de hoja canónico vive en un token semántico', () => {
   const tokens = read(join('src', 'styles', 'tokens.css'));
   const page = tokens.match(/--container-page:\s*([^;]+);/);
-  const xl = tokens.match(/--container-xl:\s*([^;]+);/);
   assert.ok(page, 'tokens.css debe definir --container-page');
-  assert.equal(page[1].trim(), xl[1].trim(), '--container-page debe igualar el ancho de la página de inicio (--container-xl)');
+  // IC-UX-005 ensancha la hoja a 1360px (85rem): la hoja es deliberadamente más ancha que el tier
+  // xl de la portada, no igual a él. El ancho canónico es --container-page y ningún tier puede
+  // ser más ancho que él, así que ninguna hoja puede exceder el marco del prototipo.
+  assert.equal(page[1].trim(), '85rem', '--container-page fija la hoja canónica de 1360px del prototipo');
+  const tiers = [...tokens.matchAll(/--container-([a-z0-9-]+):\s*([^;]+);/g)]
+    .map((m) => [m[1], m[2].trim()])
+    .filter(([, v]) => /^\d+(\.\d+)?rem$/.test(v));
+  const masAnchos = tiers.filter(([nombre, v]) => nombre !== 'page' && parseFloat(v) > parseFloat(page[1]));
+  assert.deepEqual(masAnchos, [], `tiers de contenedor más anchos que la hoja canónica: ${JSON.stringify(masAnchos)}`);
 });
 
 test('ui-container y Container usan el ancho de hoja canónico por defecto', () => {

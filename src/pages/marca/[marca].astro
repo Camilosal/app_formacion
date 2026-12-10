@@ -10,6 +10,7 @@ import { isPartnerBrandPublic, PRODUCER_TYPE_LABELS } from '../../lib/kh-aliados
 import { loadPublicCatalog } from '../../lib/kh-catalog-loader';
 import { strapiFetch } from '../../lib/strapi';
 import { MODALIDAD_LABELS, resolveBrandTheme, resolveProgramaCover } from '../../lib/tema-marca';
+import { tituloDePagina } from '../../lib/marca-producto.mjs';
 
 const { marca: slug = '' } = Astro.params;
 let marcaDoc: any = null;
@@ -78,7 +79,7 @@ const brandCover = displayCards.find((card: any) => card.portadaUrl)?.portadaUrl
 ---
 
 <PortalLayout
-  title={`${marcaDoc.nombre} · Formación Hub`}
+  title={tituloDePagina(marcaDoc.nombre)}
   description={marcaDoc.descripcion || ''}
   theme={theme}
   brandName={marcaDoc.nombre}

@@ -26,8 +26,10 @@ const portfolioLink = recurso.programaSlug
 ---
 
 <div
+  id="ficha-panel-casos"
   data-ficha-panel="casos"
   role="tabpanel"
+  aria-labelledby="ficha-tab-casos"
   class={activeVista === 'casos' ? 'space-y-5' : 'hidden space-y-5'}
 >
   <article class="ui-card p-5 sm:p-7 space-y-5">
@@ -103,8 +105,10 @@ const portfolioLink = recurso.programaSlug
 </div>
 
 <div
+  id="ficha-panel-clinica"
   data-ficha-panel="clinica"
   role="tabpanel"
+  aria-labelledby="ficha-tab-clinica"
   class={activeVista === 'clinica' ? 'space-y-5' : 'hidden space-y-5'}
 >
   <article class="ui-card p-5 sm:p-7 space-y-5">

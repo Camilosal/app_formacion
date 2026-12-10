@@ -86,7 +86,10 @@ test('los dos controles son icono puro, con blanco táctil de 44px y foco visibl
   // hamburguesa con utilidades, el header otra vez mezcla dos tratamientos.
   assert.doesNotMatch(shell, /border border-\[var\(--color-border\)\]/, 'ningún control del chrome queda enjaulado');
   // Se cuentan atributos de clase, no apariciones sueltas: la primitiva también se nombra en comentarios.
-  assert.equal((shell.match(/class="ui-shell-icon[^"]*"/g) || []).length, 5, 'los tres controles del header y el ✕ del drawer usan la primitiva');
+  // El ✕ del cajón ya no se escribe en el shell: el menú móvil es la primitiva Dialog y el shell le
+  // pide para su cierre la misma primitiva de control de icono, para no mezclar dos tratamientos.
+  assert.equal((shell.match(/class="ui-shell-icon[^"]*"/g) || []).length, 4, 'los cuatro controles del chrome usan la primitiva');
+  assert.match(shell, /cerrarClass="ui-shell-icon"/, 'el ✕ del cajón usa la misma primitiva que el header');
   // El anillo de foco lo da la regla global de base.css, que está fuera de capa y por eso gana a
   // cualquier regla de @layer components (MEDIDO en Chrome: 3px sólido, offset 3px). Declarar uno
   // propio sería código muerto, así que aquí se comprueba justo lo contrario.

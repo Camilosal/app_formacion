@@ -1,6 +1,37 @@
 ---
-interface Props { variant?: 'primary' | 'secondary' | 'ghost'; type?: 'button' | 'submit' | 'reset'; class?: string; [key: string]: any; }
-const { variant = 'primary', type = 'button', class: className = '', ...attrs } = Astro.props;
-const variants = { primary: 'ui-button', secondary: 'ui-button-secondary', ghost: 'ui-button-ghost' };
+// HU-03-01 · Botón base: variantes principal/secundaria/ghost/error y estados disabled/busy.
+// Es un <button> nativo: llega al foco con Tab, se activa con Enter y Espacio, y hereda el
+// form-validation del <form> que lo contenga. busy no borra la etiqueta: la mantiene legible y
+// anuncia el estado con aria-busy, que es lo que lee un lector de pantalla.
+interface Props {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  type?: 'button' | 'submit' | 'reset';
+  size?: 'sm' | 'md';
+  block?: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+  busyLabel?: string;
+  class?: string;
+  [key: string]: any;
+}
+const {
+  variant = 'primary', type = 'button', size = 'md', block = false,
+  disabled = false, busy = false, busyLabel = 'Procesando', class: className = '', ...attrs
+} = Astro.props;
+const variantes: Record<string, string> = {
+  primary: 'ui-button', secondary: 'ui-button-secondary', ghost: 'ui-button-ghost', danger: 'ui-button-danger',
+};
+const clases = [variantes[variant] || variantes.primary, size === 'sm' ? 'ui-button--sm' : '', block ? 'ui-button--block' : '', className]
+  .filter(Boolean).join(' ');
 ---
-<button type={type} class={`${variants[variant]} ${className}`} {...attrs}><slot /></button>
+<button
+  type={type}
+  class={clases}
+  disabled={disabled || busy || undefined}
+  aria-busy={busy ? 'true' : undefined}
+  {...attrs}
+>
+  {busy && <span class="ui-button__spinner" aria-hidden="true"></span>}
+  <slot />
+  {busy && <span class="sr-only">{busyLabel}</span>}
+</button>

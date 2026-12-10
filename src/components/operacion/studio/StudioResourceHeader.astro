@@ -5,6 +5,7 @@ import {
   HUMAN_MODALITY_LABELS,
   HUMAN_RESOURCE_TYPE_LABELS,
 } from '../../../lib/studio-ux-core.mjs';
+import { NOMBRE_PRODUCTO } from '../../../lib/marca-producto.mjs';
 
 interface Props {
   recurso: Record<string, any>;
@@ -30,7 +31,7 @@ const { recurso: rec, bundle } = Astro.props;
       </StatusBadge>
     </div>
     <p class="text-xs text-[var(--color-text-muted)] mt-1">
-      {HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso} · {HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega} · {rec.marca?.nombre || 'Formación Hub'}
+      {HUMAN_RESOURCE_TYPE_LABELS[rec.tipo_recurso] || rec.tipo_recurso} · {HUMAN_MODALITY_LABELS[rec.modalidad_entrega] || rec.modalidad_entrega} · {rec.marca?.nombre || NOMBRE_PRODUCTO}
     </p>
   </div>
   <div class="flex flex-wrap gap-2">

@@ -3,6 +3,7 @@ import HelpSectionCard from '../../components/HelpSectionCard.astro';
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
+import Skeleton from '../../components/ui/Skeleton.astro';
 import StatusBadge from '../../components/ui/StatusBadge.astro';
 import { resolveStudioSession } from '../../lib/auth';
 import {
@@ -165,7 +166,7 @@ const workQueue = buildOperatorWorkQueue({
       </div>
     </section>
 
-    <p id="sync-msg" class="ui-alert text-sm hidden"></p>
+    <p id="sync-msg" class="ui-alert text-sm hidden" role="status"></p>
 
     {isSuperadmin && (
       <details class="ui-card p-5">
@@ -186,10 +187,10 @@ const workQueue = buildOperatorWorkQueue({
               </button>
             </div>
           </div>
+          {/* Sin role="status" en el contenedor: lo que se anuncia es la carga (Skeleton), no doce
+              insignias de estado sustituidas de golpe cada vez que se pulsa Actualizar. */}
           <div id="diag-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 text-[var(--color-text-muted)] col-span-full">
-              Cargando diagnóstico operativo...
-            </div>
+            <Skeleton class="col-span-full" etiqueta="Cargando diagnóstico operativo…" filas={2} columnas={6} alto="3.25rem" />
           </div>
         </div>
       </details>
@@ -226,11 +227,14 @@ const workQueue = buildOperatorWorkQueue({
 
     async function loadDiagnostics() {
       if (!diagGrid) return;
+      // Mientras responde, el botón dice que está ocupado: sin esto la pantalla parece congelada y el
+      // operador vuelve a pulsar. No se repite el esqueleto desde JS: el marcado vive en Skeleton.astro.
+      if (diagRefreshBtn) { diagRefreshBtn.disabled = true; diagRefreshBtn.setAttribute('aria-busy', 'true'); }
       try {
         const res = await fetch('/api/operacion/diagnostico');
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data?.subsystems) {
-          diagGrid.innerHTML = `<div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-danger-soft)] px-3 py-2 text-[var(--color-danger)] col-span-full">${data.error || 'No se pudo cargar el diagnóstico.'}</div>`;
+          diagGrid.innerHTML = `<div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-danger-soft)] px-3 py-2 text-[var(--color-danger)] col-span-full">${data.error || 'No se pudo cargar el diagnóstico.'} Usa «Actualizar diagnóstico» para reintentar.</div>`;
           return;
         }
         const entries = [
@@ -266,7 +270,9 @@ const workQueue = buildOperatorWorkQueue({
           })
           .join('');
       } catch {
-        diagGrid.innerHTML = '<div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-danger-soft)] px-3 py-2 text-[var(--color-danger)] col-span-full">Error de conexión consultando diagnóstico.</div>';
+        diagGrid.innerHTML = '<div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-danger-soft)] px-3 py-2 text-[var(--color-danger)] col-span-full">Error de conexión consultando diagnóstico. Usa «Actualizar diagnóstico» para reintentar.</div>';
+      } finally {
+        if (diagRefreshBtn) { diagRefreshBtn.disabled = false; diagRefreshBtn.removeAttribute('aria-busy'); }
       }
     }
 
@@ -283,7 +289,14 @@ const workQueue = buildOperatorWorkQueue({
         });
         const j = await res.json().catch(() => ({}));
         if (syncMsg) {
-          syncMsg.textContent = `Buscador IA actualizado: ${j.indexedResources ?? 0}/${j.totalResources ?? 0} contenidos indexados (${j.totalUpserted ?? 0} fragmentos).`;
+          // B11: no se afirma éxito sin leer lo que devolvió el servidor. El endpoint contesta 207 con
+          // ok:false cuando parte de los recursos falló, y 4xx/5xx con ok:false en el resto de los casos;
+          // antes el mensaje decía «actualizado» en los tres escenarios.
+          const completado = res.ok && j?.ok !== false;
+          syncMsg.dataset.tone = completado ? 'success' : 'danger';
+          syncMsg.textContent = completado
+            ? `Buscador IA reindexado: ${j.indexedResources ?? 0}/${j.totalResources ?? 0} contenidos con fragmentos · ${j.totalUpserted ?? 0} fragmentos${j.skippedEmpty ? ` · ${j.skippedEmpty} sin contenido indexable` : ''}.`
+            : `No se pudo reindexar el buscador (HTTP ${res.status}${j?.error ? `: ${j.error}` : ''})${j?.failed ? ` · ${j.failed} recursos fallaron` : ''}. Reintenta o revisa Qdrant en el diagnóstico.`;
           syncMsg.classList.remove('hidden');
         }
         await loadDiagnostics();

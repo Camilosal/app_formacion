@@ -142,12 +142,17 @@ describe(
       await burger.waitFor({ state: 'visible', timeout: 5000 });
       for (let ciclo = 0; ciclo < 2; ciclo += 1) {
         await burger.click();
-        await page.waitForSelector('#shell-mobile-menu:not(.hidden)', { state: 'visible', timeout: 5000 });
-        await page.keyboard.press('Escape');
-        // El menú se oculta añadiendo la clase `hidden` (display:none): se comprueba la clase, no
-        // la visibilidad (waitForSelector esperaría un elemento visible y nunca lo vería).
+        // El menú móvil es el <dialog> nativo de la primitiva Dialog (showModal): el estado
+        // abierto/cerrado se lee en la propiedad `open`, no en clases. waitForSelector sobre un
+        // diálogo cerrado nunca lo ve, y la clase `hidden` ya no forma parte del contrato.
         await page.waitForFunction(
-          () => document.getElementById('shell-mobile-menu')?.classList.contains('hidden'),
+          () => document.getElementById('shell-mobile-menu')?.open === true,
+          null,
+          { timeout: 5000 },
+        );
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(
+          () => document.getElementById('shell-mobile-menu')?.open === false,
           null,
           { timeout: 5000 },
         );
@@ -215,7 +220,7 @@ describe(
       // promesa de contenido inexistente. Con KH13_EDITORIAL_PUBLIC_ENABLED apagado (harness),
       // la página debe mostrar el fallback real, no artículos inventados.
       const h1 = (await page.locator('h1').first().textContent()) || '';
-      assert.match(h1, /Ayuda canónica/, 'el encabezado debe pintarse aun con red lenta');
+      assert.match(h1, /Centro de Ayuda/, 'el encabezado debe pintarse aun con red lenta');
       const cuerpo = (await page.textContent('body')) || '';
       assert.match(cuerpo, /Orientación, no sustitución del criterio experto/, 'debe conservarse la nota de confianza');
       assert.match(

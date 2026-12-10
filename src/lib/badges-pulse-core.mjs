@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { NOMBRE_PRODUCTO } from './marca-producto.mjs';
 
 export const BADGE_CODE_PREFIX = 'IWAGE-VER-';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -341,7 +342,7 @@ export function projectBadgeVerificationView(insignia, appUrl = 'https://formaci
     codigoVerificacion: codigo,
     verifyUrl,
     statusTitle: 'Insignia verificada y vigente ✓',
-    statusDescription: 'Credencial respaldada por práctica verificada en Formación Hub Iwagé.',
+    statusDescription: `Credencial respaldada por práctica verificada en ${NOMBRE_PRODUCTO}.`,
     nombreInsignia: String(insignia.nombre_insignia || 'Insignia Hub'),
     titularNombre: String(insignia.titular_nombre_snapshot || 'Participante verificado'),
     criterioCumplido: String(insignia.criterio_cumplido || ''),

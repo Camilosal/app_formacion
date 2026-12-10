@@ -8,6 +8,7 @@ import ActionLink from '../../components/ui/ActionLink.astro';
 import { isBadgeVerificationCode, projectBadgeVerificationView } from '../../lib/badges-pulse-core.mjs';
 import { isOpenBadge3Eligible } from '../../lib/kh-openbadges-core.mjs';
 import { strapiFetch } from '../../lib/strapi';
+import { tituloDePagina } from '../../lib/marca-producto.mjs';
 
 const { codigo = '' } = Astro.params;
 const cleanCode = codigo.trim().toUpperCase();
@@ -43,7 +44,7 @@ const badgeQrDataUrl =
     : null;
 ---
 
-<PortalLayout title={`Verificar Credencial ${cleanCode} · Formación Hub`} activeNav="explorar">
+<PortalLayout title={tituloDePagina(`Verificar Credencial ${cleanCode}`)} activeNav="explorar">
   <Container class="py-10 sm:py-14">
     <div class="ui-card p-6 sm:p-8 mx-auto w-full max-w-[var(--container-md)]">
       {!cert && !badgeView.found ? (

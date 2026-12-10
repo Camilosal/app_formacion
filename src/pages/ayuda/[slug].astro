@@ -126,7 +126,7 @@ const metaFilas = [
           {error === 'integridad_no_verificable' && 'El contenido no pasó la verificación de integridad.'}
           {error === 'error_carga' && 'Ocurrió un error cargando el artículo. Intenta más tarde.'}
         </p>
-        <a href="/ayuda" class="mt-4 inline-block text-sm text-[var(--color-primary)] hover:underline">
+        <a href="/ayuda" class="mt-4 inline-block text-sm text-[var(--color-brand)] hover:underline">
           ← Volver al Centro de Ayuda
         </a>
       </div>
@@ -141,7 +141,7 @@ const metaFilas = [
         <article class="min-w-0 space-y-8">
           <header>
             {categoria && (
-              <a href={`/ayuda#${encodeURIComponent(categoria.toLowerCase())}`} class="mb-2 inline-block text-xs font-medium uppercase tracking-wide text-[var(--color-primary)] hover:underline">
+              <a href={`/ayuda#${encodeURIComponent(categoria.toLowerCase())}`} class="mb-2 inline-block text-xs font-medium uppercase tracking-wide text-[var(--color-brand)] hover:underline">
                 {categoria}
               </a>
             )}
@@ -171,7 +171,7 @@ const metaFilas = [
               <ol class="space-y-3">
                 {pasos.map((paso: any, i: number) => (
                   <li class="flex gap-3">
-                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-bold text-white">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand)] text-xs font-bold text-white">
                       {i + 1}
                     </span>
                     <div class="text-sm text-[var(--color-text)]">
@@ -186,7 +186,7 @@ const metaFilas = [
 
           <footer class="border-t border-[var(--color-border)] pt-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <a href="/ayuda" class="text-sm text-[var(--color-primary)] hover:underline">
+              <a href="/ayuda" class="text-sm text-[var(--color-brand)] hover:underline">
                 ← Volver al Centro de Ayuda
               </a>
               {canonical && (
@@ -207,7 +207,7 @@ const metaFilas = [
                 {relacionados.map((rel: any) => (
                   <li>
                     {rel.href ? (
-                      <a href={rel.href} class="text-[var(--color-primary)] hover:underline">
+                      <a href={rel.href} class="text-[var(--color-brand)] hover:underline">
                         {rel.titulo}
                         {rel.clave && <span class="ml-1 text-xs text-[var(--color-text-muted)]">({rel.clave})</span>}
                       </a>
@@ -225,8 +225,8 @@ const metaFilas = [
 
           {/* KH-13.2.02 — Escalamiento */}
           {escalamiento && (
-            <section class="rounded-lg border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 p-4">
-              <h2 class="ui-card-title mb-1 text-sm text-[var(--color-primary)]">¿Necesitas más ayuda?</h2>
+            <section class="rounded-lg border border-[var(--color-brand)]/20 bg-[var(--color-brand)]/5 p-4">
+              <h2 class="ui-card-title mb-1 text-sm text-[var(--color-brand)]">¿Necesitas más ayuda?</h2>
               {typeof escalamiento === 'string' ? (
                 <p class="text-sm text-[var(--color-text)]">{escalamiento}</p>
               ) : (

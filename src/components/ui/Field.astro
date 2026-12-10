@@ -1,10 +1,78 @@
 ---
-interface Props { label: string; name?: string; id?: string; hint?: string; required?: boolean; class?: string; }
-const { label, name, id, hint, required = false, class: className = '' } = Astro.props;
-const fieldId = id || name || label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// HU-03-01 · Fila de formulario: etiqueta persistente, ayuda, error asociado y control nativo.
+//
+// La asociación importa más que la pinta: el control recibe aria-describedby con el id de la ayuda
+// y del error, y aria-invalid cuando hay error. Así un lector de pantalla announce el problema sin
+// que haga falta adivinarlo por el color. Si hace falta un control exótico se pasa por el slot y el
+// campo conserva la misma etiqueta, la misma ayuda y el mismo id.
+interface Props {
+  label: string;
+  name?: string;
+  id?: string;
+  hint?: string;
+  error?: string | null;
+  as?: 'input' | 'select' | 'textarea' | 'checkbox' | 'slot';
+  type?: string;
+  value?: string | number;
+  placeholder?: string;
+  autocomplete?: string;
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  multiple?: boolean;
+  rows?: number;
+  min?: string | number;
+  max?: string | number;
+  step?: string | number;
+  pattern?: string;
+  maxlength?: number;
+  options?: Array<{ value: string; label: string }> | string[];
+  selected?: string;
+  controlClass?: string;
+  class?: string;
+  [key: string]: any;
+}
+const {
+  label, name, id, hint, error, as = 'input', type = 'text', value, placeholder, autocomplete,
+  required = false, disabled = false, readonly = false, multiple = false, rows, min, max, step,
+  pattern, maxlength, options, selected, controlClass = '', class: className = '', ...attrs
+} = Astro.props;
+
+const fieldId = id || name || label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const hintId = hint ? `${fieldId}-hint` : undefined;
+const errorId = error ? `${fieldId}-error` : undefined;
+const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+const nativo = {
+  id: fieldId, name, placeholder, autocomplete, min, max, step, pattern, maxlength,
+  required: required || undefined, disabled: disabled || undefined, readonly: readonly || undefined,
+  'aria-describedby': describedBy, 'aria-invalid': error ? 'true' : undefined, ...attrs,
+};
+const lista = (options || []).map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
 ---
 <div class={`ui-field ${className}`}>
-  <label for={fieldId}>{label}{required && <span aria-hidden="true"> *</span>}</label>
-  <slot />
-  {hint && <p id={`${fieldId}-hint`} class="text-xs font-normal text-[var(--color-text-muted)]">{hint}</p>}
+  {as === 'checkbox' ? (
+    <label class="flex items-start gap-2 font-normal">
+      <input type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-brand)]" {...nativo} checked={Boolean(value)} />
+      <span>{label}</span>
+    </label>
+  ) : (
+    <label for={fieldId}>{label}{required && <span aria-hidden="true"> *</span>}{required && <span class="sr-only"> (obligatorio)</span>}</label>
+  )}
+
+  {as === 'input' && <input type={type} value={value} class={`ui-control ${controlClass}`} {...nativo} />}
+  {as === 'textarea' && <textarea rows={rows || 4} class={`ui-control ${controlClass}`} {...nativo}>{value ?? ''}</textarea>}
+  {as === 'select' && (
+    <select class={`ui-control ${controlClass}`} multiple={multiple || undefined} {...nativo}>
+      {lista.map((o) => <option value={o.value} selected={selected !== undefined ? selected === o.value : undefined}>{o.label}</option>)}
+    </select>
+  )}
+  {as === 'slot' && <slot />}
+  {as === 'checkbox' && <slot />}
+
+  {hint && <p id={hintId} class="text-xs font-normal text-[var(--color-text-muted)]">{hint}</p>}
+  {error && (
+    <p id={errorId} class="ui-field__error" role="alert">
+      <span aria-hidden="true">▲</span><span>{error}</span>
+    </p>
+  )}
 </div>

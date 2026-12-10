@@ -18,6 +18,7 @@ import { getPortalSession, getPortalSessionToken } from '../../../lib/portal-aut
 import { hasRichContent, renderRichHtmlForAula } from '../../../lib/rich-text-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
 import { resolveBrandTheme, resolveProgramaCover } from '../../../lib/tema-marca';
+import { NOMBRE_PRODUCTO } from '../../../lib/marca-producto.mjs';
 
 const ENTREGA_ORIGEN_LABELS: Record<string, string> = {
   aula: 'Registrada en esta aula',
@@ -264,7 +265,7 @@ const aulaDraftKey = buildAulaDraftKey({
 <PortalLayout
   title={`${leccionActual.titulo} · ${programa.titulo}`}
   theme={theme}
-  brandName={programa.marca?.nombre || 'Formación Hub'}
+  brandName={programa.marca?.nombre || NOMBRE_PRODUCTO}
   activeNav="mi-aprendizaje"
   loadKatex={needsKatex}
 >

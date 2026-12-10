@@ -154,22 +154,25 @@ describe('KH-13.8 — Navegación, SEO, accesibilidad y privacidad', () => {
       assert.ok(layoutSrc.includes('lang="es"'), 'Missing lang attribute');
     });
 
-    it('páginas del glosario usan Container y ui-title', () => {
+    it('páginas del glosario usan Container y las primitivas de título', () => {
       const glosarioIndex = readFileSync(resolve(ROOT, 'src/pages/ayuda/glosario/index.astro'), 'utf8');
       assert.ok(glosarioIndex.includes('Container'), 'Glosario index missing Container');
-      assert.ok(glosarioIndex.includes('ui-title'), 'Glosario index missing ui-title');
+      assert.ok(glosarioIndex.includes('ui-mini-hero'), 'Glosario index sin el mini-hero que titula los índices del rediseño');
 
       const glosarioSlug = readFileSync(resolve(ROOT, 'src/pages/ayuda/glosario/[slug].astro'), 'utf8');
       assert.ok(glosarioSlug.includes('Container'), 'Glosario detail missing Container');
       assert.ok(glosarioSlug.includes('ui-title'), 'Glosario detail missing ui-title');
     });
 
-    it('páginas institucionales usan Container y ui-title', () => {
-      const nosotros = readFileSync(resolve(ROOT, 'src/pages/nosotros.astro'), 'utf8');
-      assert.ok(nosotros.includes('Container'), 'Nosotros missing Container');
-      assert.ok(nosotros.includes('ui-title'), 'Nosotros missing ui-title');
-      assert.ok(nosotros.includes('ui-section-title'), 'Nosotros missing ui-section-title');
-      assert.ok(nosotros.includes('ui-card-title'), 'Nosotros missing ui-card-title');
+    it('páginas institucionales usan Container y las primitivas de título', () => {
+      const indice = readFileSync(resolve(ROOT, 'src/pages/nosotros/index.astro'), 'utf8');
+      assert.ok(indice.includes('Container'), 'Nosotros missing Container');
+      assert.ok(indice.includes('ui-mini-hero'), 'Nosotros sin el mini-hero que titula los índices del rediseño');
+
+      const ficha = readFileSync(resolve(ROOT, 'src/pages/nosotros/[slug].astro'), 'utf8');
+      assert.ok(ficha.includes('Container'), 'Ficha de Nosotros missing Container');
+      assert.ok(ficha.includes('ui-title'), 'Ficha de Nosotros missing ui-title');
+      assert.ok(ficha.includes('ui-card-title'), 'Ficha de Nosotros missing ui-card-title');
     });
 
     it('páginas de glosario e institucionales tienen breadcrumbs con aria-label', () => {

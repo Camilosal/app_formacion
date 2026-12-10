@@ -103,7 +103,7 @@ const vencidos = abiertos.filter((c) => c.fecha_limite && new Date(c.fecha_limit
                     {c.fecha_limite ? new Date(c.fecha_limite).toLocaleDateString('es-CO') : '—'}
                   </td>
                   <td class="px-4 py-3 text-right">
-                    <a href={`/operacion/pqr/${c.documentId}`} class="text-[var(--color-primary)] hover:underline">
+                    <a href={`/operacion/pqr/${c.documentId}`} class="text-[var(--color-brand)] hover:underline">
                       Ver →
                     </a>
                   </td>

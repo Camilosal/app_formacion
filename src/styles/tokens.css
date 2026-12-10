@@ -1,3 +1,8 @@
+/* Primitives and semantic tokens. Components must consume the semantic layer. */
+/* GENERADO por scripts/ids-tokens.mjs — no editar a mano.
+   Fuente: docs/kh-14 Interfaz UX/IC-UX-004-IDS-Tokens-v0.1.0.tokens.json (sha256 9d03b77916f62a28).
+   Reconciliación: 106 tokens de runtime activos · 0 alias IDS · grupos diferidos con causa: 1.
+   Regla: el JSON candidato manda la estructura; runtime manda el valor cuando está probado. */
 /* Brand webfonts (self-hosted, subset latin) so the redesign renders identically
    on any OS. font-display: swap avoids invisible text on slow connections. */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); }
@@ -53,6 +58,7 @@
   --color-surface-muted: var(--ids-color-soft-green);
   --color-surface-selected: var(--ids-color-soft-green);
   --color-surface-annotation: var(--ids-color-soft-warm);
+  --color-overlay: var(--ids-color-forest-pressed); /* fondo del ::backdrop de los diálogos (portado de kh14.2-i1) */
 
   /* Semantic text */
   --color-text: var(--ids-color-ink);
@@ -142,6 +148,7 @@
   /* Shadows */
   --shadow-sm: 0 1px 2px rgb(38 44 41 / 0.06);
   --shadow-md: 0 8px 24px rgb(41 76 56 / 0.08);
+  --shadow-lg: 0 24px 60px -28px rgb(38 44 41 / 0.38); /* elevación de diálogos: geometría y opacidad de kh14.2-i1, tinte de la tinta de --shadow-sm; se referenciaba sin declararse */
 
   /* Controls */
   --control-height: 2.75rem;

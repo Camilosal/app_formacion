@@ -128,13 +128,14 @@ const { active, programa, ediciones, gradebook, theme } = Astro.props;
   ) : (
     <div class="ui-card overflow-x-auto">
       <table class="w-full text-left text-xs">
+        <caption class="sr-only">Estudiantes inscritos con participación, asistencia por QR, entregas y estado de certificación</caption>
         <thead class="bg-[var(--color-surface-muted)] border-b border-[var(--color-border)] text-[var(--color-text-muted)] uppercase">
           <tr>
-            <th class="py-3 px-4">Estudiante / Matrícula</th>
-            <th class="py-3 px-4">Participación y Comprensión</th>
-            <th class="py-3 px-4">Asistencia QR</th>
-            <th class="py-3 px-4">Desempeño (Entregas y Rúbrica 4N)</th>
-            <th class="py-3 px-4">Certificación</th>
+            <th scope="col" class="py-3 px-4">Estudiante / Matrícula</th>
+            <th scope="col" class="py-3 px-4">Participación y Comprensión</th>
+            <th scope="col" class="py-3 px-4">Asistencia QR</th>
+            <th scope="col" class="py-3 px-4">Desempeño (Entregas y Rúbrica 4N)</th>
+            <th scope="col" class="py-3 px-4">Certificación</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-[var(--color-border)]">

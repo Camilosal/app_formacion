@@ -1,0 +1,80 @@
+---
+// HU-03-01 · Formulario con envío único: un clic doble no puede crear dos aportes, dos matrículas
+// ni dos intentos de checkout.
+//
+// Cómo funciona, sin secuestrar la página:
+// - El bloqueo se aplica en fase de burbuja, después de los manejadores de la página. Un manejador
+//   que no quiera el bloqueo hace event.stopPropagation().
+// - Si el navegador aún no valida (checkValidity() falso) no se bloquea nada: el mensaje nativo ya
+//   está en pantalla y el botón tiene que seguir usable.
+// - La página libera el botón con
+//   form.dispatchEvent(new Event('form-envio-fin', { bubbles: true })) al terminar su fetch, con
+//   éxito o con error. Se escucha en fase de captura a propósito: un evento dispatchado sobre el
+//   <form> llega a document aunque no burbujee, así que olvidar { bubbles: true } reactiva igual el
+//   botón en lugar de dejarlo doce segundos muerto. Si nunca llega ningún aviso (punta caída,
+//   pestaña congelada) el botón se reactiva solo tras el presupuesto de espera.
+interface Props {
+  action?: string;
+  method?: 'get' | 'post';
+  busyLabel?: string;
+  timeoutMs?: number;
+  class?: string;
+  [key: string]: any;
+}
+const { action, method = 'get', busyLabel = 'Enviando', timeoutMs = 12000, class: className = '', ...attrs } = Astro.props;
+---
+<form action={action} method={method} class={className} data-envio-unico data-busy-label={busyLabel} data-timeout={String(timeoutMs)} {...attrs}>
+  <slot />
+</form>
+
+<script>
+  const BLOQUEO = 'data-bloqueado';
+
+  function boton(form: HTMLFormElement): HTMLButtonElement | null {
+    return form.querySelector<HTMLButtonElement>('[type="submit"]');
+  }
+
+  function bloquear(form: HTMLFormElement) {
+    const btn = boton(form);
+    if (!btn || btn.getAttribute(BLOQUEO) === 'true') return;
+    btn.setAttribute(BLOQUEO, 'true');
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    if (!btn.querySelector('.ui-button__spinner')) {
+      const giro = document.createElement('span');
+      giro.className = 'ui-button__spinner';
+      giro.setAttribute('aria-hidden', 'true');
+      btn.prepend(giro);
+    }
+    const presupuesto = Number(form.dataset.timeout || 12000);
+    window.setTimeout(() => liberar(form), Math.max(2000, presupuesto));
+  }
+
+  function liberar(form: HTMLFormElement) {
+    const btn = boton(form);
+    if (!btn) return;
+    btn.removeAttribute(BLOQUEO);
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    btn.querySelector('.ui-button__spinner')?.remove();
+  }
+
+  document.addEventListener('submit', (evento) => {
+    const form = (evento.target as HTMLFormElement | null)?.closest?.('form[data-envio-unico]');
+    if (!form) return;
+    if (!form.checkValidity()) return;
+    bloquear(form);
+  });
+
+  // La página avisa cuando su petición terminó: se devuelve el control al usuario.
+  document.addEventListener('form-envio-fin', (evento) => {
+    const form = (evento.target as HTMLFormElement | null)?.closest?.('form[data-envio-unico]');
+    if (form) liberar(form);
+  }, true);
+
+  // Regreso por historial (bfcache): la página llega con el botón bloqueado de la sesión anterior.
+  window.addEventListener('pageshow', (evento) => {
+    if (!evento.persisted) return;
+    document.querySelectorAll('form[data-envio-unico]').forEach((form) => liberar(form as HTMLFormElement));
+  });
+</script>

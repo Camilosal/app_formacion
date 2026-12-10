@@ -160,14 +160,15 @@ const recursosPub = recRes.data || [];
       <h2 class="text-base font-bold text-[var(--color-text)]">Marcas en tu alcance ({marcas.length})</h2>
       <div class="ui-table-wrap border-0 rounded-none" tabindex="0" role="region" aria-label="Tabla de aliados con desplazamiento horizontal">
         <table class="ui-table text-xs">
+          <caption class="sr-only">Marcas disponibles para el operador actual, con tipo, aliado de reservas, curaduría y nivel de confianza</caption>
           <thead>
             <tr>
-              <th class="py-2 pr-3">Marca</th>
-              <th class="py-2 pr-3">Tipo</th>
-              <th class="py-2 pr-3">Aliado Reservas</th>
-              <th class="py-2 pr-3">Curaduría</th>
-              <th class="py-2 pr-3">Confianza</th>
-              {isSuperadmin && <th class="py-2 text-right">Promoción / Control</th>}
+              <th scope="col" class="py-2 pr-3">Marca</th>
+              <th scope="col" class="py-2 pr-3">Tipo</th>
+              <th scope="col" class="py-2 pr-3">Aliado Reservas</th>
+              <th scope="col" class="py-2 pr-3">Curaduría</th>
+              <th scope="col" class="py-2 pr-3">Confianza</th>
+              {isSuperadmin && <th scope="col" class="py-2 text-right">Promoción / Control</th>}
             </tr>
           </thead>
           <tbody>

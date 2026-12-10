@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { verifyCanonicalRequest } from '../../../../lib/hmac.mjs';
 import { strapiFetch } from '../../../../lib/strapi';
 import { resolveProgramaCategoria, resolveProgramaCover } from '../../../../lib/tema-marca';
+import { NOMBRE_PRODUCTO } from '../../../../lib/marca-producto.mjs';
 
 export const GET: APIRoute = async ({ request }) => {
   const json = (body: unknown, status = 200) =>
@@ -97,7 +98,7 @@ export const GET: APIRoute = async ({ request }) => {
             nivel: prog.nivel || 'todos',
             horasCertificadas: prog.horas_certificadas ?? null,
             certificable: Boolean(prog.certificable),
-            marcaNombre: prog.marca?.nombre || 'Formación Hub',
+            marcaNombre: prog.marca?.nombre || NOMBRE_PRODUCTO,
             portadaUrl: resolveProgramaCover(prog),
             categoria: {
               slug: cat.slug,
@@ -134,7 +135,7 @@ export const GET: APIRoute = async ({ request }) => {
         modalidad: p.modalidad,
         requierePago: Boolean(p.requiere_pago),
         precioCop: p.precio_cop ?? null,
-        marcaNombre: p.marca?.nombre || 'Formación Hub',
+        marcaNombre: p.marca?.nombre || NOMBRE_PRODUCTO,
         portadaUrl: resolveProgramaCover(p),
         categoria: {
           slug: cat.slug,

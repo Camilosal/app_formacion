@@ -2,6 +2,7 @@
 import { BIOCORRAL_SCHOOL_SLUG, LEGACY_BIOCORRAL_SCHOOL_SLUG, resolveBioCorralSchoolSlug, toPublicBioCorralSlug } from '../../lib/biocorral-brand';
 import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
+import Breadcrumb from '../../components/ui/Breadcrumb.astro';
 import ResourceHero from '../../components/recurso/ResourceHero.astro';
 import ResourceAccessPanel from '../../components/recurso/ResourceAccessPanel.astro';
 import ResourceMediaShowcase from '../../components/recurso/ResourceMediaShowcase.astro';
@@ -26,6 +27,7 @@ import { loadPersonalLibraryByIdentity } from '../../lib/mi-biblioteca-loader';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { strapiFetch } from '../../lib/strapi';
 import { resolveBrandTheme } from '../../lib/tema-marca';
+import { NOMBRE_PRODUCTO } from '../../lib/marca-producto.mjs';
 
 // Se evalua sobre el slug solicitado y antes de resolver el alias interno: si se resolviera
 // primero, /p/biocorral cairia en la clave legacy y reenviaria a si mismo.
@@ -198,7 +200,7 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
   }
   description={recurso?.resumen || ''}
   theme={theme}
-  brandName={recurso?.marca?.nombre || 'Formación Hub'}
+  brandName={recurso?.marca?.nombre || NOMBRE_PRODUCTO}
   activeNav="explorar"
 >
   {loadError ? (
@@ -261,21 +263,32 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
       reservasPublicUrl={reservasPublicUrl}
     />
     <Container class="py-8 sm:py-10">
+      <Breadcrumb class="mb-6" items={[
+        { label: 'Inicio', href: '/' },
+        { label: 'Explorar', href: '/explorar' },
+        { label: recurso.titulo },
+      ]} />
       <div class="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
-          {/* Las tres vistas de la ficha se gobiernan con el mismo primitivo de píldora que las secciones
-              numeradas: el estado activo vive solo en aria-selected, así el script no arrastra dos listas
-              de clases que puedan desincronizarse del marcado. */}
+          {/* Las tres vistas de la ficha se gobiernan con la píldora de la hoja de componentes: el
+              estado activo vive solo en aria-selected, así el script no arrastra dos listas de clases
+              que puedan desincronizarse del marcado. El contrato de teclado (tab stop único, flechas,
+              Home/End, panel buscado por aria-controls) lo sostiene el script del pie de esta página,
+              sobre los ganchos data-ficha-tab que las pruebas E2E y los enlaces ?vista= leen. */}
           <nav
             aria-label="Secciones de la ficha"
             role="tablist"
+            data-tabs="ficha"
             class="flex flex-wrap items-center gap-1.5"
           >
             <button
               type="button"
               role="tab"
+              id="ficha-tab-resumen"
               data-ficha-tab="resumen"
+              aria-controls="ficha-panel-resumen"
               aria-selected={activeVista === 'resumen' ? 'true' : 'false'}
+              tabindex={activeVista === 'resumen' ? 0 : -1}
               class="ui-ficha-tab"
             >
               <span>Resumen y contenido</span>
@@ -283,8 +296,11 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
             <button
               type="button"
               role="tab"
+              id="ficha-tab-casos"
               data-ficha-tab="casos"
+              aria-controls="ficha-panel-casos"
               aria-selected={activeVista === 'casos' ? 'true' : 'false'}
+              tabindex={activeVista === 'casos' ? 0 : -1}
               class="ui-ficha-tab"
             >
               <span>Proyectos y casos</span>
@@ -293,8 +309,11 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
             <button
               type="button"
               role="tab"
+              id="ficha-tab-clinica"
               data-ficha-tab="clinica"
+              aria-controls="ficha-panel-clinica"
               aria-selected={activeVista === 'clinica' ? 'true' : 'false'}
+              tabindex={activeVista === 'clinica' ? 0 : -1}
               class="ui-ficha-tab"
             >
               <span>Clínica y dudas</span>
@@ -303,8 +322,10 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
           </nav>
 
           <div
+            id="ficha-panel-resumen"
             data-ficha-panel="resumen"
             role="tabpanel"
+            aria-labelledby="ficha-tab-resumen"
             class={activeVista === 'resumen' ? 'space-y-6' : 'hidden space-y-6'}
           >
             <ResourceMediaShowcase recurso={recurso} />
@@ -343,32 +364,65 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
     <ResourcePreviewDialog recurso={recurso} mostrarInscripcion={Boolean(recurso.adquirible && !tieneAcceso(activeGrantEntry, matricula))} />
     <script is:inline>
       (function () {
-        const tabs = Array.from(document.querySelectorAll('[data-ficha-tab]'));
-        const panels = Array.from(document.querySelectorAll('[data-ficha-panel]'));
-        if (!tabs.length || !panels.length) return;
+        // Mismo contrato APG que la primitiva Tabs (un tab stop por grupo, flechas, Home/End, panel
+        // buscado por aria-controls, enlace profundo), escrito sobre los ganchos propios de la ficha:
+        // la página fija la píldora y sus data-ficha-tab en el fuente, así que delega aquí y no en
+        // <Tabs>. Si el panel no existe, la píldora NO se activa: marcar una vista sin contenido deja
+        // una pantalla vacía con título elegido, peor que no reaccionar.
+        function pestanas(lista) {
+          return Array.from(lista.querySelectorAll('[role="tab"]'));
+        }
 
-        function setVista(target) {
-          tabs.forEach((btn) => {
-            const active = btn.getAttribute('data-ficha-tab') === target;
-            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        function panelDe(tab) {
+          const id = tab.getAttribute('aria-controls') || '';
+          return id ? document.getElementById(id) : null;
+        }
+
+        function activar(tab) {
+          const lista = tab.closest('[data-tabs="ficha"]');
+          if (!lista || panelDe(tab) === null) return;
+
+          pestanas(lista).forEach((btn) => {
+            const activo = btn === tab;
+            btn.setAttribute('aria-selected', activo ? 'true' : 'false');
+            // Un solo tab stop por grupo: Tab entra a la píldora activa y las flechas recorren el resto.
+            btn.setAttribute('tabindex', activo ? '0' : '-1');
+            const panel = panelDe(btn);
+            if (panel) panel.classList.toggle('hidden', !activo);
           });
-          panels.forEach((panel) => {
-            const active = panel.getAttribute('data-ficha-panel') === target;
-            panel.classList.toggle('hidden', !active);
-          });
+
+          const clave = tab.getAttribute('data-ficha-tab') || 'resumen';
           try {
             const url = new URL(window.location.href);
-            if (target === 'resumen') url.searchParams.delete('vista');
-            else url.searchParams.set('vista', target);
+            if (clave === 'resumen') url.searchParams.delete('vista');
+            else url.searchParams.set('vista', clave);
             window.history.replaceState({}, '', url.pathname + url.search + url.hash);
           } catch {}
         }
 
-        tabs.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const target = btn.getAttribute('data-ficha-tab') || 'resumen';
-            setVista(target);
-          });
+        document.addEventListener('click', (evento) => {
+          const tab = evento.target.closest('[data-ficha-tab][role="tab"]');
+          if (tab) activar(tab);
+        });
+
+        document.addEventListener('keydown', (evento) => {
+          const tab = evento.target.closest('[role="tab"]');
+          const lista = tab && tab.closest('[data-tabs="ficha"]');
+          if (!tab || !lista) return;
+          const grupo = pestanas(lista);
+          const posicion = grupo.indexOf(tab);
+          let destino = -1;
+          if (evento.key === 'ArrowRight' || evento.key === 'ArrowDown') destino = (posicion + 1) % grupo.length;
+          else if (evento.key === 'ArrowLeft' || evento.key === 'ArrowUp') destino = (posicion - 1 + grupo.length) % grupo.length;
+          else if (evento.key === 'Home') destino = 0;
+          else if (evento.key === 'End') destino = grupo.length - 1;
+          else return;
+          evento.preventDefault();
+          const siguiente = grupo[destino];
+          if (siguiente) {
+            siguiente.focus();
+            activar(siguiente);
+          }
         });
       })();
     </script>

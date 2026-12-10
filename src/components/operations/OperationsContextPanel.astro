@@ -1,4 +1,5 @@
 ---
+import { NOMBRE_PRODUCTO } from '../../lib/marca-producto.mjs';
 import { helpAttrs } from '../../lib/operacion-help.mjs';
 
 // Panel links unique to each rail item
@@ -175,7 +176,7 @@ const panelLinks = initialRailId === 'inicio' ? buildInicioLinks() : getPanelLin
         {isSpecialistOnly ? 'Espacio de especialista' : 'Studio de creación'}
       </p>
       <p class="op-context-panel__name">
-        {activeCursoSlug ? `Curso · ${activeCursoSlug}` : (isSpecialistOnly ? 'Mis acompañamientos' : 'Formación Hub')}
+        {activeCursoSlug ? `Curso · ${activeCursoSlug}` : (isSpecialistOnly ? 'Mis acompañamientos' : NOMBRE_PRODUCTO)}
       </p>
       {operatorName && <p class="op-context-panel__user">{operatorName}</p>}
     </div>

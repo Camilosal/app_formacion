@@ -3,6 +3,7 @@ import PortalLayout from '../../components/PortalLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
 import { buildReservasPortalUrls } from '../../lib/reservas-sync';
+import { NOMBRE_PRODUCTO, tituloDePagina } from '../../lib/marca-producto.mjs';
 
 const rawVolver = (Astro.url.searchParams.get('volver') || '').trim();
 const safeFormacionVolver = rawVolver.startsWith('/') && !rawVolver.startsWith('//') ? rawVolver : '/mi-aprendizaje';
@@ -32,7 +33,7 @@ const errorNotice = errorCode
   : null;
 ---
 
-<PortalLayout title="Portal de Usuario · Formación Hub" activeNav="mi-aprendizaje">
+<PortalLayout title={tituloDePagina("Portal de Usuario")} activeNav="mi-aprendizaje">
   <Container as="section" class="py-10 space-y-5">
     {errorNotice && (
       <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-warning-soft)] px-4 py-3 text-xs sm:text-sm text-[var(--color-warning)] flex flex-wrap items-center justify-between gap-3">
@@ -56,7 +57,7 @@ const errorNotice = errorCode
         </p>
 
         <div class="flex flex-wrap gap-1.5 pt-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
-          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Formación Hub</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">{NOMBRE_PRODUCTO}</span>
           <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Reservas</span>
           <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Tierras</span>
           <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-surface-muted)] border border-[var(--color-border)]">Hospeda</span>

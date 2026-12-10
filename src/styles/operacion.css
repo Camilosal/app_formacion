@@ -470,7 +470,6 @@
 }
 
 .studio-add-lesson-inline input:focus {
-  outline: none;
   border-color: var(--color-brand);
   box-shadow: 0 0 0 2px var(--color-brand-soft);
 }

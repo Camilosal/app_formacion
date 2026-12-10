@@ -8,6 +8,8 @@
  * No es una declaración de conformidad; es el inventario que la conformidad debe validar.
  */
 
+import { NOMBRE_PRODUCTO } from './marca-producto.mjs';
+
 export type BaseLegal = 'consentimiento' | 'contrato' | 'obligacion_legal' | 'interes_legitimo';
 export type CategoriaDato = 'identificacion' | 'contacto' | 'pago' | 'pedagogico' | 'tecnico' | 'ubicacion' | 'salud' | 'menores';
 
@@ -33,7 +35,7 @@ export const TRATAMIENTOS: TratamientoDefinicion[] = [
     finalidad: 'Crear y mantener la cuenta del usuario en la plataforma',
     baseLegal: 'contrato',
     categoriasDato: ['identificacion', 'contacto'],
-    proveedores: [{ nombre: 'Formación Hub (propio)', pais: 'CO', funcion: 'almacenamiento principal' }],
+    proveedores: [{ nombre: `${NOMBRE_PRODUCTO} (propio)`, pais: 'CO', funcion: 'almacenamiento principal' }],
     retentionPeriod: 'Durante la vigencia de la cuenta + 5 años',
     incluyeMenores: false,
     incluyeDatosSensibles: false,
@@ -49,7 +51,7 @@ export const TRATAMIENTOS: TratamientoDefinicion[] = [
     categoriasDato: ['identificacion', 'contacto', 'pago'],
     proveedores: [
       { nombre: 'Wompi', pais: 'CO', funcion: 'pasarela de pagos' },
-      { nombre: 'Formación Hub (propio)', pais: 'CO', funcion: 'registro de transacciones' },
+      { nombre: `${NOMBRE_PRODUCTO} (propio)`, pais: 'CO', funcion: 'registro de transacciones' },
     ],
     retentionPeriod: '10 años (obligación fiscal)',
     incluyeMenores: false,
@@ -64,7 +66,7 @@ export const TRATAMIENTOS: TratamientoDefinicion[] = [
     finalidad: 'Seguimiento pedagógico, lecciones completadas, evidencias y certificaciones',
     baseLegal: 'contrato',
     categoriasDato: ['pedagogico', 'contacto'],
-    proveedores: [{ nombre: 'Formación Hub (propio)', pais: 'CO', funcion: 'almacenamiento pedagógico' }],
+    proveedores: [{ nombre: `${NOMBRE_PRODUCTO} (propio)`, pais: 'CO', funcion: 'almacenamiento pedagógico' }],
     retentionPeriod: 'Durante la vigencia del acceso + 3 años',
     incluyeMenores: false,
     incluyeDatosSensibles: false,
@@ -78,7 +80,7 @@ export const TRATAMIENTOS: TratamientoDefinicion[] = [
     finalidad: 'Publicación de evidencias con consentimiento explícito del titular',
     baseLegal: 'consentimiento',
     categoriasDato: ['pedagogico', 'identificacion'],
-    proveedores: [{ nombre: 'Formación Hub (propio)', pais: 'CO', funcion: 'publicación web' }],
+    proveedores: [{ nombre: `${NOMBRE_PRODUCTO} (propio)`, pais: 'CO', funcion: 'publicación web' }],
     retentionPeriod: 'Hasta revocación del consentimiento',
     incluyeMenores: false,
     incluyeDatosSensibles: false,
@@ -92,7 +94,7 @@ export const TRATAMIENTOS: TratamientoDefinicion[] = [
     finalidad: 'Envío de novedades, ofertas y contenido relevante',
     baseLegal: 'consentimiento',
     categoriasDato: ['contacto'],
-    proveedores: [{ nombre: 'Formación Hub (propio)', pais: 'CO', funcion: 'envío de correos' }],
+    proveedores: [{ nombre: `${NOMBRE_PRODUCTO} (propio)`, pais: 'CO', funcion: 'envío de correos' }],
     retentionPeriod: 'Hasta revocación del consentimiento',
     incluyeMenores: false,
     incluyeDatosSensibles: false,
@@ -107,7 +109,7 @@ export const TRATAMIENTOS: TratamientoDefinicion[] = [
     baseLegal: 'interes_legitimo',
     categoriasDato: ['tecnico'],
     proveedores: [
-      { nombre: 'Formación Hub (propio)', pais: 'CO', funcion: 'logs y métricas' },
+      { nombre: `${NOMBRE_PRODUCTO} (propio)`, pais: 'CO', funcion: 'logs y métricas' },
       { nombre: 'Oracle Cloud', pais: 'BR', funcion: 'infraestructura de servidor' },
     ],
     retentionPeriod: 'Logs: 90 días. Métricas agregadas: indefinido (anonimizado)',

@@ -13,6 +13,7 @@ import {
 } from '../../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
 import { CATEGORIA_BY_SLUG } from '../../../lib/tema-marca';
+import { nombreDeMarca } from '../../../lib/marca-producto.mjs';
 
 const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
 if (!session) {
@@ -124,7 +125,7 @@ for (const rec of recursosRaw) {
     tipoLabel: HUMAN_RESOURCE_TYPE_LABELS[tipoKey] || tipoKey || 'Recurso',
     estadoKey,
     estadoLabel: HUMAN_EDITORIAL_STATE_LABELS[estadoKey] || estadoKey,
-    marcaNombre: rec.marca?.nombre || rec.marca?.slug || 'Formación Hub',
+    marcaNombre: nombreDeMarca(rec.marca),
     categoriaNombre: categoria?.nombreCorto || 'Sin categoría',
     precioTexto,
     // Studio único: toda fila de recurso abre `/operacion/recursos/<slug>`.
@@ -148,7 +149,7 @@ for (const prog of programasRaw) {
     tipoLabel: 'Curso / programa',
     estadoKey,
     estadoLabel: isPublished ? 'Publicado' : 'Borrador',
-    marcaNombre: prog.marca?.nombre || prog.marca?.slug || 'Formación Hub',
+    marcaNombre: nombreDeMarca(prog.marca),
     categoriaNombre: categoria?.nombreCorto || 'Sin categoría',
     precioTexto: prog.precio_cop && Number(prog.precio_cop) > 0 ? `$${Number(prog.precio_cop).toLocaleString('es-CO')} COP` : 'Según curso',
     editHref: `/operacion/cursos/${encodeURIComponent(prog.slug)}`,

@@ -79,6 +79,7 @@ import {
   translateReadinessToChecklist,
 } from '../../../lib/studio-ux-core.mjs';
 import { strapiFetch } from '../../../lib/strapi';
+import { NOMBRE_PRODUCTO } from '../../../lib/marca-producto.mjs';
 
 const session = await getAdminSession(getAdminSessionToken(Astro.request.headers.get('cookie')));
 if (!session) {
@@ -428,7 +429,7 @@ const TAB_ORDER = TABS_DISPONIBLES;
   title={`${rec.titulo} · Editor del Studio`}
   activeNav="operacion"
   theme={temaPrograma}
-  brandName={programa?.marca?.nombre || rec.marca?.nombre || 'Formación Hub'}
+  brandName={programa?.marca?.nombre || rec.marca?.nombre || NOMBRE_PRODUCTO}
   courseTree={courseTree}
   cursoSlug={programa?.slug || rec.slug}
 >
