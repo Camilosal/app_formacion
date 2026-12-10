@@ -98,6 +98,31 @@ test('el CSS del hero asegura fondo sólido, gradiente direccional y respeto de 
   );
 });
 
+// La aserción de arriba comprobaba media parte del contrato: que el video se va. Nunca comprobó que
+// algo se quede en su lugar, y por eso el hueco sobrevivió: ocultar el único elemento de medio deja
+// el hero pintando solo --color-image-backdrop con el título flotando sobre negro. El FAB de Gina se
+// resolvió con un <img> hermano (medido en Chrome), así que el hero usa el mismo mecanismo.
+test('el hero con video conserva medio visual bajo movimiento reducido', () => {
+  const hero = read(heroPath);
+  assert.match(
+    hero,
+    /<img class="ui-hero__media ui-hero__poster" src=\{poster\}/,
+    'el respaldo es una imagen real en el DOM, no el atributo poster del <video>',
+  );
+  // Mismo archivo y misma URL literal que ya pide el atributo poster: el respaldo no introduce un recurso
+  // nuevo en la página, que es la razón de ser un <img src={poster}> y no una imagen aparte.
+  assert.match(hero, /<video[^>]*\bposter=\{poster\}/, 'el video declara su póster en la misma prop');
+  assert.match(hero, /<img class="ui-hero__media ui-hero__poster"[^>]*alt=""[^>]*aria-hidden="true"/, 'y sigue siendo decorativo: el nombre lo da el título');
+
+  // Las dos capas se intercambian: sin el reposo oculto, el img asomaría detrás del video.
+  assert.match(components, /\.ui-hero__poster \{[^}]*display: none/, 'en motion normal el respaldo está guardado');
+  assert.match(
+    components,
+    /@media \(prefers-reduced-motion: reduce\) \{[^}]*\.ui-hero__video \{ display: none; \}[^}]*\.ui-hero__poster \{ display: block; \}/,
+    'con movimiento reducido entra el respaldo en el lugar del video',
+  );
+});
+
 // El mini-hero estiliza su título por selector de elemento (`.ui-mini-hero h1`), mientras que
 // `.ui-lead` y `.ui-eyebrow` en la misma superficie ya se enganchan por clase. El acoplamiento a la
 // etiqueta es lo que deja el contrato indecidible: una página que titule sin primitiva (como quedó

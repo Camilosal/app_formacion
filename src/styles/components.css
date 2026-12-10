@@ -30,7 +30,11 @@
 .ui-hero__content .ui-button-ghost:hover { background: rgb(255 255 255 / 0.16); }
 .ui-hero__content .ui-badge { background: rgb(255 255 255 / 0.16); color: var(--color-on-image); }
 .ui-hero__content .ui-badge[data-tone] { background: rgb(255 255 255 / 0.16); color: var(--color-on-image); }
-@media (prefers-reduced-motion: reduce) { .ui-hero__video { display: none; } }
+/* Respaldo de medio cuando el hero lleva video: guardado en motion normal para que no asome detrás del
+   <video>, y es lo único que queda cuando el movimiento se reduce. Antes de este par, la media query de
+   abajo ocultaba el único elemento de medio y el hero se pintaba vacío sobre --color-image-backdrop. */
+.ui-hero__poster { display: none; }
+@media (prefers-reduced-motion: reduce) { .ui-hero__video { display: none; } .ui-hero__poster { display: block; } }
 .ui-button, .ui-button-secondary, .ui-button-ghost { display: inline-flex; min-height: var(--control-height); align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-md); padding: 0.625rem 1.125rem; font-size: var(--text-sm); font-weight: 600; line-height: 1.2; text-decoration: none; transition: background var(--motion-fast); }
 .ui-button { background: var(--color-brand); color: var(--color-on-brand); border: 1px solid transparent; }
 .ui-button:hover { background: var(--color-brand-hover); }
