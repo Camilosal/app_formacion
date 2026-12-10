@@ -4,6 +4,8 @@ dist
 .git
 strapi
 .env
+# Originales sin procesar: ya convertidos a WebP en public/mundos/. No se sirven.
+public/Mundos-de-conocimiento/
 # Worktrees y scratch locales: no forman parte de la imagen.
 .kh*-wt/
 .tmp-kh*/

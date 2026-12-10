@@ -106,18 +106,6 @@ body[data-focus-mode="1"] [data-aula-focus-hide] { display: none; }
 .ui-notice[data-tone="success"] { background: var(--ids-color-soft-green); border-color: var(--ids-color-success); }
 .ui-notice[data-tone="danger"] { background: var(--ids-color-soft-red); border-color: var(--ids-color-danger); }
 
-/* World grid — 6 knowledge worlds */
-.ui-world-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
-.ui-world-tile { display: grid; grid-template-columns: minmax(80px, 30%) minmax(0, 1fr); gap: 0.75rem; text-align: left; justify-content: start; align-items: center; padding: 0; background: var(--color-surface-raised); border: 1px solid #d5dbcf; border-radius: var(--radius-md); overflow: hidden; min-height: 112px; font-weight: 400; text-decoration: none; color: inherit; transition: border-color var(--motion-fast); max-width: 100%; }
-.ui-world-tile:hover { border-color: var(--ids-color-forest); }
-.ui-world-tile > span { padding: 0.75rem 0.875rem 0.75rem 0; }
-.ui-world-tile strong { display: block; color: var(--ids-color-forest); font-size: 0.9375rem; line-height: 1.25; }
-.ui-world-tile small { display: block; font-size: 0.8125rem; line-height: 1.4; color: var(--ids-color-muted); margin-top: 0.25rem; }
-.ui-world-art { position: relative; height: 100%; min-height: 112px; max-width: 128px; overflow: hidden; background: var(--ids-color-soft-green); }
-.ui-world-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-@media (max-width: 1100px) { .ui-world-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .ui-world-grid { grid-template-columns: 1fr; } .ui-world-tile { grid-template-columns: minmax(70px, 28%) minmax(0, 1fr); } }
-
 /* Journey grid — 6 moments */
 .ui-journey-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
 .ui-journey-item { display: flex; flex-direction: column; align-items: stretch; text-align: left; padding: 0; gap: 0; overflow: hidden; background: var(--color-surface-raised); border: 1px solid #b9c5b4; border-radius: var(--radius-sm); text-decoration: none; color: inherit; transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
