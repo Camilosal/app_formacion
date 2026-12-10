@@ -44,7 +44,7 @@ correcciones metodológicas viven en spec/plan (no se reproducen aquí).
 
 ## Riesgos residuales aceptados (con justificación en spec/plan)
 
-- **Cookies sin flag `Secure`** (`COOKIES_SECURE=false`): Joplin 3.7.6 no confía en `X-Forwarded-Proto`. Único tramo en claro = loopback del host. Mitigación recomendada: activar **Always Use HTTPS** en la zona Cloudflare de `camilosaldarriaga.com`.
+- **Cookies sin flag `Secure`** (`COOKIES_SECURE=false`): Joplin 3.7.6 no confía en `X-Forwarded-Proto`. Único tramo en claro = loopback del host. Mitigación **activa y verificada**: "Always Use HTTPS" en la zona Cloudflare — `http://notas.camilosaldarriaga.com/login` responde `301 → https://` desde el borde (comprobado 2026-12-10).
 - **Rate-limiting por IP degenerado**: `cloudflared` no reenvía `X-Real-IP`; el servidor ve siempre `172.18.0.1`. Aceptable para un usuario; reabrir si hay varios.
 - **Sincronización con la cuenta admin** (`camilosal@me.com`): funciona, pero rota/revocar implica tocar la cuenta de gestión. Opcional: crear usuario de sync dedicado desde Admin.
 
