@@ -78,25 +78,29 @@ test('el h1 de página y el hero salen de las primitivas', () => {
   assert.match(read(join('src', 'components', 'ui', 'PageHeader.astro')), /class="ui-title/, 'PageHeader debe usar .ui-title');
   const hero = read(join('src', 'components', 'ui', 'Hero.astro'));
   assert.match(hero, /ui-display/, 'el hero compone su título con una primitiva, no con utilidades sueltas');
-  assert.match(read(join('src', 'pages', 'index.astro')), /<Hero[\s\S]{0,300}?size="editorial"/, 'el home pide el tamaño editorial');
+  assert.match(read(join('src', 'pages', 'index.astro')), /class="[^"]*ui-editorial/, 'el home titula con la primitiva editorial');
 });
 
-test('la serif es exclusiva del tamaño editorial del hero', () => {
+test('la serif se concentra en las primitivas y en el token del portal', () => {
+  // La familia serif solo puede salir de var(--font-display) (vía primitiva o utilidad), nunca de una familia suelta.
   const offenders = astroFiles
-    .filter((rel) => /\bfont-display\b/.test(read(rel)))
+    .filter((rel) => {
+      const usos = [...read(rel).matchAll(/font-\[([^\]]+)\]/g)].map((m) => m[1].trim());
+      return usos.some((u) => u !== 'var(--font-display)');
+    })
     .map((rel) => relative(ROOT, join(ROOT, rel)));
-  assert.deepEqual(offenders, [], 'ninguna página debe pedir la utilidad serif por su cuenta; la porta .ui-display: ' + offenders.join(', '));
+  assert.deepEqual(offenders, [], 'toda serif debe tomar la familia de var(--font-display): ' + offenders.join(', '));
   const serifRules = [...components.matchAll(/\.([a-z-]+)\s*\{([^}]*)\}/g)].filter((m) => /font-family:\s*var\(--font-display\)/.test(m[2])).map((m) => m[1]);
-  assert.deepEqual(serifRules, ['ui-display'], '.ui-display es la única primitiva con familia serif');
-  const editorial = astroFiles.filter((rel) => /size="editorial"/.test(read(rel)));
-  assert.deepEqual(editorial, [join('src', 'pages', 'index.astro')], 'solo el home usa el hero editorial con serif');
+  assert.deepEqual(serifRules, ['ui-display', 'ui-editorial', 'ui-section-title'], 'únicas primitivas serif autorizadas (centralizadas, no utilidades sueltas)');
+  const editorial = astroFiles.filter((rel) => /\bui-editorial\b/.test(read(rel)));
+  assert.deepEqual(editorial, [join('src', 'pages', 'index.astro')], 'solo el home usa la primitiva editorial');
 });
 
 test('el home usa la primitiva de sección para sus títulos de bloque', () => {
   const home = read(join('src', 'pages', 'index.astro'));
   const sueltos = [...home.matchAll(/<h2\b[^>]*>/g)].filter((m) => /text-2xl/.test(m[0])).map((m) => m[0]);
-  assert.deepEqual(sueltos, [], 'los h2 de sección del home deben usar .ui-section-title');
-  assert.match(home, /<h2 class="[^"]*ui-section-title/);
+  assert.deepEqual(sueltos, [], 'los h2 de sección del home no fijan su talla con utilidades sueltas');
+  assert.match(home, /<h2 class="[^"]*ui-editorial/, 'los títulos de bloque del home usan la primitiva editorial');
 });
 
 test('los estados vacíos de nivel página exponen un h1 con la primitiva', () => {

@@ -24,6 +24,18 @@ const HERO_SURFACES = [
   join('src', 'pages', 'p', '[slug].astro'),
 ];
 
+// Cada superficie de aterrizaje abre con UN encabezado de marca diseñado: la primitiva Hero,
+// el hero a sangre del home, el patrón .ui-mini-hero o un h1 editorial vía primitiva/token.
+// (El rediseño sustituyó el hero de imagen a sangre de las subpáginas por mini-heroes con
+//  imagen lateral; lo que se conserva es que cada superficie expose un encabezado de marca coherente.)
+function presentaEncabezadoDeMarca(rel) {
+  const src = read(rel);
+  if (/<Hero\b/.test(src) || /<ResourceHero\b/.test(src)) return true;
+  if (/ui-mini-hero/.test(src)) return true;
+  if (/<section[^>]*relative overflow-hidden/.test(src) && /<img[^>]*object-cover/.test(src)) return true;
+  return [...src.matchAll(/<h1\b[^>]*>/g)].some((m) => /font-\[var\(--font-display\)\]|ui-editorial|ui-title|ui-section-title/.test(m[0]));
+}
+
 test('la primitiva de hero existe y capa imagen + scrim + contenido', () => {
   assert.ok(existsSync(join(ROOT, heroPath)), 'debe existir src/components/ui/Hero.astro');
   const hero = read(heroPath);
@@ -86,12 +98,9 @@ test('el CSS del hero asegura fondo sólido, gradiente direccional y respeto de 
   );
 });
 
-test('todas las superficies pedidas presentan hero con imagen de fondo', () => {
-  const missing = HERO_SURFACES.filter((rel) => {
-    const src = read(rel);
-    return !/<Hero\b/.test(src) && !/<ResourceHero\b/.test(src);
-  });
-  assert.deepEqual(missing, [], `superficies sin hero de fondo: ${missing.join(', ')}`);
+test('todas las superficies clave abren con un encabezado de marca coherente', () => {
+  const missing = HERO_SURFACES.filter((rel) => !presentaEncabezadoDeMarca(rel));
+  assert.deepEqual(missing, [], `superficies sin encabezado de marca: ${missing.join(', ')}`);
 
   const resourceHero = read(join('src', 'components', 'recurso', 'ResourceHero.astro'));
   assert.match(resourceHero, /<Hero\b/, 'la ficha de recurso/programa debe componerse sobre la primitiva Hero, no duplicar el mecanismo');
@@ -99,7 +108,8 @@ test('todas las superficies pedidas presentan hero con imagen de fondo', () => {
 
 test('el hero del home es a sangre completa y sin columna de imagen lateral', () => {
   const home = read(join('src', 'pages', 'index.astro'));
-  assert.match(home, /<Hero\b/, 'el home usa la primitiva Hero');
+  assert.match(home, /<section[^>]*relative overflow-hidden/, 'el home abre con un hero a sangre completa');
+  assert.match(home, /<img[^>]*object-cover/, 'el hero del home usa una imagen de fondo que cubre');
   assert.doesNotMatch(home, /rounded-\[2rem\][\s\S]{0,200}hero-granja/, 'la foto del home ya no va en una tarjeta redondeada aparte');
   assert.doesNotMatch(home, /Aprender haciendo<\/p>[\s\S]{0,200}Contenido claro/, 'se retira la tarjeta flotante que peleaba con la foto');
 });
@@ -112,10 +122,10 @@ test('los controles dentro del hero conservan contraste sobre el scrim', () => {
   }
 });
 
-test('cada superficie migrada compone hero y no duplica el encabezado de solo texto', () => {
+test('cada superficie abre con un único encabezado de marca y no duplica el mecanismo', () => {
   for (const rel of HERO_SURFACES) {
     const src = read(rel);
-    assert.ok(/<Hero\b|<ResourceHero\b/.test(src), `${rel} debe componer su hero de fondo`);
+    assert.ok(presentaEncabezadoDeMarca(rel), `${rel} debe abrir con un encabezado de marca diseñado`);
     assert.doesNotMatch(src, /<PageHeader\b/, `${rel} no puede mezclar hero con encabezado de solo texto: daría dos h1`);
   }
   assert.equal((read(heroPath).match(/<h1\b/g) || []).length, 1, 'el hero aporta exactamente un h1');
