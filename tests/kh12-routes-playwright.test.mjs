@@ -538,14 +538,22 @@ describe(
         page.click('#btn-iniciar-ruta'),
       ]);
 
-      // 4. Actualizar estado autodeclarado del bien físico de tienda (2a) y validar persistencia tras recarga
-      const selectLoc = page.locator('select[data-ext-node-select="n-meli-caja"]');
+      // 4. Actualizar estado autodeclarado del bien físico de tienda (2a) y validar persistencia tras recarga.
+      // El estado vive dentro de la ficha modal del nodo (mismo modelo de tarjeta que /explorar).
+      await page.click('[data-recurso="n-meli-caja"]');
+      const selectLoc = page.locator('#modal-recurso-n-meli-caja select[data-ext-node-select="n-meli-caja"]');
       assert.equal(await selectLoc.count(), 1);
       await Promise.all([
         page.waitForNavigation({ waitUntil: 'networkidle', timeout: 15000 }),
         selectLoc.selectOption('adquirido'),
       ]);
-      assert.equal(await page.locator('select[data-ext-node-select="n-meli-caja"]').inputValue(), 'adquirido');
+      await page.click('[data-recurso="n-meli-caja"]');
+      assert.equal(
+        await page.locator('#modal-recurso-n-meli-caja select[data-ext-node-select="n-meli-caja"]').inputValue(),
+        'adquirido',
+      );
+      // Un <dialog> abierto deja el resto de la página inerte: hay que cerrarlo antes de seguir.
+      await page.click('#modal-recurso-n-meli-caja .modal-close');
 
       // 5. Ejecutar checkout incremental del paquete desde #form-checkout-ruta y verificar snapshot descontado hacia Reservas
       await Promise.all([

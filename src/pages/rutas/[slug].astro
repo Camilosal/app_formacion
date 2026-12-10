@@ -4,19 +4,24 @@ import Alert from '../../components/ui/Alert.astro';
 import Breadcrumb from '../../components/ui/Breadcrumb.astro';
 import Container from '../../components/ui/Container.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
+import Hero from '../../components/ui/Hero.astro';
+import ResourceProductDialog from '../../components/recurso/ResourceProductDialog.astro';
+import ResourceTileCard from '../../components/recurso/ResourceTileCard.astro';
 import {
   evaluateRouteLaunchReadiness,
   EXTERNAL_SERVICE_NODE_STATES,
   EXTERNAL_STORE_NODE_STATES,
   hydrateRoutePersonalStatus,
-  ROUTE_NODE_TYPE_LABELS,
 } from '../../lib/kh12-routes-core.mjs';
+import { NIVELES_LABELS } from '../../lib/cursos-studio-core.mjs';
+import { projectPublicResource } from '../../lib/kh-catalog-core.mjs';
 import { loadKnowledgeResourceBundle } from '../../lib/kh-resource-loader';
 import { quoteRouteAcquisition } from '../../lib/kh12-commerce-core.mjs';
 import { loadRouteDetailBySlug } from '../../lib/kh12-routes-loader';
 import { loadUserRouteHydrationSources } from '../../lib/kh12-personal-routes';
 import { getPortalSession, getPortalSessionToken } from '../../lib/portal-auth';
-import { CATEGORIA_BY_SLUG } from '../../lib/tema-marca';
+import { CATEGORIA_BY_SLUG, resolveProgramaCover } from '../../lib/tema-marca';
+import { derivarFichaNodoRuta } from '../../lib/ruta-nodo-ficha.mjs';
 
 const slug = String(Astro.params.slug || '').trim();
 const session = await getPortalSession(getPortalSessionToken(Astro.request.headers.get('cookie')));
@@ -92,6 +97,9 @@ const distinctDudaResources = Array.from(
 );
 
 let routeQuote: Record<string, any> | null = null;
+// Los recursos internos se cargan una sola vez: el mismo haz alimenta la cotización del paquete y la
+// ficha de cada nodo. projectPublicResource es el único normalizador del catálogo público.
+const bundlesMap = new Map<string, any>();
 if (ruta) {
   const internalSlugs = new Set<string>();
   for (const et of detail.etapas) {
@@ -101,7 +109,6 @@ if (ruta) {
       }
     }
   }
-  const bundlesMap = new Map<string, any>();
   if (internalSlugs.size > 0) {
     await Promise.all(
       Array.from(internalSlugs).map(async (rSlug) => {
@@ -126,8 +133,63 @@ const copFmt = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
 });
 const fmtCop = (v: number) => copFmt.format(Number(v || 0));
+
+// Cada nodo usa la ficha del recurso de origen tal como la pinta /explorar; los nodos que no remiten a
+// un recurso publicado salen de lo que el nodo realmente trae (ver src/lib/ruta-nodo-ficha.mjs). La
+// clave del modal es el código del nodo, así el azulejo y su diálogo se emparejan sin depender del orden.
+const itemPorSlug = new Map<string, Record<string, any>>(
+  Array.from(bundlesMap.entries()).map(([rSlug, bundle]) => [rSlug, projectPublicResource({ ...bundle, relaciones: [] })]),
+);
+const etapasConFichas = (etapasConPasos as Array<Record<string, any>>).map((etapa) => ({
+  ...etapa,
+  fichas: ((etapa.nodos || []) as Array<Record<string, any>>).map((nodo, i) => {
+    const rSlug = String(nodo?.recurso?.slug || '').trim();
+    const esRecurso = nodo?.tipo_nodo === 'recurso_interno' || nodo?.tipo_nodo === 'acompanamiento';
+    const ficha = derivarFichaNodoRuta({
+      nodo,
+      etapa,
+      totalNodos,
+      item: esRecurso && rSlug ? itemPorSlug.get(rSlug) || null : null,
+      categoriaLabel: categoria?.nombreCorto || '',
+      fmtPrecio: fmtCop,
+    });
+    return { clave: ficha.clave || `${etapa.codigo || 'etapa'}-${i + 1}`, nodo, ficha };
+  }),
+}));
+
+// Hero de la ficha: título, subtítulo, tags e imagen. La portada sigue la regla única del catálogo
+// (portada editorial → sello/título → mundo), así que la ruta no estrena una foto inventada.
+const heroImagen = ruta ? resolveProgramaCover(ruta) : '';
+const nivelLabel = NIVELES_LABELS[String(ruta?.nivel || '')] || '';
+const normalizarEtiquetas = (valor: any): string[] => {
+  const lista = Array.isArray(valor) ? valor : typeof valor === 'string' ? valor.split(/[,;]/) : [];
+  return lista
+    .map((tag) => (typeof tag === 'string' ? tag : String(tag?.nombre ?? tag?.titulo ?? tag?.slug ?? '')).trim())
+    .filter(Boolean);
+};
+const tagsRuta = Array.from(
+  new Set([...normalizarEtiquetas(ruta?.etiquetas_json), ...normalizarEtiquetas(ruta?.competencias_tags_json)]),
+).slice(0, 8);
 ---
 <PortalLayout title={ruta ? `${ruta.titulo} · Ruta Iwagé` : 'Ruta no encontrada · Iwagé Conocimiento'} activeNav="rutas">
+  {ruta && hydrated && (
+    <Hero
+      size="default"
+      eyebrow="Ruta de conocimiento aplicado"
+      image={heroImagen}
+      title={ruta.titulo}
+      description={ruta.subtitulo || ruta.objetivo_central}
+    >
+      <!-- Tags de la ruta: mundo, nivel, duración, composición y las etiquetas editoriales publicadas. -->
+      <div class="mt-5 flex flex-wrap gap-2">
+        {categoria && <span class="ui-badge">{categoria.nombreCorto}</span>}
+        {nivelLabel && <span class="ui-badge">Nivel {nivelLabel}</span>}
+        {ruta.duracion_estimada_texto && <span class="ui-badge">{ruta.duracion_estimada_texto}</span>}
+        <span class="ui-badge">{hydrated.etapas.length} etapas · {totalNodos} elementos</span>
+        {tagsRuta.map((tag) => <span class="ui-badge">{tag}</span>)}
+      </div>
+    </Hero>
+  )}
   {!ruta || !hydrated ? (
     <Container class="py-16">
       <EmptyState
@@ -148,36 +210,22 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
       )}
 
       <div class="space-y-5 min-w-0">
-        <header class="ui-card p-5 sm:p-7 space-y-4">
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="ui-badge" data-tone="brand">Ruta de conocimiento aplicado</span>
-              {categoria && <span class="ui-badge" data-tone="neutral">{categoria.nombreCorto}</span>}
-              {ruta.duracion_estimada_texto && (
-                <span class="text-[var(--ids-color-muted)]">Duración: <strong>{ruta.duracion_estimada_texto}</strong></span>
-              )}
+        <section class="ui-card p-5 sm:p-7 space-y-4" aria-labelledby="estado-ruta">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-lg border border-[#d5dbcf] bg-[var(--ids-color-soft-green)]/50 p-3.5">
+              <p class="text-xs font-bold uppercase tracking-wide text-[var(--ids-color-forest)]">Objetivo de la ruta</p>
+              <p class="mt-1 text-sm text-[var(--color-text)]">{ruta.objetivo_central}</p>
             </div>
-            <h1 class="font-[var(--font-display)] text-[clamp(1.5rem,2.5vw,2.25rem)] font-normal text-[var(--ids-color-forest)] leading-[1.1] tracking-[-0.025em]">{ruta.titulo}</h1>
-            {ruta.subtitulo && <p class="text-base text-[var(--ids-color-muted)]">{ruta.subtitulo}</p>}
-            <div class="grid gap-3 sm:grid-cols-2 pt-1">
-              <div class="rounded-lg border border-[#d5dbcf] bg-[var(--ids-color-soft-green)]/50 p-3.5">
-                <p class="text-xs font-bold uppercase tracking-wide text-[var(--ids-color-forest)]">Objetivo de la ruta</p>
-                <p class="mt-1 text-sm text-[var(--color-text)]">{ruta.objetivo_central}</p>
-              </div>
-              <div class="rounded-lg border border-[#d5dbcf] bg-[var(--ids-color-soft-green)]/50 p-3.5">
-                <p class="text-xs font-bold uppercase tracking-wide text-[var(--ids-color-forest)]">Qué lograrás al completar</p>
-                <p class="mt-1 text-sm text-[var(--color-text)]">{ruta.resultado_esperado}</p>
-              </div>
+            <div class="rounded-lg border border-[#d5dbcf] bg-[var(--ids-color-soft-green)]/50 p-3.5">
+              <p class="text-xs font-bold uppercase tracking-wide text-[var(--ids-color-forest)]">Qué lograrás al completar</p>
+              <p class="mt-1 text-sm text-[var(--color-text)]">{ruta.resultado_esperado}</p>
             </div>
-            <p class="text-xs text-[var(--ids-color-muted)]">
-              Composición: <strong>{hydrated.etapas.length}</strong> etapas · <strong>{totalNodos}</strong> elementos articulados
-            </p>
           </div>
 
           <!-- Estado del usuario integrado dentro de la tarjeta principal -->
           <div class="border-t border-[#d5dbcf] pt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="space-y-1.5 min-w-0 flex-1">
-              <h2 class="text-base font-bold text-[var(--ids-color-forest)]">Tu estado en esta ruta</h2>
+              <h2 id="estado-ruta" class="text-base font-bold text-[var(--ids-color-forest)]">Tu estado en esta ruta</h2>
               {session ? (
                 activeProject ? (
                   <div class="space-y-2 max-w-xl">
@@ -260,7 +308,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
               )}
             </div>
           </div>
-        </header>
+        </section>
 
         <!-- Tarjetas secundarias debajo (resumen en cuenta y paquete incremental) -->
         {session && (
@@ -479,7 +527,7 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
 
           <!-- Panel 1: Mapa de etapas y nodos -->
           <section id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" data-route-panel="mapa" class="space-y-6">
-            {etapasConPasos.map((etapa: any) => (
+            {etapasConFichas.map((etapa: any) => (
               <article class="ui-card p-5 sm:p-6 space-y-4">
                 <header class="border-b border-[#d5dbcf] pb-3 flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -492,117 +540,38 @@ const fmtCop = (v: number) => copFmt.format(Number(v || 0));
                   )}
                 </header>
 
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
-                  {(etapa.nodos || []).map((nodo: any) => {
-                    const isExternal = nodo.tipo_nodo === 'bien_fisico_tienda' || nodo.tipo_nodo === 'servicio_fisico_tienda';
-                    const extStates = nodo.tipo_nodo === 'bien_fisico_tienda' ? EXTERNAL_STORE_NODE_STATES : EXTERNAL_SERVICE_NODE_STATES;
-                    return (
-                      <article class={`group relative rounded-xl border p-4 flex flex-col justify-between gap-4 h-full transition-colors hover:border-[var(--color-brand)]/60 focus-within:border-[var(--color-brand)]/60 ${nodo.criticidad === 'obligatorio' ? 'border-[var(--color-border)] bg-[var(--color-surface)]' : nodo.criticidad === 'opcional' ? 'border-[var(--color-border)]/60 bg-[var(--color-surface-muted)]/40' : 'border-[var(--color-border)]/80 bg-[var(--color-surface)]'}`}>
-                        <div class="space-y-2.5 min-w-0">
-                          <div class="flex items-center justify-between gap-2 text-[11px]">
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-brand)]/10 text-[var(--color-brand)] px-2.5 py-0.5 font-bold">
-                              Paso {nodo.pasoNumero} de {totalNodos}
-                            </span>
-                            <span class={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${nodo.criticidad === 'obligatorio' ? 'bg-[var(--color-brand)]/10 text-[var(--color-brand)]' : nodo.criticidad === 'opcional' ? 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]' : 'bg-[var(--color-brand-soft)] text-[var(--color-brand)]'}`}>
-                              {nodo.criticidad === 'obligatorio' ? 'Requerido' : nodo.criticidad === 'opcional' ? 'Opcional' : 'Recomendado'}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={`Ver detalle del paso ${nodo.pasoNumero}: ${nodo.tituloVisible}`}
-                              class="inline-flex items-center gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-brand)] focus:outline-none focus:text-[var(--color-brand)] cursor-help"
-                            >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="h-3.5 w-3.5 shrink-0"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
-                              <span>Detalle</span>
-                            </button>
-                          </div>
-                          <h3 class="text-base font-bold text-[var(--color-text)] leading-snug">{nodo.tituloVisible}</h3>
-                          {nodo.rol_en_ruta && (
-                            <p class="text-xs text-[var(--color-text-muted)] leading-relaxed line-clamp-2">
-                              <span class="font-semibold text-[var(--color-text)]">Objeto:</span> {nodo.rol_en_ruta}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Nube flotante con detalle completo al pasar/posar el mouse o enfocar */}
-                        <div
-                          role="tooltip"
-                          class="pointer-events-none opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-30 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3.5 shadow-xl space-y-2 text-xs"
-                        >
-                          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                            <span class="ui-badge" data-tone={isExternal ? 'warning' : nodo.tipo_nodo === 'cierre_logro' ? 'success' : 'neutral'}>
-                              {ROUTE_NODE_TYPE_LABELS[nodo.tipo_nodo] || nodo.tipo_nodo}
-                            </span>
-                            <span class="text-[var(--color-text-muted)]">{nodo.criticidad === 'obligatorio' ? 'Obligatorio' : nodo.criticidad}</span>
-                            {session && nodo.disponibleEnCuenta && (
-                              <span class="ui-badge" data-tone="success">Ya disponible en tu cuenta</span>
-                            )}
-                            {nodo.noDisponibleTemporalmente && (
-                              <span class="ui-badge" data-tone="warning">Elemento en actualización</span>
-                            )}
-                          </div>
-                          {nodo.rol_en_ruta && (
-                            <p class="text-[var(--color-text-muted)] leading-relaxed">
-                              <span class="font-semibold text-[var(--color-text)]">Objeto del paso:</span> {nodo.rol_en_ruta}
-                            </p>
-                          )}
-                          {isExternal && (nodo.precioReferenciaCop !== null || nodo.disponibleTienda || nodo.estadoSincronizacionOrigen === 'webhook_reservas') && (
-                            <p class="text-[11px] text-[var(--color-text-muted)] flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--color-border)]/70">
-                              {nodo.precioReferenciaCop !== null && (
-                                <span class="font-semibold text-[var(--color-text)]">
-                                  Ref. {fmtCop(nodo.precioReferenciaCop)} {nodo.monedaReferencia || 'COP'}
-                                </span>
-                              )}
-                              {nodo.disponibleTienda && (
-                                <span class="text-emerald-700 font-medium">
-                                  · {nodo.tipo_nodo === 'bien_fisico_tienda' ? 'Disponible en tienda' : 'Disponible para reserva'}
-                                </span>
-                              )}
-                              {nodo.estadoSincronizacionOrigen === 'webhook_reservas' && (
-                                <span class="text-[var(--color-brand)] font-medium">· Sincronizado desde Reservas</span>
-                              )}
-                            </p>
-                          )}
-                          <span
-                            aria-hidden="true"
-                            class="absolute top-full left-1/2 -translate-x-1/2 -mt-px w-3 h-3 rotate-45 border-r border-b border-[var(--color-border)] bg-[var(--color-surface-raised)]"
-                          ></span>
-                        </div>
-
-                        <div class="pt-3 border-t border-[var(--color-border)]/70 flex flex-col gap-2 mt-auto">
-                          {isExternal && activeProject && (
-                            <select
-                              aria-label={`Estado para ${nodo.tituloVisible}`}
-                              data-ext-node-select={nodo.codigo}
-                              data-project-id={activeProject.documentId}
-                              class="ui-control text-xs !py-1.5 w-full"
-                            >
-                              {extStates.map((st) => (
-                                <option value={st} selected={nodo.estadoPersonal === st}>{st.replace(/_/g, ' ')}</option>
-                              ))}
-                            </select>
-                          )}
-
-                          {nodo.tipo_nodo === 'cierre_logro' && activeProject ? (
-                            nodo.canCloseLogro ? (
-                              <a href="#cierre-logro" class="ui-button text-xs w-full justify-center">Publicar logro →</a>
-                            ) : (
-                              <span class="text-xs text-[var(--color-text-muted)]">Completa los hitos con evidencia para cerrar</span>
-                            )
-                          ) : nodo.href ? (
-                            <a
-                              href={nodo.href}
-                              target={isExternal && nodo.href.startsWith('http') ? '_blank' : undefined}
-                              rel={isExternal && nodo.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                              class="ui-button-secondary text-xs w-full justify-center"
-                            >
-                              {isExternal ? 'Abrir en tienda / reservas ↗' : nodo.disponibleEnCuenta ? 'Abrir →' : 'Ver detalle →'}
-                            </a>
-                          ) : null}
-                        </div>
-                      </article>
-                    );
-                  })}
+                <!-- Mismo modelo de ficha que /explorar: hasta 6 azulejos por fila y la ficha abre en modal. -->
+                <div class="ui-journey-grid">
+                  {etapa.fichas.map(({ clave, ficha }: any) => (
+                    <ResourceTileCard ficha={ficha} index={clave} />
+                  ))}
                 </div>
+
+                {etapa.fichas.map(({ clave, nodo, ficha }: any) => {
+                  const esTienda = nodo.tipo_nodo === 'bien_fisico_tienda' || nodo.tipo_nodo === 'servicio_fisico_tienda';
+                  const extStates = nodo.tipo_nodo === 'bien_fisico_tienda' ? EXTERNAL_STORE_NODE_STATES : EXTERNAL_SERVICE_NODE_STATES;
+                  return (
+                    <ResourceProductDialog ficha={ficha} index={clave}>
+                      <div slot="acciones" class="space-y-2">
+                        {esTienda && activeProject && (
+                          <select
+                            aria-label={`Estado para ${ficha.titulo}`}
+                            data-ext-node-select={nodo.codigo}
+                            data-project-id={activeProject.documentId}
+                            class="ui-control text-xs !py-1.5 w-full"
+                          >
+                            {extStates.map((st) => (
+                              <option value={st} selected={nodo.estadoPersonal === st}>{st.replace(/_/g, ' ')}</option>
+                            ))}
+                          </select>
+                        )}
+                        {nodo.tipo_nodo === 'cierre_logro' && activeProject && !nodo.canCloseLogro && (
+                          <p class="text-xs text-[var(--color-text-muted)]">Completa los hitos con evidencia verificada para habilitar el cierre.</p>
+                        )}
+                      </div>
+                    </ResourceProductDialog>
+                  );
+                })}
               </article>
             ))}
 
