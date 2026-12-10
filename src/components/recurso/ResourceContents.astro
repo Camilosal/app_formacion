@@ -8,7 +8,7 @@ import {
 } from '../../lib/resource-structure-core.mjs';
 import { hasRichContent, renderRichHtmlForAula } from '../../lib/rich-text-core.mjs';
 import { urlEmbebida, urlPreviaActivo } from '../../lib/ui-preview.mjs';
-import { derivarFicha } from '../../lib/ficha-derivaciones.mjs';
+import { derivarFicha, enlaceActivo } from '../../lib/ficha-derivaciones.mjs';
 import Icon from '../ui/Icon.astro';
 
 interface Props {
@@ -473,6 +473,11 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
           const formatoLabel = String(activo.formato || 'archivo').toUpperCase();
           // La descarga sigue siendo la acción original; la vista previa solo cambia la cabecera de la respuesta.
           const puedePrevia = Boolean(hasAccess && activo.downloadUrl && esPrevisualizable(activo.formato));
+          // Un activo `external_url` no se descarga: se abre en el destino externo (Jardín Digital, bitácora, guía).
+          // La regla de a dónde entrega cada activo vive en `enlaceActivo`; aquí solo se aprovecha que el
+          // enlace no requiere concesión previa, a diferencia del archivo privado.
+          const entrega = enlaceActivo(activo);
+          const enlaceExterno = entrega.esExterno ? entrega.href : null;
           return (
             <li class="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
               <div class="flex items-start gap-2"><Icon name="documento" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-text-muted)]" /><span><p class="font-semibold text-[var(--color-text)]">{activo.titulo}</p><p class="mt-1 text-xs text-[var(--color-text-muted)]">Formato: {formatoLabel}{formatBytes(activo.tamanoBytes) ? ` · ${formatBytes(activo.tamanoBytes)}` : ''}{activo.rolEntregable ? ` · ${activo.rolEntregable}` : ''}</p></span></div>
@@ -483,6 +488,8 @@ function videoEmbedUrl(proveedor: string, videoId: string): string | null {
                 </div>
               ) : hasAccess && activo.downloadUrl ? (
                 <a href={activo.downloadUrl} class="ui-button-secondary"><Icon name="descargas" class="h-4 w-4 shrink-0" />Descargar {formatoLabel}</a>
+              ) : enlaceExterno ? (
+                <a href={enlaceExterno} target="_blank" rel="noopener noreferrer" class="ui-button-secondary">Abrir recurso ↗</a>
               ) : (
                 <span class="text-xs font-medium text-[var(--color-text-muted)]">{recurso.adquirible ? 'Disponible tras adquirir' : 'En preparación'}</span>
               )}

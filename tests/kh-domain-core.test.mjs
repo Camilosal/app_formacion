@@ -130,6 +130,66 @@ test('evaluateReleaseReadiness bloquea preventa y descargables sin activo real y
   assert.equal(ready.eligible, true);
   assert.equal(ready.estadoDisponibilidadVisible, 'disponible');
 
+  // Studio único (Fase 1): un descargable cuya entrega es un enlace externo publicado
+  // también es entregable; no puede seguir bloqueándose por no tener archivo propio.
+  const readyByLink = evaluateReleaseReadiness({
+    recurso: { tipo_recurso: 'guia', modalidad_entrega: 'descargable', estado_editorial: 'publicado', licencia_tipo: 'abierta_cc_by' },
+    versionVigente: { semver: '1.0.0', estado: 'publicada', es_vigente: true },
+    activos: [
+      {
+        activo: true,
+        rol_entregable: 'obligatorio',
+        storage_driver: 'external_url',
+        visibilidad: 'publico',
+        url_externa: 'https://jardin-digital.example.co/checklist-entrada',
+      },
+    ],
+    oferta: { disponibilidad_comercial: 'disponible', version_scope: 'minor_updates' },
+  });
+  assert.equal(
+    readyByLink.eligible,
+    true,
+    `un enlace externo publicado sí entrega: ${JSON.stringify(readyByLink.blockers)}`,
+  );
+
+  const enlacesInservibles = [
+    ['sin URL', { storage_driver: 'external_url', visibilidad: 'publico', url_externa: '' }],
+    ['esquema no web', { storage_driver: 'external_url', visibilidad: 'publico', url_externa: 'ftp://no-http.example.co/x' }],
+    ['enlace privado', { storage_driver: 'external_url', visibilidad: 'solo_grant', url_externa: 'https://privado.example.co/x' }],
+    ['activo retirado', { activo: false, storage_driver: 'external_url', visibilidad: 'publico', url_externa: 'https://ok.example.co/x' }],
+  ].map(([etiqueta, extra]) => [
+    etiqueta,
+    {
+      activo: true,
+      rol_entregable: 'obligatorio',
+      ...extra,
+    },
+  ]);
+  for (const [etiqueta, activo] of enlacesInservibles) {
+    const bloqueado = evaluateReleaseReadiness({
+      recurso: { tipo_recurso: 'guia', modalidad_entrega: 'descargable', estado_editorial: 'publicado', licencia_tipo: 'abierta_cc_by' },
+      versionVigente: { semver: '1.0.0', estado: 'publicada', es_vigente: true },
+      activos: [activo],
+      oferta: { disponibilidad_comercial: 'disponible', version_scope: 'minor_updates' },
+    });
+    assert.equal(bloqueado.eligible, false, `${etiqueta} no puede habilitar la entrega`);
+    assert.ok(
+      bloqueado.blockers.includes('sin_activos_privados_reales'),
+      `${etiqueta} debe conservar el bloqueador de entrega: ${JSON.stringify(bloqueado.blockers)}`,
+    );
+  }
+
+  // La entrega opcional no salva la compuerta: hace falta un entregable obligatorio.
+  const soloOpcional = evaluateReleaseReadiness({
+    recurso: { tipo_recurso: 'guia', modalidad_entrega: 'descargable', estado_editorial: 'publicado', licencia_tipo: 'abierta_cc_by' },
+    versionVigente: { semver: '1.0.0', estado: 'publicada', es_vigente: true },
+    activos: [
+      { activo: true, rol_entregable: 'opcional', storage_driver: 'external_url', visibilidad: 'publico', url_externa: 'https://ok.example.co/x' },
+    ],
+    oferta: { disponibilidad_comercial: 'disponible', version_scope: 'minor_updates' },
+  });
+  assert.ok(soloOpcional.blockers.includes('sin_activos_privados_reales'));
+
   assert.equal(validatePedagogicalMetadata({ estilo_vak: 'visual' }).ok, false);
   assert.equal(validatePedagogicalMetadata({ momentos_necesidad: ['aplicar'], contextos_uso: ['taller'] }).ok, true);
 });

@@ -2,7 +2,7 @@
 import Container from '../ui/Container.astro';
 import Hero from '../ui/Hero.astro';
 import AvailabilityBadge from './AvailabilityBadge.astro';
-import { activoDescargable, derivarFicha, primeraLeccion, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
+import { activoDescargable, derivarFicha, enlaceActivo, primeraLeccion, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
 interface Props {
   recurso: Record<string, any>;
@@ -21,6 +21,7 @@ const proc = recurso.procedencia || {};
 const hasAccess = tieneAcceso(activeGrantEntry, matricula);
 const { isEvent } = derivarFicha(recurso);
 const primaryAsset = activoDescargable(versionesAccesibles(activeGrantEntry));
+const primaryLink = enlaceActivo(primaryAsset);
 const firstLesson = primeraLeccion(modulos);
 ---
 
@@ -31,7 +32,7 @@ const firstLesson = primeraLeccion(modulos);
         <span>{isDraftPreview ? 'Vista previa de operador · Este recurso está en borrador y no es público.' : `Vista de operador · Estado editorial: ${recurso.estadoEditorial}`}</span>
         <div class="flex flex-wrap gap-3">
           <a href={`/operacion/recursos?slug=${encodeURIComponent(recurso.slug)}`} class="font-semibold underline">Gestionar recurso</a>
-          {recurso.programaSlug && <a href={`/operacion/cursos/${recurso.programaSlug}`} class="font-semibold underline">Studio del curso</a>}
+          {recurso.programaSlug && <a href={`/operacion/recursos/${encodeURIComponent(recurso.slug)}?tab=curriculo`} class="font-semibold underline">Studio del curso</a>}
         </div>
       </Container>
     </div>
@@ -65,7 +66,13 @@ const firstLesson = primeraLeccion(modulos);
     </div>
     {hasAccess && (
       <div class="mt-6 flex flex-wrap gap-2">
-        {primaryAsset && <a href={primaryAsset.downloadUrl} class="ui-button">Descargar archivo autorizado</a>}
+        {primaryLink.href && (
+          <a
+            href={primaryLink.href}
+            class="ui-button"
+            {...(primaryLink.esExterno ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >{primaryLink.esExterno ? 'Abrir recurso ↗' : 'Descargar archivo autorizado'}</a>
+        )}
         {firstLesson && recurso.programaSlug && <a href={`/aula/${recurso.programaSlug}/${firstLesson.slug}`} class="ui-button">Entrar al aula ({matricula?.progresoPct ?? matricula?.progreso_pct ?? 0}%)</a>}
         {(isEvent || activeGrantEntry?.edicion) && <a href="/mi-aprendizaje/agenda" class="ui-button">Ver entrada QR y agenda</a>}
         <a href="/mi-aprendizaje" class="ui-button-secondary">Abrir en Mi Biblioteca</a>

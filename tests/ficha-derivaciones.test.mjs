@@ -12,11 +12,12 @@ const derivarFicha = ficha.derivarFicha ?? (() => ({}));
 const precioFicha = ficha.precioFicha ?? (() => '');
 const tieneAcceso = ficha.tieneAcceso ?? (() => false);
 const activoDescargable = ficha.activoDescargable ?? (() => 'INEXISTENTE');
+const enlaceActivo = ficha.enlaceActivo ?? (() => 'INEXISTENTE');
 const primeraLeccion = ficha.primeraLeccion ?? (() => 'INEXISTENTE');
 
 // Un nombre llamado sin import se resuelve en runtime y derriba la página: se comprueba aquí, que es
 // donde falla antes de llegar al navegador.
-const NOMBRES_CORE = ['derivarFicha', 'precioFicha', 'tieneAcceso', 'versionesAccesibles', 'activoDescargable', 'primeraLeccion'];
+const NOMBRES_CORE = ['derivarFicha', 'precioFicha', 'tieneAcceso', 'versionesAccesibles', 'activoDescargable', 'enlaceActivo', 'primeraLeccion'];
 function nombresSinImportar(fuente) {
   return NOMBRES_CORE.filter(
     (nombre) =>
@@ -86,6 +87,24 @@ test('el asset descargable y la primera lección salen de una sola lectura de la
   assert.equal(primeraLeccion(null), null);
 });
 
+// Studio único: la entrega de un descargable puede ser un enlace ya publicado en otro sistema. Si
+// `activoDescargable` solo mirara `downloadUrl`, el recurso quedaría sin acción visible en la ficha
+// y el panel de acceso negaría la entrega que sí existe.
+test('la entrega por enlace externo cuenta tanto como un archivo propio', () => {
+  const enlace = 'https://jardin-digital.example.co/checklist-entrada-galpon';
+
+  const soloEnlace = [{ activos: [{ nombre: 'Checklist navegable', urlExterna: enlace }] }];
+  assert.equal(activoDescargable(soloEnlace)?.urlExterna, enlace, 'un external_url sin archivo también es entregable');
+  assert.deepEqual(enlaceActivo(activoDescargable(soloEnlace)), { href: enlace, esExterno: true });
+
+  const archivo = [{ activos: [{ urlExterna: enlace }, { nombre: 'PDF', downloadUrl: '/f/guia.pdf' }] }];
+  assert.equal(activoDescargable(archivo).downloadUrl, '/f/guia.pdf', 'el archivo propio manda sobre el enlace');
+  assert.deepEqual(enlaceActivo(activoDescargable(archivo)), { href: '/f/guia.pdf', esExterno: false });
+
+  assert.equal(activoDescargable([{ activos: [{ nombre: 'sin destino' }] }]), null, 'un activo sin destino no se entrega');
+  assert.deepEqual(enlaceActivo(null), { href: null, esExterno: false });
+});
+
 test('ningún sitio de la ficha vuelve a derivar el recurso por su cuenta', () => {
   // Cinco archivos leían el mismo recurso y sacaban la misma conclusión por separado. La regla no es
   // estética: si una reglilla cambia en uno, el precio y el CTA se contradicen en la misma pantalla.
@@ -104,6 +123,7 @@ test('ningún sitio de la ficha vuelve a derivar el recurso por su cuenta', () =
     [/activeGrantEntry\??\.accesoVigente\s*(\|\||&&)\s*!?\s*matricula/, 'deduce el acceso en local'],
     [/Array\.isArray\(activeGrantEntry/, 'recorre las versiones accesibles en local'],
     [/\.flatMap\(\(version: any\) => version\.activos/, 'busca la descarga en local'],
+    [/!\s*[\w.]*\.downloadUrl\s*&&\s*[\w.]*\.urlExterna/, 'decide en local si un activo entrega archivo o enlace'],
     [/\.flatMap\(\(module: any\) => module\.lecciones/, 'toma la primera lección en local'],
   ];
   for (const rel of sitios) {

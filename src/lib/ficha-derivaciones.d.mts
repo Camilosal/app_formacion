@@ -22,6 +22,10 @@ export declare function versionesAccesibles(
 export declare function activoDescargable(
   versiones?: Array<Record<string, any>> | null,
 ): Record<string, any> | null;
+export declare function enlaceActivo(asset?: Record<string, any> | null): {
+  href: string | null;
+  esExterno: boolean;
+};
 export declare function primeraLeccion(
   modulos?: Array<Record<string, any>> | null,
 ): Record<string, any> | null;

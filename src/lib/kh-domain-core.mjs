@@ -583,8 +583,17 @@ export function evaluateReleaseReadiness({
     const activeAssets = (Array.isArray(activos) ? activos : []).filter(
       (a) => a && a.activo !== false && a.rol_entregable === 'obligatorio',
     );
+    // La entrega puede ser un archivo propio o un enlace ya publicado en otro sistema
+    // (Studio único: un descargable cuyo activo es `external_url` también entrega algo).
+    // Se exige visibilidad distinta de `solo_grant` porque los loaders solo exponen
+    // `urlExterna` en ese caso; un enlace invisible no se puede entregar al público.
     const readyAssets = activeAssets.filter(
-      (a) => a.storage_driver === 'private_fs' && typeof a.ruta_privada === 'string' && a.ruta_privada.startsWith('recursos/'),
+      (a) =>
+        (a.storage_driver === 'private_fs' && typeof a.ruta_privada === 'string' && a.ruta_privada.startsWith('recursos/')) ||
+        (a.storage_driver === 'external_url' &&
+          a.visibilidad !== 'solo_grant' &&
+          typeof a.url_externa === 'string' &&
+          /^https?:\/\//.test(a.url_externa.trim())),
     );
     if (readyAssets.length === 0) {
       blockers.push('sin_activos_privados_reales');

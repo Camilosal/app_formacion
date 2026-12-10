@@ -44,10 +44,24 @@ export function versionesAccesibles(activeGrantEntry) {
   return Array.isArray(versiones) ? versiones : [];
 }
 
-/** Primer asset con enlace real de descarga; `null` si todavía no hay nada entregable. */
+/**
+ * Primer asset con enlace real de entrega; `null` si todavía no hay nada entregable.
+ *
+ * La entrega puede ser un archivo servido por el portal (`downloadUrl`) o un enlace vivo externo
+ * (`urlExterna`, activos `storage_driver='external_url'` con visibilidad distinta de `solo_grant`).
+ * Se prefiere el archivo propio cuando ambos existen.
+ */
 export function activoDescargable(versiones) {
   const lista = Array.isArray(versiones) ? versiones : [];
-  return lista.flatMap((version) => version?.activos || []).find((asset) => asset?.downloadUrl) || null;
+  const activos = lista.flatMap((version) => version?.activos || []);
+  return activos.find((asset) => asset?.downloadUrl) || activos.find((asset) => asset?.urlExterna) || null;
+}
+
+/** Destino de entrega de un asset: el archivo propio manda; si no, el enlace externo. */
+export function enlaceActivo(asset) {
+  if (asset?.downloadUrl) return { href: asset.downloadUrl, esExterno: false };
+  if (asset?.urlExterna) return { href: asset.urlExterna, esExterno: true };
+  return { href: null, esExterno: false };
 }
 
 /** Primera lección del programa, para enlazar el aula sin recorrer módulos en cada panel. */
