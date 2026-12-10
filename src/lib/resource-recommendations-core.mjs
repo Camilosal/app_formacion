@@ -275,3 +275,78 @@ export function buildResourceRecommendations({
     total: bajaBarrera.length + complementarios.length + alternativas.length,
   };
 }
+
+// El azulejo y la ficha modal de /explorar esperan la forma de `FichaRecurso`. Los tres carriles de
+// recomendación se proyectan reducidos (sin categoría ni ediciones), por eso la ficha se arma acá en
+// vez de pasar el item crudo a derivarFichaRecurso: si no, el azulejo anunciaría "Conocimiento" y se
+// perdería el motivo de la relación, que es justo lo que hace útil una recomendación.
+const CTA_CARRIL = {
+  bajaBarrera: 'Ver alternativa',
+  complementarios: 'Ver complemento',
+  alternativas: 'Explorar opción',
+};
+
+// Glifo del registro compartido para los recursos sin portada editorial. No se pide una foto de
+// relleno: un curso se reconoce por su temario, un encuentro por su agenda.
+const ICONO_TIPO = {
+  curso: 'temario',
+  programa_ruta: 'brujula',
+  acompanamiento: 'personas',
+  taller: 'agenda',
+  evento: 'agenda',
+  actividad: 'agenda',
+};
+
+const limpia = (valor) => (typeof valor === 'string' && valor.trim() ? valor.trim() : '');
+
+/**
+ * @param {Record<string, any>} item proyección de recomendación (projectRecommendationItem)
+ * @param {{ lane?: string, laneTitle?: string }} [contexto] carril de origen y rótulo de la superficie
+ * @returns {import('./recurso-ficha.d.mts').FichaRecurso}
+ */
+export function derivarFichaRecomendacion(item, { lane = 'alternativas', laneTitle = '' } = {}) {
+  const slug = limpia(item?.slug);
+  const imagen = limpia(item?.portadaUrl);
+  const tipo = limpia(item?.tipoRecurso);
+  const esEncuentro = ['taller', 'evento', 'actividad'].includes(tipo);
+  const esAcompanamiento = tipo === 'acompanamiento';
+
+  const campos = [
+    ['Tipo', limpia(item?.tipoRecursoLabel)],
+    ['Acceso', limpia(item?.precioTexto)],
+    ['Marca', limpia(item?.marcaNombre)],
+  ].filter(([, valor]) => valor);
+
+  return {
+    slug,
+    url: slug ? `/p/${slug}` : '/explorar',
+    titulo: limpia(item?.titulo) || 'Recurso',
+    descripcion: limpia(item?.resumen),
+    imagen,
+    icono: imagen ? '' : ICONO_TIPO[tipo] || 'documento',
+    tipo,
+    tipoLabel: limpia(item?.tipoRecursoLabel),
+    categoriaLabel: limpia(item?.categoriaNombre) || 'Conocimiento',
+    modalidad: '',
+    marca: limpia(item?.marcaNombre),
+    esEncuentro,
+    esAcompanamiento,
+    metaEtiqueta: null,
+    metaValor: null,
+    metaPrincipal: null,
+    adquirible: Boolean(item?.adquirible),
+    disponibilidad: limpia(item?.estadoDisponibilidadVisible),
+    disponibilidadLabel: limpia(item?.disponibilidadLabel),
+    condicionAcceso: limpia(item?.condicionAcceso),
+    precioCop: item?.precioCop ?? null,
+    moneda: limpia(item?.moneda) || 'COP',
+    // `paso` es el chip de contexto de la superficie: acá lleva el motivo de la relación.
+    paso: limpia(item?.etiquetaRelacion),
+    etapa: limpia(laneTitle),
+    // Sin badge propio: la disponibilidad del catálogo sigue pintando su etiqueta.
+    badge: null,
+    campos,
+    ctaLabel: CTA_CARRIL[lane] || 'Ver recurso',
+    externo: false,
+  };
+}

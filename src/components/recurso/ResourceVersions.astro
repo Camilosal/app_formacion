@@ -2,8 +2,8 @@
 import Icon from '../ui/Icon.astro';
 import { versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
-interface Props { recurso: Record<string, any>; activeGrantEntry: Record<string, any> | null; }
-const { recurso, activeGrantEntry = null } = Astro.props;
+interface Props { recurso: Record<string, any>; activeGrantEntry: Record<string, any> | null; compact?: boolean; }
+const { recurso, activeGrantEntry = null, compact = false } = Astro.props;
 const versions = versionesAccesibles(activeGrantEntry);
 const currentSemver =
   recurso.versionVigente?.semver ||
@@ -13,7 +13,7 @@ const currentSemver =
 const hasDetails = Boolean(recurso.versionVigente?.notasCambio || versions.length > 0);
 ---
 {(currentSemver || hasDetails) && (
-  <article class="ui-card p-4" aria-label="Versión del recurso">
+  <article class={compact ? 'px-4 py-3.5' : 'ui-card p-4'} aria-label="Versión del recurso">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
         <Icon name="version" class="h-4 w-4 shrink-0" />

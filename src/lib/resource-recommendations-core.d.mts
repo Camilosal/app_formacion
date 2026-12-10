@@ -37,3 +37,9 @@ export function buildResourceRecommendations(input: {
   relacionesManuales?: Array<Record<string, any>>;
   maxPerLane?: number;
 }): ResourceRecommendationsResult;
+
+/** Ficha del azulejo y del modal de una recomendación: mismo contrato que usa /explorar y la ruta. */
+export function derivarFichaRecomendacion(
+  item: RecommendedResourceCard | Record<string, any>,
+  contexto?: { lane?: string; laneTitle?: string },
+): import('./recurso-ficha.d.mts').FichaRecurso;

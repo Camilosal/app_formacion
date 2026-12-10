@@ -1,7 +1,7 @@
 ---
 import AvailabilityBadge from './AvailabilityBadge.astro';
 import Icon from '../ui/Icon.astro';
-import { activoDescargable, derivarFicha, derivarOpcionesAdquisicion, precioFicha, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
+import { activoDescargable, derivarFicha, derivarOpcionesAdquisicion, enlaceActivo, precioFicha, tieneAcceso, versionesAccesibles } from '../../lib/ficha-derivaciones.mjs';
 
 interface Props {
   recurso: Record<string, any>;
@@ -15,56 +15,65 @@ const { recurso, activeGrantEntry = null, matricula = null } = Astro.props;
 const { isDownloadable, isEvent, isAcompanamiento, isPresencial, isFreeOffer, ediciones: editions } = derivarFicha(recurso);
 const hasAccess = tieneAcceso(activeGrantEntry, matricula);
 const primaryAsset = activoDescargable(versionesAccesibles(activeGrantEntry));
+const primaryLink = enlaceActivo(primaryAsset);
 const price = precioFicha(recurso);
 const opciones = derivarOpcionesAdquisicion(recurso, { hasAccess });
 ---
 
-<div class="space-y-4">
-  <article class="ui-card p-5" aria-labelledby="access-title">
-    <div class="flex items-center justify-between gap-2"><h2 id="access-title" class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="acceso" class="h-4 w-4 shrink-0" />Acceso y oferta</h2>{!recurso.adquirible && <AvailabilityBadge adquirible={false} disponibilidad={recurso.estadoDisponibilidadVisible} disponibilidadLabel={recurso.disponibilidadLabel} condicionAcceso={recurso.condicionAcceso} soloEstado />}</div>
-    <p class="mt-4 text-2xl font-bold text-[var(--color-text)]">{price}</p>
-    {recurso.versionScopeLabel && <p class="mt-1 text-xs text-[var(--color-text-muted)]">{recurso.versionScopeLabel}</p>}
-    {hasAccess ? (
-      <div class="mt-4 space-y-2 rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-soft)] p-3 text-sm text-[var(--color-success)]">
-        <p class="font-semibold">Tienes derecho vigente sobre este recurso.</p>
-        {primaryAsset && <a href={primaryAsset.downloadUrl} class="ui-button w-full"><Icon name="descargas" class="h-4 w-4 shrink-0" />Descargar ahora</a>}
-        <a href="/mi-aprendizaje" class="ui-button-secondary w-full"><Icon name="biblioteca" class="h-4 w-4 shrink-0" />Ver versiones y licencia en Mi Biblioteca</a>
-      </div>
-    ) : recurso.adquirible ? (
-      <div class="mt-4 space-y-3">
-        {opciones.opcionesBase.length > 1 && (
-          <div class="ui-field text-xs">
-            <label for="variant-offer-select">Opción de adquisición</label>
-            <select id="variant-offer-select" class="ui-control">
-              {opciones.opcionesBase.map((of: any) => (
-                <option value={of.codigo}>{of.titulo}{of.sesionesIncluidas > 0 ? ` (${of.sesionesIncluidas} sesiones)` : ''}</option>
-              ))}
-            </select>
-          </div>
-        )}
-        <button type="button" data-open-enroll-modal data-offer-code={recurso.ofertaPrincipalCodigo || ''} class="ui-button w-full">{isDownloadable ? 'Descargar recurso' : isAcompanamiento ? 'Solicitar acompañamiento' : isEvent || isPresencial ? 'Reservar cupo' : recurso.tipoRecurso === 'programa_ruta' && isFreeOffer ? 'Iniciar ruta' : 'Inscribirme'}</button>
-      </div>
-    ) : (
-      <div id="unavailable-notice" role="status" class="ui-alert mt-4" data-tone="warning"><p class="font-semibold">{recurso.disponibilidadLabel}</p><p class="mt-1 text-xs">{isAcompanamiento ? 'Este acompañamiento aún no está habilitado para adquisición directa.' : 'Este recurso aún no está habilitado para adquisición directa. Puedes guardarlo para revisarlo luego.'}</p></div>
-    )}
-    {hasAccess && opciones.mostrarComplementosAcompanamiento && (
-      <div class="mt-4 space-y-2 border-t border-[var(--color-border)] pt-3">
-        <p class="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Acompañamiento adicional</p>
-        {opciones.opcionesAcompanamientoAdicional.map((of: any) => (
-          <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3 text-xs space-y-2">
-            <p class="font-semibold text-[var(--color-text)]">{of.titulo}{of.sesionesIncluidas > 0 ? ` · ${of.sesionesIncluidas} sesiones` : ''}</p>
-            {of.condicionesResumen && <p class="text-[var(--color-text-muted)]">{of.condicionesResumen}</p>}
-            <button type="button" data-open-enroll-modal data-offer-code={of.codigo} class="ui-button-secondary w-full">Adquirir acompañamiento adicional</button>
-          </div>
-        ))}
-      </div>
-    )}
-  </article>
-
-  {(editions.length > 0 || isEvent) && (
-    <article class="ui-card p-5">
-      <h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="agenda" class="h-4 w-4 shrink-0" />Ediciones y fechas abiertas</h2>
-      {editions.length === 0 ? <p class="mt-3 text-sm text-[var(--color-text-muted)]">No hay fechas abiertas en este momento.</p> : <ul class="mt-3 space-y-2">{editions.map((edition: any) => <li class="rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 text-sm"><p class="font-semibold">{edition.titulo || edition.codigo}</p>{edition.horarioTexto ? <p class="text-[var(--color-text-muted)]">{edition.horarioTexto}</p> : edition.fechaInicio ? <p class="text-[var(--color-text-muted)]">Inicio: {new Date(edition.fechaInicio).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</p> : null}{edition.ubicacion && <p class="text-[var(--color-text-muted)]">{edition.ubicacion}</p>}{edition.cupoMaximo && <p class="text-xs text-[var(--color-text-muted)]">Cupo: {edition.cupoMaximo}</p>}</li>)}</ul>}
-    </article>
+<article class="ui-card p-5" aria-labelledby="access-title">
+  <div class="flex items-center justify-between gap-2"><h2 id="access-title" class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="acceso" class="h-4 w-4 shrink-0" />Acceso y oferta</h2>{!recurso.adquirible && <AvailabilityBadge adquirible={false} disponibilidad={recurso.estadoDisponibilidadVisible} disponibilidadLabel={recurso.disponibilidadLabel} condicionAcceso={recurso.condicionAcceso} soloEstado />}</div>
+  <p class="mt-4 text-2xl font-bold text-[var(--color-text)]">{price}</p>
+  {recurso.versionScopeLabel && <p class="mt-1 text-xs text-[var(--color-text-muted)]">{recurso.versionScopeLabel}</p>}
+  {hasAccess ? (
+    <div class="mt-4 space-y-2 rounded-[var(--radius-md)] border border-[var(--color-success)] bg-[var(--color-success-soft)] p-3 text-sm text-[var(--color-success)]">
+      <p class="font-semibold">Tienes derecho vigente sobre este recurso.</p>
+      {primaryLink.href && (
+        <a
+          href={primaryLink.href}
+          class="ui-button w-full"
+          {...(primaryLink.esExterno ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        ><Icon name="descargas" class="h-4 w-4 shrink-0" />{primaryLink.esExterno ? 'Abrir recurso ↗' : 'Descargar ahora'}</a>
+      )}
+      <a href="/mi-aprendizaje" class="ui-button-secondary w-full"><Icon name="biblioteca" class="h-4 w-4 shrink-0" />Ver versiones y licencia en Mi Biblioteca</a>
+    </div>
+  ) : recurso.adquirible ? (
+    <div class="mt-4 space-y-3">
+      {opciones.opcionesBase.length > 1 && (
+        <div class="ui-field text-xs">
+          <label for="variant-offer-select">Opción de adquisición</label>
+          <select id="variant-offer-select" class="ui-control">
+            {opciones.opcionesBase.map((of: any) => (
+              <option value={of.codigo}>{of.titulo}{of.sesionesIncluidas > 0 ? ` (${of.sesionesIncluidas} sesiones)` : ''}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      <button type="button" data-open-enroll-modal data-offer-code={recurso.ofertaPrincipalCodigo || ''} class="ui-button w-full">{isDownloadable ? 'Descargar recurso' : isAcompanamiento ? 'Solicitar acompañamiento' : isEvent || isPresencial ? 'Reservar cupo' : recurso.tipoRecurso === 'programa_ruta' && isFreeOffer ? 'Iniciar ruta' : 'Inscribirme'}</button>
+    </div>
+  ) : (
+    <div id="unavailable-notice" role="status" class="ui-alert mt-4" data-tone="warning"><p class="font-semibold">{recurso.disponibilidadLabel}</p><p class="mt-1 text-xs">{isAcompanamiento ? 'Este acompañamiento aún no está habilitado para adquisición directa.' : 'Este recurso aún no está habilitado para adquisición directa. Puedes guardarlo para revisarlo luego.'}</p></div>
   )}
-</div>
+  {hasAccess && opciones.mostrarComplementosAcompanamiento && (
+    <div class="mt-4 space-y-2 border-t border-[var(--color-border)] pt-3">
+      <p class="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Acompañamiento adicional</p>
+      {opciones.opcionesAcompanamientoAdicional.map((of: any) => (
+        <div class="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3 text-xs space-y-2">
+          <p class="font-semibold text-[var(--color-text)]">{of.titulo}{of.sesionesIncluidas > 0 ? ` · ${of.sesionesIncluidas} sesiones` : ''}</p>
+          {of.condicionesResumen && <p class="text-[var(--color-text-muted)]">{of.condicionesResumen}</p>}
+          <button type="button" data-open-enroll-modal data-offer-code={of.codigo} class="ui-button-secondary w-full">Adquirir acompañamiento adicional</button>
+        </div>
+      ))}
+    </div>
+  )}
+  {/* Las ediciones son dato de apoyo frente al precio y la acción de adquirir: pasan a la misma tarjeta
+      y se despliegan con el acordeón compartido de la ficha, sin JavaScript nuevo. */}
+  {(editions.length > 0 || isEvent) && (
+    <details class="ui-accordion mt-4 border-t border-[var(--color-border)] pt-3">
+      <summary>
+        <h3 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="agenda" class="h-4 w-4 shrink-0" />Ediciones y fechas abiertas</h3>
+        <span class="ui-accordion-mark" aria-hidden="true">▸</span>
+      </summary>
+      {editions.length === 0 ? <p class="mt-3 text-sm text-[var(--color-text-muted)]">No hay fechas abiertas en este momento.</p> : <ul class="mt-3 space-y-2">{editions.map((edition: any) => <li class="rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] p-3 text-sm"><p class="font-semibold">{edition.titulo || edition.codigo}</p>{edition.horarioTexto ? <p class="text-[var(--color-text-muted)]">{edition.horarioTexto}</p> : edition.fechaInicio ? <p class="text-[var(--color-text-muted)]">Inicio: {new Date(edition.fechaInicio).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}</p> : null}{edition.ubicacion && <p class="text-[var(--color-text-muted)]">{edition.ubicacion}</p>}{edition.cupoMaximo && <p class="text-xs text-[var(--color-text-muted)]">Cupo: {edition.cupoMaximo}</p>}</li>)}</ul>}
+    </details>
+  )}
+</article>

@@ -7,18 +7,21 @@ interface Props {
   isFavorited: boolean;
   userCollections?: Array<Record<string, any>>;
   reservasPublicUrl: string;
+  // En la barra lateral compacta la tarjeta la pone el contenedor de acciones: el panel aporta solo
+  // su fila. Se deja el envoltorio propio cuando se monta solo, como antes.
+  compact?: boolean;
 }
-const { recurso, session = null, isFavorited = false, reservasPublicUrl } = Astro.props;
+const { recurso, session = null, isFavorited = false, reservasPublicUrl, compact = false } = Astro.props;
 ---
 
-<article class="ui-card p-4 space-y-2.5" aria-label="Favoritos">
+<article class={compact ? 'px-4 py-3.5' : 'ui-card p-4 space-y-2.5'} aria-label="Favoritos">
   {session ? (
     <button
       id="toggle-favorite-btn"
       type="button"
       data-slug={recurso.slug}
       data-favorited={isFavorited ? 'true' : 'false'}
-      class={`ui-button-secondary w-full justify-center cursor-pointer ${isFavorited ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`}
+      class={`ui-button-secondary w-full justify-center cursor-pointer ${compact ? 'border text-xs' : ''} ${isFavorited ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`}
     >
       <Icon name={isFavorited ? 'estrella' : 'favoritos'} class="h-4 w-4 shrink-0" />
       <span data-favorite-label>{isFavorited ? 'En favoritos' : 'Guardar en favoritos'}</span>
@@ -26,14 +29,14 @@ const { recurso, session = null, isFavorited = false, reservasPublicUrl } = Astr
   ) : (
     <a
       href={`${reservasPublicUrl}/mi-cuenta/login?volver=${encodeURIComponent(`/p/${recurso.slug}`)}`}
-      class="ui-button-secondary w-full justify-center"
+      class={`ui-button-secondary w-full justify-center ${compact ? 'border text-xs' : ''}`}
     >
       <Icon name="favoritos" class="h-4 w-4 shrink-0" />
       <span>Guardar en favoritos</span>
     </a>
   )}
 
-  <div class="text-center">
+  <div class={compact ? 'mt-2 text-center' : 'text-center'}>
     <a
       href="/mi-aprendizaje?vista=colecciones"
       class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-brand)] hover:underline"

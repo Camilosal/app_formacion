@@ -1,6 +1,14 @@
 ---
+// Los tres carriles de cross-selling usan el mismo modelo de tarjeta que /explorar y la ficha de cada
+// ruta: azulejo compacto (cuatro por fila, que es lo que cabe en la columna de la ficha) que abre la
+// ficha de producto en modal, y el modal es lo que enlaza al recurso. Así una recomendación no cambia
+// de lenguaje visual según la superficie que la pinte.
+// Antes eran tres bloques de marcado casi idénticos: cualquier ajuste a la tarjeta había que
+// repetirlo tres veces. Ahora un arreglo describe los tres carriles y el bucle es uno solo.
 import Icon from '../ui/Icon.astro';
-import AvailabilityBadge from './AvailabilityBadge.astro';
+import ResourceProductDialog from './ResourceProductDialog.astro';
+import ResourceTileCard from './ResourceTileCard.astro';
+import { derivarFichaRecomendacion } from '../../lib/resource-recommendations-core.mjs';
 import type { ResourceRecommendationsResult } from '../../lib/resource-recommendations-core.mjs';
 
 interface Props {
@@ -13,182 +21,62 @@ const {
   recomendaciones = { bajaBarrera: [], complementarios: [], alternativas: [], total: 0 },
 } = Astro.props;
 
-const bajaBarrera = Array.isArray(recomendaciones?.bajaBarrera) ? recomendaciones.bajaBarrera : [];
-const complementarios = Array.isArray(recomendaciones?.complementarios) ? recomendaciones.complementarios : [];
-const alternativas = Array.isArray(recomendaciones?.alternativas) ? recomendaciones.alternativas : [];
-const hasAny = bajaBarrera.length > 0 || complementarios.length > 0 || alternativas.length > 0;
+const lista = (valor: unknown) => (Array.isArray(valor) ? valor : []);
+
+const carriles = [
+  {
+    clave: 'bajaBarrera',
+    eyebrow: 'Entrada de baja barrera',
+    titulo: '¿Prefieres empezar con una opción gratuita o más accesible?',
+    descripcion: `Si aún estás evaluando o buscas una alternativa más económica antes de dar el paso en ${recurso.titulo}, estas opciones están disponibles de inmediato.`,
+    items: lista(recomendaciones?.bajaBarrera),
+  },
+  {
+    clave: 'complementarios',
+    eyebrow: 'Ampliación y acompañamiento',
+    titulo: 'Complementa tu aprendizaje y aplicación',
+    descripcion: 'Guías, herramientas o sesiones prácticas que amplían y aceleran lo que obtienes con este recurso.',
+    items: lista(recomendaciones?.complementarios),
+  },
+  {
+    clave: 'alternativas',
+    eyebrow: 'Opciones relacionadas',
+    titulo: 'Otras alternativas que podrían servirte',
+    descripcion: '',
+    items: lista(recomendaciones?.alternativas),
+  },
+].map((carril) => ({
+  ...carril,
+  // La ficha se deriva una sola vez por elemento: el azulejo y su modal tienen que contar lo mismo.
+  fichas: carril.items.map((item: any) => ({
+    clave: `rec-${carril.clave}-${item.slug}`,
+    ficha: derivarFichaRecomendacion(item, { lane: carril.clave, laneTitle: carril.eyebrow }),
+  })),
+}));
+
+const conContenido = carriles.filter((carril) => carril.fichas.length > 0);
 ---
 
-{hasAny && (
+{conContenido.length > 0 && (
   <section class="space-y-5" aria-label="Alternativas y recursos complementarios">
-    {bajaBarrera.length > 0 && (
+    {conContenido.map((carril) => (
       <article class="ui-card p-5 sm:p-7 space-y-4">
         <div class="space-y-1">
           <p class="ui-eyebrow">
-            <Icon name="rayo" class="h-4 w-4 shrink-0" />
-            Entrada de baja barrera
+            {/* El glifo se escribe literal en el marcado: el registro de iconos comprueba que cada trazo
+                tiene una pantalla que lo pida, y eso solo se ve cuando el nombre está en el componente. */}
+            <Icon name={carril.clave === 'bajaBarrera' ? 'rayo' : carril.clave === 'alternativas' ? 'brujula' : 'relacionados'} class="h-4 w-4 shrink-0" />
+            {carril.eyebrow}
           </p>
-          <h2 class="text-lg sm:text-xl font-bold text-[var(--color-text)]">
-            ¿Prefieres empezar con una opción gratuita o más accesible?
-          </h2>
-          <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">
-            Si aún estás evaluando o buscas una alternativa más económica antes de dar el paso en{' '}
-            <strong class="text-[var(--color-text)]">{recurso.titulo}</strong>, estas opciones están disponibles de inmediato.
-          </p>
+          <h2 class="text-lg sm:text-xl font-bold text-[var(--color-text)]">{carril.titulo}</h2>
+          {carril.descripcion && <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">{carril.descripcion}</p>}
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {bajaBarrera.map((item) => (
-            <a
-              href={`/p/${encodeURIComponent(item.slug)}`}
-              class="group flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-4 transition hover:border-[var(--color-brand)] hover:bg-[var(--color-surface-muted)]"
-            >
-              <div class="space-y-2.5">
-                {item.portadaUrl && (
-                  <img
-                    src={item.portadaUrl}
-                    alt={item.titulo}
-                    loading="lazy"
-                    class="h-24 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] object-cover"
-                  />
-                )}
-                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                  <span class="font-semibold uppercase tracking-wide text-[var(--color-brand)]">
-                    {item.esGratis ? 'Gratis' : 'Más económico'}
-                  </span>
-                  <span class="text-[var(--color-text-muted)]">{item.tipoRecursoLabel}</span>
-                </div>
-                <p class="text-sm font-bold text-[var(--color-text)] group-hover:underline">{item.titulo}</p>
-                {item.resumen && (
-                  <p class="text-xs text-[var(--color-text-muted)] line-clamp-2">{item.resumen}</p>
-                )}
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)] text-xs">
-                <AvailabilityBadge
-                  adquirible={item.adquirible}
-                  disponibilidad={item.estadoDisponibilidadVisible}
-                  disponibilidadLabel={item.disponibilidadLabel}
-                  condicionAcceso={item.condicionAcceso}
-                  precioCop={item.precioCop}
-                  moneda={item.moneda}
-                />
-                <span class="font-semibold text-[var(--color-brand)]">Ver alternativa →</span>
-              </div>
-            </a>
-          ))}
+        <div class="ui-journey-grid ui-journey-grid--cuatro">
+          {carril.fichas.map(({ clave, ficha }) => <ResourceTileCard ficha={ficha} index={clave} />)}
         </div>
+        {carril.fichas.map(({ clave, ficha }) => <ResourceProductDialog ficha={ficha} index={clave} />)}
       </article>
-    )}
-
-    {complementarios.length > 0 && (
-      <article class="ui-card p-5 sm:p-7 space-y-4">
-        <div class="space-y-1">
-          <p class="ui-eyebrow">
-            <Icon name="relacionados" class="h-4 w-4 shrink-0" />
-            Ampliación y acompañamiento
-          </p>
-          <h2 class="text-lg sm:text-xl font-bold text-[var(--color-text)]">
-            Complementa tu aprendizaje y aplicación
-          </h2>
-          <p class="text-xs sm:text-sm text-[var(--color-text-muted)]">
-            Guías, herramientas o sesiones prácticas que amplían y aceleran lo que obtienes con este recurso.
-          </p>
-        </div>
-
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {complementarios.map((item) => (
-            <a
-              href={`/p/${encodeURIComponent(item.slug)}`}
-              class="group flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 transition hover:border-[var(--color-brand)] hover:bg-[var(--color-surface-muted)]"
-            >
-              <div class="space-y-2.5">
-                {item.portadaUrl && (
-                  <img
-                    src={item.portadaUrl}
-                    alt={item.titulo}
-                    loading="lazy"
-                    class="h-24 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] object-cover"
-                  />
-                )}
-                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-[var(--color-text-muted)]">
-                  <span class="font-semibold uppercase tracking-wide text-[var(--color-text)]">
-                    {item.etiquetaRelacion || 'Complementario'}
-                  </span>
-                  <span>{item.tipoRecursoLabel}</span>
-                </div>
-                <p class="text-sm font-bold text-[var(--color-text)] group-hover:underline">{item.titulo}</p>
-                {item.resumen && (
-                  <p class="text-xs text-[var(--color-text-muted)] line-clamp-2">{item.resumen}</p>
-                )}
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)] text-xs">
-                <AvailabilityBadge
-                  adquirible={item.adquirible}
-                  disponibilidad={item.estadoDisponibilidadVisible}
-                  disponibilidadLabel={item.disponibilidadLabel}
-                  condicionAcceso={item.condicionAcceso}
-                  precioCop={item.precioCop}
-                  moneda={item.moneda}
-                />
-                <span class="font-semibold text-[var(--color-brand)]">Ver complemento →</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      </article>
-    )}
-
-    {alternativas.length > 0 && (
-      <article class="ui-card p-5 sm:p-7 space-y-4">
-        <div class="space-y-1">
-          <p class="ui-eyebrow">
-            <Icon name="brujula" class="h-4 w-4 shrink-0" />
-            Opciones relacionadas
-          </p>
-          <h2 class="text-lg sm:text-xl font-bold text-[var(--color-text)]">
-            Otras alternativas que podrían servirte
-          </h2>
-        </div>
-
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {alternativas.map((item) => (
-            <a
-              href={`/p/${encodeURIComponent(item.slug)}`}
-              class="group flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-4 transition hover:border-[var(--color-brand)] hover:bg-[var(--color-surface-muted)]"
-            >
-              <div class="space-y-2.5">
-                {item.portadaUrl && (
-                  <img
-                    src={item.portadaUrl}
-                    alt={item.titulo}
-                    loading="lazy"
-                    class="h-24 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] object-cover"
-                  />
-                )}
-                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-[var(--color-text-muted)]">
-                  <span>{item.categoriaNombre || item.marcaNombre}</span>
-                  <span>{item.tipoRecursoLabel}</span>
-                </div>
-                <p class="text-sm font-bold text-[var(--color-text)] group-hover:underline">{item.titulo}</p>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)] text-xs">
-                <AvailabilityBadge
-                  adquirible={item.adquirible}
-                  disponibilidad={item.estadoDisponibilidadVisible}
-                  disponibilidadLabel={item.disponibilidadLabel}
-                  condicionAcceso={item.condicionAcceso}
-                  precioCop={item.precioCop}
-                  moneda={item.moneda}
-                />
-                <span class="font-semibold text-[var(--color-brand)]">Explorar opción →</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      </article>
-    )}
+    ))}
   </section>
 )}

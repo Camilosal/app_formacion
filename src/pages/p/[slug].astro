@@ -52,7 +52,9 @@ let orphanProgramaSlug: string | null = null;
 
 try {
   detail = await loadPublicResourceDetail(slug, { allowDraft: isOperator });
-} catch {
+} catch (err) {
+  // Sin el motivo real, una ficha que falla es indistinguible de un recurso caído: se deja en el log del servidor.
+  console.error(`[p/${slug}] loadPublicResourceDetail falló:`, (err as Error)?.message || err);
   loadError = true;
 }
 
@@ -261,21 +263,20 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
     <Container class="py-8 sm:py-10">
       <div class="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="min-w-0 space-y-6">
+          {/* Las tres vistas de la ficha se gobiernan con el mismo primitivo de píldora que las secciones
+              numeradas: el estado activo vive solo en aria-selected, así el script no arrastra dos listas
+              de clases que puedan desincronizarse del marcado. */}
           <nav
             aria-label="Secciones de la ficha"
             role="tablist"
-            class="flex items-end gap-1 overflow-x-auto border-b-2 border-[var(--color-border)]"
+            class="flex flex-wrap items-center gap-1.5"
           >
             <button
               type="button"
               role="tab"
               data-ficha-tab="resumen"
               aria-selected={activeVista === 'resumen' ? 'true' : 'false'}
-              class={`relative -mb-[2px] inline-flex items-center gap-2 whitespace-nowrap rounded-t-[var(--radius-md)] border border-b-2 px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer ${
-                activeVista === 'resumen'
-                  ? 'border-[var(--color-border)] border-b-[var(--color-brand)] bg-[var(--color-surface-raised)] font-bold text-[var(--color-brand)]'
-                  : 'border-transparent border-b-transparent bg-transparent font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-b-[var(--color-border)]'
-              }`}
+              class="ui-ficha-tab"
             >
               <span>Resumen y contenido</span>
             </button>
@@ -284,32 +285,20 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
               role="tab"
               data-ficha-tab="casos"
               aria-selected={activeVista === 'casos' ? 'true' : 'false'}
-              class={`relative -mb-[2px] inline-flex items-center gap-2 whitespace-nowrap rounded-t-[var(--radius-md)] border border-b-2 px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer ${
-                activeVista === 'casos'
-                  ? 'border-[var(--color-border)] border-b-[var(--color-brand)] bg-[var(--color-surface-raised)] font-bold text-[var(--color-brand)]'
-                  : 'border-transparent border-b-transparent bg-transparent font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-b-[var(--color-border)]'
-              }`}
+              class="ui-ficha-tab"
             >
               <span>Proyectos y casos</span>
-              <span class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-muted)]">
-                {casosReales.length}
-              </span>
+              <span class="ui-ficha-tab-count">{casosReales.length}</span>
             </button>
             <button
               type="button"
               role="tab"
               data-ficha-tab="clinica"
               aria-selected={activeVista === 'clinica' ? 'true' : 'false'}
-              class={`relative -mb-[2px] inline-flex items-center gap-2 whitespace-nowrap rounded-t-[var(--radius-md)] border border-b-2 px-4 py-2.5 text-xs sm:text-sm transition cursor-pointer ${
-                activeVista === 'clinica'
-                  ? 'border-[var(--color-border)] border-b-[var(--color-brand)] bg-[var(--color-surface-raised)] font-bold text-[var(--color-brand)]'
-                  : 'border-transparent border-b-transparent bg-transparent font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-b-[var(--color-border)]'
-              }`}
+              class="ui-ficha-tab"
             >
               <span>Clínica y dudas</span>
-              <span class="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-muted)]">
-                {clinica.totalContributions}
-              </span>
+              <span class="ui-ficha-tab-count">{clinica.totalContributions}</span>
             </button>
           </nav>
 
@@ -334,9 +323,15 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
         </div>
         <aside class="min-w-0 space-y-4" aria-label="Acceso y recursos del recurso">
           <ResourceAccessPanel recurso={recurso} activeGrantEntry={activeGrantEntry} matricula={matricula} appPublicUrl={appPublicUrl} />
-          <ResourceCollectionsPanel recurso={recurso} session={session} isFavorited={isFavorited} userCollections={userCollections} reservasPublicUrl={reservasPublicUrl} />
-          <ResourceSharePanel recurso={recurso} appPublicUrl={appPublicUrl} />
-          <ResourceVersions recurso={recurso} activeGrantEntry={activeGrantEntry} />
+          {/* Las tres acciones sobre el recurso (guardar, compartir, versión) caben en una sola tarjeta
+              compacta: cada panel aporta su fila con `compact` y conserva sus propios ganchos. */}
+          <div class="ui-card ui-card--resource" aria-label="Acciones sobre el recurso">
+            <div class="divide-y divide-[var(--color-border)]">
+              <ResourceCollectionsPanel recurso={recurso} session={session} isFavorited={isFavorited} userCollections={userCollections} reservasPublicUrl={reservasPublicUrl} compact />
+              <ResourceSharePanel recurso={recurso} appPublicUrl={appPublicUrl} compact />
+              <ResourceVersions recurso={recurso} activeGrantEntry={activeGrantEntry} compact />
+            </div>
+          </div>
         </aside>
       </div>
     </Container>
@@ -349,27 +344,9 @@ const accesoRequerido = Astro.url.searchParams.get('acceso') === 'requerido';
         if (!tabs.length || !panels.length) return;
 
         function setVista(target) {
-          const activeClasses = [
-            'border-[var(--color-border)]',
-            'border-b-[var(--color-brand)]',
-            'bg-[var(--color-surface-raised)]',
-            'font-bold',
-            'text-[var(--color-brand)]',
-          ];
-          const inactiveClasses = [
-            'border-transparent',
-            'border-b-transparent',
-            'bg-transparent',
-            'font-medium',
-            'text-[var(--color-text-muted)]',
-            'hover:text-[var(--color-text)]',
-            'hover:border-b-[var(--color-border)]',
-          ];
           tabs.forEach((btn) => {
             const active = btn.getAttribute('data-ficha-tab') === target;
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
-            activeClasses.forEach((cls) => btn.classList.toggle(cls, active));
-            inactiveClasses.forEach((cls) => btn.classList.toggle(cls, !active));
           });
           panels.forEach((panel) => {
             const active = panel.getAttribute('data-ficha-panel') === target;

@@ -267,7 +267,10 @@ const canOpenEnrollDialog = (recurso.adquirible && !hasAccess) || (hasAccess && 
           } else {
             favorite.textContent = active ? 'En favoritos' : 'Guardar en favoritos';
           }
-          favorite.className = `ui-button-secondary w-full justify-center cursor-pointer ${active ? 'border-[var(--color-warning)] bg-[var(--color-warning-soft)]' : ''}`;
+          // Se alternan solo las clases de estado: reasignar `className` borraba las clases de la
+          // variante compacta de la barra lateral y dejaba el botón con otro tamaño tras el clic.
+          favorite.classList.toggle('border-[var(--color-warning)]', active);
+          favorite.classList.toggle('bg-[var(--color-warning-soft)]', active);
           if (favoriteFeedback) { favoriteFeedback.textContent = active ? 'Guardado en tus favoritos.' : 'Retirado de favoritos.'; favoriteFeedback.classList.remove('hidden'); }
         }
       } finally { favorite.removeAttribute('disabled'); }

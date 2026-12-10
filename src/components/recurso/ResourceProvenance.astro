@@ -7,14 +7,23 @@ const proc = recurso.procedencia || {};
 const productores = Array.isArray(recurso.productores) ? recurso.productores : [];
 ---
 
-<article class="ui-card p-5 sm:p-6" aria-labelledby="provenance-title">
-  <p class="ui-eyebrow"><Icon name="confianza" class="h-4 w-4 shrink-0" />Confianza y procedencia</p>
-  <h2 id="provenance-title" class="mt-2 text-lg font-bold text-[var(--color-text)]">Quién respalda este recurso</h2>
-  <dl class="mt-4 space-y-4 text-sm">
-    {recurso.marca?.nombre && <div><dt class="font-semibold text-[var(--color-text)]">Sello editorial</dt><dd class="mt-1 text-[var(--color-text-muted)]"><a href={`/marca/${encodeURIComponent(recurso.marca.slug)}`} class="hover:underline">{recurso.marca.nombre}</a>{recurso.marca.tipoMarca === 'aliado' ? ' · Aliado curado' : ''}</dd></div>}
-    {productores.length > 0 && <div data-testid="productores-atribucion"><dt class="font-semibold text-[var(--color-text)]">Autoría y producción</dt><dd class="mt-1 text-[var(--color-text-muted)]">{productores.map((productor: any) => productor.nombre_publico).join(', ')}</dd></div>}
-    {proc.autor && <div><dt class="font-semibold text-[var(--color-text)]">Autoría original</dt><dd class="mt-1 text-[var(--color-text-muted)]">{proc.autor}</dd></div>}
-    {recurso.madurezLabel && <div data-testid="madurez-badge"><dt class="font-semibold text-[var(--color-text)]">Madurez técnica</dt><dd class="mt-1"><span class="ui-badge" data-tone={['validado', 'consolidado'].includes(recurso.madurezTecnica) ? 'success' : 'warning'}>{recurso.madurezLabel}</span><p class="mt-2 text-xs leading-relaxed text-[var(--color-text-muted)]">Refleja la validación en campo o laboratorio y es independiente del estado de publicación.</p></dd></div>}
-    {recurso.licenciaLabel && <div><dt class="font-semibold text-[var(--color-text)]">Licencia aplicable</dt><dd class="mt-1 text-[var(--color-text-muted)]">{recurso.licenciaLabel}</dd></div>}
-  </dl>
+{/* Quién respalda el recurso es dato de confianza, pero no es lo que el lector viene a leer primero:
+    llega plegado y sin JavaScript, así el HTML publicado conserva todo el texto para quien lo busque. */}
+<article class="ui-card ui-card--resource" aria-labelledby="provenance-title">
+  <details class="ui-accordion">
+    <summary class="px-5 py-4 sm:px-6">
+      <h2 id="provenance-title" class="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--color-text-muted)]"><Icon name="confianza" class="h-4 w-4 shrink-0" />Confianza y procedencia</h2>
+      <span class="ui-accordion-mark normal-case tracking-normal" aria-hidden="true">▸</span>
+    </summary>
+    <div class="border-t border-[var(--color-border)] px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+      <p class="text-xs text-[var(--color-text-muted)]">Quién respalda el recurso: sello editorial, autoría, madurez de validación y licencia con que se publicó.</p>
+      <dl class="mt-4 space-y-4 text-sm">
+        {recurso.marca?.nombre && <div><dt class="font-semibold text-[var(--color-text)]">Sello editorial</dt><dd class="mt-1 text-[var(--color-text-muted)]"><a href={`/marca/${encodeURIComponent(recurso.marca.slug)}`} class="hover:underline">{recurso.marca.nombre}</a>{recurso.marca.tipoMarca === 'aliado' ? ' · Aliado curado' : ''}</dd></div>}
+        {productores.length > 0 && <div data-testid="productores-atribucion"><dt class="font-semibold text-[var(--color-text)]">Autoría y producción</dt><dd class="mt-1 text-[var(--color-text-muted)]">{productores.map((productor: any) => productor.nombre_publico).join(', ')}</dd></div>}
+        {proc.autor && <div><dt class="font-semibold text-[var(--color-text)]">Autoría original</dt><dd class="mt-1 text-[var(--color-text-muted)]">{proc.autor}</dd></div>}
+        {recurso.madurezLabel && <div data-testid="madurez-badge"><dt class="font-semibold text-[var(--color-text)]">Madurez técnica</dt><dd class="mt-1"><span class="ui-badge" data-tone={['validado', 'consolidado'].includes(recurso.madurezTecnica) ? 'success' : 'warning'}>{recurso.madurezLabel}</span><p class="mt-2 text-xs leading-relaxed text-[var(--color-text-muted)]">Refleja la validación en campo o laboratorio y es independiente del estado de publicación.</p></dd></div>}
+        {recurso.licenciaLabel && <div><dt class="font-semibold text-[var(--color-text)]">Licencia aplicable</dt><dd class="mt-1 text-[var(--color-text-muted)]">{recurso.licenciaLabel}</dd></div>}
+      </dl>
+    </div>
+  </details>
 </article>

@@ -8,8 +8,10 @@ import Icon from '../ui/Icon.astro';
 interface Props {
   recurso: Record<string, any>;
   appPublicUrl: string;
+  // Como en favoritos y versión: en la barra lateral compacta la tarjeta es del contenedor de acciones.
+  compact?: boolean;
 }
-const { recurso, appPublicUrl } = Astro.props;
+const { recurso, appPublicUrl, compact = false } = Astro.props;
 const enlaces = enlacesCompartir({ appPublicUrl, slug: recurso.slug, titulo: recurso.titulo });
 const destinoQr = urlEstacion({ appPublicUrl, slug: recurso.slug });
 // 320 px para que el QR se vea nítido en el modal y al imprimirlo en una ficha de campo.
@@ -17,11 +19,11 @@ const qrImage = destinoQr ? await QRCode.toDataURL(destinoQr, { width: 320, marg
 ---
 
 {enlaces && (
-  <article class="ui-card p-4" aria-label="Compartir recurso">
+  <article class={compact ? 'px-4 py-3.5' : 'ui-card p-4'} aria-label="Compartir recurso">
     <button
       type="button"
       id="open-share-modal"
-      class="ui-button-secondary w-full justify-center"
+      class={`ui-button-secondary w-full justify-center ${compact ? 'border text-xs' : ''}`}
     >
       <Icon name="compartir" class="h-4 w-4 shrink-0" />
       <span>Compartir recurso</span>
