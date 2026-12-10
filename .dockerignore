@@ -9,4 +9,6 @@ public/Mundos-de-conocimiento/
 # Worktrees y scratch locales: no forman parte de la imagen.
 .kh*-wt/
 .tmp-kh*/
+.tmp-ux/
+.tmp-hu1501/
 .superpowers/
