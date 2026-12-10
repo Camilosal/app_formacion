@@ -10,6 +10,7 @@ import { loadPublicCatalog } from '../lib/kh-catalog-loader';
 import { loadPublishedRoutesCatalog } from '../lib/kh12-routes-loader';
 import { derivarAgendaHome } from '../lib/agenda-encuentros.mjs';
 import { CATEGORIAS_MARKETPLACE, CATEGORIA_BY_SLUG, resolveProgramaCover } from '../lib/tema-marca';
+import { iconoCategoria } from '../lib/ui-iconos.mjs';
 
 let items: Array<Record<string, any>> = [];
 let publishedRoutes: Array<Record<string, any>> = [];
@@ -189,7 +190,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
           <span class="ui-journey-media"><img src={worldCovers[cat.slug]} alt="" width="900" height="675" loading="lazy" decoding="async" /></span>
           <span class="ui-journey-body">
             <span class="ui-journey-title">
-              <span class="text-base leading-none" aria-hidden="true">{cat.icono}</span>
+              <Icon name={iconoCategoria(cat.slug)} class="h-4 w-4" />
               <strong>{cat.nombreCorto}</strong>
             </span>
             <span class="ui-journey-desc line-clamp-2">{cat.descripcion}</span>
@@ -205,7 +206,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
         </div>
         <div class="p-5">
           <div class="flex items-start gap-3 mb-3">
-            <span class="text-2xl leading-none shrink-0" aria-hidden="true">{cat.icono}</span>
+            <Icon name={iconoCategoria(cat.slug)} class="h-6 w-6 shrink-0 text-[var(--ids-color-forest)]" />
             <div class="flex-1 min-w-0">
               <h2 class="text-lg font-semibold leading-tight">{cat.nombreCorto}</h2>
               <p class="text-xs text-[var(--ids-color-muted)] mt-0.5">{cat.nombre}</p>

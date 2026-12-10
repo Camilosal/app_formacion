@@ -9,6 +9,7 @@ import CatalogFilterForm from '../components/recurso/CatalogFilterForm.astro';
 import Icon from '../components/ui/Icon.astro';
 import GinaQuestionnaire from '../components/ui/GinaQuestionnaire.astro';
 import { agruparPorCategoria, filterPublicResources } from '../lib/kh-catalog-core.mjs';
+import { iconoCategoria } from '../lib/ui-iconos.mjs';
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
 import { loadPublishedRoutesCatalog } from '../lib/kh12-routes-loader';
 import { CATEGORIA_BY_SLUG } from '../lib/tema-marca';
@@ -166,7 +167,7 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
                 <div class="space-y-8">{gruposPagina.map((grupo) => (
                   <section key={grupo.slug} aria-labelledby={`grupo-${grupo.slug}`}>
                     <header class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#aeb8a9] pb-2">
-                      <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2">{grupo.icono && <span>{grupo.icono}</span>}{grupo.nombreCorto}</h2>
+                      <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2"><Icon name={iconoCategoria(grupo.slug)} class="h-5 w-5 shrink-0 text-[var(--ids-color-forest)]" />{grupo.nombreCorto}</h2>
                       <p class="text-xs text-[var(--ids-color-muted)]">{grupo.total} {grupo.total === 1 ? 'recurso' : 'recursos'}</p>
                     </header>
                     {grupo.descripcion && <p class="mb-3 max-w-2xl text-sm text-[var(--ids-color-muted)]">{grupo.descripcion}</p>}
