@@ -68,21 +68,25 @@ test('contexto explica qué clasifica con un tooltip activable por cursor y por 
   assert.match(componentsCss, /\.ui-tooltip \{[^}]*display: none/, 'por defecto está oculto (no es texto siempre visible)');
 });
 
-test('explorar centra la búsqueda y retira el cinturón de temáticas', () => {
+test('explorar concentra la búsqueda en la barra de filtros y retira el cinturón de temáticas', () => {
   assert.doesNotMatch(page, /Temáticas del catálogo/, 'el cinturón de chips de temas desaparece');
-  assert.doesNotMatch(page, /CATEGORIAS_MARKETPLACE\.map/, 'los chips de categoría ya no se renderizan como filtro horizontal');
+  assert.doesNotMatch(page, /CATEGORIAS_MARKETPLACE\.map/, 'la categoría dejó de renderizarse como filtro horizontal en la página');
 
   const search = page.match(/<form[^>]*method="get"[^>]*>[\s\S]*?name="q"[\s\S]*?<\/form>/);
-  assert.ok(search, 'debe existir un formulario de búsqueda GET bajo el hero');
-  assert.match(search[0], /mx-auto|justify-center|text-center/, 'la barra de búsqueda va centrada');
-  assert.match(search[0], /type="submit"|<button/, 'con su botón de aplicación');
+  assert.ok(search, 'debe existir un único formulario de búsqueda GET');
+  assert.match(search[0], /Buscar en el catálogo/, 'la búsqueda vive en la barra de filtros');
+  assert.match(search[0], /type="submit"|<button/, 'con su control de aplicación');
+
+  // El hero ya no aloja un buscador propio: el único input de búsqueda es el de la barra de filtros.
+  const hero = page.slice(0, page.indexOf('<!-- Tabs'));
+  assert.doesNotMatch(hero, /type="search"/, 'el hero no repite la barra de búsqueda');
 });
 
 test('explorar agrupa los recursos por categoría con su encabezado', () => {
   assert.match(page, /agruparPorCategoria\(/, 'la agrupación viene del core del catálogo');
   assert.match(page, /<h2[^>]*ui-section-title/, 'cada grupo expone un encabezado con la tipografía de sección');
   assert.match(page, /grupo\.items\.map/, 'las tarjetas se renderizan dentro de su grupo');
-  assert.match(page, /<ResourceCard/, 'se conservan las tarjetas de recurso existentes');
+  assert.match(page, /<ResourceTileCard/, 'cada recurso del grupo se renderiza como tarjeta compacta que abre su ficha (modelo del home)');
 });
 
 test('el texto de ayuda de los campos usa un token legible en lugar del gris del navegador', () => {

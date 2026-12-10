@@ -3,24 +3,20 @@ import PortalLayout from '../components/PortalLayout.astro';
 import Container from '../components/ui/Container.astro';
 import Alert from '../components/ui/Alert.astro';
 import EmptyState from '../components/ui/EmptyState.astro';
-import ResourceCard from '../components/recurso/ResourceCard.astro';
+import ResourceTileCard from '../components/recurso/ResourceTileCard.astro';
+import ResourceProductDialog from '../components/recurso/ResourceProductDialog.astro';
 import CatalogFilterForm from '../components/recurso/CatalogFilterForm.astro';
-import AvailabilityBadge from '../components/recurso/AvailabilityBadge.astro';
 import Icon from '../components/ui/Icon.astro';
 import GinaQuestionnaire from '../components/ui/GinaQuestionnaire.astro';
 import { agruparPorCategoria, filterPublicResources } from '../lib/kh-catalog-core.mjs';
 import { loadPublicCatalog } from '../lib/kh-catalog-loader';
 import { loadPublishedRoutesCatalog } from '../lib/kh12-routes-loader';
-import { CATEGORIAS_MARKETPLACE, CATEGORIA_BY_SLUG } from '../lib/tema-marca';
+import { CATEGORIA_BY_SLUG } from '../lib/tema-marca';
 
-const POR_PAGINA = 12;
 const valoresBase = ['q', 'marca', 'categoria', 'tipo', 'subtipo', 'modalidad', 'acceso', 'disponibilidad', 'momento', 'contexto', 'objetivo'];
 const values = Object.fromEntries(valoresBase.map((key) => [key, (Astro.url.searchParams.get(key) || '').trim()]));
-const vistaParam = Astro.url.searchParams.get('vista') === 'lista' ? 'lista' : 'grid';
 const paginaParam = Math.max(1, Number(Astro.url.searchParams.get('pagina')) || 1);
-const tabParam = Astro.url.searchParams.get('tab') === 'origen' ? 'origen' : Astro.url.searchParams.get('tab') === 'rutas' ? 'rutas' : 'explorador';
-const marcaOrigenParam = (Astro.url.searchParams.get('marca_origen') || '').trim();
-const tipoProductorParam = (Astro.url.searchParams.get('tipo_productor') || '').trim();
+const tabParam = Astro.url.searchParams.get('tab') === 'acompanamiento' ? 'acompanamiento' : Astro.url.searchParams.get('tab') === 'rutas' ? 'rutas' : 'explorador';
 const { q: qParam, marca: marcaParam, categoria: categoriaParam, tipo: tipoParam, modalidad: modalidadParam, acceso: accesoParam, disponibilidad: disponibilidadParam, momento: momentoParam, contexto: contextoParam, objetivo: objetivoParam } = values;
 let allItems: Array<Record<string, any>> = [];
 let publishedRoutes: Array<Record<string, any>> = [];
@@ -35,8 +31,11 @@ try {
   facets = result.facets || {};
   publishedRoutes = routesList || [];
 } catch { catalogLoadError = true; Astro.response.status = 503; Astro.response.headers.set('Cache-Control', 'no-store'); }
-const filtered = filterPublicResources(allItems, values);
-const grupos = agruparPorCategoria(filtered);
+const filtradosBase = filterPublicResources(allItems, values);
+// Tabs disjuntas: la vista Acompañamiento muestra solo acompañamientos; Recursos Curados los excluye.
+const filtered = tabParam === 'acompanamiento'
+  ? filtradosBase.filter((item) => item.tipoRecurso === 'acompanamiento')
+  : filtradosBase.filter((item) => item.tipoRecurso !== 'acompanamiento');
 const activeCategoria = categoriaParam ? CATEGORIA_BY_SLUG[categoriaParam] || null : null;
 const hasActiveFilters = Object.values(values).some(Boolean);
 const filterProps = { facets, values, categoriaParam, hasActiveFilters };
@@ -47,13 +46,20 @@ const activeFilters = Object.entries(values).filter(([, value]) => value).map(([
   return { key, label: filterLabels[key] || key, value: facet?.label || value, href: href.size ? `/explorar?${href}` : '/explorar' };
 });
 const filtrosParaBusqueda = Object.entries(values).filter(([key, value]) => key !== 'q' && value);
-const totalPaginas = Math.max(1, Math.ceil(filtered.length / POR_PAGINA));
-const paginaActual = Math.min(paginaParam, totalPaginas);
-const inicioPagina = (paginaActual - 1) * POR_PAGINA;
-const itemsPagina = filtered.slice(inicioPagina, inicioPagina + POR_PAGINA);
+// Único modo de vista: cuadrícula tipo producto (filas de tarjetas + modal ficha), paginada a 50.
+const POR_PAGINA_GRID = 50;
+const totalPaginasGrid = Math.max(1, Math.ceil(filtered.length / POR_PAGINA_GRID));
+const paginaActualGrid = Math.min(paginaParam, totalPaginasGrid);
+const inicioPaginaGrid = (paginaActualGrid - 1) * POR_PAGINA_GRID;
+const itemsPaginaGrid = filtered.slice(inicioPaginaGrid, inicioPaginaGrid + POR_PAGINA_GRID);
+let cursorGrid = 0;
+const gruposPagina = agruparPorCategoria(itemsPaginaGrid).map((grupo) => ({
+  ...grupo,
+  items: grupo.items.map((recurso) => ({ recurso, index: cursorGrid++ })),
+}));
+const recursosPaginaPlana = gruposPagina.flatMap((grupo) => grupo.items);
 function construirPaginaHref(pagina: number): string {
   const params = new URLSearchParams(Object.entries(values).filter(([, v]) => v));
-  if (vistaParam === 'lista') params.set('vista', 'lista');
   if (tabParam !== 'explorador') params.set('tab', tabParam);
   if (pagina > 1) params.set('pagina', String(pagina));
   return params.size ? `/explorar?${params}` : '/explorar';
@@ -64,74 +70,61 @@ function construirTabHref(tab: string): string {
   params.delete('pagina');
   return params.size ? `/explorar?${params}` : '/explorar';
 }
-const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimiento' : tabParam === 'origen' ? 'Contenidos por origen · Iwagé Conocimiento' : activeCategoria ? `${activeCategoria.nombreCorto} · Explorar Iwagé Conocimiento` : 'Explorar · Iwagé Conocimiento';
+const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimiento' : tabParam === 'acompanamiento' ? 'Acompañamiento · Iwagé Conocimiento' : activeCategoria ? `${activeCategoria.nombreCorto} · Explorar Iwagé Conocimiento` : 'Explorar · Iwagé Conocimiento';
 ---
 <PortalLayout title={pageTitle} activeNav={tabParam === 'rutas' ? 'rutas' : 'explorar'}>
   <!-- Mini-hero -->
   <Container class="pt-6 pb-2">
-    <div class="rounded-xl bg-[var(--ids-color-soft-green)] p-6 sm:p-8 mb-4">
-      <p class="ui-eyebrow mb-2">Iwagé Conocimiento</p>
-      <h1 class="font-[var(--font-display)] text-[clamp(1.75rem,3.5vw,2.75rem)] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--ids-color-forest)] mb-3">¿Qué quieres hacer realidad?</h1>
-      <p class="text-base text-[var(--ids-color-muted)] mb-5 max-w-2xl">No importa si tienes una idea, un problema por resolver o un proyecto en marcha. Encuentra el conocimiento, las herramientas y las personas que necesitas para dar tu siguiente paso.</p>
-      <form method="get" action="/explorar" class="flex flex-col sm:flex-row gap-3 mb-4">
-        <input type="search" name="q" placeholder="Quiero construir, aprender, mejorar..." class="ui-control flex-1 text-base py-3" />
-        <button type="submit" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] whitespace-nowrap py-3 text-base">Encontrar mi camino →</button>
+    <header class="ui-mini-hero mb-4">
+      <div>
+        <p class="ui-eyebrow">Iwagé Conocimiento</p>
+        <h1>¿Qué quieres hacer realidad?</h1>
+        <p class="ui-lead">No importa si tienes una idea, un problema por resolver o un proyecto en marcha. Encuentra el conocimiento, las herramientas y las personas que necesitas para dar tu siguiente paso.</p>
+        <p class="mt-3 text-sm text-[var(--ids-color-muted)]">¿Todavía no tienes claridad? <button type="button" id="gina-open-explorar" class="font-semibold text-[var(--ids-color-forest)] hover:underline bg-transparent border-0 p-0 cursor-pointer">Gina te orienta</button>.</p>
+      </div>
+      <div class="hidden sm:block rounded-lg overflow-hidden bg-[var(--ids-color-soft-green)]">
+        <img src="/images/cursos/hero-ecosistema.webp" alt="" class="w-full h-full object-cover" style="min-height:115px;max-height:160px;" loading="eager" />
+      </div>
+    </header>
+
+    <!-- Tabs + guía -->
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Forma de explorar">
+        <a href={construirTabHref('explorador')} class={`inline-flex min-h-[2.5rem] items-center rounded-full border px-4 text-sm font-semibold no-underline ${tabParam === 'explorador' ? 'border-[var(--ids-color-forest)] bg-[var(--ids-color-forest)] text-white' : 'border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={tabParam === 'explorador' ? 'page' : 'false'}>Recursos Curados</a>
+        <a href={construirTabHref('acompanamiento')} class={`inline-flex min-h-[2.5rem] items-center rounded-full border px-4 text-sm font-semibold no-underline ${tabParam === 'acompanamiento' ? 'border-[var(--ids-color-forest)] bg-[var(--ids-color-forest)] text-white' : 'border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={tabParam === 'acompanamiento' ? 'page' : 'false'}>Acompañamiento</a>
+        <a href={construirTabHref('rutas')} class={`inline-flex min-h-[2.5rem] items-center rounded-full border px-4 text-sm font-semibold no-underline ${tabParam === 'rutas' ? 'border-[var(--ids-color-forest)] bg-[var(--ids-color-forest)] text-white' : 'border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={tabParam === 'rutas' ? 'page' : 'false'}>Rutas por objetivos</a>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button type="button" id="btn-guia-catalogo" class="inline-flex items-center gap-1.5 border-0 bg-transparent text-sm font-semibold text-[var(--ids-color-forest)] hover:underline cursor-pointer">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.4" /><path d="M8 7.4v3.3" /><circle cx="8" cy="5.1" r="0.85" fill="currentColor" stroke="none" /></svg>
+          <span>Guía del catálogo</span>
+        </button>
+        <button type="button" id="btn-tipos-contenido" class="inline-flex items-center gap-1.5 border-0 bg-transparent text-sm font-semibold text-[var(--ids-color-forest)] hover:underline cursor-pointer">
+          <span>Tipos de contenido</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Búsqueda + filtro -->
+    <div class="mb-3 flex items-stretch gap-2">
+      <form method="get" action="/explorar" class="flex flex-1 items-stretch gap-2" aria-label="Buscar en el catálogo">
+        {tabParam !== 'explorador' && <input type="hidden" name="tab" value={tabParam} />}
+        {categoriaParam && <input type="hidden" name="categoria" value={categoriaParam} />}
+        {tipoParam && <input type="hidden" name="tipo" value={tipoParam} />}
+        {momentoParam && <input type="hidden" name="momento" value={momentoParam} />}
+        {contextoParam && <input type="hidden" name="contexto" value={contextoParam} />}
+        <label for="catalog-q" class="sr-only">{tabParam === 'rutas' ? 'Buscar por objetivo' : tabParam === 'acompanamiento' ? 'Buscar acompañamientos' : 'Buscar recursos'}</label>
+        <input id="catalog-q" type="search" name="q" value={qParam} class="ui-control flex-1" placeholder={tabParam === 'rutas' ? 'Ej. implementar un meliponario' : tabParam === 'acompanamiento' ? 'Ej. mentoría, asistencia técnica…' : 'Buscar recursos…'} />
+        <button type="submit" class="sr-only">Buscar</button>
       </form>
-      <p class="text-sm text-[var(--ids-color-muted)]">¿Todavía no tienes claridad? <button type="button" id="gina-open-explorar" class="font-semibold text-[var(--ids-color-forest)] hover:underline bg-transparent border-0 p-0 cursor-pointer">Gina te orienta</button>.</p>
-    </div>
-
-    <!-- Help buttons -->
-    <div class="flex flex-wrap gap-2 mb-2">
-      <button type="button" id="btn-como-explorar" class="ui-button-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer">
-        <Icon name="ayuda" class="h-4 w-4 shrink-0" />
-        <span>Cómo explorar</span>
-      </button>
-      <button type="button" id="btn-tipos-contenido" class="ui-button-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer">
-        <Icon name="resultados" class="h-4 w-4 shrink-0" />
-        <span>Tipos de contenido</span>
+      <button id="catalog-filter-open" type="button" aria-controls="catalog-filter-dialog" class="ui-button inline-flex shrink-0 items-center justify-center gap-1.5 bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] px-3 text-sm">
+        <Icon name="filtro" class="h-4 w-4 shrink-0" />
+        <span class="hidden sm:inline">Filtros{activeFilters.length ? ` (${activeFilters.length})` : ''}</span>
       </button>
     </div>
 
-    <!-- Tabs -->
-    <div class="ui-explore-tabs" aria-label="Forma de explorar">
-      <a href={construirTabHref('explorador')} class={`inline-flex items-center min-h-[2.75rem] px-4 rounded-t-md text-sm font-semibold no-underline ${tabParam === 'explorador' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--color-text)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-pressed={tabParam === 'explorador' ? 'true' : 'false'}>Explorador editorial</a>
-      <a href={construirTabHref('origen')} class={`inline-flex items-center min-h-[2.75rem] px-4 rounded-t-md text-sm font-semibold no-underline ${tabParam === 'origen' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--color-text)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-pressed={tabParam === 'origen' ? 'true' : 'false'}>Contenidos por origen</a>
-      <a href={construirTabHref('rutas')} class={`inline-flex items-center min-h-[2.75rem] px-4 rounded-t-md text-sm font-semibold no-underline ${tabParam === 'rutas' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--color-text)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-pressed={tabParam === 'rutas' ? 'true' : 'false'}>Rutas por objetivos</a>
-    </div>
-
-    <!-- Search + filters bar -->
-    <form method="get" action="/explorar" class="ui-filterbar" aria-label="Filtros de búsqueda">
-      {tabParam !== 'rutas' && <input type="hidden" name="tab" value={tabParam} />}
-      <div class="search-field">
-        <label for="catalog-q" class="block text-sm font-semibold mb-1">{tabParam === 'rutas' ? 'Buscar por objetivo' : 'Buscar recursos'}</label>
-        <input id="catalog-q" type="search" name="q" value={qParam} class="ui-control" placeholder={tabParam === 'rutas' ? 'Ej. implementar un meliponario' : 'Título, tema o palabra clave'} />
-      </div>
-      <div>
-        <label for="filter-categoria" class="block text-sm font-semibold mb-1">Mundo de conocimiento</label>
-        <select id="filter-categoria" name="categoria" class="ui-control">
-          <option value="">Todos</option>
-          {CATEGORIAS_MARKETPLACE.map((cat) => <option value={cat.slug} selected={categoriaParam === cat.slug}>{cat.nombreCorto}</option>)}
-        </select>
-      </div>
-      <div>
-        <label for="filter-tipo" class="block text-sm font-semibold mb-1">{tabParam === 'rutas' ? 'Propósito' : 'Tipo de recurso'}</label>
-        <select id="filter-tipo" name="tipo" class="ui-control">
-          <option value="">Todos</option>
-          {(facets.tipos || []).map((f) => <option value={f.value} selected={tipoParam === f.value}>{f.label}</option>)}
-        </select>
-      </div>
-      <div>
-        <label for="filter-momento" class="block text-sm font-semibold mb-1">Momento</label>
-        <select id="filter-momento" name="momento" class="ui-control">
-          <option value="">Todos</option>
-          {(facets.momentos || []).map((f) => <option value={f.value} selected={momentoParam === f.value}>{f.label}</option>)}
-        </select>
-      </div>
-      <div class="flex items-end gap-1.5">
-        <button type="submit" class="ui-button bg-[var(--ids-color-forest)] hover:bg-[var(--ids-color-forest-hover)] text-sm">Buscar</button>
-        <a href={tabParam !== 'explorador' ? `/explorar?tab=${tabParam}` : '/explorar'} class="ui-button-secondary text-sm">Limpiar</a>
-      </div>
-    </form>
+    <!-- Conteo -->
+    {tabParam !== 'rutas' && <p class="mb-4 text-sm text-[var(--ids-color-muted)]" role="status"><strong class="text-[var(--color-text)]">{filtered.length}</strong> {filtered.length === 1 ? 'recurso disponible' : 'recursos disponibles'}</p>}
 
     <!-- Active filters -->
     {activeFilters.length > 0 && <div class="flex flex-wrap gap-2 mb-4" aria-label="Filtros activos">
@@ -165,174 +158,30 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
           </div>
         ) : <EmptyState title="Aún no hay rutas publicadas" description="Las rutas de conocimiento aplicado aparecerán aquí automáticamente." actionHref="/explorar" actionLabel="Explorar recursos" />}
       </div>
-    ) : tabParam === 'origen' ? (
-      <div class="ui-reference-layout">
-        <aside class="ui-reference-nav">
-          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--ids-color-muted)] mb-2">Por marca</p>
-          {(() => {
-            const marcasMap = new Map<string, { nombre: string; count: number }>();
-            for (const item of allItems) {
-              const slug = item.marca?.slug || 'iwage_hub';
-              const nombre = item.marca?.nombre || 'Hub Iwagé';
-              marcasMap.set(slug, { nombre, count: (marcasMap.get(slug)?.count || 0) + 1 });
-            }
-            const marcas = Array.from(marcasMap.entries()).sort((a, b) => b[1].count - a[1].count);
-            return (
-              <div class="space-y-0.5 mb-5">
-                <a href={`/explorar?tab=origen${tipoProductorParam ? `&tipo_productor=${tipoProductorParam}` : ''}`} class={`ui-topic-filter ${!marcaOrigenParam ? 'font-semibold' : ''}`} aria-current={!marcaOrigenParam ? 'true' : 'false'}>Todas las marcas ({allItems.length})</a>
-                {marcas.map(([slug, data]) => (
-                  <a href={`/explorar?tab=origen&marca_origen=${encodeURIComponent(slug)}${tipoProductorParam ? `&tipo_productor=${tipoProductorParam}` : ''}`} class={`ui-topic-filter ${marcaOrigenParam === slug ? 'font-semibold' : ''}`} aria-current={marcaOrigenParam === slug ? 'true' : 'false'}>{data.nombre} ({data.count})</a>
-                ))}
-              </div>
-            );
-          })()}
-          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--ids-color-muted)] mb-2">Por tipo de productor</p>
-          {(() => {
-            const PRODUCER_TYPE_LABELS: Record<string, string> = { experto: 'Experto / Autor externo', colectivo: 'Colectivo / Taller aliado', institucion: 'Institución / Aliado territorial', maestro_campo: 'Maestro de campo' };
-            const tiposMap = new Map<string, number>();
-            for (const item of allItems) {
-              const productores = Array.isArray(item.productores) ? item.productores : [];
-              for (const p of productores) {
-                if (p?.estado !== 'activo') continue;
-                const tipo = p.tipo_productor || 'experto';
-                tiposMap.set(tipo, (tiposMap.get(tipo) || 0) + 1);
-              }
-            }
-            const tipos = Array.from(tiposMap.entries()).sort((a, b) => b[1] - a[1]);
-            return (
-              <div class="space-y-0.5">
-                <a href={`/explorar?tab=origen${marcaOrigenParam ? `&marca_origen=${marcaOrigenParam}` : ''}`} class={`ui-topic-filter ${!tipoProductorParam ? 'font-semibold' : ''}`} aria-current={!tipoProductorParam ? 'true' : 'false'}>Todos los tipos</a>
-                {tipos.map(([tipo, count]) => (
-                  <a href={`/explorar?tab=origen&tipo_productor=${encodeURIComponent(tipo)}${marcaOrigenParam ? `&marca_origen=${marcaOrigenParam}` : ''}`} class={`ui-topic-filter ${tipoProductorParam === tipo ? 'font-semibold' : ''}`} aria-current={tipoProductorParam === tipo ? 'true' : 'false'}>{PRODUCER_TYPE_LABELS[tipo] || tipo} ({count})</a>
-                ))}
-              </div>
-            );
-          })()}
-        </aside>
-        <div class="ui-reference-body">
-          {(() => {
-            let origenItems = allItems;
-            if (marcaOrigenParam) {
-              origenItems = origenItems.filter((i) => (i.marca?.slug || 'iwage_hub') === marcaOrigenParam);
-            }
-            if (tipoProductorParam) {
-              origenItems = origenItems.filter((i) => {
-                const productores = Array.isArray(i.productores) ? i.productores : [];
-                return productores.some((p: any) => p?.estado === 'activo' && (p.tipo_productor || 'experto') === tipoProductorParam);
-              });
-            }
-            if (qParam) {
-              const qLower = qParam.toLowerCase();
-              origenItems = origenItems.filter((i) => (i.titulo || '').toLowerCase().includes(qLower) || (i.resumen || '').toLowerCase().includes(qLower));
-            }
-            const marcaActiva = marcaOrigenParam ? (facets.marcas || []).find((m) => m.value === marcaOrigenParam)?.label || marcaOrigenParam : null;
-            const PRODUCER_TYPE_LABELS: Record<string, string> = { experto: 'Experto / Autor externo', colectivo: 'Colectivo / Taller aliado', institucion: 'Institución / Aliado territorial', maestro_campo: 'Maestro de campo' };
-            const tipoProductorLabel = tipoProductorParam ? (PRODUCER_TYPE_LABELS[tipoProductorParam] || tipoProductorParam) : null;
-            return (
-              <>
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                  <div>
-                    <h2 class="text-lg font-semibold">{marcaActiva || 'Todas las marcas'}{tipoProductorLabel ? ` · ${tipoProductorLabel}` : ''}</h2>
-                    <p class="text-sm text-[var(--ids-color-muted)]"><strong class="text-[var(--color-text)]">{origenItems.length}</strong> {origenItems.length === 1 ? 'contenido' : 'contenidos'}</p>
-                  </div>
-                  {(marcaOrigenParam || tipoProductorParam || qParam) && <a href="/explorar?tab=origen" class="ui-button-secondary text-xs">Limpiar filtros</a>}
-                </div>
-                {origenItems.length === 0 ? <EmptyState title="No hay contenidos con estos filtros" description="Prueba seleccionando otra marca o tipo de productor." actionHref="/explorar?tab=origen" actionLabel="Ver todos los orígenes" /> : (
-                  <ul class="ui-reference-list">
-                    {origenItems.slice(0, 30).map((recurso) => {
-                      const cat = recurso.categoria || {};
-                      const productores = (Array.isArray(recurso.productores) ? recurso.productores : []).filter((p: any) => p?.estado === 'activo');
-                      const productorLabel = productores.length > 0 ? productores.map((p: any) => p.nombre_publico || p.tipoLabel || '').filter(Boolean).join(', ') : null;
-                      return (
-                        <li>
-                          <a href={`/p/${recurso.slug}`} class="ui-reference-link">
-                            <span>
-                              <span class="flex flex-wrap items-center gap-2 text-[11px] mb-0.5">
-                                <span class="font-semibold uppercase tracking-wider text-[var(--ids-color-forest)]">{cat.nombreCorto || 'Conocimiento'}</span>
-                                <span class="text-[var(--ids-color-muted)]">{recurso.tipoRecursoLabel}</span>
-                                {recurso.marca?.nombre && <span class="text-[var(--ids-color-muted)]">· {recurso.marca.nombre}</span>}
-                              </span>
-                              <strong>{recurso.titulo}</strong>
-                              {recurso.resumen && <span class="ui-reference-desc">{recurso.resumen}</span>}
-                              {productorLabel && <span class="block text-xs text-[var(--ids-color-muted)] mt-0.5">Por {productorLabel}</span>}
-                            </span>
-                            <span aria-hidden="true">→</span>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </>
-            );
-          })()}
-        </div>
-      </div>
     ) : (
       <div>
         <div>
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <p class="text-sm text-[var(--ids-color-muted)]" role="status"><strong class="text-[var(--color-text)]">{filtered.length}</strong> de {allItems.length} recursos</p>
-              <div class="flex items-center gap-2">
-                <div class="inline-flex rounded-lg border border-[var(--color-border)]" role="group" aria-label="Modo de vista">
-                  <a href={construirPaginaHref(1).replace(/vista=lista&?/, '').replace(/[&?]$/, '')} class={`inline-flex h-9 w-9 items-center justify-center rounded-l-lg border-r border-[var(--color-border)] text-xs ${vistaParam === 'grid' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--ids-color-muted)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={vistaParam === 'grid' ? 'true' : 'false'} aria-label="Vista cuadrícula"><Icon name="grid" class="h-4 w-4" /></a>
-                  <a href={`${construirPaginaHref(1)}${construirPaginaHref(1).includes('?') ? '&' : '?'}vista=lista`} class={`inline-flex h-9 w-9 items-center justify-center rounded-r-lg text-xs ${vistaParam === 'lista' ? 'bg-[var(--ids-color-forest)] text-white' : 'text-[var(--ids-color-muted)] hover:bg-[var(--ids-color-soft-green)]'}`} aria-current={vistaParam === 'lista' ? 'true' : 'false'} aria-label="Vista lista"><Icon name="lista" class="h-4 w-4" /></a>
-                </div>
-                <button id="catalog-filter-open" type="button" aria-controls="catalog-filter-dialog" class="ui-button-secondary lg:hidden text-sm">Filtros {activeFilters.length ? `(${activeFilters.length})` : ''}</button>
-              </div>
-            </div>
-            {allItems.length === 0 ? <EmptyState title="Aún no hay recursos publicados" description="El catálogo se actualizará automáticamente cuando haya nuevos contenidos." actionHref="/" actionLabel="Volver al inicio" /> : filtered.length === 0 ? <EmptyState title="No encontramos coincidencias" description="Prueba con una búsqueda más amplia o limpia los filtros." actionHref="/explorar" actionLabel="Ver todos los recursos" /> : vistaParam === 'lista' ? (
-              <div class="space-y-3">
-                {itemsPagina.map((recurso) => {
-                  const cat = recurso.categoria || {};
-                  const tipo = recurso.tipoRecurso || '';
-                  const esEncuentro = ['taller', 'evento', 'actividad'].includes(tipo);
-                  const esAcompanamiento = tipo === 'acompanamiento';
-                  const primeraEdicion = (recurso.edicionesAbiertas || [])[0] || null;
-                  const metaCertificacion = recurso.certificable ? `${recurso.horasCertificadas || '?'} h certificadas` : null;
-                  const metaAcompanamiento = recurso.acompanamiento?.subtipoLabel || recurso.acompanamiento?.formatoParticipacionLabel || null;
-                  const metaEncuentro = primeraEdicion?.fechaInicio ? new Date(primeraEdicion.fechaInicio).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : primeraEdicion?.modalidad || null;
-                  const metaMadurez = recurso.madurezLabel || null;
-                  const metaPrincipal = metaCertificacion || (esAcompanamiento ? metaAcompanamiento : null) || (esEncuentro ? metaEncuentro : null) || metaMadurez;
-                  return (
-                    <a href={`/p/${recurso.slug}`} class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5 transition hover:border-[var(--ids-color-forest)]">
-                      <div class="flex min-w-0 flex-1 flex-col gap-1">
-                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                          <span class="font-semibold uppercase tracking-wider text-[var(--ids-color-forest)]">{cat.nombreCorto || 'Conocimiento'}</span>
-                          <span class="text-[var(--ids-color-muted)]">{recurso.tipoRecursoLabel}</span>
-                          <span class="text-[var(--ids-color-muted)]">·</span>
-                          <span class="text-[var(--ids-color-muted)]">{recurso.modalidadEntregaLabel}</span>
-                          {metaPrincipal && <><span class="text-[var(--ids-color-muted)]">·</span><span class="text-[var(--ids-color-forest)]">{metaPrincipal}</span></>}
-                        </div>
-                        <h3 class="text-base font-semibold leading-snug">{recurso.titulo}</h3>
-                        {recurso.resumen && <p class="line-clamp-1 text-sm text-[var(--ids-color-muted)]">{recurso.resumen}</p>}
-                      </div>
-                      <div class="flex shrink-0 items-center gap-3 text-xs">
-                        <AvailabilityBadge adquirible={Boolean(recurso.adquirible)} disponibilidad={recurso.estadoDisponibilidadVisible} disponibilidadLabel={recurso.disponibilidadLabel} condicionAcceso={recurso.condicionAcceso} precioCop={recurso.precioCop} moneda={recurso.moneda} />
-                        <span class="max-w-[8rem] truncate text-right text-[var(--ids-color-muted)]">{recurso.marca?.nombre || 'Hub Iwagé'}</span>
-                      </div>
-                    </a>
-                  );
-                })}
-                {totalPaginas > 1 && (
+            {allItems.length === 0 ? <EmptyState title="Aún no hay recursos publicados" description="El catálogo se actualizará automáticamente cuando haya nuevos contenidos." actionHref="/" actionLabel="Volver al inicio" /> : filtered.length === 0 ? (tabParam === 'acompanamiento' ? <EmptyState title="Aún no hay acompañamientos publicados" description="Cuando el equipo active ofertas de acompañamiento aparecerán aquí. Mientras tanto, explora los recursos curados." actionHref="/explorar" actionLabel="Ver recursos curados" /> : <EmptyState title="No encontramos coincidencias" description="Prueba con una búsqueda más amplia o limpia los filtros." actionHref="/explorar" actionLabel="Ver todos los recursos" /> ) : (
+              <>
+                <div class="space-y-8">{gruposPagina.map((grupo) => (
+                  <section key={grupo.slug} aria-labelledby={`grupo-${grupo.slug}`}>
+                    <header class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#aeb8a9] pb-2">
+                      <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2">{grupo.icono && <span>{grupo.icono}</span>}{grupo.nombreCorto}</h2>
+                      <p class="text-xs text-[var(--ids-color-muted)]">{grupo.total} {grupo.total === 1 ? 'recurso' : 'recursos'}</p>
+                    </header>
+                    {grupo.descripcion && <p class="mb-3 max-w-2xl text-sm text-[var(--ids-color-muted)]">{grupo.descripcion}</p>}
+                    <div class="ui-journey-grid">{grupo.items.map(({ recurso, index }) => <ResourceTileCard recurso={recurso} index={index} />)}</div>
+                  </section>
+                ))}</div>
+                {recursosPaginaPlana.map(({ recurso, index }) => <ResourceProductDialog recurso={recurso} index={index} />)}
+                {totalPaginasGrid > 1 && (
                   <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Paginación del catálogo">
-                    {paginaActual > 1 && <a href={construirPaginaHref(paginaActual - 1)} class="ui-button-secondary inline-flex items-center gap-1"><span aria-hidden="true">←</span> Anterior</a>}
-                    <span class="px-3 text-sm text-[var(--ids-color-muted)]">Página {paginaActual} de {totalPaginas}</span>
-                    {paginaActual < totalPaginas && <a href={construirPaginaHref(paginaActual + 1)} class="ui-button-secondary inline-flex items-center gap-1">Siguiente <span aria-hidden="true">→</span></a>}
+                    {paginaActualGrid > 1 && <a href={construirPaginaHref(paginaActualGrid - 1)} class="ui-button-secondary inline-flex items-center gap-1"><span aria-hidden="true">←</span> Anterior</a>}
+                    <span class="px-3 text-sm text-[var(--ids-color-muted)]">Página {paginaActualGrid} de {totalPaginasGrid}</span>
+                    {paginaActualGrid < totalPaginasGrid && <a href={construirPaginaHref(paginaActualGrid + 1)} class="ui-button-secondary inline-flex items-center gap-1">Siguiente <span aria-hidden="true">→</span></a>}
                   </nav>
                 )}
-              </div>
-            ) : (
-              <div class="space-y-8">{grupos.map((grupo) => (
-                <section key={grupo.slug} aria-labelledby={`grupo-${grupo.slug}`}>
-                  <header class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#aeb8a9] pb-2">
-                    <h2 id={`grupo-${grupo.slug}`} class="ui-section-title flex items-center gap-2">{grupo.icono && <span>{grupo.icono}</span>}{grupo.nombreCorto}</h2>
-                    <p class="text-xs text-[var(--ids-color-muted)]">{grupo.total} {grupo.total === 1 ? 'recurso' : 'recursos'}</p>
-                  </header>
-                  {grupo.descripcion && <p class="mb-3 max-w-2xl text-sm text-[var(--ids-color-muted)]">{grupo.descripcion}</p>}
-                  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{grupo.items.map((recurso) => <ResourceCard recurso={recurso} />)}</div>
-                </section>
-              ))}</div>
+              </>
             )}
           </div>
         </div>
@@ -352,15 +201,15 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
           <div class="rounded-md bg-[var(--ids-color-soft-green)] p-3 flex gap-3">
             <Icon name="brujula" class="h-6 w-6 shrink-0 text-[var(--ids-color-forest)] mt-0.5" />
             <div>
-              <h3 class="font-semibold text-[var(--ids-color-forest)] mb-1">Explorador editorial</h3>
+              <h3 class="font-semibold text-[var(--ids-color-forest)] mb-1">Recursos Curados</h3>
               <p class="text-[var(--ids-color-muted)]">Navega por mundos de conocimiento (Agroecología, Meliponas, etc.). Usa los filtros para refinar por tipo de recurso, modalidad, momento o acceso. Ideal para descubrir contenidos por tema.</p>
             </div>
           </div>
           <div class="rounded-md bg-[var(--ids-color-soft-green)] p-3 flex gap-3">
             <Icon name="personas" class="h-6 w-6 shrink-0 text-[var(--ids-color-forest)] mt-0.5" />
             <div>
-              <h3 class="font-semibold text-[var(--ids-color-forest)] mb-1">Contenidos por origen</h3>
-              <p class="text-[var(--ids-color-muted)]">Filtra por marca (quién publica) o tipo de productor (experto, colectivo, institución, maestro de campo). Útil cuando quieres saber quién generó el contenido.</p>
+              <h3 class="font-semibold text-[var(--ids-color-forest)] mb-1">Acompañamiento</h3>
+              <p class="text-[var(--ids-color-muted)]">Explora las ofertas de acompañamiento: mentorías, asistencia técnica y servicios con especialista. Cada tarjeta abre su ficha con subtipo, formato de participación y cómo solicitarlo.</p>
             </div>
           </div>
           <div class="rounded-md bg-[var(--ids-color-soft-green)] p-3 flex gap-3">
@@ -469,7 +318,7 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
 
     // How to explore modal
     const modalComoExplorar = document.getElementById('modal-como-explorar');
-    document.getElementById('btn-como-explorar')?.addEventListener('click', () => modalComoExplorar?.showModal());
+    document.getElementById('btn-guia-catalogo')?.addEventListener('click', () => modalComoExplorar?.showModal());
     modalComoExplorar?.querySelector('.modal-close')?.addEventListener('click', () => modalComoExplorar.close());
     modalComoExplorar?.addEventListener('click', (event) => { if (event.target === modalComoExplorar) modalComoExplorar.close(); });
 
@@ -483,6 +332,7 @@ const pageTitle = tabParam === 'rutas' ? 'Rutas por objetivos · Iwagé Conocimi
     document.getElementById('gina-open-explorar')?.addEventListener('click', () => {
       document.getElementById('gina-dialog')?.showModal();
     });
+    // La ficha de cada recurso se vincula desde ResourceTileCard (mismo mecanismo que el home y la ruta).
   </script>
 
   <!-- Gina: cuestionario de orientación -->
