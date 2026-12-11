@@ -3,6 +3,7 @@ import { strapiFetch } from '../lib/strapi';
 import { canonicalUrl } from '../lib/kh13-editorial-taxonomia.mjs';
 import { INS_PAGES } from '../lib/kh13-institucional-data';
 import { GLO_ENTRIES } from '../lib/kh13-glosario-data';
+import { loadPublicCatalog } from '../lib/kh-catalog-loader';
 
 export const prerender = false;
 
@@ -116,6 +117,20 @@ export const GET: APIRoute = async () => {
 
   for (const glo of GLO_ENTRIES.filter((g) => !clavesPublicadas.has(g.id))) {
     add(`/ayuda/glosario/${glo.slug}`, now, 'monthly', '0.4');
+  }
+
+  // Recursos del catálogo público: cada ficha /p/{slug} es una página indexable.
+  // Sin esto, el sitemap solo lista páginas estáticas y contenido editorial, dejando todo el
+  // catálogo invisible para Google y LLMs que usan el sitemap como grafo de descubrimiento.
+  try {
+    const catalog = await loadPublicCatalog();
+    for (const item of catalog.items || []) {
+      if (item.slug) {
+        add(`/p/${item.slug}`, now, 'weekly', '0.6');
+      }
+    }
+  } catch (err) {
+    console.error('[sitemap] error cargando catálogo público:', err);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

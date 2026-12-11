@@ -109,7 +109,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
     </div>
     <div class="ui-journey-grid">
       {seisMomentos.map((m, i) => (
-        <button type="button" class="ui-journey-item momento-trigger" data-momento={String(i)} style="cursor:pointer;text-align:left;width:100%;">
+        <a href={m.cta} class="ui-journey-item momento-trigger" data-momento={String(i)} style="text-align:left;width:100%;">
           <span class="ui-journey-media"><img src={m.imagen} alt="" width="508" height="508" loading="lazy" decoding="async" /></span>
           <span class="ui-journey-body">
             <span class="ui-journey-title">
@@ -118,7 +118,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
             </span>
             <span class="ui-journey-desc">{m.desc}</span>
           </span>
-        </button>
+        </a>
       ))}
     </div>
     <div class="ui-document-band mt-3">
@@ -136,7 +136,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
     <p class="text-sm text-[var(--ids-color-muted)] mb-4">Colecciones organizadas para lograr resultados concretos. Cada ruta articula cursos, talleres, guías, acompañamientos, insumos e hitos reales de campo.</p>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {rutasDestacadas.map((r, i) => (
-        <button type="button" class="ui-journey-item ruta-trigger" data-ruta={String(i)} style="cursor:pointer;text-align:left;width:100%;">
+        <a href={r.url} class="ui-journey-item ruta-trigger" data-ruta={String(i)} style="text-align:left;width:100%;">
           <span class="flex min-h-[7rem] w-full items-stretch">
             <span class="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
               <span class="flex items-center gap-2 text-[11px]">
@@ -151,7 +151,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
               <img src={r.imagen} alt="" class="absolute inset-0 h-full w-full object-cover" width="480" height="360" loading="lazy" decoding="async" />
             </span>
           </span>
-        </button>
+        </a>
       ))}
     </div>
 
@@ -186,7 +186,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
     <p class="text-sm text-[var(--ids-color-muted)] mb-4">Seis áreas que conectan conocimientos con el territorio.</p>
     <div class="ui-journey-grid">
       {CATEGORIAS_MARKETPLACE.map((cat, i) => (
-        <button type="button" class="ui-journey-item mundo-trigger" data-mundo={String(i)} style="cursor:pointer;text-align:left;width:100%;">
+        <a href={`/explorar?categoria=${cat.slug}`} class="ui-journey-item mundo-trigger" data-mundo={String(i)} style="text-align:left;width:100%;">
           <span class="ui-journey-media"><img src={worldCovers[cat.slug]} alt="" width="900" height="675" loading="lazy" decoding="async" /></span>
           <span class="ui-journey-body">
             <span class="ui-journey-title">
@@ -195,7 +195,7 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
             </span>
             <span class="ui-journey-desc line-clamp-2">{cat.descripcion}</span>
           </span>
-        </button>
+        </a>
       ))}
     </div>
 
@@ -395,11 +395,14 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
   <GinaQuestionnaire id="gina-dialog" />
 
   <script is:inline>
-    document.querySelectorAll('.momento-trigger').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = btn.getAttribute('data-momento');
+    // Las tarjetas de Momentos, Rutas y Mundos son <a href> crawlables: con JS el click abre el modal
+    // (preventDefault), sin JS el navegador navega directo al destino — mejora progresiva para SEO/LLMs.
+    document.querySelectorAll('.momento-trigger').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const idx = link.getAttribute('data-momento');
         const modal = document.getElementById(`modal-momento-${idx}`);
         if (modal) {
+          e.preventDefault();
           modal.showModal();
           modal.querySelector('.modal-close')?.addEventListener('click', () => modal.close(), { once: true });
           modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); }, { once: true });
@@ -407,11 +410,12 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
       });
     });
 
-    document.querySelectorAll('.ruta-trigger').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = btn.getAttribute('data-ruta');
+    document.querySelectorAll('.ruta-trigger').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const idx = link.getAttribute('data-ruta');
         const modal = document.getElementById(`modal-ruta-${idx}`);
         if (modal) {
+          e.preventDefault();
           modal.showModal();
           modal.querySelector('.modal-close')?.addEventListener('click', () => modal.close(), { once: true });
           modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); }, { once: true });
@@ -419,11 +423,12 @@ const rutasDestacadas = publishedRoutes.slice(0, 3).map((ruta) => {
       });
     });
 
-    document.querySelectorAll('.mundo-trigger').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = btn.getAttribute('data-mundo');
+    document.querySelectorAll('.mundo-trigger').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const idx = link.getAttribute('data-mundo');
         const modal = document.getElementById(`modal-mundo-${idx}`);
         if (modal) {
+          e.preventDefault();
           modal.showModal();
           modal.querySelector('.modal-close')?.addEventListener('click', () => modal.close(), { once: true });
           modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); }, { once: true });

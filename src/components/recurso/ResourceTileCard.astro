@@ -13,7 +13,7 @@ interface Props { recurso?: Record<string, any>; ficha?: FichaRecurso; index: nu
 const { recurso, ficha: fichaProp, index } = Astro.props;
 const ficha = fichaProp ?? derivarFichaRecurso(recurso);
 ---
-<button type="button" class="ui-journey-item recurso-trigger" data-recurso={String(index)} style="cursor:pointer;text-align:left;width:100%;">
+<a href={ficha.url} class="ui-journey-item recurso-trigger" data-recurso={String(index)} style="text-align:left;width:100%;">
   <span class="ui-journey-media">
     {ficha.imagen ? (
       <img src={ficha.imagen} alt="" width="900" height="675" loading="lazy" decoding="async" />
@@ -40,16 +40,19 @@ const ficha = fichaProp ?? derivarFichaRecurso(recurso);
       <AvailabilityBadge adquirible={ficha.adquirible} disponibilidad={ficha.disponibilidad} disponibilidadLabel={ficha.disponibilidadLabel} condicionAcceso={ficha.condicionAcceso} precioCop={ficha.precioCop} moneda={ficha.moneda} />
     )}
   </span>
-</button>
+</a>
 
 <script>
   // Vinculación única de la tarjeta con su ficha modal: todas las superficies que montan este azulejo
   // (home, /explorar, ficha de ruta) la obtienen acá. Astro empaqueta y difiere este script una sola
   // vez por página, así que no se multiplica por el número de tarjetas ni se duplica en cada plantilla.
-  document.querySelectorAll('.recurso-trigger').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const modal = document.getElementById(`modal-recurso-${btn.getAttribute('data-recurso')}`);
+  // La tarjeta es un <a href> crawlable: con JS el click abre el modal (preventDefault), sin JS el
+  // navegador navega directo al recurso — mejora progresiva para SEO, LLMs y navegadores sin JS.
+  document.querySelectorAll('.recurso-trigger').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const modal = document.getElementById(`modal-recurso-${link.getAttribute('data-recurso')}`);
       if (!modal || typeof modal.showModal !== 'function') return;
+      e.preventDefault();
       modal.showModal();
       modal.querySelector('.modal-close')?.addEventListener('click', () => modal.close(), { once: true });
       modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); }, { once: true });
