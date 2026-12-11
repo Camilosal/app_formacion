@@ -14,8 +14,8 @@
  */
 export const BREADCRUMB_LABELS = {
   '/operacion': 'Mi trabajo',
-  'cursos': 'Catálogo de Cursos',
-  'recursos': 'Catálogo de Recursos',
+  'cursos': 'Catálogo',
+  'recursos': 'Catálogo',
   'rutas': 'Rutas de Conocimiento',
   'acompanamientos': 'Acompañamientos',
   'entregas': 'Entregas',
@@ -37,6 +37,8 @@ export const BREADCRUMB_LABELS = {
  * @param {Object} [context] - Contexto adicional
  * @param {string} [context.courseTitle] - Título del curso actual
  * @param {string} [context.lessonTitle] - Título de la lección actual
+ * @param {string} [context.resourceTitle] - Título del recurso actual
+ * @param {string} [context.courseHref] - URL personalizada para el enlace del curso
  * @returns {Array<{ label: string, href: string, current: boolean }>}
  */
 export function buildBreadcrumb(currentPath = '/', courseTree = null, context = {}) {
@@ -70,48 +72,81 @@ export function buildBreadcrumb(currentPath = '/', courseTree = null, context = 
     currentHref += `/${segment}`;
     const isLast = i === segments.length - 1;
     
-    // Determinar la etiqueta del segmento
-    let label = BREADCRUMB_LABELS[segment] || formatSegment(segment);
-    
-    // Caso especial: curso específico (slug)
+    // Caso especial: sección "cursos"
     if (segment === 'cursos' && i + 1 < segments.length) {
-      // "cursos" como sección
       crumbs.push({
-        label: BREADCRUMB_LABELS['cursos'] || 'Cursos',
+        label: BREADCRUMB_LABELS['cursos'],
         href: currentHref,
         current: false,
       });
       continue;
     }
     
-    // Si estamos en /operacion/cursos/[slug], mostrar título del curso
-    if (i === 2 && segments[1] === 'cursos') {
-      label = context.courseTitle || formatSegment(segment);
+    // Caso especial: sección "recursos"
+    if (segment === 'recursos' && i + 1 < segments.length) {
       crumbs.push({
-        label,
+        label: BREADCRUMB_LABELS['recursos'],
+        href: currentHref,
+        current: false,
+      });
+      continue;
+    }
+    
+    // Título legible del curso (slug después de "cursos")
+    if (i === 2 && segments[1] === 'cursos') {
+      crumbs.push({
+        label: context.courseTitle || formatSegment(segment),
+        href: context.courseHref || currentHref,
+        current: isLast,
+      });
+      continue;
+    }
+    
+    // Título legible del recurso (slug después de "recursos")
+    if (i === 2 && segments[1] === 'recursos') {
+      crumbs.push({
+        label: context.resourceTitle || formatSegment(segment),
         href: currentHref,
         current: isLast,
       });
       continue;
     }
     
-    // Si estamos en /operacion/cursos/[slug]/lecciones/[leccionId]
-    if (segment === 'lecciones' && i + 1 < segments.length) {
+    // Ruta de lección: saltar el nivel intermedio "Lecciones" y añadir módulo si disponible
+    if (segment === 'lecciones' && i + 1 < segments.length && segments[1] === 'cursos') {
+      const lessonId = segments[i + 1];
+      const lessonHref = currentHref + `/${lessonId}`;
+      const lessonIsLast = (i + 1) === segments.length - 1;
+      
+      // Insertar módulo como nivel intermedio si el courseTree está disponible
+      if (courseTree && courseTree.length > 0) {
+        for (const mod of courseTree) {
+          const match = (mod.lecciones || []).find((l) => l.documentId === lessonId);
+          if (match) {
+            crumbs.push({
+              label: mod.titulo,
+              href: context.courseHref || currentHref.replace(/\/lecciones$/, ''),
+              current: false,
+            });
+            break;
+          }
+        }
+      }
+      
       crumbs.push({
-        label: BREADCRUMB_LABELS['lecciones'] || 'Lecciones',
-        href: currentHref,
-        current: false,
+        label: context.lessonTitle || formatSegment(lessonId),
+        href: lessonHref,
+        current: lessonIsLast,
       });
+      
+      // Saltar el segmento del lessonId (ya procesado)
+      i++;
+      currentHref = lessonHref;
       continue;
     }
     
-    // Si es el ID de una lección
-    if (i === 4 && segments[1] === 'cursos' && segments[3] === 'lecciones') {
-      label = context.lessonTitle || formatSegment(segment);
-    }
-    
     crumbs.push({
-      label,
+      label: BREADCRUMB_LABELS[segment] || formatSegment(segment),
       href: currentHref,
       current: isLast,
     });

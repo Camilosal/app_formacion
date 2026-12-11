@@ -157,6 +157,11 @@ const isOnLessonPage = currentPath.includes('/lecciones/');
 const currentLessonId = isOnLessonPage ? currentPath.split('/lecciones/')[1]?.split('/')[0] : null;
 const initialRailId = getInitialRailId(currentPath);
 
+// Compute course-tree progress summary
+const treeTotalLessons = courseTree ? courseTree.reduce((sum, mod) => sum + (mod.lecciones?.length || 0), 0) : 0;
+const treeCompleteLessons = courseTree ? courseTree.reduce((sum, mod) => sum + (mod.completedCount || 0), 0) : 0;
+const treeHasIncomplete = treeTotalLessons > 0 && treeCompleteLessons < treeTotalLessons;
+
 // Build role-based quick access links for "inicio" rail
 function buildInicioLinks(): PanelLink[] {
   const base = RAIL_PANEL_LINKS['inicio'] || [];
@@ -263,6 +268,13 @@ const panelLinks = initialRailId === 'inicio' ? buildInicioLinks() : getPanelLin
           <span class="op-context-panel__course-tree-title">Contenido del curso</span>
           <a href={`${baseRecurso}?tab=curriculo`} class="op-context-panel__course-tree-link">Editar</a>
         </div>
+        {treeTotalLessons > 0 && (
+          <div class="op-context-panel__tree-summary">
+            <span class={`op-context-panel__tree-summary-count ${treeHasIncomplete ? 'op-context-panel__tree-summary-count--pending' : 'op-context-panel__tree-summary-count--ok'}`}>
+              {treeCompleteLessons}/{treeTotalLessons} completas
+            </span>
+          </div>
+        )}
         {courseTree.map((mod) => (
           <div class="op-context-panel__tree-module" data-module-id={mod.documentId}>
             <div class="op-context-panel__tree-module-header" data-toggle-tree-module>
@@ -507,6 +519,27 @@ const panelLinks = initialRailId === 'inicio' ? buildInicioLinks() : getPanelLin
   text-decoration: underline;
 }
 
+.op-context-panel__tree-summary {
+  padding: 0.25rem 0.5rem 0.5rem;
+}
+
+.op-context-panel__tree-summary-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.op-context-panel__tree-summary-count--ok {
+  background: var(--color-success-soft, #d1fae5);
+  color: var(--color-success, #10b981);
+}
+
+.op-context-panel__tree-summary-count--pending {
+  background: var(--color-warning-soft, #fef3c7);
+  color: var(--color-warning, #f59e0b);
+}
+
 .op-context-panel__tree-module {
   margin-bottom: 0.5rem;
 }
@@ -715,6 +748,15 @@ const panelLinks = initialRailId === 'inicio' ? buildInicioLinks() : getPanelLin
           }
         }
       });
+    });
+
+    // Auto-expandir módulos con lecciones incompletas
+    document.querySelectorAll('[data-module-id]').forEach((moduleEl) => {
+      const statusDot = moduleEl.querySelector('.op-context-panel__tree-status');
+      if (statusDot && !statusDot.classList.contains('op-context-panel__tree-status--complete')) {
+        const lessons = moduleEl.querySelector('.op-context-panel__tree-lessons');
+        if (lessons) lessons.style.display = 'flex';
+      }
     });
 
     // Sincronización con Reservas

@@ -31,7 +31,7 @@ describe('breadcrumb-builder.mjs', () => {
         assert.equal(crumbs[0].href, '/operacion');
         // Último nivel: Cursos (no clickeable, es la página actual)
         const last = crumbs[crumbs.length - 1];
-        assert.ok(last.label.toLowerCase().includes('curso') || last.label === 'Catálogo de Cursos');
+        assert.ok(last.label === 'Catálogo' || last.label.toLowerCase().includes('curso') || last.label === 'Catálogo de Cursos');
       });
 
       it('debe construir breadcrumb para /operacion/recursos', () => {

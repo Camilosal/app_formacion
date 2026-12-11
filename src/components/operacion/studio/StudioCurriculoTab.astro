@@ -14,6 +14,7 @@ interface Props {
   relacionesCanonicas?: Array<Record<string, any>>;
   recursoSlug?: string | null;
   theme: { primary: string };
+  lessonMinimumsMap?: Map<string, { ok: boolean; completedRequired: number }> | null;
 }
 
 const {
@@ -25,7 +26,16 @@ const {
   relacionesCanonicas = [],
   recursoSlug = null,
   theme,
+  lessonMinimumsMap = null,
 } = Astro.props;
+
+/** Resuelve el estado de minimums de una lección: usa el mapa pre-computado si está disponible. */
+function resolveLessonMin(lec: any): { ok: boolean; completedRequired: number } {
+  if (lessonMinimumsMap && lessonMinimumsMap.has(lec.documentId)) {
+    return lessonMinimumsMap.get(lec.documentId);
+  }
+  return evaluateLessonMinimums(lec);
+}
 
 const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
 ---
@@ -206,9 +216,9 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
       {modulos.map((mod: any, modIdx: number) => {
         const lecciones = Array.isArray(mod.lecciones) ? mod.lecciones : [];
         const totalMinMod = lecciones.reduce((acc: number, l: any) => acc + (Number(l.duracion_minutos) || 0), 0);
-        const completedCount = lecciones.filter((l: any) => evaluateLessonMinimums(l).ok).length;
+        const completedCount = lecciones.filter((l: any) => resolveLessonMin(l).ok).length;
         const inProgressCount = lecciones.filter((l: any) => {
-          const m = evaluateLessonMinimums(l);
+          const m = resolveLessonMin(l);
           return !m.ok && m.completedRequired > 0;
         }).length;
         const modStatusClass = completedCount === lecciones.length && lecciones.length > 0
@@ -276,7 +286,7 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
               ) : (
                 <ul class="studio-lessons-list" data-module-id={mod.documentId}>
                   {lecciones.map((lec: any, lecIdx: number) => {
-                    const lecMin = evaluateLessonMinimums(lec);
+                    const lecMin = resolveLessonMin(lec);
                     const lecIcon = resolveLessonIcon(lec);
                     return (
                     <li class="studio-lesson" data-lesson-id={lec.documentId} data-lesson-orden={lec.orden}>
@@ -395,20 +405,4 @@ const courseStructureCheck = evaluateCourseLessonsMinimums(modulos);
     </div>
   )}
 
-  {/* Hidden legacy forms kept for API compatibility — populated by JS when needed */}
-  <form data-legacy-form="add-modulo" data-programa-id={programa.documentId} class="hidden rounded-xl border-2 border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 mt-3">
-    <div class="flex flex-col sm:flex-row gap-3 items-end">
-      <div class="flex-1">
-        <label class="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Título del módulo *</label>
-        <input name="titulo" type="text" required placeholder="Ej. Módulo 1 · Diagnóstico inicial" class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
-      </div>
-      <div class="flex-1">
-        <label class="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Descripción (opcional)</label>
-        <input name="descripcion" type="text" placeholder="Qué aprenderá el estudiante en este bloque..." class="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" />
-      </div>
-      <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer shrink-0" style={`background-color: ${theme.primary};`}>
-        Crear Módulo
-      </button>
-    </div>
-  </form>
 </div>

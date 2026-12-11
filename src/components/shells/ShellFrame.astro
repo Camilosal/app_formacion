@@ -8,8 +8,8 @@ import Icon from '../ui/Icon.astro';
 import Dialog from '../ui/Dialog.astro';
 import SearchModal from '../search/SearchModal';
 import { NOMBRE_PRODUCTO } from '../../lib/marca-producto.mjs';
-interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; programaSlug?: string | null; operatorName?: string; operatorSession?: any; activeNav?: string; brandName?: string; courseTree?: any; }
-const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, programaSlug = null, operatorName, operatorSession = null, activeNav, brandName = NOMBRE_PRODUCTO, courseTree = null } = Astro.props;
+interface Props { shell: 'public' | 'learning' | 'operations' | 'auth'; navigation: any; currentPath: string; currentSearch?: string; activeCursoSlug?: string | null; programaSlug?: string | null; operatorName?: string; operatorSession?: any; activeNav?: string; brandName?: string; courseTree?: any; breadcrumbContext?: any; }
+const { shell, navigation, currentPath, currentSearch = '', activeCursoSlug = null, programaSlug = null, operatorName, operatorSession = null, activeNav, brandName = NOMBRE_PRODUCTO, courseTree = null, breadcrumbContext = null } = Astro.props;
 const links = navigation.groups.flatMap((group) => group.items);
 const headerLinks = shell === 'operations'
   ? navigation.groups.filter((g) => !g.collapsed && g.id !== 'curso-actual').flatMap((g) => g.items).slice(0, 5)
@@ -139,7 +139,7 @@ function isGroupActive(group: { pages: string[] }) {
 <div class={`flex-1 ${shell === 'operations' ? 'flex' : ''}`}>
   {shell === 'operations' && <OperationsContextPanel currentPath={currentPath} currentSearch={currentSearch} activeCursoSlug={activeCursoSlug} programaSlug={programaSlug} navigation={navigation} operatorName={operatorName} operatorSession={operatorSession} courseTree={courseTree} />}
   <main id="main-content" tabindex="-1" class="min-w-0 flex-1">
-    {shell === 'operations' && <Breadcrumb currentPath={currentPath} courseTree={courseTree} />}
+    {shell === 'operations' && <Breadcrumb currentPath={currentPath} courseTree={courseTree} courseTitle={breadcrumbContext?.courseTitle} lessonTitle={breadcrumbContext?.lessonTitle} resourceTitle={breadcrumbContext?.resourceTitle} courseHref={breadcrumbContext?.courseHref} />}
     <slot />
   </main>
 </div>

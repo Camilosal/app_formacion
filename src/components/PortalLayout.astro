@@ -40,6 +40,7 @@ interface Props {
     }>;
   }> | null;
   cursoSlug?: string | null;
+  breadcrumbContext?: { courseTitle?: string; lessonTitle?: string; resourceTitle?: string; courseHref?: string } | null;
 }
 const {
   title = TITULO_PORTAL,
@@ -53,6 +54,7 @@ const {
   noindex: explicitNoindex = false,
   courseTree = null,
   cursoSlug = null,
+  breadcrumbContext = null,
 } = Astro.props;
 const currentPath = Astro.url.pathname;
 // El proxy exterior no preserva el Host y Astro.url.origin devuelve entonces la dirección interna
@@ -103,7 +105,7 @@ const Shell = { public: PublicShell, learning: LearningShell, operations: Operat
     {loadKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
   </head>
   <body data-embed={isEmbed ? '1' : undefined} class:list={['min-h-screen flex flex-col bg-[var(--color-surface)] text-[var(--color-text)] antialiased', navigation.shell === 'operations' && 'has-icon-rail']} style={themeStyleVars(theme)}>
-    <Shell navigation={navigation} currentPath={currentPath} currentSearch={Astro.url.search} activeCursoSlug={navigation.activeCursoSlug || cursoSlug} programaSlug={cursoSlug} operatorName={operatorSession?.username} operatorSession={operatorSession} activeNav={activeNav} brandName={brandName} courseTree={courseTree}>
+    <Shell navigation={navigation} currentPath={currentPath} currentSearch={Astro.url.search} activeCursoSlug={navigation.activeCursoSlug || cursoSlug} programaSlug={cursoSlug} operatorName={operatorSession?.username} operatorSession={operatorSession} activeNav={activeNav} brandName={brandName} courseTree={courseTree} breadcrumbContext={breadcrumbContext}>
       <slot />
     </Shell>
     <InlineHelp show={showOperacionNav && activeNav === 'operacion'} />

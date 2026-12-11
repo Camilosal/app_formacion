@@ -136,7 +136,7 @@ test('el emoji de categoría se queda en el API y en los select, fuera del HTML 
   }
 
   // En el panel el emoji vive dentro de un <option>, donde un svg no se renderiza: ahí es útil.
-  assert.match(read('src/pages/operacion/cursos/index.astro'), /\{cat\.icono\} \{cat\.nombreCorto\}/, 'los select del panel conservan su señal visual');
+  assert.match(read('src/components/operacion/studio/StudioFichaTab.astro'), /\{cat\.icono\} \{cat\.nombreCorto\}/, 'los select del Studio conservan su señal visual');
 
   const pintaEmoji = (fuente) => /\{(cat|categoria|grupo)\.icono\}/.test(fuente);
   assert.equal(pintaEmoji('<h2>{cat.icono} Café de origen</h2>'), true, 'el guard tiene dientes: detecta el emoji pintado');

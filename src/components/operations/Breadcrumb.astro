@@ -6,10 +6,12 @@ interface Props {
   courseTree?: any[] | null;
   courseTitle?: string;
   lessonTitle?: string;
+  resourceTitle?: string;
+  courseHref?: string;
 }
 
-const { currentPath, courseTree = null, courseTitle, lessonTitle } = Astro.props;
-const crumbs = buildBreadcrumb(currentPath, courseTree, { courseTitle, lessonTitle });
+const { currentPath, courseTree = null, courseTitle, lessonTitle, resourceTitle, courseHref } = Astro.props;
+const crumbs = buildBreadcrumb(currentPath, courseTree, { courseTitle, lessonTitle, resourceTitle, courseHref });
 const showBreadcrumb = crumbs.length > 0;
 ---
 

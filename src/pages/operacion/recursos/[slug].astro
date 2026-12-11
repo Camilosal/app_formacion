@@ -298,10 +298,15 @@ const edicionesTab = [
   ...(Array.isArray(bundle.ediciones) ? bundle.ediciones : []).filter((e: any) => !e?.programa),
 ];
 
+// Mapa de minimums pre-computado: se construye junto al courseTree para evitar que
+// StudioCurriculoTab re-evalúe evaluateLessonMinimums por cada lección.
+const lessonMinimumsMap = new Map();
+
 const courseTree = modulosPrograma.map((mod) => {
   const lecciones = (Array.isArray(mod.lecciones) ? mod.lecciones : []).map((lec: any) => {
     const lecIcon = resolveLessonIcon(lec);
     const lecMin = evaluateLessonMinimums(lec);
+    lessonMinimumsMap.set(lec.documentId, { ok: lecMin.ok, completedRequired: lecMin.completedRequired });
     const status = lecMin.ok ? 'complete' : lecMin.completedRequired > 0 ? 'pending' : 'empty';
     return {
       documentId: lec.documentId,
@@ -432,6 +437,7 @@ const TAB_ORDER = TABS_DISPONIBLES;
   brandName={programa?.marca?.nombre || rec.marca?.nombre || NOMBRE_PRODUCTO}
   courseTree={courseTree}
   cursoSlug={programa?.slug || rec.slug}
+  breadcrumbContext={{ resourceTitle: rec.titulo }}
 >
   <Container class="py-8 space-y-6">
     <StudioResourceHeader recurso={rec} bundle={bundle} />
@@ -824,6 +830,7 @@ const TAB_ORDER = TABS_DISPONIBLES;
               modulos={modulosPrograma}
               totalLecciones={totalLeccionesPrograma}
               totalMinutos={horasConciliacion.digitalMinutes}
+              lessonMinimumsMap={lessonMinimumsMap}
               relacionesCanonicas={relaciones.map((rel: any) => {
                 const isOutgoing = rel.origen?.documentId === rec.documentId;
                 const counterpart = isOutgoing ? rel.destino : rel.origen;
@@ -888,6 +895,25 @@ const TAB_ORDER = TABS_DISPONIBLES;
 
   <!-- Operaciones de datos del Studio (ficha del programa, currículo, ediciones, estudiantes). -->
   <StudioScripts />
+
+  {/* Modal de edición de lecciones — iframe con el editor en modo embed */}
+  <div id="lesson-editor-modal" class="lesson-modal" hidden aria-label="Editor de lección">
+    <div class="lesson-modal__backdrop" data-lesson-modal-close></div>
+    <div class="lesson-modal__container">
+      <div class="lesson-modal__header">
+        <span id="lesson-modal-counter" class="lesson-modal__counter"></span>
+        <span id="lesson-modal-title" class="lesson-modal__title"></span>
+        <div class="lesson-modal__nav">
+          <button type="button" id="lesson-modal-prev" class="ui-button-secondary text-xs" disabled>← Anterior</button>
+          <button type="button" id="lesson-modal-next" class="ui-button-secondary text-xs" disabled>Siguiente →</button>
+        </div>
+        <button type="button" id="lesson-modal-close" class="lesson-modal__close" data-lesson-modal-close aria-label="Cerrar editor">✕</button>
+      </div>
+      <div class="lesson-modal__body">
+        <iframe id="lesson-modal-iframe" class="lesson-modal__iframe" title="Editor de lección"></iframe>
+      </div>
+    </div>
+  </div>
 
   <script
     is:inline
@@ -1155,4 +1181,180 @@ const TAB_ORDER = TABS_DISPONIBLES;
       } catch (e) { /* localStorage puede estar deshabilitado */ }
     })();
   </script>
+
+  <script is:inline define:vars={{ programaSlug: programa?.slug || '' }}>
+    (function () {
+      var programaSlug = typeof __programaSlug !== 'undefined' ? __programaSlug : '';
+      if (!programaSlug) return;
+
+      var modal = document.getElementById('lesson-editor-modal');
+      var iframe = document.getElementById('lesson-modal-iframe');
+      var titleEl = document.getElementById('lesson-modal-title');
+      var counterEl = document.getElementById('lesson-modal-counter');
+      var prevBtn = document.getElementById('lesson-modal-prev');
+      var nextBtn = document.getElementById('lesson-modal-next');
+
+      // Collect all lessons from the curriculum list (ordered)
+      var lessons = [];
+      document.querySelectorAll('.studio-lesson[data-lesson-id]').forEach(function (el) {
+        var id = el.getAttribute('data-lesson-id');
+        var titleEl = el.querySelector('.studio-lesson-title');
+        lessons.push({ id: id, title: titleEl ? titleEl.textContent.trim() : id });
+      });
+
+      var currentIndex = -1;
+
+      function openModal(lessonId, lessonTitle) {
+        currentIndex = lessons.findIndex(function (l) { return l.id === lessonId; });
+        iframe.src = '/operacion/cursos/' + programaSlug + '/lecciones/' + lessonId + '?embed=1';
+        titleEl.textContent = lessonTitle || '';
+        updateNav();
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        modal.hidden = true;
+        iframe.src = 'about:blank';
+        document.body.style.overflow = '';
+        currentIndex = -1;
+      }
+
+      function updateNav() {
+        counterEl.textContent = lessons.length > 0 ? (currentIndex + 1) + ' / ' + lessons.length : '';
+        prevBtn.disabled = currentIndex <= 0;
+        nextBtn.disabled = currentIndex < 0 || currentIndex >= lessons.length - 1;
+      }
+
+      function navigateTo(idx) {
+        if (idx < 0 || idx >= lessons.length) return;
+        currentIndex = idx;
+        var lec = lessons[idx];
+        iframe.src = '/operacion/cursos/' + programaSlug + '/lecciones/' + lec.id + '?embed=1';
+        titleEl.textContent = lec.title;
+        updateNav();
+      }
+
+      // Intercept "Estructurar" clicks in curriculum tab
+      document.addEventListener('click', function (ev) {
+        var link = ev.target.closest('a.studio-lesson-action-btn--primary');
+        if (!link) return;
+        var href = link.getAttribute('href') || '';
+        if (href.indexOf('/lecciones/') === -1) return;
+        ev.preventDefault();
+        var lessonId = href.split('/lecciones/')[1];
+        var lessonItem = link.closest('.studio-lesson');
+        var title = lessonItem ? (lessonItem.querySelector('.studio-lesson-title') || {}).textContent || '' : '';
+        openModal(lessonId, title.trim());
+      });
+
+      // Close handlers
+      modal.querySelectorAll('[data-lesson-modal-close]').forEach(function (el) {
+        el.addEventListener('click', closeModal);
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !modal.hidden) closeModal();
+      });
+
+      // Prev / Next
+      prevBtn.addEventListener('click', function () { navigateTo(currentIndex - 1); });
+      nextBtn.addEventListener('click', function () { navigateTo(currentIndex + 1); });
+    })();
+  </script>
+
+  <style>
+    .lesson-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+    .lesson-modal[hidden] {
+      display: none;
+    }
+    .lesson-modal__backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(2px);
+    }
+    .lesson-modal__container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 1200px;
+      margin: 1rem;
+      background: var(--color-surface-raised, #fff);
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    }
+    .lesson-modal__header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--color-border, #e5e7eb);
+      background: var(--color-surface-muted, #f9fafb);
+      flex-shrink: 0;
+    }
+    .lesson-modal__counter {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--color-text-muted, #6b7280);
+      min-width: 3rem;
+    }
+    .lesson-modal__title {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text, #111827);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lesson-modal__nav {
+      display: flex;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .lesson-modal__close {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--color-border, #e5e7eb);
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+      color: var(--color-text-muted, #6b7280);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lesson-modal__close:hover {
+      background: var(--color-surface-muted, #f3f4f6);
+    }
+    .lesson-modal__body {
+      flex: 1;
+      min-height: 0;
+    }
+    .lesson-modal__iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    /* Make the container fill available height */
+    .lesson-modal__container {
+      height: calc(100vh - 2rem);
+    }
+    .lesson-modal__body {
+      height: calc(100% - 3.5rem);
+    }
+  </style>
 </PortalLayout>

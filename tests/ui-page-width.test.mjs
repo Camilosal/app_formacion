@@ -23,6 +23,7 @@ const REDIRECT_ONLY_PAGES = new Set([
   join('src', 'pages', 'auth', 'magic.astro'),
   join('src', 'pages', 'mis-cursos.astro'),
   join('src', 'pages', 'go', '[slug].astro'),
+  join('src', 'pages', 'operacion', 'cursos', 'index.astro'),
 ]);
 
 const contentPages = walk(join('src', 'pages')).filter(
