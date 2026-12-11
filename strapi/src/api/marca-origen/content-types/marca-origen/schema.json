@@ -35,6 +35,10 @@
     "tema_json": {
       "type": "json"
     },
+    "pedagogical_defaults_json": {
+      "type": "json",
+      "description": "Defaults pedagógicos por marca: default_insight_family, default_network_category"
+    },
     "webhook_url": {
       "type": "string"
     },

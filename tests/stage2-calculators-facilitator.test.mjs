@@ -187,7 +187,7 @@ test('Etapa 2: facilitator-analytics-core mide Consumo, Uso y Aplicación y pres
 });
 
 test('Etapa 2: integración UI en Studio, Aula, Progreso API y Consola de Entregas sin jerga', () => {
-  const studioLesson = read('src/pages/operacion/cursos/[slug]/lecciones/[leccionId].astro');
+  const studioLesson = read('src/lib/lesson-editor-core.mjs');
   assert.match(studioLesson, /value="nativa"/);
   assert.match(studioLesson, /id="her-nativa"/);
   assert.doesNotMatch(studioLesson, /\b(KH-05|KH-07|KH-09|KH-11|LTEM|D-PED-04)\b/);
